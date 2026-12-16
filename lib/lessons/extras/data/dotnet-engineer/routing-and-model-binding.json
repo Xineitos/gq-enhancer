@@ -43,6 +43,63 @@
       "q": "With the default route, which action handles `/Products`?",
       "a": "`ProductsController.Index()` — `action` isn't in the URL, so it uses its default `Index`, and `id` is optional."
     },
+    "checks": [
+      {
+        "q": "With the default route `{controller=Home}/{action=Index}/{id?}`, which action handles `/Products`?",
+        "options": [
+          "`HomeController.Products()`",
+          "`ProductsController.Index()`",
+          "`ProductsController.Details()`",
+          "A 404, because `id` is missing"
+        ],
+        "correct": 1,
+        "why": "`Products` fills `controller`, `action` falls back to its default `Index`, and `id?` is optional."
+      },
+      {
+        "q": "In the route template `{id?}`, what does the `?` mean?",
+        "options": [
+          "The segment is optional",
+          "The segment must be a number",
+          "The segment is a query string",
+          "The segment can repeat"
+        ],
+        "correct": 0,
+        "why": "`?` marks an optional segment, so the URL works with or without it."
+      },
+      {
+        "q": "Which action handles `/Products/Details/5` with the default route?",
+        "options": [
+          "`HomeController.Details(5)`",
+          "`DetailsController.Products(5)`",
+          "`ProductsController.Index(5)`",
+          "`ProductsController.Details(5)`"
+        ],
+        "correct": 3,
+        "why": "The segments fill `controller`, `action` and `id` in order."
+      },
+      {
+        "q": "The `default` route is added before the `blog` route. What happens to `/blog/2026/hello`?",
+        "options": [
+          "The blog route still handles it",
+          "It is matched twice",
+          "The default route grabs it first",
+          "The routes are sorted automatically"
+        ],
+        "correct": 2,
+        "why": "Routes are checked in the order added, so the general route takes the URL and the specific one is never used."
+      },
+      {
+        "q": "What does the `=` do in `{controller=Home}`?",
+        "options": [
+          "Makes the segment required",
+          "Sets `Home` as the default value",
+          "Restricts it to the word `Home`",
+          "Renames the controller to `Home`"
+        ],
+        "correct": 1,
+        "why": "`=` gives a default, so `/` reaches `HomeController`."
+      }
+    ],
     "watchOut": "If a general route is added before a specific one, the general one grabs the URL first and the specific route never gets used.",
     "context": [
       {
@@ -73,6 +130,63 @@
       "q": "With `[HttpGet(\"{id:int}\")]` on `Details`, what happens to `GET /products/abc`?",
       "a": "`abc` isn't a whole number, so `Details` doesn't match; other routes get a try, or it ends in a 404."
     },
+    "checks": [
+      {
+        "q": "With `[HttpGet(\"{id:int}\")]` on `Details`, what happens for `GET /products/abc`?",
+        "options": [
+          "`Details` runs with `id = 0`",
+          "`Details` runs with `id = null`",
+          "It doesn't match; other routes are tried or it 404s",
+          "The app throws a format exception while parsing `abc`"
+        ],
+        "correct": 2,
+        "why": "A failed constraint means the route doesn't match, so the request falls through to other routes or returns 404."
+      },
+      {
+        "q": "Which URL reaches `ByCategory(\"books\")`?",
+        "options": [
+          "`GET /products/books`",
+          "`GET /category/books`",
+          "`GET /products?category=books`",
+          "`GET /products/category/books`"
+        ],
+        "correct": 3,
+        "why": "The controller's `products` prefix combines with the action's `category/{name}` template."
+      },
+      {
+        "q": "Which constraint only matches a value of at least 1?",
+        "options": [
+          "`{page:min(1)}`",
+          "`{page:int}`",
+          "`{page:alpha}`",
+          "`{page?}`"
+        ],
+        "correct": 0,
+        "why": "`min(1)` requires a number of 1 or more. `int` only checks it's a whole number."
+      },
+      {
+        "q": "A controller has `[Route(\"api/[controller]\")]` and is named `OrdersController`. What's the URL prefix?",
+        "options": [
+          "`api/[controller]`",
+          "`api/orders`",
+          "`api/OrdersController`",
+          "`orders/api`"
+        ],
+        "correct": 1,
+        "why": "The `[controller]` token is replaced with the controller's name, without the `Controller` suffix."
+      },
+      {
+        "q": "Where is attribute routing most standard?",
+        "options": [
+          "Razor views",
+          "Static files",
+          "Middleware classes",
+          "Web APIs"
+        ],
+        "correct": 3,
+        "why": "Attribute routing is standard for APIs, and also handy for SEO-friendly MVC URLs."
+      }
+    ],
     "context": [
       {
         "term": "Attribute",
@@ -106,6 +220,63 @@
       "q": "`GET /products/search?category=books&page=2` hits `Search([FromQuery] SearchFilter filter)`. What is `filter.MaxPrice`?",
       "a": "`null` — `maxPrice` isn't in the query string, so that property is simply left empty."
     },
+    "checks": [
+      {
+        "q": "`GET /products/search?category=books&maxPrice=20&page=2` binds to `SearchFilter`. What is `filter.Page`?",
+        "options": [
+          "1",
+          "2",
+          "0",
+          "`null`"
+        ],
+        "correct": 1,
+        "why": "Complex types bind property by property, so `page=2` fills `Page`. The default 1 only applies when it's missing."
+      },
+      {
+        "q": "An action needs a value from the `X-Request-Id` header. Which attribute reads it?",
+        "options": [
+          "`[FromQuery(Name = \"X-Request-Id\")]`",
+          "`[FromRoute(Name = \"X-Request-Id\")]`",
+          "`[FromHeader(Name = \"X-Request-Id\")]`",
+          "`[FromServices(Name = \"X-Request-Id\")]`"
+        ],
+        "correct": 2,
+        "why": "`[FromHeader]` reads an HTTP header. The others read the query string, route or form."
+      },
+      {
+        "q": "An action has two `[FromBody]` parameters. What's the problem?",
+        "options": [
+          "Only one `[FromBody]` is allowed per action",
+          "Both bind to the same JSON",
+          "The second one is always `null` when the action runs",
+          "Nothing; it works fine"
+        ],
+        "correct": 0,
+        "why": "The request body can only be read once, so only one parameter can come from it."
+      },
+      {
+        "q": "With no attributes on an MVC action, where does binding look for an `int id`?",
+        "options": [
+          "Only in the JSON body, unless `[FromRoute]` is added",
+          "Only in HTTP headers",
+          "Only in the route",
+          "In route data, query string and form fields"
+        ],
+        "correct": 3,
+        "why": "By default, MVC binding searches these sources by parameter name."
+      },
+      {
+        "q": "What does `[FromServices]` on a parameter do?",
+        "options": [
+          "Reads a header named `Services`",
+          "Injects a service from the DI container",
+          "Binds a form field called `services`",
+          "Calls another web service"
+        ],
+        "correct": 1,
+        "why": "`[FromServices]` gets the value from dependency injection, not from the request."
+      }
+    ],
     "watchOut": "Only one `[FromBody]` parameter is allowed per action — the request body can only be read once.",
     "context": [
       {
@@ -141,6 +312,63 @@
       "q": "A profile form binds into the `User` entity, which has an `IsAdmin` property. What's the risk?",
       "a": "A user can add `IsAdmin=true` to the data they send and it gets filled in and saved — this is over-posting."
     },
+    "checks": [
+      {
+        "q": "An action binds straight into the `User` entity, which has `IsAdmin`. The form has no IsAdmin field. Is it safe?",
+        "options": [
+          "Yes, because the field isn't shown on the HTML form",
+          "Yes, binding skips `bool` fields",
+          "Only if the form uses `POST`",
+          "No, an attacker can post `IsAdmin=true`"
+        ],
+        "correct": 3,
+        "why": "Attackers can build their own requests. Any property on the bound type can be set, form field or not."
+      },
+      {
+        "q": "What's the fix for over-posting?",
+        "options": [
+          "Bind into a view model with only the allowed fields",
+          "Hide the field with CSS",
+          "Use `GET` instead of `POST`",
+          "Rename `IsAdmin` to a long, random name nobody can guess"
+        ],
+        "correct": 0,
+        "why": "A view model or DTO only has the fields the form may change, so extra fields have nowhere to go."
+      },
+      {
+        "q": "`/products/compare?ids=4,8,15` uses `CommaSeparatedIdsBinder`. What list does `ids` get?",
+        "options": [
+          "An empty list",
+          "`[4815]`",
+          "`[4, 8, 15]`",
+          "`[\"4,8,15\"]`"
+        ],
+        "correct": 2,
+        "why": "The binder splits the raw text on commas and parses each part as an `int`."
+      },
+      {
+        "q": "How do you tell one parameter to use a custom `IModelBinder`?",
+        "options": [
+          "`[FromQuery(typeof(...))]`",
+          "`[ModelBinder(typeof(...))]`",
+          "`[Bind(typeof(...))]`",
+          "Register it in `appsettings.json`"
+        ],
+        "correct": 1,
+        "why": "`[ModelBinder(typeof(YourBinder))]` applies a custom binder to that parameter."
+      },
+      {
+        "q": "When should you write a custom model binder?",
+        "options": [
+          "For every complex type you post",
+          "To stop over-posting",
+          "To validate required fields",
+          "When the built-in binders can't read the format"
+        ],
+        "correct": 3,
+        "why": "Custom binders handle formats like a comma-separated list of IDs. Over-posting is fixed with view models."
+      }
+    ],
     "watchOut": "Leaving a field off the HTML form doesn't stop over-posting — attackers can build and send their own requests.",
     "context": [
       {
@@ -171,6 +399,63 @@
       "q": "Route `orders/{id}` targets `Get(int orderId)`. What value does `orderId` get?",
       "a": "`0` — the names don't match, so nothing is filled in and it quietly gets the default."
     },
+    "checks": [
+      {
+        "q": "The route has `{id}` but the action is `Details(int orderId)`. What is `orderId` for `/orders/Details/7`?",
+        "options": [
+          "0",
+          "7",
+          "It throws an exception",
+          "`null`"
+        ],
+        "correct": 0,
+        "why": "Names must match. `orderId` finds no value, so it silently gets the default 0."
+      },
+      {
+        "q": "`/orders/Details/abc` reaches `Details(int id)` (no route constraint). What happens?",
+        "options": [
+          "It throws a `FormatException` before the action runs",
+          "The app returns 404",
+          "`id` becomes 0, and `ModelState` records an error",
+          "`id` becomes -1"
+        ],
+        "correct": 2,
+        "why": "An unparsable value binds to the default, and the failure is only in `ModelState`. Check `IsValid`."
+      },
+      {
+        "q": "Two actions both match `GET /products/list`. What happens?",
+        "options": [
+          "The first one defined wins",
+          "Both run in turn",
+          "The app fails to start",
+          "`AmbiguousMatchException` at runtime"
+        ],
+        "correct": 3,
+        "why": "Ambiguous routes are detected when a request arrives, so it throws at runtime."
+      },
+      {
+        "q": "A missing value binds to 0. How do you find out binding failed?",
+        "options": [
+          "Catch a binding exception",
+          "Check `ModelState.IsValid`",
+          "Check if the value is `null`",
+          "Read the server log"
+        ],
+        "correct": 1,
+        "why": "Binding failures don't throw. They are recorded in `ModelState`."
+      },
+      {
+        "q": "Why is binding directly into EF entities a trap?",
+        "options": [
+          "EF entities can't be bound",
+          "It's much slower than binding into a view model",
+          "Users can change fields the form never showed",
+          "It breaks the route"
+        ],
+        "correct": 2,
+        "why": "Over-posting lets users set any property of the entity, including ones they shouldn't change."
+      }
+    ],
     "watchOut": "A bad value doesn't cause an error — it quietly becomes `0` or `null`. Only `ModelState` tells you something went wrong.",
     "context": [
       {

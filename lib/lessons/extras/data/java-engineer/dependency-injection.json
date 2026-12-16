@@ -43,6 +43,63 @@
       "q": "`OrderService` gains a second constructor. Can you still rely on leaving out `@Autowired`?",
       "a": "No — the shortcut only works with a single constructor. With several, mark the one Spring should use with `@Autowired`."
     },
+    "checks": [
+      {
+        "q": "In `OrderService`, why can the `gateway` field be `final`?",
+        "options": [
+          "Spring requires all fields to be `final`",
+          "It is set once, in the constructor",
+          "`final` makes Spring inject it faster",
+          "It is a `static` constant shared by all"
+        ],
+        "correct": 1,
+        "why": "With constructor injection the value arrives when the object is built and never changes, so the field can be `final`."
+      },
+      {
+        "q": "`OrderService` has exactly one constructor and no `@Autowired` anywhere. What does Spring do?",
+        "options": [
+          "It fails because `@Autowired` is missing",
+          "It creates the object with all fields `null`",
+          "It uses that constructor automatically",
+          "It asks you to add a no-argument constructor"
+        ],
+        "correct": 2,
+        "why": "If a class has exactly one constructor, Spring uses it to inject dependencies. `@Autowired` is optional there."
+      },
+      {
+        "q": "You want to unit-test `OrderService` with a fake payment gateway. What is the simplest way?",
+        "options": [
+          "`new OrderService(new FakeGateway(), new InMemoryRepo())`",
+          "Start the full Spring app and swap the bean",
+          "Use reflection to set the private field",
+          "Edit `OrderService` to create a fake inside"
+        ],
+        "correct": 0,
+        "why": "With constructor injection you just pass the fakes to `new`. No Spring and no reflection are needed."
+      },
+      {
+        "q": "With constructor injection, the object can never exist half-built. What does that mean?",
+        "options": [
+          "Spring builds it in two steps for safety",
+          "Its methods can never throw exceptions",
+          "Its fields can still be swapped later through setter methods",
+          "You can't create it without passing its dependencies"
+        ],
+        "correct": 3,
+        "why": "The constructor demands every dependency up front, so there is no moment where the object exists without them."
+      },
+      {
+        "q": "Which `OrderService` constructor follows dependency injection?",
+        "options": [
+          "`OrderService() { this.gateway = new StripeGateway(); }`",
+          "`OrderService(PaymentGateway gateway) { this.gateway = gateway; }`",
+          "`OrderService() { this.gateway = StripeGateway.create(); }`",
+          "`OrderService() { this.gateway = null; }`"
+        ],
+        "correct": 1,
+        "why": "With DI the class receives what it needs. Building `StripeGateway` inside the constructor ties the class to it, so a fake can't be swapped in."
+      }
+    ],
     "context": [
       {
         "term": "`final` field",
@@ -76,6 +133,63 @@
       "q": "A plain unit test does `new ReportService()`. What is `audit`?",
       "a": "`null` — without Spring nothing fills the field, so using it throws `NullPointerException`."
     },
+    "checks": [
+      {
+        "q": "A report service can use a custom formatter, but a built-in default works fine too. Which injection style fits?",
+        "options": [
+          "Setter injection with `@Autowired(required = false)`",
+          "Field injection with `@Autowired`",
+          "Constructor injection with a required parameter",
+          "Creating it with `new` inside each method"
+        ],
+        "correct": 0,
+        "why": "Setter injection suits optional dependencies with a sensible default. The setter is only called when a matching bean exists."
+      },
+      {
+        "q": "In `ReportService`, no `Formatter` bean exists. What does `formatter` hold when the app runs?",
+        "options": [
+          "`null`",
+          "Startup fails first",
+          "A `DefaultFormatter`",
+          "An empty `Formatter` proxy"
+        ],
+        "correct": 2,
+        "why": "With `required = false` and no bean, the setter is never called, so the field keeps the `DefaultFormatter` it started with."
+      },
+      {
+        "q": "Which is a real downside of field injection?",
+        "options": [
+          "It makes the whole application start up much more slowly",
+          "The field can't be `final`, and tests need Spring or reflection",
+          "It only works on `public` fields",
+          "It injects a new copy on every call"
+        ],
+        "correct": 1,
+        "why": "Field injection hides the dependency from the constructor, so it can't be `final` and a plain `new` leaves it empty."
+      },
+      {
+        "q": "A test does `new ReportService()` and calls a method that uses `audit`. What happens?",
+        "options": [
+          "Spring injects `audit` at that moment",
+          "The method skips the `audit` line",
+          "It fails to compile",
+          "It throws `NullPointerException`"
+        ],
+        "correct": 3,
+        "why": "`audit` is filled by field injection, which only Spring does. With plain `new`, the field stays `null`."
+      },
+      {
+        "q": "You refactor `@Autowired private AuditLog audit;` to the recommended style. What does it become?",
+        "options": [
+          "A `final` field set from a constructor parameter",
+          "A `static` field with `@Autowired` placed on the class instead",
+          "A `public` field with `@Autowired` on it",
+          "A setter marked `required = false`"
+        ],
+        "correct": 0,
+        "why": "Constructor injection is recommended: the field becomes `final` and the dependency is visible in the constructor."
+      }
+    ],
     "watchOut": "With `@Autowired(required = false)` the setter may never be called — so the field must already hold a working default.",
     "context": [
       {
@@ -110,6 +224,63 @@
       "q": "Remove `@Primary` from `EmailNotifier`. What happens when Spring builds `AlertService`?",
       "a": "Startup fails with `NoUniqueBeanDefinitionException` — two `Notifier` beans match `defaultNotifier` and nothing picks one."
     },
+    "checks": [
+      {
+        "q": "Two beans implement `Notifier`, neither is `@Primary`, and a constructor asks for `Notifier n` with no qualifier. What happens?",
+        "options": [
+          "Spring picks whichever matching bean it happened to find first",
+          "Startup fails with `NoUniqueBeanDefinitionException`",
+          "Spring injects both into `n`",
+          "`n` is left `null`"
+        ],
+        "correct": 1,
+        "why": "Spring injects by type. With two matches and nothing to decide between them, startup fails."
+      },
+      {
+        "q": "In `AlertService`, which bean does `defaultNotifier` receive?",
+        "options": [
+          "`SmsNotifier`",
+          "A list of both",
+          "Nothing, startup fails",
+          "`EmailNotifier`"
+        ],
+        "correct": 3,
+        "why": "Several `Notifier` beans exist, but `EmailNotifier` is `@Primary`, so it is the default when no qualifier is given."
+      },
+      {
+        "q": "In `AlertService`, which bean does `urgentNotifier` receive?",
+        "options": [
+          "`EmailNotifier`, because it is `@Primary`",
+          "Whichever bean was created last",
+          "`SmsNotifier`, the bean named `sms`",
+          "Both beans, one after the other"
+        ],
+        "correct": 2,
+        "why": "`@Qualifier(\"sms\")` asks for the bean named `sms` by name, which overrides the `@Primary` default."
+      },
+      {
+        "q": "A teammate writes `@Qualifier(\"SMS\")` but the bean is named `sms`. What happens?",
+        "options": [
+          "Spring ignores the case and finds it",
+          "Spring falls back to the `@Primary` bean",
+          "Spring creates a new `SmsNotifier`",
+          "No bean is found and startup fails"
+        ],
+        "correct": 3,
+        "why": "The qualifier must match the bean name exactly. `SMS` matches nothing, so startup fails."
+      },
+      {
+        "q": "`OrderService` needs a `PaymentGateway`, but no bean of that type exists. What happens?",
+        "options": [
+          "Startup fails with `NoSuchBeanDefinitionException`",
+          "Spring creates one with `new`",
+          "`gateway` is set to `null`",
+          "It starts, and fails only when the gateway is first used"
+        ],
+        "correct": 0,
+        "why": "When nothing matches the type, Spring cannot build `OrderService`, so startup fails."
+      }
+    ],
     "watchOut": "The name in `@Qualifier(\"sms\")` must match the bean name exactly — a typo means no bean is found and startup fails.",
     "context": [
       {
@@ -140,6 +311,63 @@
       "q": "`OrderService` needs `PaymentService` and `PaymentService` needs `OrderService`, both through constructors. What happens?",
       "a": "Startup fails — neither can be created first, because each needs the other to exist already."
     },
+    "checks": [
+      {
+        "q": "`A` takes `B` in its constructor, and `B` takes `A` in its constructor. What happens when the app starts?",
+        "options": [
+          "Spring builds `A` first, then `B`",
+          "Startup fails: neither can be built first",
+          "Both are created with `null` for each other",
+          "Spring creates two copies of each"
+        ],
+        "correct": 1,
+        "why": "Each constructor needs the other object to exist already, so Spring cannot build either one."
+      },
+      {
+        "q": "On Spring Boot 3, `A` and `B` need each other through field injection instead. What happens by default?",
+        "options": [
+          "It works, because fields are filled in after both objects exist",
+          "`A` gets `B`, but `B` gets `null`",
+          "Spring picks one at random",
+          "Startup fails unless `allow-circular-references` is `true`"
+        ],
+        "correct": 3,
+        "why": "Since Spring Boot 2.6, cycles through field or setter injection are rejected at startup too, unless you set `spring.main.allow-circular-references=true`."
+      },
+      {
+        "q": "What does a circular dependency usually tell you about your design?",
+        "options": [
+          "A class has too many jobs and should be split",
+          "You should switch to field injection",
+          "You need more `@Primary` beans",
+          "Spring's component scanning is set up the wrong way"
+        ],
+        "correct": 0,
+        "why": "A cycle is a design smell. Splitting responsibilities usually removes the need for two classes to depend on each other."
+      },
+      {
+        "q": "A controller calls `new OrderService()` and then `placeOrder()`, which uses its injected `repo`. What happens?",
+        "options": [
+          "Spring sees the `new` and injects `repo`",
+          "It works, using a default repository",
+          "It throws `NullPointerException`",
+          "It fails to compile"
+        ],
+        "correct": 2,
+        "why": "An object you create with `new` is not a bean, so Spring never injects anything. `repo` stays `null`."
+      },
+      {
+        "q": "`EmailNotifier` and `SmsNotifier` are both beans. A constructor takes `List<Notifier> notifiers`. What does the list hold?",
+        "options": [
+          "Only the `@Primary` one",
+          "Both notifier beans",
+          "An empty list",
+          "Nothing, startup fails"
+        ],
+        "correct": 1,
+        "why": "Injecting a `List` of a type gives you every bean of that type, which is handy for plugin-style designs."
+      }
+    ],
     "watchOut": "An object you create with `new` isn't a bean — Spring never injects anything into it.",
     "context": [
       {

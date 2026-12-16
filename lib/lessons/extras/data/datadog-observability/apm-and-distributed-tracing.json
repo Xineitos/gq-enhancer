@@ -42,6 +42,63 @@
       "q": "A checkout request calls payment over HTTP, and payment runs a SQL query. Draw the spans as a family tree.",
       "a": "Request span → HTTP call span → SQL query span. Each step sits under the one that started it."
     },
+    "checks": [
+      {
+        "q": "A checkout request runs one SQL query. In APM, what is that query?",
+        "options": [
+          "A whole trace of its own",
+          "A span",
+          "A metric sampled every 15 seconds",
+          "A separate service on the Service Map"
+        ],
+        "correct": 1,
+        "why": "Each operation inside a request, such as an HTTP call, SQL query or method, is a span. The whole request is the trace."
+      },
+      {
+        "q": "What does a flame graph show?",
+        "options": [
+          "Spans nested parent to child",
+          "CPU temperature of every host over a full day",
+          "A list of log lines sorted by time",
+          "Error counts per service per hour"
+        ],
+        "correct": 0,
+        "why": "Spans nest like a family tree, and the flame graph draws that tree so you see which step contains which."
+      },
+      {
+        "q": "Checkout takes 3 s. The flame graph shows 2.6 s in the payment service's database call. Where do you look first?",
+        "options": [
+          "The order-service HTTP handler span",
+          "The browser page load time",
+          "The payment database call span",
+          "The Agent's config file on the host"
+        ],
+        "correct": 2,
+        "why": "That span holds most of the 3 seconds, so it is where the slowness lives."
+      },
+      {
+        "q": "A user clicks Buy once and the request passes through three services. How many traces is that?",
+        "options": [
+          "Three traces, one for each service it passes through",
+          "One trace for each span",
+          "None, traces only cover errors",
+          "One trace, with spans from all three"
+        ],
+        "correct": 3,
+        "why": "A trace is one request from start to finish. Every service it touches adds spans to that same trace."
+      },
+      {
+        "q": "An HTTP handler span runs a SQL query span inside it. How do they relate?",
+        "options": [
+          "The SQL span is a child of the handler span",
+          "They are two unrelated traces",
+          "The handler span is a child of the SQL span",
+          "They are the same span shown twice"
+        ],
+        "correct": 0,
+        "why": "Spans nest like a family tree. The handler starts first and contains the query, so the query is its child."
+      }
+    ],
     "context": [
       {
         "term": "Trace vs span",
@@ -71,6 +128,63 @@
       "q": "Service B's spans show up as a separate trace instead of under A's. What's missing?",
       "a": "Context propagation. The trace headers aren't reaching B, so it can't join A's trace."
     },
+    "checks": [
+      {
+        "q": "How do you attach the Datadog Java tracer to an app?",
+        "options": [
+          "Rewrite each method so it calls the Datadog API directly",
+          "Add `-javaagent:./dd-java-agent.jar` when starting Java",
+          "Install it inside the database",
+          "Set `logs_enabled: true` in the Agent"
+        ],
+        "correct": 1,
+        "why": "`dd-java-agent.jar` attaches with `-javaagent` and auto-instruments Spring, JDBC, HTTP clients and more without code changes."
+      },
+      {
+        "q": "`order-service` calls `payment-service`, but payment spans show up as a separate trace. What is missing?",
+        "options": [
+          "A second Datadog account for the payment team",
+          "The `@Trace` annotation on every method",
+          "Trace headers passed from order to payment",
+          "A bigger `-Xmx` value"
+        ],
+        "correct": 2,
+        "why": "Context propagation adds trace headers to the call, so B's spans join A's trace. Without them, B starts a new trace."
+      },
+      {
+        "q": "Auto-instrumentation misses an important business method. How do you get a span for it?",
+        "options": [
+          "Add `@Trace` to the method",
+          "Restart the Agent twice",
+          "Turn on log injection",
+          "Switch the service to a new port"
+        ],
+        "correct": 0,
+        "why": "Custom instrumentation lets you add spans yourself, for example with the `@Trace` annotation or the tracer API."
+      },
+      {
+        "q": "Your company wants vendor-neutral tracing code. Which option fits, and does Datadog accept it?",
+        "options": [
+          "DogStatsD; yes, over UDP",
+          "Custom `@Trace` spans; only in Java",
+          "None, Datadog needs its own tracer",
+          "OpenTelemetry; yes, Datadog accepts OTLP"
+        ],
+        "correct": 3,
+        "why": "OpenTelemetry is the vendor-neutral SDK, and Datadog accepts its OTLP data."
+      },
+      {
+        "q": "Which headers can the tracer add so the next service joins the trace?",
+        "options": [
+          "`Content-Type` and `Accept`",
+          "Datadog headers and W3C `traceparent`",
+          "`Authorization` and `Cookie` headers from the user",
+          "`DD_API_KEY` and `DD_SITE`"
+        ],
+        "correct": 1,
+        "why": "The tracer adds Datadog and W3C `traceparent` headers. The next service reads them and adds its spans to the same trace."
+      }
+    ],
     "context": [
       {
         "term": "Instrumentation",
@@ -106,6 +220,63 @@
       "q": "Average latency is 120 ms but users complain. Which number should you look at, and why?",
       "a": "p99. Averages hide the slow requests real users feel."
     },
+    "checks": [
+      {
+        "q": "Which three settings make up unified service tagging?",
+        "options": [
+          "`DD_ENV`, `DD_SERVICE` and `DD_VERSION`",
+          "`DD_API_KEY`, `DD_SITE` and `DD_HOST`",
+          "`env`, `team` and `owner`",
+          "`p50`, `p95` and `p99`"
+        ],
+        "correct": 0,
+        "why": "`DD_ENV`, `DD_SERVICE` and `DD_VERSION` link traces to logs, metrics and deployments and allow release comparison."
+      },
+      {
+        "q": "A deploy made checkout slower, but you can't prove which release did it. Which setting was probably missing?",
+        "options": [
+          "`DD_SERVICE`",
+          "`DD_ENV`",
+          "`DD_SITE`",
+          "`DD_VERSION`"
+        ],
+        "correct": 3,
+        "why": "Without `DD_VERSION` Datadog can't split data by release, so you can't compare 1.0 with 1.1."
+      },
+      {
+        "q": "What does RED stand for on a service page?",
+        "options": [
+          "Retries, Events, Deploys",
+          "Requests, Errors, Duration",
+          "Response, Error rate, Downtime",
+          "Routing, Encryption, Delivery"
+        ],
+        "correct": 1,
+        "why": "RED metrics are Requests, Errors and Duration, with Duration shown as p50, p95 and p99."
+      },
+      {
+        "q": "Average latency is 120 ms and looks fine, but users complain about slow pages. What should you watch?",
+        "options": [
+          "The average over a longer time range",
+          "Request count per minute only",
+          "p99 latency",
+          "The minimum latency"
+        ],
+        "correct": 2,
+        "why": "Averages hide the slow requests users feel. p99 shows how slow the slowest 1% of requests are."
+      },
+      {
+        "q": "You can't find the trace for one fast, successful request on a busy service. Why?",
+        "options": [
+          "It was likely not kept, because sampling favours errors and slow traces",
+          "Datadog deletes all successful traces right away",
+          "The tracer only records requests that end with an error or an exception",
+          "Fast requests never create any spans"
+        ],
+        "correct": 0,
+        "why": "Busy services keep only a sample. Ingestion controls favour error and slow traces, so a normal fast one may not be stored."
+      }
+    ],
     "watchOut": "Without `DD_VERSION` you can't compare releases, so when a deploy makes things slower you can't prove which version did it.",
     "context": [
       {
@@ -141,6 +312,63 @@
       "q": "In your lab, 10% of payment calls throw. Where do you read the error's stack trace?",
       "a": "Open an error trace in APM. The failing span carries the stack trace."
     },
+    "checks": [
+      {
+        "q": "What do `-Ddd.service`, `-Ddd.env` and `-Ddd.version` set when you start the app?",
+        "options": [
+          "The Agent's API key and site",
+          "The app's heap size and port",
+          "The app's unified service tags",
+          "The log file path and format"
+        ],
+        "correct": 2,
+        "why": "These system properties are the Java way to set service, env and version, the unified service tags."
+      },
+      {
+        "q": "Where do you confirm that `order-service` calls `payment-service`?",
+        "options": [
+          "Infrastructure > Processes",
+          "Logs > Explorer",
+          "Integrations > Agent",
+          "APM > Service Map"
+        ],
+        "correct": 3,
+        "why": "The Service Map draws which services call which, so you should see an arrow from order to payment."
+      },
+      {
+        "q": "You add `@Trace(operationName = \"payment.validate\")` but the build fails on the annotation. What is missing?",
+        "options": [
+          "The `dd-trace-api` dependency",
+          "A second `-javaagent` flag",
+          "`logs_enabled: true`",
+          "The W3C `traceparent` header"
+        ],
+        "correct": 0,
+        "why": "The `@Trace` annotation comes from the `dd-trace-api` library, which the lab adds as a dependency."
+      },
+      {
+        "q": "Which Agent setting turns APM on (it is on by default on Linux)?",
+        "options": [
+          "`logs_enabled: true`",
+          "`apm_config: enabled: true`",
+          "`process_collection: enabled: true`",
+          "`dd.profiling.enabled=true`"
+        ],
+        "correct": 1,
+        "why": "`apm_config: enabled: true` turns on APM in the Agent. It is on by default on Linux."
+      },
+      {
+        "q": "What is `for i in $(seq 1 500); do curl -s localhost:8080/order > /dev/null; done` for?",
+        "options": [
+          "Installing the Java tracer 500 times",
+          "Checking the Agent status in a loop",
+          "Sending 500 requests to create traces",
+          "Restarting order-service 500 times to test recovery"
+        ],
+        "correct": 2,
+        "why": "The loop calls `/order` 500 times so there is traffic, and therefore traces, to look at."
+      }
+    ],
     "context": [
       {
         "term": "`-javaagent`",

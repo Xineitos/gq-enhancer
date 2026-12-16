@@ -27,7 +27,7 @@ const JS_TOTAL_LIMIT_MS = 10000;
 const PY_LIMIT_MS = 20000;
 
 // Pretty-printer shared by the worker and the iframe (kept as source text so both can embed it).
-const FORMAT_SRC = String.raw`
+export const FORMAT_SRC = String.raw`
 function __fmt(v, depth, seen) {
   depth = depth || 0; seen = seen || new WeakSet();
   if (v === null) return "null";

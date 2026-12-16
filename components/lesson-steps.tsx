@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { ConceptExtra } from "@/lib/lessons/extras";
 import { scrollGap, scrollToY, scrollTop, scrollYOf } from "@/lib/scroller";
 import { ContextCode, Inline, Rich } from "@/components/rich-text";
 import { OPEN_CONTEXT_EVENT } from "@/components/context-term";
+import ChallengeModal from "@/components/challenge-modal";
 
 export interface LessonStep {
   heading: string;
@@ -76,6 +77,28 @@ export default function LessonSteps({
     if (restored.current) sessionStorage.setItem(`lesson-quiz:${storageKey}`, JSON.stringify(quiz));
   }, [quiz, storageKey]);
 
+  // "Challenge me": which concept's pop-up is open, and which challenges are fixed (this session).
+  const [challengeFor, setChallengeFor] = useState<number | null>(null);
+  const [challengeSolved, setChallengeSolved] = useState<Record<number, number[]>>({});
+  useEffect(() => {
+    try {
+      const s = JSON.parse(sessionStorage.getItem(`lesson-challenge:${storageKey}`) ?? "null");
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time restore from sessionStorage after mount
+      if (s && typeof s === "object") setChallengeSolved(s);
+    } catch {}
+  }, [storageKey]);
+  const markSolved = useCallback(
+    (concept: number, i: number) =>
+      setChallengeSolved((prev) => {
+        if ((prev[concept] ?? []).includes(i)) return prev;
+        const next = { ...prev, [concept]: [...(prev[concept] ?? []), i] };
+        sessionStorage.setItem(`lesson-challenge:${storageKey}`, JSON.stringify(next));
+        return next;
+      }),
+    [storageKey]
+  );
+  const closeChallenge = useCallback(() => setChallengeFor(null), []);
+
   const setPicks = (i: number) => (picks: Record<number, number>) => setQuiz((q) => ({ ...q, [i]: picks }));
 
   // The tips for concept i: on the intro, what the lesson covers; otherwise takeaways + quick check.
@@ -108,7 +131,7 @@ export default function LessonSteps({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
-      if (el.closest("input, textarea, [contenteditable='true'], .cm-editor")) return;
+      if (el.closest("input, textarea, [contenteditable='true'], .cm-editor, [role='dialog']")) return;
       if (e.key === "ArrowRight") go(step + 1);
       if (e.key === "ArrowLeft") go(step - 1);
     };
@@ -181,9 +204,18 @@ export default function LessonSteps({
           </section>
         ) : (
           <section className="rounded-[26px] border border-line bg-panel p-6 sm:p-9">
-            <p className="text-[12px] font-semibold text-ink-soft tabular-nums">
-              {String(i + 1).padStart(2, "0")} / {String(steps.length).padStart(2, "0")}
-            </p>
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-[12px] font-semibold text-ink-soft tabular-nums">
+                {String(i + 1).padStart(2, "0")} / {String(steps.length).padStart(2, "0")}
+              </p>
+              {extras?.[i]?.challenges?.length ? (
+                <ChallengeButton
+                  done={(challengeSolved[i] ?? []).length}
+                  total={extras[i].challenges!.length}
+                  onClick={() => setChallengeFor(i)}
+                />
+              ) : null}
+            </div>
             <h2 className="mt-1 text-xl font-semibold tracking-tight text-ink lesson-rise" style={{ animationDelay: "90ms" }}>
               {steps[i].heading}
             </h2>
@@ -314,6 +346,15 @@ export default function LessonSteps({
         )}
       </div>
       <p className="mt-4 text-center text-[11px] text-ink-soft hidden sm:block">Tip: use ← and → to move between concepts</p>
+      {challengeFor !== null && extras?.[challengeFor]?.challenges && (
+        <ChallengeModal
+          heading={steps[challengeFor].heading}
+          challenges={extras[challengeFor].challenges!}
+          solved={challengeSolved[challengeFor] ?? []}
+          onSolved={(i) => markSolved(challengeFor, i)}
+          onClose={closeChallenge}
+        />
+      )}
     </div>
   );
 }
@@ -331,6 +372,29 @@ function readiness(steps: LessonStep[], extras: ConceptExtra[] | undefined, quiz
     const right = checks.filter((c, q) => picks[q] === c.correct).length;
     return { answered, right, total: checks.length };
   });
+}
+
+/** "Challenge me" on a concept card: opens a few short bugs to fix; shows how many are fixed. */
+function ChallengeButton({ done, total, onClick }: { done: number; total: number; onClick: () => void }) {
+  const all = done >= total;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title="Fix a few short bugs about this concept"
+      className={`inline-flex items-center gap-2 h-9 pl-3 pr-3.5 rounded-full border text-[13px] font-semibold transition-colors ${
+        all ? "border-success/40 bg-success-tint text-success" : "border-primary/30 bg-tint text-primary hover:border-primary/60 hover:bg-tint-active"
+      }`}
+    >
+      <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d="M9 9l-4 3 4 3M15 9l4 3-4 3M13.5 5l-3 14" />
+      </svg>
+      {all ? "Challenges done" : "Challenge me"}
+      <span className={`tabular-nums text-[11px] font-medium ${all ? "" : "text-ink-muted"}`}>
+        {done}/{total}
+      </span>
+    </button>
+  );
 }
 
 /** Last card: a concept's quick check result ("3/5 · review it?", "Not tried"). */

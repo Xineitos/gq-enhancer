@@ -33,6 +33,63 @@
       "q": "`<input onChange={handleChange} />` — how does `handleChange` get the event object?",
       "a": "React passes it in automatically as the first argument when the event happens. You never call the handler yourself."
     },
+    "checks": [
+      {
+        "q": "What is a `SyntheticEvent` in React?",
+        "options": [
+          "A fake event React creates for testing only",
+          "React's wrapper around the browser's native event",
+          "An event that only fires inside class components",
+          "A custom event you must create with `new Event()`"
+        ],
+        "correct": 1,
+        "why": "React wraps native browser events in `SyntheticEvent` objects so the same handler code works the same in every browser."
+      },
+      {
+        "q": "`<input onChange={handleChange} />` with `function handleChange(e) { console.log(e.target.value); }` What is logged when the user types \"a\" into an empty box?",
+        "options": [
+          "`\"a\"`",
+          "`undefined`, because `e` isn't passed in",
+          "The whole input element",
+          "`\"onChange\"`"
+        ],
+        "correct": 0,
+        "why": "React passes the event to the handler automatically, and `e.target.value` is the input's current text."
+      },
+      {
+        "q": "Why does React wrap native events instead of passing them straight through?",
+        "options": [
+          "To make events fire faster than the native ones do",
+          "To stop events from ever bubbling",
+          "So events only work inside forms",
+          "So handlers behave the same in every browser"
+        ],
+        "correct": 3,
+        "why": "SyntheticEvents smooth out small differences between browsers, so the same code works in Chrome, Safari and Firefox."
+      },
+      {
+        "q": "Which of these can you call on a React `SyntheticEvent`?",
+        "options": [
+          "Only `.target`, nothing else",
+          "`.preventDefault()` and `.stopPropagation()`",
+          "Only methods that React adds itself",
+          "None, it's read-only data"
+        ],
+        "correct": 1,
+        "why": "SyntheticEvents have the same interface as native events, including `.target`, `.preventDefault()` and `.stopPropagation()`."
+      },
+      {
+        "q": "A handler is written `function handleSubmit() { ... }` with no parameter. Can it still call `preventDefault`?",
+        "options": [
+          "Yes, `preventDefault` is a global function",
+          "Yes, React adds `e` to the outer scope",
+          "No, it needs an `e` parameter to receive the event",
+          "No, form handlers can't prevent anything"
+        ],
+        "correct": 2,
+        "why": "React passes the event as the first argument. Without a parameter to receive it, the handler has no event to call methods on."
+      }
+    ],
     "context": [
       {
         "term": "Native event",
@@ -57,6 +114,63 @@
       "q": "A login form's `onSubmit` handler forgets `e.preventDefault()`. What does the user see?",
       "a": "The page reloads (with `?email=...` in the address) and all React state is lost."
     },
+    "checks": [
+      {
+        "q": "A form's `onSubmit` handler doesn't call `e.preventDefault()`. What happens when the user submits?",
+        "options": [
+          "Nothing, React blocks submission by default",
+          "The browser loads a new page, wiping all state",
+          "The handler doesn't run at all",
+          "React shows a warning and cancels the submit for you"
+        ],
+        "correct": 1,
+        "why": "By default the browser sends the form fields and navigates to a new page. That full reload wipes all React state."
+      },
+      {
+        "q": "After calling `e.preventDefault()` in a click handler, what still happens?",
+        "options": [
+          "The rest of your handler runs and the event bubbles",
+          "Nothing, every other handler is cancelled",
+          "The browser's default action runs a bit later",
+          "Only parent handlers run; yours stops"
+        ],
+        "correct": 0,
+        "why": "`preventDefault()` only stops the browser's own reaction. Your handler keeps running and the event still bubbles to parents."
+      },
+      {
+        "q": "In a client-side router `NavLink`, why does the click handler call `e.preventDefault()` before `router.push(href)`?",
+        "options": [
+          "To stop the click from reaching any parent elements",
+          "To make the link open in a new tab",
+          "So the router can read the `href` value",
+          "To stop the browser doing a full page navigation"
+        ],
+        "correct": 3,
+        "why": "Clicking a link normally navigates to its `href`. Preventing that lets the router change the page without a full reload."
+      },
+      {
+        "q": "Which of these is NOT a browser default you'd stop with `preventDefault()`?",
+        "options": [
+          "Pressing Enter in a form input submitting it",
+          "A right-click opening the context menu",
+          "A click event reaching its parent element",
+          "A link click navigating to its `href`"
+        ],
+        "correct": 2,
+        "why": "Reaching the parent is bubbling, which `stopPropagation()` controls. The other three are browser defaults."
+      },
+      {
+        "q": "A login form keeps reloading the page and losing the typed email. What's the most likely missing line?",
+        "options": [
+          "`e.stopPropagation()` in `onSubmit`",
+          "`type=\"submit\"` on the button",
+          "`value={email}` on the input",
+          "`e.preventDefault()` in `onSubmit`"
+        ],
+        "correct": 3,
+        "why": "Without `preventDefault()`, the browser submits the form by loading a new page, which wipes the state."
+      }
+    ],
     "watchOut": "`preventDefault()` only stops the browser's own reaction. Your handler still runs, and the event still bubbles up to parents.",
     "context": [
       {
@@ -87,6 +201,63 @@
       "q": "In the modal, you remove `stopPropagation` from `.content` and click the text inside. What happens?",
       "a": "The modal closes. The click bubbles up to the overlay and runs `onClose`."
     },
+    "checks": [
+      {
+        "q": "A user clicks a `<button>` inside a `<div>` inside a `<section>`, all with `onClick`. In what order do they fire?",
+        "options": [
+          "`section`, `div`, `button`",
+          "`button`, `div`, `section`",
+          "Only `button` fires",
+          "All three fire at the same time"
+        ],
+        "correct": 1,
+        "why": "Events bubble upward: the clicked element fires first, then its parent, then the grandparent, and so on."
+      },
+      {
+        "q": "In the `Modal`, what happens if the content `div` has no `e.stopPropagation()` and you click text inside it?",
+        "options": [
+          "The click bubbles to the overlay and closes the modal",
+          "Nothing, the overlay only hears its own clicks",
+          "The page reloads",
+          "The modal stays open but the button breaks"
+        ],
+        "correct": 0,
+        "why": "Without `stopPropagation`, the click travels up to the overlay, whose `onClick` calls `onClose`."
+      },
+      {
+        "q": "What does `e.stopPropagation()` do?",
+        "options": [
+          "Stops the browser's default action",
+          "Cancels every other handler on the page",
+          "Stops the event travelling further up the tree",
+          "Stops the current handler from finishing"
+        ],
+        "correct": 2,
+        "why": "It stops bubbling, so ancestors don't receive the event. Your current handler still finishes."
+      },
+      {
+        "q": "A list has 100 items. Instead of a handler on each item, you put one `onClick` on the list. What is this called?",
+        "options": [
+          "Event delegation",
+          "Event batching",
+          "Event capturing",
+          "Event prevention"
+        ],
+        "correct": 0,
+        "why": "Event delegation uses bubbling: a parent listens for events that start in its children."
+      },
+      {
+        "q": "Inside the modal content, the Close button has `onClick={onClose}`. Clicking it closes the modal. Why, even with `stopPropagation` on the content?",
+        "options": [
+          "`stopPropagation` only works on the overlay element",
+          "The click bubbles past the content anyway",
+          "React ignores `stopPropagation` on buttons",
+          "The button's own handler calls `onClose` directly"
+        ],
+        "correct": 3,
+        "why": "The button's handler runs first and calls `onClose` itself. `stopPropagation` on the content only stops the click reaching the overlay."
+      }
+    ],
     "context": [
       {
         "term": "Ancestor",
@@ -117,6 +288,63 @@
       "q": "A click handler calls `setA(1)` and then `setB(2)`. How many re-renders follow?",
       "a": "One. React groups (batches) both updates and renders once, after the handler finishes."
     },
+    "checks": [
+      {
+        "q": "`setA(1); setB(2);` run in one click handler. How many re-renders happen (React 18+)?",
+        "options": [
+          "Two, one per setter",
+          "One, after the handler finishes",
+          "One, after `setA` runs",
+          "None until the next click"
+        ],
+        "correct": 1,
+        "why": "Updates in the same handler are batched. React does a single re-render after the handler completes."
+      },
+      {
+        "q": "Why is batching state updates helpful?",
+        "options": [
+          "It makes the setters run in parallel",
+          "It saves the state to local storage",
+          "The screen never shows a half-updated state",
+          "It stops the component from re-rendering at all"
+        ],
+        "correct": 2,
+        "why": "With one re-render after the handler, you never see `a` updated but `b` not, and no renders are wasted."
+      },
+      {
+        "q": "`<button onClick={() => setOn(prev => !prev)}>` `on` starts `false`. The user clicks twice. What does the button show?",
+        "options": [
+          "\"OFF\"",
+          "\"ON\"",
+          "\"ON\" then an error",
+          "It doesn't change"
+        ],
+        "correct": 0,
+        "why": "Each click flips `on`: false to true, then true to false. After two clicks it's back to `false`, showing \"OFF\"."
+      },
+      {
+        "q": "How do you make a component re-render from inside a click handler?",
+        "options": [
+          "Call `this.forceUpdate()`",
+          "Change a local variable inside the component",
+          "Return new JSX from the handler",
+          "Call a state setter from `useState`"
+        ],
+        "correct": 3,
+        "why": "Calling the setter updates state, which triggers a re-render. Changing a plain variable doesn't tell React anything."
+      },
+      {
+        "q": "When does the single batched re-render happen?",
+        "options": [
+          "After the whole handler finishes",
+          "Right after the first setter call",
+          "Before the handler starts",
+          "After a one-second delay"
+        ],
+        "correct": 0,
+        "why": "React waits until the handler has finished, then re-renders once with all the updates applied."
+      }
+    ],
     "context": [
       {
         "term": "Updater function (`prev => !prev`)",
@@ -141,6 +369,63 @@
       "q": "`<Button onClick={handleClick()}>` — when does `handleClick` run?",
       "a": "Straight away, on every render — not on click. `onClick` gets whatever it returned (usually `undefined`)."
     },
+    "checks": [
+      {
+        "q": "`<Button onClick={handleClick()}>` What happens?",
+        "options": [
+          "`handleClick` runs only when the button is clicked",
+          "React throws an error at once",
+          "`handleClick` runs on every render and clicks do nothing",
+          "`handleClick` runs twice per click"
+        ],
+        "correct": 2,
+        "why": "The brackets call the function during render. `onClick` gets its return value, usually `undefined`, so clicking does nothing."
+      },
+      {
+        "q": "What's the correct way to pass a handler to a child button?",
+        "options": [
+          "`onClick={handleClick}`",
+          "`onClick={handleClick()}`",
+          "`onClick=\"handleClick\"`",
+          "`onClick={() => handleClick}`"
+        ],
+        "correct": 0,
+        "why": "Pass the reference. The arrow function in the last option returns the function without calling it, so clicking does nothing."
+      },
+      {
+        "q": "`<Button onClick={setOpen(true)}>` What error does React eventually show?",
+        "options": [
+          "'onClick must be a function'",
+          "'Cannot read property of undefined'",
+          "'Rendered more hooks than before'",
+          "'Too many re-renders'"
+        ],
+        "correct": 3,
+        "why": "`setOpen(true)` runs during render and sets state, which triggers another render, which calls it again, in a loop."
+      },
+      {
+        "q": "By convention, what should a prop that passes a save handler be called?",
+        "options": [
+          "`handleSave`",
+          "`onSave`",
+          "`saveFn`",
+          "`doSave`"
+        ],
+        "correct": 1,
+        "why": "Handler props are named starting with `on`, like `onClick` or `onSave`. The function itself is often called `handleSave`."
+      },
+      {
+        "q": "Why pass handlers from a parent down to a child `Button`?",
+        "options": [
+          "So the child can change the parent's props",
+          "So the parent keeps control of the logic",
+          "Because buttons can't define their own handlers",
+          "So the handler runs during rendering"
+        ],
+        "correct": 1,
+        "why": "Passing handlers as props lets the parent decide what happens, while the child just wires it to the button."
+      }
+    ],
     "watchOut": "No error at first: `handleClick()` runs during every render, and the button gets `undefined`, so clicking does nothing.",
     "context": [
       {
@@ -161,6 +446,63 @@
       "q": "`<input value={name} />` with no `onChange`. The user types. What happens?",
       "a": "Nothing appears. State decides the text, and nothing updates the state, so the box is effectively read-only."
     },
+    "checks": [
+      {
+        "q": "What makes an input 'controlled'?",
+        "options": [
+          "It has a `ref` attached",
+          "It uses `defaultValue`",
+          "It sits inside a `<form>` element that has an `onSubmit` handler",
+          "React state drives its `value`, and `onChange` updates it"
+        ],
+        "correct": 3,
+        "why": "In a controlled input React state owns the value. Each keystroke fires `onChange`, which updates the state."
+      },
+      {
+        "q": "`<input value={name} />` has no `onChange`. What happens when the user types?",
+        "options": [
+          "The text changes but state doesn't",
+          "Nothing changes, and React logs a warning",
+          "React adds an `onChange` for you",
+          "The input becomes uncontrolled"
+        ],
+        "correct": 1,
+        "why": "Setting `value` without `onChange` makes the input read-only. React warns about it."
+      },
+      {
+        "q": "You only need a text field's value when the form is submitted. Which approach is simplest?",
+        "options": [
+          "An uncontrolled input read with a ref on submit",
+          "A controlled input updated every keystroke",
+          "A controlled input with `value` but no `onChange`",
+          "A `useEffect` that polls the input's value"
+        ],
+        "correct": 0,
+        "why": "Uncontrolled inputs suit one-off reads. You read `inputRef.current.value` when you need it."
+      },
+      {
+        "q": "You want an input that blocks any letters and only allows digits as the user types. Which fits best?",
+        "options": [
+          "An uncontrolled input with `defaultValue`",
+          "A file input",
+          "A controlled input that checks each change",
+          "An input with only a `ref`"
+        ],
+        "correct": 2,
+        "why": "Controlled inputs let you validate or block characters on every keystroke before updating state."
+      },
+      {
+        "q": "You want an uncontrolled input that starts with the text \"initial\". Which prop should you use?",
+        "options": [
+          "`value=\"initial\"`",
+          "`placeholder=\"initial\"`",
+          "`initialValue=\"initial\"`",
+          "`defaultValue=\"initial\"`"
+        ],
+        "correct": 3,
+        "why": "`defaultValue` sets the starting text and lets the browser own it after. Using `value` without `onChange` freezes the box."
+      }
+    ],
     "watchOut": "For uncontrolled inputs use `defaultValue`. Using `value` without `onChange` freezes the box so the user can't type.",
     "context": [
       {

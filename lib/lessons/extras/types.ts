@@ -15,6 +15,22 @@ export interface ConceptExtra {
     why: string;
   }[];
   watchOut?: string;
+  /** "Challenge me": 3 short buggy snippets about this concept to fix. The student's console output
+   *  must match `expected` exactly (one string per console.log line, formatted like the runner:
+   *  arrays as `[ 1, 2 ]`, objects as `{ a: 1 }`) with no errors. JavaScript only for now. */
+  challenges?: {
+    title: string;
+    /** What the code should do, in a sentence or two (backticks for code). */
+    task: string;
+    /** The buggy code shown in the editor (3–8 lines). */
+    code: string;
+    expected: string[];
+    hint: string;
+    /** A fixed version, shown on request. */
+    solution: string;
+    /** Why the bug happened — the concept, in a sentence or two. Shown once solved or revealed. */
+    explain: string;
+  }[];
   /** "Need more context?": beginner explanations of terms the section uses but doesn't explain. */
   context?: {
     term: string;

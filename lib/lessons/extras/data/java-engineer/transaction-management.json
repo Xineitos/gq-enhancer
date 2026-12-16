@@ -38,6 +38,63 @@
       "q": "In `transfer`, `to.credit(amount)` throws. What happens to `from.debit(amount)`?",
       "a": "It's undone too — the exception makes Spring roll back the whole transaction."
     },
+    "checks": [
+      {
+        "q": "In `transfer()`, `from.debit(amount)` succeeds, then `to.credit(amount)` throws a `RuntimeException`. What happens to the debit?",
+        "options": [
+          "It stays saved, since it already ran",
+          "It's saved, but marked as pending",
+          "It's rolled back with the rest",
+          "Spring retries the credit until it works"
+        ],
+        "correct": 2,
+        "why": "The whole method is one transaction. It throws, so Spring rolls back everything, including the debit."
+      },
+      {
+        "q": "You put `@Transactional` on a `private` method. What happens when it runs?",
+        "options": [
+          "A transaction starts as usual",
+          "The app fails to start with an error",
+          "Spring makes the method public for you",
+          "No transaction starts and nothing warns you"
+        ],
+        "correct": 3,
+        "why": "Spring's proxy can't reach private methods, so the annotation is silently ignored."
+      },
+      {
+        "q": "When does Spring commit the transaction around a `@Transactional` method?",
+        "options": [
+          "When the method returns normally",
+          "After every repository call",
+          "Only when you call `commit()` yourself",
+          "When the app shuts down"
+        ],
+        "correct": 0,
+        "why": "Spring starts the transaction before the method and commits when it finishes without throwing."
+      },
+      {
+        "q": "What does `@Transactional(readOnly = true)` let Hibernate do?",
+        "options": [
+          "Block every write with an error",
+          "Skip checking loaded entities for changes",
+          "Cache the result for every later call",
+          "Run the method without any transaction"
+        ],
+        "correct": 1,
+        "why": "It's a hint that nothing will change, so Hibernate skips dirty checking at commit. Some setups also use a read replica."
+      },
+      {
+        "q": "In a Spring Boot 3 app, another bean calls a `protected` method marked `@Transactional`. Does a transaction start?",
+        "options": [
+          "No, only `public` methods ever work",
+          "No, the annotation is ignored with a warning",
+          "Yes, with Boot's default proxies since Spring 6",
+          "Only if the class is also `final`"
+        ],
+        "correct": 2,
+        "why": "Since Spring 6, protected and package-private methods work with Boot's class-based proxies. Private methods still never do."
+      }
+    ],
     "watchOut": "`@Transactional` on a `private` method does nothing — Spring's wrapper can't reach it, so no transaction starts and nothing warns you.",
     "context": [
       {
@@ -63,6 +120,63 @@
       "q": "`importFile()` saves some rows, then throws `IOException`. Are the saved rows kept?",
       "a": "Yes — `IOException` is a checked exception, so by default the transaction still commits."
     },
+    "checks": [
+      {
+        "q": "`importFile()` has plain `@Transactional`. It saves half its rows, then throws `IOException`. What happens to the saved rows?",
+        "options": [
+          "They are all rolled back",
+          "They are committed and kept",
+          "Spring retries the whole import",
+          "They stay in memory but never reach the database"
+        ],
+        "correct": 1,
+        "why": "`IOException` is a checked exception, and by default Spring commits on checked exceptions."
+      },
+      {
+        "q": "How do you make `importFile()` roll back on `IOException` too?",
+        "options": [
+          "`@Transactional(readOnly = true)`",
+          "`@Transactional(noRollbackFor = IOException.class)`",
+          "`@Transactional(propagation = Propagation.NESTED)`",
+          "`@Transactional(rollbackFor = Exception.class)`"
+        ],
+        "correct": 3,
+        "why": "`rollbackFor` adds exception types that should roll back. `Exception.class` covers checked exceptions like `IOException`."
+      },
+      {
+        "q": "A `@Transactional` method catches an exception, logs it and doesn't rethrow it. What happens?",
+        "options": [
+          "The half-finished work is committed",
+          "Spring still rolls everything back",
+          "Spring rethrows the exception for you",
+          "The transaction stays open until restart"
+        ],
+        "correct": 0,
+        "why": "Spring only sees exceptions that leave the method. A swallowed exception looks like success, so it commits."
+      },
+      {
+        "q": "Which exception, thrown out of a plain `@Transactional` method, causes a rollback by default?",
+        "options": [
+          "`IOException`",
+          "`PaymentDeclinedException extends Exception`",
+          "`IllegalStateException`",
+          "`Exception` itself"
+        ],
+        "correct": 2,
+        "why": "By default only unchecked exceptions (`RuntimeException` subclasses) and `Error`s roll back. `IllegalStateException` is unchecked; the others are checked."
+      },
+      {
+        "q": "You want changes kept even when a specific runtime exception is thrown. Which setting fits?",
+        "options": [
+          "`rollbackFor`",
+          "`noRollbackFor`",
+          "`readOnly = true`",
+          "`propagation = REQUIRES_NEW`"
+        ],
+        "correct": 1,
+        "why": "`noRollbackFor` lists exceptions that should not trigger a rollback, so the transaction commits."
+      }
+    ],
     "watchOut": "A `try`/`catch` that swallows the exception inside a `@Transactional` method quietly commits the half-finished work.",
     "context": [
       {
@@ -92,6 +206,63 @@
       "q": "If `AuditService.record` used the default `REQUIRED`, would the audit entry survive `place`'s exception?",
       "a": "No — it would join `place`'s transaction and be rolled back along with the order."
     },
+    "checks": [
+      {
+        "q": "What is the default propagation of `@Transactional`?",
+        "options": [
+          "`REQUIRES_NEW`",
+          "`SUPPORTS`",
+          "`REQUIRED`",
+          "`NESTED`"
+        ],
+        "correct": 2,
+        "why": "`REQUIRED` joins the transaction already running, or starts one if there isn't one."
+      },
+      {
+        "q": "In the lesson's `place()`, `audit.record()` uses `REQUIRES_NEW`, then `place()` throws. What ends up in the database?",
+        "options": [
+          "Both the order and the audit entry",
+          "Neither the order nor the audit entry",
+          "The order, but not the audit entry",
+          "The audit entry, but not the order"
+        ],
+        "correct": 3,
+        "why": "The audit entry committed in its own transaction. The order's transaction rolls back when `place()` throws."
+      },
+      {
+        "q": "Same code, but `record()` uses the default propagation instead of `REQUIRES_NEW`. What happens when `place()` throws?",
+        "options": [
+          "The audit entry is still kept",
+          "Both the order and audit entry roll back",
+          "Only the audit entry rolls back",
+          "Spring refuses to start"
+        ],
+        "correct": 1,
+        "why": "With `REQUIRED`, `record()` joins the order's transaction, so it rolls back along with the order."
+      },
+      {
+        "q": "A method must only ever run inside a transaction that already exists, and should fail otherwise. Which propagation fits?",
+        "options": [
+          "`MANDATORY`",
+          "`SUPPORTS`",
+          "`NEVER`",
+          "`REQUIRED`"
+        ],
+        "correct": 0,
+        "why": "`MANDATORY` fails if no transaction exists. `REQUIRED` would quietly start a new one instead."
+      },
+      {
+        "q": "What does `REQUIRES_NEW` do with the transaction that's already running?",
+        "options": [
+          "Joins it and shares whatever outcome it has",
+          "Suspends it and runs a separate one",
+          "Commits it straight away",
+          "Rolls it back and starts again"
+        ],
+        "correct": 1,
+        "why": "The current transaction is paused while the new one runs and commits or rolls back on its own."
+      }
+    ],
     "context": [
       {
         "term": "Propagation",
@@ -122,6 +293,63 @@
       "q": "A controller calls `reportService.saveReport()`. Does a transaction start?",
       "a": "Yes — that call goes through the proxy. Only calls from inside `ReportService` itself skip it."
     },
+    "checks": [
+      {
+        "q": "`runAll()` calls `this.saveReport()`, which is marked `@Transactional`. Does a transaction start for `saveReport()`?",
+        "options": [
+          "Yes, the annotation always applies",
+          "Yes, but only if `runAll()` is public",
+          "No, the call skips the proxy",
+          "No, and Spring logs a warning"
+        ],
+        "correct": 2,
+        "why": "A call from inside the same class goes straight to the real object, so no transaction starts and nothing warns you."
+      },
+      {
+        "q": "What is the usual fix for the `this.saveReport()` problem?",
+        "options": [
+          "Move `saveReport()` into another bean",
+          "Make `saveReport()` private",
+          "Add `@Transactional` twice",
+          "Wrap the `this.saveReport()` call in a `try` block"
+        ],
+        "correct": 0,
+        "why": "Calling through another bean goes through that bean's proxy, so the transaction starts."
+      },
+      {
+        "q": "Why does `this.saveReport()` bypass `@Transactional`?",
+        "options": [
+          "`this` always refers to a copy of the bean",
+          "Spring only checks annotations at startup",
+          "Methods in one class share a single transaction",
+          "`this` is the real object, not the proxy"
+        ],
+        "correct": 3,
+        "why": "Other beans get a proxy that handles the transaction. `this` points at the real object, so the proxy never sees the call."
+      },
+      {
+        "q": "What does the proxy Spring puts around a `@Transactional` bean do?",
+        "options": [
+          "It copies the bean for every request",
+          "Starts and ends the transaction around the call",
+          "It turns every method into a database query",
+          "It checks that all of the method's arguments are valid"
+        ],
+        "correct": 1,
+        "why": "Other beans call the proxy, which starts the transaction, passes the call on, then commits or rolls back."
+      },
+      {
+        "q": "Another bean calls `reportService.saveReport()` directly. Does a transaction start?",
+        "options": [
+          "No, `saveReport()` must be called by `runAll()`",
+          "No, `@Transactional` needs a private method",
+          "Yes, the call goes through the proxy",
+          "Only if `runAll()` ran first"
+        ],
+        "correct": 2,
+        "why": "Calls from other beans reach the proxy, which starts the transaction. Only self-invocation skips it."
+      }
+    ],
     "watchOut": "Calling your own `@Transactional` method fails silently: no error, no warning — just no transaction, so a failure leaves half-saved data.",
     "context": [
       {

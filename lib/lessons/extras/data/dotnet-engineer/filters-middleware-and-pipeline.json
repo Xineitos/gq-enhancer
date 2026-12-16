@@ -38,6 +38,63 @@
       "q": "Why is `UseExceptionHandler` added first?",
       "a": "It can only catch errors from middleware added after it, so putting it first means it covers everything."
     },
+    "checks": [
+      {
+        "q": "Middleware A is added before middleware B. In what order do they run as the response goes back out?",
+        "options": [
+          "A, then B, the same order as on the way in",
+          "B, then A",
+          "Only B runs on the way out",
+          "They run at the same time on the way out"
+        ],
+        "correct": 1,
+        "why": "Middleware runs in the order added on the way in, and in reverse on the way out."
+      },
+      {
+        "q": "Why is `app.UseExceptionHandler(\"/Home/Error\")` added first?",
+        "options": [
+          "So it catches errors from everything after it",
+          "So it runs only after the controllers have finished",
+          "Because it must come before `app.Build()`",
+          "So static files load faster for every user"
+        ],
+        "correct": 0,
+        "why": "Middleware can only catch errors from components added after it, so the exception handler goes at the start."
+      },
+      {
+        "q": "A request for `/css/site.css` hits `UseStaticFiles` and the file exists. What happens next?",
+        "options": [
+          "Routing still picks a controller action to handle it",
+          "Authentication checks the user first",
+          "The file is served and the request stops there",
+          "The request is passed to `next()` anyway"
+        ],
+        "correct": 2,
+        "why": "Static files middleware serves the file and short-circuits, so nothing after it runs for that request."
+      },
+      {
+        "q": "Which order is correct?",
+        "options": [
+          "`UseAuthorization`, then `UseRouting`",
+          "`UseAuthorization`, then `UseAuthentication`",
+          "`MapControllerRoute`, then `UseRouting`",
+          "`UseAuthentication`, then `UseAuthorization`"
+        ],
+        "correct": 3,
+        "why": "You must know who the user is before checking what they're allowed to do."
+      },
+      {
+        "q": "A middleware never calls `next()`. What happens to the rest of the pipeline for that request?",
+        "options": [
+          "It runs later, once the response is sent",
+          "It runs on a separate background thread",
+          "It runs, but only the authorization part",
+          "It doesn't run at all"
+        ],
+        "correct": 3,
+        "why": "Not calling `next()` short-circuits the request, so nothing after that middleware runs."
+      }
+    ],
     "watchOut": "Middleware that doesn't call `next()` ends the request there (\"short-circuits\"): nothing after it runs for that request.",
     "context": [
       {
@@ -73,6 +130,63 @@
       "q": "In `CorrelationIdMiddleware`, when would a line placed after `await _next(context)` run?",
       "a": "On the way out: after the rest of the pipeline has produced the response."
     },
+    "checks": [
+      {
+        "q": "What must a reusable middleware class have?",
+        "options": [
+          "A `RequestDelegate next` constructor and `InvokeAsync`",
+          "A parameterless constructor and a `Configure(IApplicationBuilder app)` method",
+          "An `[Middleware]` attribute on the class",
+          "A base class called `Middleware`"
+        ],
+        "correct": 0,
+        "why": "That's the convention: hold `next` from the constructor, and do the work in `InvokeAsync`."
+      },
+      {
+        "q": "How do you add `CorrelationIdMiddleware` to the pipeline?",
+        "options": [
+          "`builder.Services.AddMiddleware<CorrelationIdMiddleware>()`",
+          "`app.UseMiddleware<CorrelationIdMiddleware>()`",
+          "`[CorrelationIdMiddleware]` on each controller",
+          "`app.Map(\"/\", CorrelationIdMiddleware)`"
+        ],
+        "correct": 1,
+        "why": "Middleware classes are added to the pipeline with `app.UseMiddleware<T>()`."
+      },
+      {
+        "q": "Code placed after `await _next(context);` in `InvokeAsync` runs when?",
+        "options": [
+          "Before the request reaches the rest of the pipeline",
+          "Only when the request fails",
+          "On the way out, after later middleware finished",
+          "Never, `await` ends the method"
+        ],
+        "correct": 2,
+        "why": "`await _next(context)` runs the rest of the pipeline first. Code after it runs as the response comes back."
+      },
+      {
+        "q": "A request arrives without an `X-Correlation-Id` header. What does the middleware do?",
+        "options": [
+          "It rejects the request with 400",
+          "It skips adding the header",
+          "It throws `NullReferenceException`",
+          "It makes a new GUID and adds it to the response"
+        ],
+        "correct": 3,
+        "why": "`FirstOrDefault()` returns null, so `??` falls back to `Guid.NewGuid()`, and that id goes on the response header."
+      },
+      {
+        "q": "You need a quick one-off piece of middleware in `Program.cs`. What's simplest?",
+        "options": [
+          "`app.Use` with a lambda",
+          "A filter class with `IActionFilter`",
+          "A new controller with a catch-all route",
+          "A custom `RequestDelegate` interface"
+        ],
+        "correct": 0,
+        "why": "Inline middleware uses `app.Use` with a delegate. A class is for reusable middleware."
+      }
+    ],
     "context": [
       {
         "term": "`HttpContext`",
@@ -101,6 +215,63 @@
       "q": "You want to return a cached response before model binding even runs. Which filter type?",
       "a": "A resource filter: it runs around model binding, before action filters."
     },
+    "checks": [
+      {
+        "q": "Which filter type runs first?",
+        "options": [
+          "Action filters",
+          "Resource filters",
+          "Authorization filters",
+          "Result filters"
+        ],
+        "correct": 2,
+        "why": "Authorization filters run first and can stop the request before anything else runs."
+      },
+      {
+        "q": "Which filter type runs around model binding and suits caching?",
+        "options": [
+          "Resource filters",
+          "Action filters",
+          "Exception filters",
+          "Result filters"
+        ],
+        "correct": 0,
+        "why": "Resource filters wrap model binding, so they can return a cached response before binding even happens."
+      },
+      {
+        "q": "In `TimingFilter`, when does `OnActionExecuted` run?",
+        "options": [
+          "Before model binding happens",
+          "Before the action starts, while arguments are bound",
+          "After the view has been rendered",
+          "Right after the action method returns"
+        ],
+        "correct": 3,
+        "why": "Action filters run before (`OnActionExecuting`) and after (`OnActionExecuted`) the action itself."
+      },
+      {
+        "q": "An authorization filter stops the request. Does the action filter's `OnActionExecuting` run?",
+        "options": [
+          "Yes, action filters always run",
+          "No, everything after it is skipped",
+          "Yes, but the action itself doesn't",
+          "Only if it is a global filter"
+        ],
+        "correct": 1,
+        "why": "When an authorization filter short-circuits, later filters and the action never run."
+      },
+      {
+        "q": "How is `TimingFilter` applied to every action in the app?",
+        "options": [
+          "`[ServiceFilter(typeof(TimingFilter))]` on `ReportsController`",
+          "`app.UseMiddleware<TimingFilter>()`",
+          "`o.Filters.Add<TimingFilter>()` in `AddControllersWithViews`",
+          "Registering `TimingFilter` as a singleton"
+        ],
+        "correct": 2,
+        "why": "Adding it to `Filters` in the MVC options makes it global. `[ServiceFilter]` applies it to one controller."
+      }
+    ],
     "watchOut": "If an authorization filter stops the request, everything after it is skipped: later filters and the action never run.",
     "context": [
       {
@@ -136,6 +307,63 @@
       "q": "In `DomainExceptionFilter`, what does `context.ExceptionHandled = true` do?",
       "a": "It marks the error as dealt with, so the `NotFoundResult` is sent instead of the error carrying on."
     },
+    "checks": [
+      {
+        "q": "An action throws `OrderNotFoundException`. What does `DomainExceptionFilter` return?",
+        "options": [
+          "A 500 error page",
+          "A 404 Not Found",
+          "A redirect to the home page",
+          "A 400 Bad Request"
+        ],
+        "correct": 1,
+        "why": "It sets `context.Result = new NotFoundResult()`, which sends a 404."
+      },
+      {
+        "q": "Why does the filter set `context.ExceptionHandled = true`?",
+        "options": [
+          "To log the exception to the app's error log",
+          "To rethrow it later",
+          "To mark it dealt with so it isn't rethrown",
+          "To send it to the result filter"
+        ],
+        "correct": 2,
+        "why": "Marking it handled tells MVC the filter took care of it, so the exception doesn't continue up."
+      },
+      {
+        "q": "An error is thrown while a Razor view is rendering. Does an exception filter catch it?",
+        "options": [
+          "Yes, exception filters catch all MVC errors",
+          "Only if the view is a partial view",
+          "Yes, if it is registered globally",
+          "No, rendering happens after the action"
+        ],
+        "correct": 3,
+        "why": "Exception filters cover errors from actions, not result execution. Use exception-handling middleware for those."
+      },
+      {
+        "q": "You want to add a header to every response just before it's written. Which filter fits?",
+        "options": [
+          "A result filter",
+          "An exception filter",
+          "A resource filter",
+          "An authorization filter"
+        ],
+        "correct": 0,
+        "why": "Result filters run just before and after the result executes, so they can change the response."
+      },
+      {
+        "q": "An earlier filter sets `context.Result`. What happens to the filters and action after it?",
+        "options": [
+          "They still run, and then the result is replaced",
+          "They're skipped; the rest is short-circuited",
+          "Only the action is skipped",
+          "Only the result filters are skipped"
+        ],
+        "correct": 1,
+        "why": "Setting `context.Result` in an earlier filter short-circuits the rest of the pipeline."
+      }
+    ],
     "watchOut": "An exception filter won't catch errors thrown while a view renders, because that happens after the action. Use exception-handling middleware for those.",
     "context": [
       {
@@ -160,6 +388,63 @@
       "q": "Response compression for every request, including static files. Middleware or filter, and why?",
       "a": "Middleware: it applies to all requests, while filters only run for MVC actions."
     },
+    "checks": [
+      {
+        "q": "You need to compress every response, including static files. Middleware or filter?",
+        "options": [
+          "An action filter",
+          "A result filter",
+          "An exception filter",
+          "Middleware"
+        ],
+        "correct": 3,
+        "why": "Middleware applies to every request, MVC or not. Filters only run for MVC actions."
+      },
+      {
+        "q": "You need to check an action's arguments before it runs. Middleware or filter?",
+        "options": [
+          "A filter, because it has MVC context",
+          "Middleware, because it runs first",
+          "Middleware, because filters can't read input",
+          "Either, they see exactly the same data"
+        ],
+        "correct": 0,
+        "why": "Filters see MVC context such as the action, its arguments and model state. Middleware doesn't."
+      },
+      {
+        "q": "Middleware calls `await next(context)` and then sets a response header. The action already wrote output. What happens?",
+        "options": [
+          "The header is added normally",
+          "The header is silently ignored",
+          "It throws, because headers were already sent",
+          "The response is sent twice, once with the header"
+        ],
+        "correct": 2,
+        "why": "Once the response has started, status and headers are sent, so changing them throws."
+      },
+      {
+        "q": "`UseExceptionHandler` is added near the end of the pipeline. What goes wrong?",
+        "options": [
+          "It catches errors twice",
+          "It can't catch errors from middleware before it",
+          "It stops static files from loading",
+          "It turns every error into a 404"
+        ],
+        "correct": 1,
+        "why": "Middleware only sees errors from components after it, so a late exception handler misses earlier ones."
+      },
+      {
+        "q": "Authentication middleware throws an error. Will an MVC exception filter catch it?",
+        "options": [
+          "Yes, if it's registered globally",
+          "Yes, filters wrap every middleware component",
+          "Only for API controllers",
+          "No, filters don't see middleware errors"
+        ],
+        "correct": 3,
+        "why": "Exception filters only cover action errors inside MVC. Middleware errors need exception-handling middleware."
+      }
+    ],
     "watchOut": "Changing headers after `next()` throws once the response has started, because the headers have already been sent.",
     "context": [
       {

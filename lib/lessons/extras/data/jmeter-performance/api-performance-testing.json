@@ -33,6 +33,63 @@
       "q": "For a POST that creates an order, where does the JSON go, and which header says it's JSON?",
       "a": "The Body Data tab holds the JSON; `Content-Type: application/json` in an HTTP Header Manager labels it."
     },
+    "checks": [
+      {
+        "q": "Which header tells the server that the body you send is JSON?",
+        "options": [
+          "`Accept: application/json`",
+          "`Content-Type: application/json`",
+          "`Authorization: Bearer ${token}`",
+          "`Body-Type: json`"
+        ],
+        "correct": 1,
+        "why": "`Content-Type` describes what you send. `Accept` says what you want back."
+      },
+      {
+        "q": "Where in an HTTP Request do you put a raw JSON body?",
+        "options": [
+          "In the Parameters tab, one field per key",
+          "In the Header Manager",
+          "In the Body Data tab",
+          "In the path, after a question mark"
+        ],
+        "correct": 2,
+        "why": "Raw JSON goes in the Body Data tab. Parameters are for form fields, and headers carry metadata such as Content-Type."
+      },
+      {
+        "q": "A developer sends you a working cURL command for an API call. What is the quickest way to get it into JMeter?",
+        "options": [
+          "Tools > Import from cURL",
+          "Record it through the proxy on port 8888",
+          "Paste it into a JSR223 Sampler as it is",
+          "Type each part into a new HTTP Request by hand"
+        ],
+        "correct": 0,
+        "why": "JMeter can import a cURL command directly. You then clean up the resulting request, for example replacing hard-coded tokens."
+      },
+      {
+        "q": "Which Header Manager entry sends a bearer token stored in the variable `token`?",
+        "options": [
+          "`Bearer: ${token}`",
+          "`Authorization: ${token} Bearer`",
+          "`Token: Bearer ${token}`",
+          "`Authorization: Bearer ${token}`"
+        ],
+        "correct": 3,
+        "why": "Bearer tokens go in the `Authorization` header as the word `Bearer`, a space, then the token."
+      },
+      {
+        "q": "What does the `Accept: application/json` header tell the server?",
+        "options": [
+          "That the request body is JSON",
+          "That the client wants JSON back",
+          "That the user is logged in",
+          "That the server should cache the reply"
+        ],
+        "correct": 1,
+        "why": "`Accept` states which format the client wants in the response. `Content-Type` is about the request body."
+      }
+    ],
     "context": [
       {
         "term": "HTTP methods",
@@ -66,6 +123,63 @@
       "q": "Every user needs its own login token. Where do you fetch it so each user logs in only once?",
       "a": "In a Once Only Controller, which runs the login call on each user's first iteration only."
     },
+    "checks": [
+      {
+        "q": "Every user can share one API token. Where should you fetch it and keep it?",
+        "options": [
+          "In each user's first request, stored in `vars`",
+          "In a setUp group, stored in a property",
+          "In a tearDown group, stored in a CSV file",
+          "In a Once Only Controller, stored in `vars`"
+        ],
+        "correct": 1,
+        "why": "A shared token is fetched once in a setUp group and stored in a property, which every thread can read."
+      },
+      {
+        "q": "Each user needs its own token, fetched once at the start. Which controller fits?",
+        "options": [
+          "Once Only Controller",
+          "While Controller",
+          "Runtime Controller",
+          "Loop Controller"
+        ],
+        "correct": 0,
+        "why": "A Once Only Controller runs its children once per user, so each user logs in a single time."
+      },
+      {
+        "q": "A 4-hour soak test uses tokens that expire after 60 minutes. What must the script do?",
+        "options": [
+          "Fetch a token on every request",
+          "Use one token from the setUp group for 4 hours",
+          "Refresh the token on a 401 or on a timer",
+          "Lower the test length to 60 minutes"
+        ],
+        "correct": 2,
+        "why": "Tokens expire, so plan a refresh when a 401 comes back or before expiry. Fetching on every request would distort the load."
+      },
+      {
+        "q": "In the lesson's snippet, what happens when an API call returns 401?",
+        "options": [
+          "The test stops so you can fix the token",
+          "The script retries the same call at once",
+          "The response is marked as passed anyway",
+          "`needLogin` is set, so an If Controller runs login again"
+        ],
+        "correct": 3,
+        "why": "The PostProcessor sets `needLogin` to true, and an If Controller using `${needLogin}` runs the login call again."
+      },
+      {
+        "q": "An API uses Basic auth. Which JMeter element handles it?",
+        "options": [
+          "HTTP Cookie Manager",
+          "Authorization Manager",
+          "Once Only Controller",
+          "JSON Extractor"
+        ],
+        "correct": 1,
+        "why": "Basic auth uses the HTTP Authorization Manager. Bearer tokens come from a login call, and API keys go in headers."
+      }
+    ],
     "watchOut": "A token fetched once at the start won't last a long test. Plan the refresh before a soak test finds the problem for you.",
     "context": [
       {
@@ -96,6 +210,63 @@
       "q": "Why chain POST, GET, PUT and DELETE on the same record within one user's flow?",
       "a": "The user removes what it created, so test data stays clean and repeated runs don't pile up records."
     },
+    "checks": [
+      {
+        "q": "A POST creates a new item. Which response code do you usually assert?",
+        "options": [
+          "200",
+          "401",
+          "201",
+          "204"
+        ],
+        "correct": 2,
+        "why": "201 means Created, the usual answer to a successful create. 200 is the usual OK for reads."
+      },
+      {
+        "q": "You must check that the JSON field `status` equals `active`. Which assertion fits?",
+        "options": [
+          "Duration Assertion",
+          "JSON Assertion",
+          "Size Assertion",
+          "Response Code Assertion"
+        ],
+        "correct": 1,
+        "why": "A JSON Assertion checks that a path exists or equals a value. The others check time, size or the code."
+      },
+      {
+        "q": "An API response must never be larger than 1 MB. Which assertion checks that?",
+        "options": [
+          "Size Assertion",
+          "Duration Assertion",
+          "JSON Assertion",
+          "Response Code Assertion"
+        ],
+        "correct": 0,
+        "why": "The Size Assertion fails a response that is larger than the limit you set."
+      },
+      {
+        "q": "Why chain create, read, update and delete in one flow?",
+        "options": [
+          "It makes each request faster",
+          "It removes the need for assertions",
+          "It lets you skip the login call",
+          "Each user cleans up its own data"
+        ],
+        "correct": 3,
+        "why": "Every item a user creates is also deleted by that user, so the test does not leave junk data behind."
+      },
+      {
+        "q": "Chaining is not possible for one flow. Where else can you clean up test data?",
+        "options": [
+          "In a setUp Thread Group",
+          "In a JSR223 PreProcessor on the first call",
+          "In a tearDown Thread Group",
+          "In the Header Manager"
+        ],
+        "correct": 2,
+        "why": "A tearDown Thread Group runs after the test, so it is the place for cleanup. setUp runs before the test."
+      }
+    ],
     "context": [
       {
         "term": "200 vs 201",
@@ -125,6 +296,63 @@
       "q": "You want to load the database directly, bypassing the app servers. Which sampler do you use?",
       "a": "A JDBC Request, which sends SQL queries straight to the database."
     },
+    "checks": [
+      {
+        "q": "How do you send a SOAP request in JMeter?",
+        "options": [
+          "An HTTP Request with an XML body",
+          "A JDBC Request with the XML as a query",
+          "A JMS sampler with a JSON body",
+          "A WebSocket plugin sampler"
+        ],
+        "correct": 0,
+        "why": "SOAP runs over HTTP, so an HTTP Request with an XML body is enough."
+      },
+      {
+        "q": "You want to put load directly on a database, without the app in front. Which sampler fits?",
+        "options": [
+          "HTTP Request",
+          "JMS sampler",
+          "SOAP sampler",
+          "JDBC Request"
+        ],
+        "correct": 3,
+        "why": "The JDBC Request sends queries straight to the database."
+      },
+      {
+        "q": "How do you test a gRPC service with JMeter?",
+        "options": [
+          "With a JDBC Request",
+          "With a plugin",
+          "With the Header Manager alone",
+          "It cannot be tested at all"
+        ],
+        "correct": 1,
+        "why": "gRPC and WebSocket are tested through plugins, since they are not built into JMeter."
+      },
+      {
+        "q": "Your system passes orders between services through a message queue. Which JMeter support fits?",
+        "options": [
+          "XPath2 Extractor",
+          "JDBC Request",
+          "JMS",
+          "Cookie Manager"
+        ],
+        "correct": 2,
+        "why": "JMS is the JMeter support for message queues."
+      },
+      {
+        "q": "Which extractor do you use to pull a value from a SOAP response?",
+        "options": [
+          "JSON Extractor",
+          "XPath2 Extractor",
+          "CSS Selector Extractor",
+          "Boundary Extractor with JSON keys"
+        ],
+        "correct": 1,
+        "why": "SOAP responses are XML, and XPath2 is built to read XML."
+      }
+    ],
     "context": [
       {
         "term": "Message queue (JMS)",
@@ -149,6 +377,63 @@
       "q": "The UI is redesigned every sprint and your recorded scripts keep breaking. What do you change?",
       "a": "Move most of the load to the API level. APIs stay stable across UI changes and still exercise the backend."
     },
+    "checks": [
+      {
+        "q": "Besides being faster to script, what else makes API tests worth doing?",
+        "options": [
+          "They also measure page render time",
+          "They need no assertions",
+          "They can run earlier and isolate the backend",
+          "They replace every UI test"
+        ],
+        "correct": 2,
+        "why": "API tests are stable to UI changes, isolate the backend and can run earlier. They do not measure browser rendering."
+      },
+      {
+        "q": "Checkout is slow and you need to know whether the backend is to blame. What do you do?",
+        "options": [
+          "Record the UI flow again with the proxy",
+          "Load the checkout API directly",
+          "Add more Listeners to the UI script",
+          "Run the UI test with fewer users"
+        ],
+        "correct": 1,
+        "why": "Loading the API directly removes the browser and UI from the picture, so you see the backend's own behaviour."
+      },
+      {
+        "q": "Which approach to OAuth tokens is right in JMeter?",
+        "options": [
+          "Hard-code a token from Postman into every request",
+          "Fetch a token before every single request",
+          "Fetch once, extract, send in the header, refresh on 401",
+          "Store each user's token in a shared property"
+        ],
+        "correct": 2,
+        "why": "Get the token once (setUp or once per user), extract it with a JSON Extractor, send it as a bearer header and refresh on 401 or expiry."
+      },
+      {
+        "q": "How do you keep test data clean in API tests?",
+        "options": [
+          "Chain CRUD calls, or clean up in a tearDown group",
+          "Run every test against an empty database",
+          "Only test GET requests",
+          "Delete the database after each run"
+        ],
+        "correct": 0,
+        "why": "Chaining create, read, update and delete, or a tearDown group, removes the data each test creates."
+      },
+      {
+        "q": "The UI changes every sprint and keeps breaking recorded scripts. What does the lesson suggest?",
+        "options": [
+          "Re-record the UI flow every sprint",
+          "Stop performance testing until the UI is stable",
+          "Record with a different browser",
+          "Test at the API level, which stays stable"
+        ],
+        "correct": 3,
+        "why": "The REST API changes far less than the UI, so API-level scripts keep working across sprints."
+      }
+    ],
     "context": []
   }
 ]

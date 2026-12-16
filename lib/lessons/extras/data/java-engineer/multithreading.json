@@ -44,6 +44,63 @@
       "q": "`t2.run()` is called instead of `t2.start()`. Which thread prints `hi`?",
       "a": "The current thread — `run()` is an ordinary method call, so no new thread is created."
     },
+    "checks": [
+      {
+        "q": "`Thread t2 = new Thread(task); t2.run();` — where does `task` run?",
+        "options": [
+          "On a new thread",
+          "On the current thread",
+          "On a pool thread",
+          "It doesn't run until `join()`"
+        ],
+        "correct": 1,
+        "why": "`run()` is a normal method call, so the task runs on the current thread. Only `start()` creates a new thread."
+      },
+      {
+        "q": "The main thread runs `new Thread(() -> System.out.println(Thread.currentThread().getName())).run();` What's printed?",
+        "options": [
+          "`Thread-0`",
+          "`worker`",
+          "`main`",
+          "Nothing"
+        ],
+        "correct": 2,
+        "why": "`run()` executes the lambda on the calling thread, which is `main`. With `start()` it would print the new thread's name, such as `Thread-0`."
+      },
+      {
+        "q": "You call `t.start();` and later `t.start();` again on the same `Thread`. What happens?",
+        "options": [
+          "The task runs a second time",
+          "The second call is ignored",
+          "It waits for the first run, then runs again",
+          "It throws `IllegalThreadStateException`"
+        ],
+        "correct": 3,
+        "why": "A thread can be started only once. To run the task again, create a new `Thread`."
+      },
+      {
+        "q": "The main thread starts a worker and must wait until the worker has finished before going on. What does it call?",
+        "options": [
+          "`t.join()`",
+          "`t.run()`",
+          "`t.start()` again",
+          "`Thread.sleep(1000)`"
+        ],
+        "correct": 0,
+        "why": "`join()` makes the current thread wait until the other one finishes. Sleeping only guesses how long it will take."
+      },
+      {
+        "q": "What is a `Runnable`?",
+        "options": [
+          "A thread that is already running",
+          "A pool that runs many tasks",
+          "A task that returns no value",
+          "A lock shared by threads"
+        ],
+        "correct": 2,
+        "why": "A `Runnable` is a task with no return value. A `Thread` runs it."
+      }
+    ],
     "watchOut": "Calling `start()` twice on one `Thread` throws `IllegalThreadStateException` — create a new `Thread` instead.",
     "context": [
       {
@@ -79,6 +136,63 @@
       "q": "Two threads each call `increment()` 10,000 times on one `Counter`. What's the final count?",
       "a": "Always `20000` — `synchronized` stops the threads from overlapping inside `count++`."
     },
+    "checks": [
+      {
+        "q": "Two threads each call `unsafeIncrement()` 10,000 times on one `Counter`. What total should you expect?",
+        "options": [
+          "Always exactly 20,000",
+          "Often less than 20,000",
+          "Always exactly 10,000",
+          "Often more than 20,000"
+        ],
+        "correct": 1,
+        "why": "Without a lock, both threads can read the same value and write the same result, so some updates are lost."
+      },
+      {
+        "q": "Why is `count++` unsafe when two threads run it at once?",
+        "options": [
+          "It is three steps: read, add, write",
+          "It always throws on two threads",
+          "Java quietly moves it onto the main thread only",
+          "It only works on `long` values"
+        ],
+        "correct": 0,
+        "why": "Another thread can slip in between the read and the write, so one thread overwrites the other's update."
+      },
+      {
+        "q": "`increment()` is a `synchronized` instance method. Which lock does it take?",
+        "options": [
+          "The `Counter` class object",
+          "A brand-new lock object on each call",
+          "The `count` field",
+          "`this`, the `Counter` instance"
+        ],
+        "correct": 3,
+        "why": "A synchronized instance method locks on `this`. A synchronized static method would lock on the `Class` object."
+      },
+      {
+        "q": "Thread A does `count++` inside `synchronized (lockA)`, and thread B inside `synchronized (lockB)`. Is `count` protected?",
+        "options": [
+          "Yes, both use `synchronized`",
+          "Yes, but only on fast machines",
+          "No, they use different locks",
+          "No, `synchronized` needs a method"
+        ],
+        "correct": 2,
+        "why": "`synchronized` only stops threads that use the same lock. With two locks, both threads can run `count++` at once."
+      },
+      {
+        "q": "Besides letting one thread in at a time, what else does `synchronized` guarantee?",
+        "options": [
+          "Threads always run in the exact order they were started",
+          "Changes are seen by the next thread taking the same lock",
+          "The method runs faster",
+          "No exception can be thrown inside"
+        ],
+        "correct": 1,
+        "why": "Synchronization also guarantees visibility: what one thread wrote inside the block is seen by the next thread that takes that lock."
+      }
+    ],
     "watchOut": "Both threads must use the same lock — synchronizing on two different objects protects nothing.",
     "context": [
       {
@@ -110,6 +224,63 @@
       "q": "Does marking `count` as `volatile` fix two threads doing `count++`?",
       "a": "No — it only fixes visibility; the read, add and write can still overlap. Use `AtomicInteger`."
     },
+    "checks": [
+      {
+        "q": "`running` in `Worker` is a plain `boolean`, not `volatile`. Another thread calls `stop()`. What can happen?",
+        "options": [
+          "The worker stops at once",
+          "The program throws an exception",
+          "The worker finishes one more pass, then stops",
+          "The worker may keep looping forever"
+        ],
+        "correct": 3,
+        "why": "Without `volatile`, the worker thread may keep reading its cached `true` and never see the change."
+      },
+      {
+        "q": "`count` is `volatile int`. Two threads run `count++` many times. What happens?",
+        "options": [
+          "Updates can still be lost",
+          "Every update is kept safely",
+          "It does not compile",
+          "`volatile` makes it atomic"
+        ],
+        "correct": 0,
+        "why": "`volatile` only guarantees visibility. `count++` is still read, add, write, so two threads can both read 5 and both write 6."
+      },
+      {
+        "q": "`AtomicInteger hits = new AtomicInteger(); hits.incrementAndGet(); hits.incrementAndGet(); hits.addAndGet(3);` What does `hits.get()` return?",
+        "options": [
+          "`3`",
+          "`2`",
+          "`5`",
+          "`6`"
+        ],
+        "correct": 2,
+        "why": "It starts at 0, is incremented twice to 2, then 3 is added, giving 5."
+      },
+      {
+        "q": "Many request threads update a shared page-view counter. Which tool fits best?",
+        "options": [
+          "A `volatile long` field",
+          "An `AtomicLong`",
+          "A plain `long` field",
+          "A `static long` field"
+        ],
+        "correct": 1,
+        "why": "Atomic classes do read-modify-write safely without locks. `volatile` alone doesn't make the increment safe."
+      },
+      {
+        "q": "Which job is `volatile` a good fit for?",
+        "options": [
+          "A total that many threads add to",
+          "A list several threads add items to",
+          "A map shared by every request",
+          "A stop flag one thread sets and others read"
+        ],
+        "correct": 3,
+        "why": "`volatile` suits a simple flag written by one thread and read by others. Values several threads update need atomics or locks."
+      }
+    ],
     "watchOut": "`volatile` suits one thread setting a flag that others read — not values several threads update.",
     "context": [
       {
@@ -140,6 +311,63 @@
       "q": "What happens if you never call `pool.shutdown()`?",
       "a": "The pool's threads stay alive, so the JVM keeps running after `main` finishes."
     },
+    "checks": [
+      {
+        "q": "Why use an `ExecutorService` instead of `new Thread(...)` for each of thousands of tasks?",
+        "options": [
+          "Each thread is costly, and a pool reuses a few",
+          "Raw threads can't run lambdas, only named classes",
+          "A pool runs every task at the very same moment",
+          "Raw threads can't be joined"
+        ],
+        "correct": 0,
+        "why": "Each raw thread is a real OS thread with about 1 MB of stack. A pool reuses a fixed set of threads instead."
+      },
+      {
+        "q": "What can a `Callable` do that a `Runnable` can't?",
+        "options": [
+          "Run on a new thread",
+          "Be passed to an `ExecutorService`",
+          "Return a value and throw checked exceptions",
+          "Run more than once on the same pool thread"
+        ],
+        "correct": 2,
+        "why": "A `Callable` returns a result and may throw checked exceptions. A `Runnable` returns nothing."
+      },
+      {
+        "q": "In the lesson's example, what does `f.get()` do?",
+        "options": [
+          "Returns `null` if not done yet",
+          "Waits until the task finishes, then returns 42",
+          "Starts the task",
+          "Cancels the task"
+        ],
+        "correct": 1,
+        "why": "`future.get()` blocks until the result is ready. Here the task sleeps 100 ms and then returns 42."
+      },
+      {
+        "q": "Your `main` method submits tasks to a fixed pool but never calls `shutdown()`. What happens when the tasks are done?",
+        "options": [
+          "The program exits normally",
+          "The tasks run again",
+          "The JVM throws an error",
+          "The program never exits"
+        ],
+        "correct": 3,
+        "why": "The pool's threads stay alive and keep the JVM running. Always shut the executor down."
+      },
+      {
+        "q": "You call three slow APIs with `pool.submit(a).get(); pool.submit(b).get(); pool.submit(c).get();`. What's the problem?",
+        "options": [
+          "They run one after another",
+          "Only the first call runs",
+          "They run on the main thread",
+          "The pool runs out of threads"
+        ],
+        "correct": 0,
+        "why": "Each `get()` waits before the next task is even submitted. Submit all three first, then collect the results."
+      }
+    ],
     "watchOut": "Calling `get()` straight after each `submit()` makes tasks run one by one — submit them all first, then collect results.",
     "context": [
       {
@@ -176,6 +404,63 @@
       "q": "Why must `lock.unlock()` go in a `finally` block?",
       "a": "So the lock is released even if the code throws — otherwise other threads wait for it forever."
     },
+    "checks": [
+      {
+        "q": "Code calls `lock.lock()`, then throws an exception before reaching `lock.unlock()`, which isn't in `finally`. What happens?",
+        "options": [
+          "Java releases the lock automatically when the exception leaves",
+          "The lock stays held; other threads wait forever",
+          "The lock is passed to the next thread",
+          "The exception is swallowed"
+        ],
+        "correct": 1,
+        "why": "`ReentrantLock` is not released for you. Put `unlock()` in a `finally` block so it always runs."
+      },
+      {
+        "q": "A thread should give up if it can't get a lock within 2 seconds. What do you use?",
+        "options": [
+          "A `synchronized` block",
+          "`Thread.sleep(2000)` first",
+          "`ReentrantLock` with `tryLock` and a timeout",
+          "A `volatile` flag"
+        ],
+        "correct": 2,
+        "why": "`tryLock` with a time limit is one of the extras `ReentrantLock` offers over `synchronized`."
+      },
+      {
+        "q": "Every request reads and updates a shared in-memory cache. Which map fits?",
+        "options": [
+          "`ConcurrentHashMap`",
+          "`HashMap`",
+          "`TreeMap`",
+          "`LinkedHashMap`"
+        ],
+        "correct": 0,
+        "why": "`ConcurrentHashMap` allows safe concurrent reads and writes without locking the whole map."
+      },
+      {
+        "q": "A list of listeners is read thousands of times a second but changed only at startup. Which list fits?",
+        "options": [
+          "`ArrayList`",
+          "`LinkedList`",
+          "`ConcurrentHashMap`",
+          "`CopyOnWriteArrayList`"
+        ],
+        "correct": 3,
+        "why": "`CopyOnWriteArrayList` copies its array on every write, so writes are costly but reads are cheap and safe."
+      },
+      {
+        "q": "`CompletableFuture.supplyAsync(() -> 5).thenApply(n -> n * 2).join()` — what's the result?",
+        "options": [
+          "`5`",
+          "`7`",
+          "`10`",
+          "A `CompletableFuture`"
+        ],
+        "correct": 2,
+        "why": "`supplyAsync` produces 5, `thenApply` doubles it, and `join()` waits for and returns the final value."
+      }
+    ],
     "context": [
       {
         "term": "`try` / `finally`",
@@ -210,6 +495,63 @@
       "q": "Thread 1 locks A then B; Thread 2 locks B then A. What's the simplest fix?",
       "a": "Make both lock A first, then B — with one order, neither can hold the lock the other is waiting for."
     },
+    "checks": [
+      {
+        "q": "Thread 1 locks `accountA` then wants `accountB`. Thread 2 locks `accountB` then wants `accountA`. What can happen?",
+        "options": [
+          "Both wait forever",
+          "One thread throws an exception",
+          "Java picks a winner after a timeout",
+          "They take turns safely"
+        ],
+        "correct": 0,
+        "why": "Each thread holds a lock the other needs. Neither can continue, so both wait forever: a deadlock."
+      },
+      {
+        "q": "What is the usual fix for that deadlock?",
+        "options": [
+          "Add a `Thread.sleep` call between taking the two locks",
+          "Make the accounts `volatile`",
+          "Use more threads",
+          "Always take the locks in the same order"
+        ],
+        "correct": 3,
+        "why": "If both threads lock `accountA` first and then `accountB`, neither can hold the second lock while waiting for the first."
+      },
+      {
+        "q": "A thread calls `Thread.sleep(5000)` inside a `synchronized` block. What happens to other threads that need that lock?",
+        "options": [
+          "They can take the lock while the first thread sleeps",
+          "They throw an exception",
+          "They stay blocked for the whole sleep",
+          "They skip the block"
+        ],
+        "correct": 2,
+        "why": "`Thread.sleep` does not release locks. `wait()` is the call that gives the lock up."
+      },
+      {
+        "q": "You call `obj.wait()` outside any `synchronized` block. What happens?",
+        "options": [
+          "It waits normally",
+          "It throws `IllegalMonitorStateException`",
+          "It returns at once",
+          "It does not compile"
+        ],
+        "correct": 1,
+        "why": "`wait()` must be called while holding the object's lock, inside `synchronized`, or it throws at runtime."
+      },
+      {
+        "q": "Several threads put entries into one plain `HashMap` at the same time. What is the risk?",
+        "options": [
+          "Nothing, `HashMap` is thread-safe",
+          "It doesn't compile with threads",
+          "Entries can silently go missing",
+          "Every put waits for the others"
+        ],
+        "correct": 2,
+        "why": "A plain `HashMap` can be corrupted by concurrent writes, so entries can vanish. Use `ConcurrentHashMap` instead."
+      }
+    ],
     "watchOut": "A plain `HashMap` shared between threads can be corrupted — use `ConcurrentHashMap` instead.",
     "context": [
       {

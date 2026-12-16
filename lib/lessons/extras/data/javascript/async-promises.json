@@ -39,6 +39,63 @@
       "q": "Inside `new Promise`, you call `resolve(1)` and then `reject(new Error(\"x\"))`. What state is the Promise in?",
       "a": "Fulfilled with `1`. The first call settles it, so the later `reject` is ignored."
     },
+    "checks": [
+      {
+        "q": "Which three states can a Promise be in?",
+        "options": [
+          "Waiting, running and finished",
+          "Started, paused and stopped",
+          "Pending, fulfilled and rejected",
+          "Empty, full and errored"
+        ],
+        "correct": 2,
+        "why": "A Promise starts pending, then settles as either fulfilled (it worked) or rejected (it failed)."
+      },
+      {
+        "q": "What does `p.then(value => console.log(value))` log for `const p = new Promise(resolve => resolve(42));`?",
+        "options": [
+          "`42`",
+          "`Promise { 42 }`",
+          "`undefined`",
+          "Nothing, because the Promise never settles"
+        ],
+        "correct": 0,
+        "why": "`resolve(42)` fulfils the Promise with `42`, and `.then()` receives that value."
+      },
+      {
+        "q": "Inside a Promise you call `resolve(\"ok\")` and then `reject(new Error(\"bad\"))`. What state does it end in?",
+        "options": [
+          "Rejected, because the last call wins",
+          "Pending, because the two calls cancel out",
+          "It throws an error straight away",
+          "Fulfilled with `\"ok\"`"
+        ],
+        "correct": 3,
+        "why": "The first call settles the Promise and its state never changes again. The later `reject` is simply ignored."
+      },
+      {
+        "q": "What does it mean when a Promise is \"settled\"?",
+        "options": [
+          "It is still waiting for a result",
+          "It has finished, either fulfilled or rejected",
+          "It has been fulfilled successfully",
+          "All of its `.then()` callbacks have already finished running"
+        ],
+        "correct": 1,
+        "why": "Settled covers both endings: fulfilled or rejected. A pending Promise is not settled yet."
+      },
+      {
+        "q": "Why can calling `reject` after `resolve` hide a bug?",
+        "options": [
+          "It crashes the whole page",
+          "It turns the value into `undefined`",
+          "The error is silently ignored, so nobody sees it",
+          "It makes the Promise run its whole executor a second time"
+        ],
+        "correct": 2,
+        "why": "Once settled, later `resolve` or `reject` calls do nothing, so an error passed to that late `reject` is never reported."
+      }
+    ],
     "watchOut": "Calling `resolve` or `reject` a second time does nothing — the first call wins, so later errors there go unnoticed.",
     "context": [
       {
@@ -69,6 +126,63 @@
       "q": "What argument does the `.finally()` callback receive?",
       "a": "None — it runs on success or failure but is given no value."
     },
+    "checks": [
+      {
+        "q": "Which method runs whether a Promise succeeds or fails?",
+        "options": [
+          "`.then()`",
+          "`.catch()`",
+          "`.resolve()`",
+          "`.finally()`"
+        ],
+        "correct": 3,
+        "why": "`.finally()` always runs once the Promise settles, so it's the place for clean-up like hiding a spinner."
+      },
+      {
+        "q": "`.catch(fn)` is shorthand for which call?",
+        "options": [
+          "`.then(null, fn)`",
+          "`.then(fn)`",
+          "`.finally(fn)`",
+          "`.then(fn, null)`"
+        ],
+        "correct": 0,
+        "why": "`.catch(fn)` only passes a rejection handler, which is exactly `.then(null, fn)`."
+      },
+      {
+        "q": "What value does the callback passed to `.finally()` receive?",
+        "options": [
+          "The fulfilled value",
+          "The error, if there was one",
+          "No value at all",
+          "The Promise itself"
+        ],
+        "correct": 2,
+        "why": "`.finally()` gets no arguments. It doesn't know or care whether the Promise worked; it just runs."
+      },
+      {
+        "q": "You show a loading spinner before a `fetch`. Where should the code that hides it go so it always disappears?",
+        "options": [
+          "In `.then()`",
+          "In `.finally()`",
+          "In `.catch()`",
+          "Right after the `fetch` line"
+        ],
+        "correct": 1,
+        "why": "`.finally()` runs on success and on failure. Putting it in `.then()` would leave the spinner stuck when the request fails."
+      },
+      {
+        "q": "Why can you write `fetch(url).then(...).catch(...).finally(...)` as one chain?",
+        "options": [
+          "Because `fetch` returns all three methods at once",
+          "Because the methods run at the same time",
+          "Because `.catch()` restarts the request",
+          "Because each method returns a new Promise"
+        ],
+        "correct": 3,
+        "why": "`.then()`, `.catch()` and `.finally()` each return a new Promise, so you can call the next method on the result."
+      }
+    ],
     "watchOut": "`.catch(fn)` is just `.then(null, fn)` — it only runs when something fails, never to check a normal value.",
     "context": [
       {
@@ -99,6 +213,63 @@
       "q": "`Promise.resolve(2).then(x => x * 3).then(x => console.log(x))` — what's logged?",
       "a": "`6` — the returned `6` is wrapped in a resolved Promise and passed to the next `.then()`."
     },
+    "checks": [
+      {
+        "q": "What does `.then(x => x * 2)` pass to the next `.then()` if `x` is `5`?",
+        "options": [
+          "A Promise that never settles",
+          "`10`",
+          "`5`",
+          "`undefined`"
+        ],
+        "correct": 1,
+        "why": "Returning a plain value from `.then()` wraps it in a resolved Promise, so the next step receives `10`."
+      },
+      {
+        "q": "A `.then()` callback returns another Promise. What does the chain do?",
+        "options": [
+          "It waits for that Promise and passes on its value",
+          "It passes the Promise object itself to the next step",
+          "It throws an error",
+          "It skips the next `.then()`"
+        ],
+        "correct": 0,
+        "why": "Returning a Promise makes the chain wait for it. The next `.then()` gets the value inside, not the wrapper."
+      },
+      {
+        "q": "What does this log? `Promise.resolve(1).then(() => { throw new Error(\"oops\"); }).catch(e => console.log(e.message));`",
+        "options": [
+          "`1`",
+          "`Error`",
+          "`\"oops\"` is never logged",
+          "`oops`"
+        ],
+        "correct": 3,
+        "why": "Throwing inside `.then()` rejects the Promise it returns, so the chain jumps to `.catch()`, which logs the message `oops`."
+      },
+      {
+        "q": "Spot the bug: `fetch(url).then(res => { res.json(); }).then(data => console.log(data));`",
+        "options": [
+          "`res.json()` should be called before `fetch`",
+          "`.then()` can't be chained twice in a row on one `fetch` call",
+          "The first callback doesn't `return`, so `data` is `undefined`",
+          "`console.log` can't print objects"
+        ],
+        "correct": 2,
+        "why": "With curly braces you must write `return`. Without it the callback returns `undefined`, and that's what the next step receives."
+      },
+      {
+        "q": "Three `.then()` steps are chained, and the first one throws. What happens to the other two?",
+        "options": [
+          "They run with `undefined`",
+          "They are skipped until a `.catch()` is reached",
+          "They run normally with the error as the value",
+          "The whole page reloads"
+        ],
+        "correct": 1,
+        "why": "A throw rejects the chain, and rejections skip `.then()` success handlers until a `.catch()` handles them."
+      }
+    ],
     "watchOut": "Forget to `return` inside a `.then()` and the next step receives `undefined` instead of your value.",
     "context": [
       {
@@ -129,6 +300,63 @@
       "q": "One of three Promises rejects. Which combinator still gives you the other two results?",
       "a": "`Promise.allSettled` — it never rejects and reports each result with its `status`."
     },
+    "checks": [
+      {
+        "q": "You load a user and their posts, and you need both before rendering. Which combinator fits?",
+        "options": [
+          "`Promise.race`",
+          "`Promise.any`",
+          "`Promise.all`",
+          "`Promise.resolve`"
+        ],
+        "correct": 2,
+        "why": "`Promise.all` waits until every Promise succeeds and gives you all the results in order."
+      },
+      {
+        "q": "`Promise.all` gets three Promises. Two succeed and one rejects. What do you get?",
+        "options": [
+          "The two successful results",
+          "The error only",
+          "All three results, with the failed one as `undefined`",
+          "Nothing, it waits forever"
+        ],
+        "correct": 1,
+        "why": "`Promise.all` rejects as soon as one fails. You get that error and lose the successful results."
+      },
+      {
+        "q": "You want every request's outcome, even if some fail. Which method should you use?",
+        "options": [
+          "`Promise.allSettled`",
+          "`Promise.all`",
+          "`Promise.race`",
+          "`Promise.any`"
+        ],
+        "correct": 0,
+        "why": "`Promise.allSettled` waits for all and never rejects. Each result has a `status`, plus `value` or `reason`."
+      },
+      {
+        "q": "What is the difference between `Promise.race` and `Promise.any`?",
+        "options": [
+          "`race` waits for all of them to settle; `any` waits for just one",
+          "They are two names for the same method",
+          "`race` only works with timers",
+          "`race` takes the first to settle; `any` takes the first to succeed"
+        ],
+        "correct": 3,
+        "why": "`race` settles with whichever finishes first, even a failure. `any` ignores failures and takes the first success."
+      },
+      {
+        "q": "In a `Promise.allSettled` result, which property holds the error of a failed Promise?",
+        "options": [
+          "`value`",
+          "`reason`",
+          "`error`",
+          "`status`"
+        ],
+        "correct": 1,
+        "why": "Fulfilled results have `value`; rejected results have `reason`. `status` tells you which kind it is."
+      }
+    ],
     "watchOut": "`Promise.all` rejects as soon as any one fails — you get that error and lose every successful result.",
     "context": [
       {
@@ -159,6 +387,63 @@
       "q": "`async function f() { return 5; }` — what does `f()` return?",
       "a": "A Promise that fulfils with `5`, not `5` itself — `async` functions always return a Promise."
     },
+    "checks": [
+      {
+        "q": "What does an `async` function always return?",
+        "options": [
+          "The value you `return`, unwrapped",
+          "`undefined`",
+          "A Promise",
+          "Whatever the last `await` returned"
+        ],
+        "correct": 2,
+        "why": "An `async` function always returns a Promise. Your `return` value becomes that Promise's fulfilled value."
+      },
+      {
+        "q": "While an `async` function is paused at `await`, can the user still click buttons on the page?",
+        "options": [
+          "No, the whole page freezes",
+          "Only if the request is fast",
+          "Only after a `setTimeout`",
+          "Yes, `await` pauses only that function"
+        ],
+        "correct": 3,
+        "why": "`await` doesn't block the main thread. Only that function waits; clicks and screen updates keep working."
+      },
+      {
+        "q": "You write `const data = await fetch(url);` inside a normal (non-`async`) function in a regular script. What happens?",
+        "options": [
+          "It's a `SyntaxError`",
+          "It works the same as in an `async` function",
+          "`data` becomes a Promise",
+          "It runs, but blocks the page"
+        ],
+        "correct": 0,
+        "why": "`await` only works inside an `async` function or at the top level of an ES module. Anywhere else it's a `SyntaxError`."
+      },
+      {
+        "q": "How do you handle a rejected `await` inside an `async` function?",
+        "options": [
+          "Add `.finally()` after `await`",
+          "Wrap it in `try` / `catch`",
+          "Use `if (await x)`",
+          "You can't, it always crashes"
+        ],
+        "correct": 1,
+        "why": "A rejected `await` throws, so a surrounding `try` / `catch` catches it like any other error."
+      },
+      {
+        "q": "In the lesson's `getUser`, what does it return when the request fails?",
+        "options": [
+          "The error object",
+          "`undefined`",
+          "A rejected Promise",
+          "A Promise that resolves to `null`"
+        ],
+        "correct": 3,
+        "why": "The `catch` block returns `null`, and since the function is `async`, that becomes a Promise resolving to `null`."
+      }
+    ],
     "watchOut": "`await` only works inside an `async` function or at the top level of a module — anywhere else it's a `SyntaxError`.",
     "context": [
       {
@@ -194,6 +479,63 @@
       "q": "Why does `const data = await res.json()` need its own `await`?",
       "a": "`res.json()` returns another Promise — reading and parsing the body takes time too."
     },
+    "checks": [
+      {
+        "q": "What does `console.log(fetch('/api/user'))` show?",
+        "options": [
+          "`Promise { <pending> }`",
+          "The user data",
+          "A `Response` object",
+          "`undefined`"
+        ],
+        "correct": 0,
+        "why": "Without `await`, you hold the Promise wrapper, not the value inside it."
+      },
+      {
+        "q": "What does `await` do with a Promise?",
+        "options": [
+          "Cancels the Promise if it takes longer than a few seconds",
+          "Waits for it to settle and gives you the value inside",
+          "Turns it into a callback",
+          "Runs it again from the start"
+        ],
+        "correct": 1,
+        "why": "`await` unwraps the Promise: it waits, then hands you the fulfilled value directly."
+      },
+      {
+        "q": "Why does a typical `fetch` need two `await`s?",
+        "options": [
+          "The first one sends the request, the second one checks the status code",
+          "`fetch` returns two Promises in an array",
+          "The first gets the `Response`, the second waits for the JSON body",
+          "It doesn't; one `await` is enough"
+        ],
+        "correct": 2,
+        "why": "`fetch` gives a `Promise<Response>`, and `res.json()` gives another Promise for the parsed body. Each needs unwrapping."
+      },
+      {
+        "q": "After `const res = await fetch(url);`, what kind of value is `res`?",
+        "options": [
+          "A Promise of a `Response`",
+          "The parsed JSON data",
+          "A string of the body",
+          "A `Response` object"
+        ],
+        "correct": 3,
+        "why": "`await` unwraps the `Promise<Response>`, so `res` is the `Response` itself. You still need `res.json()` for the data."
+      },
+      {
+        "q": "You write `const data = res.json();` without `await` and then read `data.name`. What do you get?",
+        "options": [
+          "`undefined`, because `data` is a Promise",
+          "The user's name",
+          "A `SyntaxError`",
+          "The name, but a little later"
+        ],
+        "correct": 0,
+        "why": "`res.json()` returns a Promise. A Promise has no `name` property, so `data.name` is `undefined`."
+      }
+    ],
     "watchOut": "Log a result without `await` and you see `Promise { <pending> }`, not your data.",
     "context": [
       {
@@ -224,6 +566,63 @@
       "q": "The server answers `500`. Does `await fetch(url)` throw?",
       "a": "No — the reply arrived, so the Promise resolves. `res.ok` is `false`; you must throw yourself."
     },
+    "checks": [
+      {
+        "q": "The server replies with a 404. What does the `fetch` Promise do?",
+        "options": [
+          "It rejects with a 404 error",
+          "It stays pending",
+          "It resolves, because a reply arrived",
+          "It throws a `SyntaxError`"
+        ],
+        "correct": 2,
+        "why": "`fetch` only rejects when the request can't complete at all. A 404 is a real reply, so the Promise resolves."
+      },
+      {
+        "q": "When does a `fetch` Promise reject?",
+        "options": [
+          "When the server answers with any status code of 400 or higher",
+          "When the network request fails entirely, like no internet",
+          "When the body is not JSON",
+          "When the request takes over a second"
+        ],
+        "correct": 1,
+        "why": "Rejection is for network failures such as no connection or a DNS failure. Bad status codes still resolve."
+      },
+      {
+        "q": "For which status codes is `res.ok` true?",
+        "options": [
+          "Any code below 500",
+          "Only 200",
+          "Any code that isn't 404",
+          "200 to 299"
+        ],
+        "correct": 3,
+        "why": "`res.ok` is `true` only for 200 to 299. Codes like 404 or 500 make it `false`."
+      },
+      {
+        "q": "What's the right fix so a 500 reply ends up in your `catch` block?",
+        "options": [
+          "`if (!res.ok) throw new Error(...)`",
+          "`if (res) throw new Error(...)`",
+          "Wrap `fetch` in `Promise.all`",
+          "Call `res.json()` twice"
+        ],
+        "correct": 0,
+        "why": "Checking `res.ok` and throwing yourself turns a bad status into an error your `catch` can handle."
+      },
+      {
+        "q": "You skip the `res.ok` check and the server returns an HTML error page. What happens at `res.json()`?",
+        "options": [
+          "It returns the HTML as a string",
+          "It returns `null`",
+          "It rejects with a confusing `SyntaxError`",
+          "It retries the request"
+        ],
+        "correct": 2,
+        "why": "The body is HTML, not JSON, so parsing it fails with a `SyntaxError` that hides the real problem: a bad status."
+      }
+    ],
     "watchOut": "Skip the `res.ok` check and `res.json()` fails with a confusing `SyntaxError` on an HTML error page — or treats an error body as real data.",
     "context": [
       {
@@ -254,6 +653,63 @@
       "q": "Predict the order: `setTimeout(() => log(\"A\"), 0); Promise.resolve().then(() => log(\"B\")); log(\"C\");`",
       "a": "`C`, `B`, `A` — normal code first, then the microtask, then the `setTimeout` macrotask."
     },
+    "checks": [
+      {
+        "q": "What does this log? `console.log(\"1\"); setTimeout(() => console.log(\"2\"), 0); Promise.resolve().then(() => console.log(\"3\")); console.log(\"4\");`",
+        "options": [
+          "1, 2, 3, 4",
+          "1, 4, 3, 2",
+          "1, 4, 2, 3",
+          "1, 3, 4, 2"
+        ],
+        "correct": 1,
+        "why": "Synchronous code runs first (1, 4), then microtasks like the `.then()` (3), then the `setTimeout` macrotask (2)."
+      },
+      {
+        "q": "Which kind of job are Promise callbacks?",
+        "options": [
+          "Macrotasks",
+          "Synchronous code",
+          "Render steps",
+          "Microtasks"
+        ],
+        "correct": 3,
+        "why": "Promise callbacks are microtasks. They run after the current code but before the next macrotask."
+      },
+      {
+        "q": "Which of these is a macrotask?",
+        "options": [
+          "A `setTimeout` callback",
+          "A `.then()` callback",
+          "A `.catch()` callback",
+          "Code after `await`"
+        ],
+        "correct": 0,
+        "why": "`setTimeout` and `setInterval` callbacks are macrotasks. The other three are Promise callbacks, which are microtasks."
+      },
+      {
+        "q": "Five Promise callbacks are waiting and one `setTimeout` is due. What happens once the current code ends?",
+        "options": [
+          "The timer runs, then the five callbacks",
+          "One callback, then the timer, then the rest",
+          "All five callbacks run, then the timer",
+          "They run in the order they were created"
+        ],
+        "correct": 2,
+        "why": "The microtask queue is drained completely before the next macrotask, so all Promise callbacks go before the timer."
+      },
+      {
+        "q": "What does `setTimeout(fn, 0)` actually mean?",
+        "options": [
+          "Run `fn` right now",
+          "Run `fn` after the current code and any waiting Promise callbacks",
+          "Run `fn` before any Promise callbacks that are already waiting in line",
+          "Never run `fn`"
+        ],
+        "correct": 1,
+        "why": "A delay of 0 is not \"now\". The callback still waits for synchronous code and all microtasks to finish."
+      }
+    ],
     "watchOut": "`setTimeout(fn, 0)` doesn't mean \"now\" — it still waits behind every Promise callback.",
     "context": [
       {
@@ -284,6 +740,63 @@
       "q": "In the analogy, what does \"the kitchen says they're out\" correspond to?",
       "a": "The Promise being rejected — the operation failed, so no value will come."
     },
+    "checks": [
+      {
+        "q": "In the restaurant analogy, what does the receipt stand for?",
+        "options": [
+          "The `await` keyword",
+          "The value you get at the end",
+          "The Promise object",
+          "The kitchen doing the work"
+        ],
+        "correct": 2,
+        "why": "The receipt is the Promise: a handle for food (the value) that doesn't exist yet."
+      },
+      {
+        "q": "In the analogy, the kitchen tells you they've run out. Which Promise state is that?",
+        "options": [
+          "Rejected",
+          "Pending",
+          "Fulfilled",
+          "Resolved"
+        ],
+        "correct": 0,
+        "why": "Being told the dish is sold out is the failure case, which is a rejected Promise."
+      },
+      {
+        "q": "What does \"you don't stand at the counter waiting\" teach about Promises?",
+        "options": [
+          "Promises are always fast",
+          "You must keep checking the Promise in a loop until it's ready",
+          "You can only hold one Promise at a time",
+          "Your code carries on with other work while the result is pending"
+        ],
+        "correct": 3,
+        "why": "That's the point of a Promise: you keep the receipt and do other things until the result is ready."
+      },
+      {
+        "q": "You've ordered and hold a receipt, but the food hasn't arrived. Which state is your Promise in?",
+        "options": [
+          "Fulfilled",
+          "Pending",
+          "Rejected",
+          "Settled"
+        ],
+        "correct": 1,
+        "why": "Until the food arrives or the kitchen says no, the Promise is still pending, so it isn't settled yet."
+      },
+      {
+        "q": "In the analogy, what is the food?",
+        "options": [
+          "The Promise object",
+          "The `.then()` callback",
+          "The value the Promise delivers",
+          "The error"
+        ],
+        "correct": 2,
+        "why": "The food is the actual value. The receipt (Promise) only stands for it until it's ready."
+      }
+    ],
     "context": []
   },
   {
@@ -296,6 +809,63 @@
       "q": "`Promise.resolve(1).then(() => log(\"a\")); log(\"b\");` — which logs first?",
       "a": "`b` — the `.then()` callback waits until the current normal code finishes."
     },
+    "checks": [
+      {
+        "q": "What does this log? `Promise.resolve(42).then(v => console.log(\"async:\", v)); console.log(\"sync\");`",
+        "options": [
+          "`async: 42`, then `sync`",
+          "Only `sync`",
+          "Only `async: 42`",
+          "`sync`, then `async: 42`"
+        ],
+        "correct": 3,
+        "why": "Even for an already-resolved Promise, the `.then()` callback is a microtask and runs after the current synchronous code."
+      },
+      {
+        "q": "When does a `.then()` callback run on a Promise that's already resolved?",
+        "options": [
+          "Later, as a microtask",
+          "Immediately, inside the `.then()` call",
+          "After the next `setTimeout`",
+          "Only after the page redraws"
+        ],
+        "correct": 0,
+        "why": "`.then()` callbacks are always scheduled as microtasks, even if the value is already there."
+      },
+      {
+        "q": "Why does JavaScript always run `.then()` callbacks later, even for instant values?",
+        "options": [
+          "Because running callbacks later makes Promises faster overall",
+          "To save memory",
+          "So your code's running order never depends on hidden timing",
+          "Because `Promise.resolve` is slow"
+        ],
+        "correct": 2,
+        "why": "If callbacks sometimes ran at once and sometimes later, the order would depend on timing you can't see. Always-later keeps it predictable."
+      },
+      {
+        "q": "`let x = 1; Promise.resolve().then(() => { x = 2; }); console.log(x);` What is logged?",
+        "options": [
+          "`2`",
+          "`1`",
+          "`undefined`",
+          "It throws an error"
+        ],
+        "correct": 1,
+        "why": "The `.then()` callback hasn't run yet when `console.log` executes, so `x` is still `1`."
+      },
+      {
+        "q": "A beginner says: \"`Promise.resolve(5).then(f)` calls `f` right away because the value is ready.\" What's wrong?",
+        "options": [
+          "Nothing, that's correct",
+          "`Promise.resolve` can't take a plain number, only another Promise",
+          "`f` never runs at all",
+          "`f` is queued as a microtask and runs after the current code"
+        ],
+        "correct": 3,
+        "why": "`.then()` never runs its callback straight away. It's queued and runs after the current synchronous code finishes."
+      }
+    ],
     "watchOut": "An already-resolved Promise doesn't make `.then()` run straight away — code after it still runs first.",
     "context": [
       {

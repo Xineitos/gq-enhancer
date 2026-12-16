@@ -43,6 +43,63 @@
       "q": "`paymentClient()` calls `httpClient()`. How many `HttpClient` objects end up existing?",
       "a": "One — the proxy hands back the existing singleton instead of running the method again."
     },
+    "checks": [
+      {
+        "q": "What does a `@Bean` method inside a `@Configuration` class do?",
+        "options": [
+          "It runs once at startup and then is thrown away",
+          "It builds an object that Spring registers as a bean",
+          "It marks the class itself as a bean to scan",
+          "It replaces the `@Component` on another class"
+        ],
+        "correct": 1,
+        "why": "Each `@Bean` method builds an object, and Spring registers what it returns as a bean that others can inject."
+      },
+      {
+        "q": "In `HttpConfig`, `paymentClient()` calls `httpClient()`. How many `HttpClient` objects does Spring end up with?",
+        "options": [
+          "Two, one for each method that calls `httpClient()`",
+          "None, the call fails at startup",
+          "One for each bean that injects it",
+          "One, the existing singleton is returned"
+        ],
+        "correct": 3,
+        "why": "The `@Configuration` proxy intercepts the call to `httpClient()` and hands back the singleton already registered."
+      },
+      {
+        "q": "Why does calling a `@Bean` method from another `@Bean` method not create a second object?",
+        "options": [
+          "A Spring proxy around the class intercepts those calls",
+          "The Java compiler caches the result of every method call",
+          "`HttpClient` can only be created once per app",
+          "The `@Bean` method is marked `static`"
+        ],
+        "correct": 0,
+        "why": "Spring generates a subclass of the `@Configuration` class. It catches calls to `@Bean` methods and returns the existing bean."
+      },
+      {
+        "q": "If there were no proxy, what would `new PaymentClient(httpClient())` do?",
+        "options": [
+          "Reuse the registered `HttpClient` bean",
+          "Fail to compile",
+          "Create a second `HttpClient` with its own settings",
+          "Throw an error at startup"
+        ],
+        "correct": 2,
+        "why": "A plain method call runs the method body again, building a new client. The proxy is what turns the call into a lookup of the singleton."
+      },
+      {
+        "q": "You need a bean of a library class that you cannot add `@Component` to. What do you write?",
+        "options": [
+          "A `@Value` field holding the class name",
+          "A `@Profile` annotation on the library class",
+          "An `application.properties` entry naming it",
+          "A `@Bean` method in a `@Configuration` class"
+        ],
+        "correct": 3,
+        "why": "A `@Bean` method can build any object, including library classes like `HttpClient`, and register it as a bean."
+      }
+    ],
     "context": [
       {
         "term": "`@Bean` method",
@@ -77,6 +134,63 @@
       "q": "`payment.retries` isn't set anywhere. What value does `retries` get?",
       "a": "`3` — the default after the colon in `${payment.retries:3}`."
     },
+    "checks": [
+      {
+        "q": "`@Value(\"${payment.retries:3}\") int retries;` and no `payment.retries` property is set. What is `retries`?",
+        "options": [
+          "`0`",
+          "`3`",
+          "Startup fails",
+          "`null`"
+        ],
+        "correct": 1,
+        "why": "The part after the colon is the default, used when the property is missing. So `retries` is 3."
+      },
+      {
+        "q": "The same field, but `application.properties` has `payment.retries=5`. What is `retries`?",
+        "options": [
+          "`5`",
+          "`3`",
+          "`8`",
+          "Startup fails with a conflict"
+        ],
+        "correct": 0,
+        "why": "The default is only used when the property is missing. A value in the file wins."
+      },
+      {
+        "q": "Several classes need the payment URL, timeout and retry count. What is the cleanest way to read them?",
+        "options": [
+          "A `@Value` field for each setting in each class",
+          "Hard-code them as constants in one class",
+          "One `@ConfigurationProperties(prefix = \"payment\")` class",
+          "Read the file by hand with `FileReader`"
+        ],
+        "correct": 2,
+        "why": "`@ConfigurationProperties` binds every `payment.*` setting to one typed class, so all settings live in one place with real types."
+      },
+      {
+        "q": "`PaymentProperties` has `@ConfigurationProperties`, but the app has no `@ConfigurationPropertiesScan` or `@EnableConfigurationProperties`. What happens when it's injected?",
+        "options": [
+          "Spring finds it automatically",
+          "Its fields are all `null`",
+          "Its fields get default values",
+          "Startup fails: no such bean exists"
+        ],
+        "correct": 3,
+        "why": "`@ConfigurationProperties` alone does not create a bean. Without the scan or enable annotation there is nothing to inject."
+      },
+      {
+        "q": "A properties class has `@Validated`, and someone sets an invalid timeout. When do you find out?",
+        "options": [
+          "When the app starts, which stops it",
+          "The first time the timeout value is actually used",
+          "Never, the bad value is ignored",
+          "Only when tests run"
+        ],
+        "correct": 0,
+        "why": "With `@Validated`, a bad value stops the app at startup instead of failing later on first use."
+      }
+    ],
     "watchOut": "`@ConfigurationProperties` alone doesn't create a bean — without `@ConfigurationPropertiesScan` or `@EnableConfigurationProperties`, injecting it fails at startup.",
     "context": [
       {
@@ -112,6 +226,63 @@
       "q": "The app starts with `--spring.profiles.active=prod`. Which `DataSource` bean exists?",
       "a": "Only `prodDb` — `devDb` is skipped because the `dev` profile isn't active."
     },
+    "checks": [
+      {
+        "q": "What does `@Profile(\"dev\")` on a `@Bean` method do?",
+        "options": [
+          "Creates the bean in every profile except `dev`",
+          "Loads `application-dev.properties` at once",
+          "Creates the bean only when `dev` is active",
+          "Makes `dev` the default profile"
+        ],
+        "correct": 2,
+        "why": "A bean with `@Profile(\"dev\")` is registered only while the `dev` profile is active."
+      },
+      {
+        "q": "You start the app with `--spring.profiles.active=prod`. Which property files are loaded?",
+        "options": [
+          "Only `application-prod.properties`",
+          "`application.properties`, then `application-prod.properties` on top",
+          "Only `application.properties`",
+          "`application-prod.properties`, then `application.properties` on top"
+        ],
+        "correct": 1,
+        "why": "The base file always loads, and the profile file loads on top of it, so its values win where both set the same key."
+      },
+      {
+        "q": "`application.properties` has `db.pool=5` and `application-prod.properties` has `db.pool=20`. With `prod` active, what is `db.pool`?",
+        "options": [
+          "`5`",
+          "`25`",
+          "Startup fails with a conflict",
+          "`20`"
+        ],
+        "correct": 3,
+        "why": "The profile-specific file is loaded on top of the base file, so its value replaces the base one."
+      },
+      {
+        "q": "Using the `DataSourceConfig` example, you start the app with no profile active. What happens?",
+        "options": [
+          "The `dev` database is used, since it is listed first in the class",
+          "Neither `DataSource` exists, so beans needing one fail at startup",
+          "Both `DataSource` beans are created",
+          "The `prod` database is used by default"
+        ],
+        "correct": 1,
+        "why": "Each bean needs its profile to be active. With none active, neither is registered and anything that needs a `DataSource` fails."
+      },
+      {
+        "q": "You want an already-built jar to run with the `prod` profile, without changing its files. What do you do?",
+        "options": [
+          "Rename the jar to `app-prod.jar` so Spring picks the profile",
+          "Add `@Profile(\"prod\")` to the main class",
+          "Pass `--spring.profiles.active=prod` when starting it",
+          "Put a `prod` folder next to the jar"
+        ],
+        "correct": 2,
+        "why": "`spring.profiles.active` can be set on the command line or in an environment variable, so no file in the jar has to change."
+      }
+    ],
     "watchOut": "With no profile active, neither the `dev` nor the `prod` `DataSource` exists — anything that needs one fails at startup.",
     "context": [
       {
@@ -147,6 +318,63 @@
       "q": "The file says `server.port=8080`, the environment has `SERVER_PORT=9090`, the command line has `--server.port=7070`. Which port?",
       "a": "`7070` — command-line arguments beat environment variables, which beat the file."
     },
+    "checks": [
+      {
+        "q": "`application.properties` sets `server.port=8080`, `SERVER_PORT=9090` is in the environment, and you pass `--server.port=7070`. Which port is used?",
+        "options": [
+          "`7070`",
+          "`8080`",
+          "`9090`",
+          "Startup fails with a conflict"
+        ],
+        "correct": 0,
+        "why": "Command-line arguments are the strongest source here, so they override both the environment variable and the file."
+      },
+      {
+        "q": "`prod` is active. `application-prod.properties` sets `server.port=8081` and the environment has `SERVER_PORT=9090`. Which port is used?",
+        "options": [
+          "`8081`",
+          "`8080`",
+          "`9090`",
+          "The lower of the two"
+        ],
+        "correct": 2,
+        "why": "Environment variables are stronger than profile-specific files, so 9090 wins."
+      },
+      {
+        "q": "A class has `@Value(\"${api.key}\")`, with no default, and no `api.key` anywhere. What happens?",
+        "options": [
+          "The field is set to `null`",
+          "The field is set to an empty string",
+          "The field keeps the literal text `${api.key}` as its value",
+          "Startup fails: \"Could not resolve placeholder\""
+        ],
+        "correct": 3,
+        "why": "A missing property used by `@Value` without a default stops the app at startup."
+      },
+      {
+        "q": "You committed an API key in `application.properties`, then deleted the line in the next commit. Is the key safe now?",
+        "options": [
+          "Yes, the deletion removed it everywhere",
+          "No, it still sits in the repository history",
+          "Yes, as long as nobody pulled the repository in between",
+          "Only if the file is renamed afterwards"
+        ],
+        "correct": 1,
+        "why": "Version control keeps every past commit, so anyone with access can still read the key in the history."
+      },
+      {
+        "q": "Where should the production payment API key come from?",
+        "options": [
+          "An environment variable on the server",
+          "`application-prod.properties` in the repository",
+          "A constant in the payment class",
+          "A `@Value` default after the colon"
+        ],
+        "correct": 0,
+        "why": "Injecting secrets from the environment keeps them out of the repository. Any file or code you commit can be read by everyone with access."
+      }
+    ],
     "watchOut": "A secret committed in `application.properties` stays in the repository's history even after you delete the line.",
     "context": [
       {

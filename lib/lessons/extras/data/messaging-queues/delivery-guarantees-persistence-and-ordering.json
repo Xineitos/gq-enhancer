@@ -33,6 +33,63 @@
       "q": "A consumer crashes after doing the work but before acknowledging. Under at-least-once, what happens next?",
       "a": "The broker never got the acknowledgement, so it delivers the message again — and the consumer handles it a second time."
     },
+    "checks": [
+      {
+        "q": "A consumer acknowledges a message before processing it, then crashes part-way. Which delivery model is this, and what happens?",
+        "options": [
+          "At-least-once; the message is redelivered",
+          "Exactly-once; the broker rolls back",
+          "At-most-once; the message is lost",
+          "At-least-once; the message is duplicated"
+        ],
+        "correct": 2,
+        "why": "Acknowledging before processing is at-most-once. The broker already removed the message, so a crash loses it."
+      },
+      {
+        "q": "A consumer acknowledges only after processing. It crashes after the work but before acknowledging. What happens?",
+        "options": [
+          "The broker delivers the message again",
+          "The message is lost",
+          "The broker marks it as done anyway",
+          "The producer is asked to resend the message"
+        ],
+        "correct": 0,
+        "why": "This is at-least-once. No acknowledgement arrived, so the broker redelivers, and the work may be done twice."
+      },
+      {
+        "q": "What is the main concern with at-least-once delivery?",
+        "options": [
+          "Message loss",
+          "Messages arriving out of order",
+          "Very slow delivery",
+          "Duplicate processing"
+        ],
+        "correct": 3,
+        "why": "At-least-once may deliver a message more than once, so the main risk is processing it twice."
+      },
+      {
+        "q": "A Kafka transaction reads an order, writes a record and charges a card. What does exactly-once cover?",
+        "options": [
+          "Everything, including the card charge",
+          "Reading and writing Kafka records, not the card charge",
+          "Only the card charge",
+          "Nothing at all, unless the topic has just a single partition"
+        ],
+        "correct": 1,
+        "why": "Kafka transactions cover reading and writing Kafka records, but not outside effects like a card charge or an email."
+      },
+      {
+        "q": "A team picks at-most-once delivery to avoid duplicates. What problem have they taken on instead?",
+        "options": [
+          "Messages can be quietly lost",
+          "Messages arrive out of order",
+          "Every message is delivered twice",
+          "Consumers can no longer acknowledge"
+        ],
+        "correct": 0,
+        "why": "At-most-once swaps duplicates for possible message loss: a crash after acknowledging loses the message."
+      }
+    ],
     "watchOut": "Choosing at-most-once to avoid duplicates just swaps one problem for another: messages that are quietly lost.",
     "context": [
       {
@@ -63,6 +120,63 @@
       "q": "A consumer stores every processed `orderId`. `ORD5001` arrives again. What should it do?",
       "a": "Ignore it (and acknowledge it) — `ORD5001` is already recorded as done, so repeating it would duplicate the effect."
     },
+    "checks": [
+      {
+        "q": "What does an idempotent consumer do?",
+        "options": [
+          "Processes each message faster each time it is retried",
+          "Rejects any message whose ID it has not seen before",
+          "Gives the same result whether a message is processed once or many times",
+          "Makes sure each message reaches only one consumer in the group"
+        ],
+        "correct": 2,
+        "why": "Idempotent means repeats have no extra effect, for example by ignoring an orderId it has already handled."
+      },
+      {
+        "q": "A consumer keeps processed order IDs in an in-memory list. It restarts and gets redeliveries. What goes wrong?",
+        "options": [
+          "The list is lost, so repeats are processed again",
+          "The list is saved to disk automatically",
+          "Redeliveries skip the consumer after a restart",
+          "The broker removes duplicates for it"
+        ],
+        "correct": 0,
+        "why": "Memory is wiped on restart, which is exactly when redeliveries happen. The record must be durable, like a database table."
+      },
+      {
+        "q": "Where is the best place to record processed message IDs?",
+        "options": [
+          "In a log file read once a day",
+          "In the message headers",
+          "In a list kept in the consumer's memory while it runs",
+          "In a database, updated with the business change"
+        ],
+        "correct": 3,
+        "why": "A durable record updated in the same transaction means the business change and the 'done' record stay in step."
+      },
+      {
+        "q": "Kafka is set up for exactly-once delivery. Do you still need idempotency for card payments?",
+        "options": [
+          "No, exactly-once covers card charges",
+          "Yes, delivery and business processing are not the same",
+          "No, Kafka blocks duplicate payments",
+          "Only if the topic has several partitions"
+        ],
+        "correct": 1,
+        "why": "Exactly-once delivery is not automatically exactly-once business processing, so money-moving consumers still need idempotency checks."
+      },
+      {
+        "q": "Which situation most needs an idempotency check?",
+        "options": [
+          "Refreshing a dashboard counter display",
+          "Logging that a page was viewed for debugging",
+          "Showing a cached product image",
+          "Shipping a parcel when an order message arrives"
+        ],
+        "correct": 3,
+        "why": "Duplicate processing there sends two parcels, a real business cost. The others are harmless if repeated."
+      }
+    ],
     "context": [
       {
         "term": "Idempotent consumer",
@@ -87,6 +201,63 @@
       "q": "The processing app is offline overnight and the messages are non-persistent. What risk is there?",
       "a": "If the broker restarts overnight, the messages are lost — only persistent messages are kept on disk."
     },
+    "checks": [
+      {
+        "q": "Where does a broker keep persistent messages?",
+        "options": [
+          "In memory only",
+          "On disk",
+          "In the producer's cache",
+          "In the consumer's database"
+        ],
+        "correct": 1,
+        "why": "Persistent messages are written to disk, so they survive a broker or server restart."
+      },
+      {
+        "q": "A broker restarts. Which messages are lost?",
+        "options": [
+          "Non-persistent messages",
+          "Persistent messages",
+          "Only messages already acknowledged",
+          "Messages with an expiry time"
+        ],
+        "correct": 0,
+        "why": "Non-persistent messages are held in memory, so a broker restart loses them."
+      },
+      {
+        "q": "The broker's disk fails and there is no backup or replica. What happens to persistent messages on it?",
+        "options": [
+          "They are restored from memory",
+          "They move to the dead-letter queue",
+          "They are lost",
+          "They are resent by the consumer"
+        ],
+        "correct": 2,
+        "why": "Persistence protects against restarts, not losing the disk itself. Without a backup or replica, the messages are gone."
+      },
+      {
+        "q": "Why might a team choose non-persistent messages?",
+        "options": [
+          "They survive restarts better",
+          "They never expire",
+          "They are always delivered in the order they were sent",
+          "They are faster, being held in memory"
+        ],
+        "correct": 3,
+        "why": "Memory is faster than disk, but non-persistent messages are lost if the broker restarts."
+      },
+      {
+        "q": "A payment message is sent while the processing app is offline. What decides how long it is kept for later?",
+        "options": [
+          "The persistence and retention settings",
+          "The size of the payload",
+          "The consumer's programming language",
+          "The number of producers"
+        ],
+        "correct": 0,
+        "why": "The broker retains it according to its persistence and retention configuration."
+      }
+    ],
     "context": [
       {
         "term": "Persistent vs non-persistent",
@@ -116,6 +287,63 @@
       "q": "A Kafka topic has 3 partitions. Two events for the same order land in different partitions. Is their order guaranteed?",
       "a": "No — Kafka only guarantees order within one partition, so they could be processed either way round."
     },
+    "checks": [
+      {
+        "q": "A Kafka topic has 3 partitions. What does Kafka guarantee about order?",
+        "options": [
+          "Order across the whole topic",
+          "Order within each partition only",
+          "No ordering at all",
+          "Order only for the first partition"
+        ],
+        "correct": 1,
+        "why": "Each partition is a separate log read at its own speed, so order is guaranteed within a partition, not across the topic."
+      },
+      {
+        "q": "One queue has three competing consumers. Messages A then B arrive. Can B be finished before A?",
+        "options": [
+          "No, a queue always processes in order",
+          "No, the broker holds B back until A has been fully processed",
+          "Only if B has a higher priority",
+          "Yes, consumers work in parallel and at different speeds"
+        ],
+        "correct": 3,
+        "why": "Even one queue can be processed out of order when several consumers compete for it."
+      },
+      {
+        "q": "A payment event is processed before its 'order created' event. What is the likely result?",
+        "options": [
+          "The payment service can't find the order and rejects it",
+          "The payment waits automatically for the order",
+          "The order is created by the payment service",
+          "Nothing; order does not matter here"
+        ],
+        "correct": 0,
+        "why": "The payment service looks up an order that does not exist yet, so it rejects or errors on the payment."
+      },
+      {
+        "q": "Message A fails and is retried after messages B and C are processed. What has happened to order?",
+        "options": [
+          "Order is kept because A was sent first",
+          "B and C are rolled back",
+          "A is now processed after later messages",
+          "A is moved to a separate topic"
+        ],
+        "correct": 2,
+        "why": "Retrying a failed message after later ones is one way a single queue ends up processed out of order."
+      },
+      {
+        "q": "What is the safest assumption about message order?",
+        "options": [
+          "Messages sent first are always processed first everywhere",
+          "Check what ordering your technology actually promises",
+          "Order only matters for topics, not queues",
+          "Persistent messages are always in order"
+        ],
+        "correct": 1,
+        "why": "Ordering guarantees differ by technology, so you shouldn't assume sent first means processed first."
+      }
+    ],
     "watchOut": "Don't assume \"sent first, processed first\" — check what ordering your technology actually promises.",
     "context": [
       {
@@ -141,6 +369,63 @@
       "q": "With synchronous calls to inventory, what happens to orders placed during the outage?",
       "a": "They fail or hang for the 10 minutes, because each order waits for an inventory reply that never comes."
     },
+    "checks": [
+      {
+        "q": "In the exercise, how many orders arrive and how long is inventory down?",
+        "options": [
+          "10 orders for 100 minutes",
+          "1,000 orders for 1 minute",
+          "100 orders for 1 hour",
+          "100 orders for 10 minutes"
+        ],
+        "correct": 3,
+        "why": "The scenario has 100 orders while the inventory service is unavailable for 10 minutes."
+      },
+      {
+        "q": "In the scenario, the order app sends to a queue, not directly to inventory. Which idea lets it keep taking orders?",
+        "options": [
+          "Decoupling",
+          "Ordering",
+          "Expiry",
+          "Serialization"
+        ],
+        "correct": 0,
+        "why": "Decoupling means the order app does not depend directly on inventory being up."
+      },
+      {
+        "q": "The orders must survive if the broker restarts during the outage. Which setting matters?",
+        "options": [
+          "Non-persistent delivery",
+          "Using publish/subscribe",
+          "Persistent messages",
+          "A shorter message expiry"
+        ],
+        "correct": 2,
+        "why": "Persistent messages are written to disk, so they survive a broker restart during the outage."
+      },
+      {
+        "q": "What do the queued orders become while inventory is down?",
+        "options": [
+          "A dead-letter queue",
+          "A backlog to process later",
+          "Duplicate messages",
+          "Synchronous requests"
+        ],
+        "correct": 1,
+        "why": "Messages that wait for a consumer to return form a backlog, which is worked through when it recovers."
+      },
+      {
+        "q": "Which of these does the exercise say it is testing?",
+        "options": [
+          "Encryption, compression and routing",
+          "Partitioning, replication, log compaction and consumer offsets",
+          "Caching, indexing and sharding",
+          "Decoupling, persistence, async processing and retries"
+        ],
+        "correct": 3,
+        "why": "The exercise's goal is to understand decoupling, persistence, asynchronous processing and retry mechanisms."
+      }
+    ],
     "context": [
       {
         "term": "Backlog",
@@ -160,6 +445,63 @@
       "q": "Why not retry a failing order message forever?",
       "a": "A message that always fails would waste processing or block the queue forever; after a set number of retries it goes to the dead-letter queue."
     },
+    "checks": [
+      {
+        "q": "The order app calls inventory synchronously during the 10-minute outage. What happens to orders?",
+        "options": [
+          "They are queued and processed later",
+          "They fail or wait the full 10 minutes",
+          "They are sent to a dead-letter queue",
+          "They succeed but skip inventory"
+        ],
+        "correct": 1,
+        "why": "Each call blocks on an inventory reply that never comes, so orders fail or wait."
+      },
+      {
+        "q": "With a queue in place, what does inventory do when it comes back?",
+        "options": [
+          "Works through the backlog of stored orders",
+          "Asks the order app to resend everything",
+          "Processes only orders sent after it returned",
+          "Deletes the old orders as stale"
+        ],
+        "correct": 0,
+        "why": "The 100 orders were stored on the queue, so inventory processes the backlog when it recovers."
+      },
+      {
+        "q": "One order message fails every time it is processed. What should happen to it?",
+        "options": [
+          "Keep retrying it forever, however long it takes to succeed",
+          "Delete it straight away",
+          "Retry a few times, then move it to a dead-letter queue",
+          "Send it back to the customer"
+        ],
+        "correct": 2,
+        "why": "Limited retries handle temporary faults, then the dead-letter queue sets it aside for investigation."
+      },
+      {
+        "q": "Why move a repeatedly failing message to a dead-letter queue instead of retrying forever?",
+        "options": [
+          "Dead-letter queues process messages faster",
+          "It makes the message persistent",
+          "It fixes the message automatically",
+          "So it doesn't hold up the rest of the backlog"
+        ],
+        "correct": 3,
+        "why": "A poison message retried forever blocks the queue. Setting it aside lets the other orders flow."
+      },
+      {
+        "q": "With a queue, what does the order application do during the inventory outage?",
+        "options": [
+          "Stops accepting orders",
+          "Keeps working and accepting orders",
+          "Switches to synchronous calls",
+          "Waits for an acknowledgement from inventory"
+        ],
+        "correct": 1,
+        "why": "Orders are stored on the queue, so the order application keeps working while inventory is down."
+      }
+    ],
     "context": [
       {
         "term": "Poison message",

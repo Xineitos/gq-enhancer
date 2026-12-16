@@ -44,6 +44,63 @@
       "q": "Why is `SELECT *` a bad idea in a production Athena or Redshift query?",
       "a": "It reads every column, and those engines cost more or run slower the more data they read. Name only the columns you need."
     },
+    "checks": [
+      {
+        "q": "`WHERE status = 'PAID' AND region = 'EU' OR region = 'UK'`. Which extra rows can this return by mistake?",
+        "options": [
+          "Paid orders from any region",
+          "Unpaid orders from the EU",
+          "Unpaid orders from the UK",
+          "No extra rows, it's correct"
+        ],
+        "correct": 2,
+        "why": "`AND` binds tighter than `OR`, so this reads as (PAID and EU) OR UK. Every UK order comes back, paid or not. Put brackets round the `OR`."
+      },
+      {
+        "q": "Why should you avoid `SELECT *` in production queries on Athena?",
+        "options": [
+          "Athena bills per data scanned, and it reads every column",
+          "`SELECT *` returns rows in a random order",
+          "Athena doesn't support `SELECT *` at all",
+          "It skips columns that contain `NULL` values"
+        ],
+        "correct": 0,
+        "why": "`SELECT *` reads every column. Athena charges by data scanned, so you pay for columns you don't need, and column-based engines slow down."
+      },
+      {
+        "q": "You write `ORDER BY amount` with no direction. How are rows sorted?",
+        "options": [
+          "Largest first",
+          "In the order they were inserted",
+          "Randomly, unless you add `LIMIT`",
+          "Smallest first"
+        ],
+        "correct": 3,
+        "why": "`ASC` (ascending) is the default for `ORDER BY`, so the smallest amounts come first. Add `DESC` for largest first."
+      },
+      {
+        "q": "`orders` has 1,000 rows across 4 regions. How many rows does `SELECT DISTINCT region FROM orders` return?",
+        "options": [
+          "1,000",
+          "4",
+          "1",
+          "250"
+        ],
+        "correct": 1,
+        "why": "`DISTINCT` removes repeated rows from the result, leaving one row for each of the 4 different regions."
+      },
+      {
+        "q": "You want the 10 biggest paid orders. Which ending is right?",
+        "options": [
+          "`ORDER BY amount LIMIT 10`",
+          "`LIMIT 10 ORDER BY amount DESC`",
+          "`ORDER BY amount DESC LIMIT 10`",
+          "`DISTINCT 10 ORDER BY amount`"
+        ],
+        "correct": 2,
+        "why": "Sort largest first with `DESC`, then `LIMIT 10` keeps the first ten rows. Without `DESC` you'd get the ten smallest."
+      }
+    ],
     "watchOut": "`status = 'PAID' AND region = 'EU' OR region = 'UK'` also returns unpaid UK orders. Put brackets round the `OR`.",
     "context": [
       {
@@ -74,6 +131,63 @@
       "q": "Does `amount BETWEEN 10 AND 100` include an order of exactly 100?",
       "a": "Yes — `BETWEEN` includes both end values."
     },
+    "checks": [
+      {
+        "q": "Does `WHERE amount BETWEEN 10 AND 100` include an order of exactly 100?",
+        "options": [
+          "No, `BETWEEN` excludes the top value",
+          "No, it excludes both ends",
+          "Only if `amount` is an integer",
+          "Yes, `BETWEEN` includes both ends"
+        ],
+        "correct": 3,
+        "why": "`BETWEEN` is inclusive on both ends, so 10 and 100 are both included."
+      },
+      {
+        "q": "In Redshift, `WHERE name LIKE 'ana%'` misses `'Ana Silva'`. What's the fix?",
+        "options": [
+          "`WHERE LOWER(name) LIKE 'ana%'`",
+          "`WHERE name LIKE '%ana'`",
+          "`WHERE name = 'ana%'`",
+          "`WHERE name LIKE 'ana_'`"
+        ],
+        "correct": 0,
+        "why": "`LIKE` is case-sensitive in Redshift, PostgreSQL and Athena. Lower-casing the column first makes `'Ana'` match `'ana'`."
+      },
+      {
+        "q": "Which value matches `code LIKE 'A_1'`?",
+        "options": [
+          "`'A1'`",
+          "`'AB1'`",
+          "`'ABC1'`",
+          "`'A11X'`"
+        ],
+        "correct": 1,
+        "why": "`_` matches exactly one character, so the value must be A, one character, then 1. `'AB1'` fits; `%` would allow any number."
+      },
+      {
+        "q": "Which is the cleanest way to keep orders whose status is PAID or SHIPPED?",
+        "options": [
+          "`status LIKE 'PAID%SHIPPED'`",
+          "`status BETWEEN 'PAID' AND 'SHIPPED'`",
+          "`status IN ('PAID', 'SHIPPED')`",
+          "`status = 'PAID' AND status = 'SHIPPED'`"
+        ],
+        "correct": 2,
+        "why": "`IN` matches any value in the list. `BETWEEN` on text would match everything alphabetically in between, and the `AND` version can never be true."
+      },
+      {
+        "q": "Which filter finds every Gmail address in `email`?",
+        "options": [
+          "`email LIKE '@gmail.com'`",
+          "`email LIKE '%@gmail.com'`",
+          "`email LIKE '_@gmail.com'`",
+          "`email IN ('%@gmail.com')`"
+        ],
+        "correct": 1,
+        "why": "`%` matches any number of characters before `@gmail.com`. `_` allows exactly one character, and `IN` doesn't use wildcards."
+      }
+    ],
     "watchOut": "`name LIKE 'ana%'` misses `'Ana Silva'` in Redshift, PostgreSQL and Athena, because `a` and `A` differ. Lower-case the column first.",
     "context": [
       {
@@ -104,6 +218,63 @@
       "q": "How many rows does `WHERE customer_id = NULL` return?",
       "a": "None — `= NULL` is never true, even for rows where `customer_id` is `NULL`. Use `IS NULL`."
     },
+    "checks": [
+      {
+        "q": "What does `SELECT * FROM orders WHERE customer_id = NULL` return?",
+        "options": [
+          "Orders with a missing customer",
+          "Every order",
+          "An error",
+          "No rows"
+        ],
+        "correct": 3,
+        "why": "Comparing anything with `NULL` using `=` gives unknown, not true, so every row is filtered out. Use `IS NULL` instead."
+      },
+      {
+        "q": "`discount` is `NULL` for an order. What does `COALESCE(discount, 0)` return for it?",
+        "options": [
+          "`0`",
+          "`NULL`",
+          "An error",
+          "An empty string"
+        ],
+        "correct": 0,
+        "why": "`COALESCE` returns the first value that isn't `NULL`. `discount` is `NULL`, so it returns the next value, 0."
+      },
+      {
+        "q": "`blocked_customers.customer_id` contains one `NULL`. What does `WHERE customer_id NOT IN (SELECT customer_id FROM blocked_customers)` return?",
+        "options": [
+          "Every order",
+          "Only orders with a `NULL` customer",
+          "No rows at all",
+          "Every order except blocked customers"
+        ],
+        "correct": 2,
+        "why": "Each `customer_id <> NULL` check is unknown, so no row can pass the `NOT IN`. The result is empty, with no error."
+      },
+      {
+        "q": "Which is the safe replacement for `NOT IN` when the subquery might contain `NULL`?",
+        "options": [
+          "`NOT EXISTS`",
+          "`NOT BETWEEN`",
+          "`<> ALL` with `DISTINCT`",
+          "`NOT LIKE`"
+        ],
+        "correct": 0,
+        "why": "`NOT EXISTS` checks for a matching row instead of comparing against every value, so a `NULL` in the other table doesn't empty the result."
+      },
+      {
+        "q": "`amount` is `NULL` for one row. Does `WHERE amount > 0 OR amount <= 0` keep that row?",
+        "options": [
+          "Yes, one side must be true",
+          "Yes, `NULL` counts as 0",
+          "No, both checks are unknown",
+          "Only in Athena"
+        ],
+        "correct": 2,
+        "why": "Any comparison with `NULL` is unknown, not true, so neither side is true and the row is filtered out."
+      }
+    ],
     "watchOut": "A single `NULL` in a `NOT IN` subquery quietly empties the result — no error, just zero rows.",
     "context": [
       {
@@ -139,6 +310,63 @@
       "q": "An order of 300 goes through the `CASE` in the example. Which `size_band` does it get?",
       "a": "`'medium'` — it fails `>= 500`, passes `>= 100`, and `CASE` stops at the first branch that's true."
     },
+    "checks": [
+      {
+        "q": "Using the lesson's `CASE`, which `size_band` does an order of exactly 100 get?",
+        "options": [
+          "`large`",
+          "`small`",
+          "`NULL`",
+          "`medium`"
+        ],
+        "correct": 3,
+        "why": "`CASE` checks conditions top to bottom. 100 fails `>= 500` but passes `>= 100`, so it gets `medium`."
+      },
+      {
+        "q": "What does `WHERE amount > (SELECT AVG(amount) FROM orders)` do?",
+        "options": [
+          "Keeps orders bigger than the average order",
+          "Replaces each amount with the average",
+          "Groups orders by their average amount",
+          "Returns only the average"
+        ],
+        "correct": 0,
+        "why": "The subquery returns one value, the average amount, and the outer query keeps orders above it."
+      },
+      {
+        "q": "What makes a subquery correlated?",
+        "options": [
+          "It sits in the `FROM` clause",
+          "It refers to a value from the outer query's current row",
+          "It returns exactly one value",
+          "It uses `WITH ... AS`"
+        ],
+        "correct": 1,
+        "why": "A correlated subquery uses a column from the outer row, like `b.customer_id = o.customer_id` in a `NOT EXISTS` check."
+      },
+      {
+        "q": "Why might you write `WITH recent AS (...)` instead of nesting the subquery in `FROM`?",
+        "options": [
+          "It is the only way to filter by date",
+          "It always makes the query run faster",
+          "It names the subquery, so logic reads top to bottom",
+          "It stores the result permanently as a table"
+        ],
+        "correct": 2,
+        "why": "A CTE gives a subquery a name, which makes complex logic easier to read from top to bottom."
+      },
+      {
+        "q": "An order has `amount` = 750. Which `size_band` does the lesson's `CASE` give it?",
+        "options": [
+          "`medium`, as it's also `>= 100`",
+          "`large`",
+          "Both `large` and `medium`",
+          "`small`"
+        ],
+        "correct": 1,
+        "why": "`CASE` stops at the first true condition. 750 passes `>= 500` first, so it's `large`."
+      }
+    ],
     "context": [
       {
         "term": "Subquery",
@@ -173,6 +401,63 @@
       "q": "`SELECT amount * 1.2 AS gross FROM orders ORDER BY gross` — does this work?",
       "a": "Yes — `ORDER BY` runs after `SELECT`, so `gross` exists by then. It's `WHERE gross > 100` that fails in most engines."
     },
+    "checks": [
+      {
+        "q": "In what order does the engine logically evaluate these clauses?",
+        "options": [
+          "`SELECT` → `FROM` → `WHERE` → `ORDER BY`",
+          "`FROM` → `SELECT` → `WHERE` → `ORDER BY`",
+          "`WHERE` → `FROM` → `SELECT` → `ORDER BY`",
+          "`FROM` → `WHERE` → `SELECT` → `ORDER BY`"
+        ],
+        "correct": 3,
+        "why": "Evaluation starts with `FROM`, filters with `WHERE`, then builds the `SELECT` list, and only then sorts with `ORDER BY`."
+      },
+      {
+        "q": "In PostgreSQL, `SELECT amount * 1.2 AS gross FROM orders WHERE gross > 100;` fails. Why?",
+        "options": [
+          "`gross` doesn't exist yet when `WHERE` runs",
+          "You can't multiply inside `SELECT`",
+          "Aliases must be written in capitals",
+          "`WHERE` can't compare decimals"
+        ],
+        "correct": 0,
+        "why": "`WHERE` is evaluated before `SELECT`, so the alias isn't visible yet. Repeat the expression or wrap the query in a CTE."
+      },
+      {
+        "q": "Can you use a `SELECT` alias like `gross` in `ORDER BY`?",
+        "options": [
+          "No, aliases only work in `GROUP BY`",
+          "No, never in standard SQL",
+          "Yes, `ORDER BY` runs after `SELECT`",
+          "Only when `LIMIT` is also used"
+        ],
+        "correct": 2,
+        "why": "`ORDER BY` is evaluated after `SELECT`, so the alias already exists by then."
+      },
+      {
+        "q": "`order_ts` is a timestamp. Which filter keeps every moment of 1 to 7 December 2026?",
+        "options": [
+          "`order_ts BETWEEN '2026-12-01' AND '2026-12-07'`",
+          "`order_ts >= '2026-12-01' AND order_ts < '2026-12-08'`",
+          "`order_ts > '2026-12-01' AND order_ts < '2026-12-07'`",
+          "`order_ts IN ('2026-12-01', '2026-12-07')`"
+        ],
+        "correct": 1,
+        "why": "`BETWEEN` stops at midnight at the start of the 7th, missing most of that day. `>=` the start and `<` the next day covers it all."
+      },
+      {
+        "q": "A report query has no `ORDER BY`, and the rows came back in the same order every day for a month. Is that order guaranteed?",
+        "options": [
+          "Yes, rows come back in insert order",
+          "Yes, once it has been stable for a while",
+          "Only in Athena",
+          "No, it can change between runs"
+        ],
+        "correct": 3,
+        "why": "Without `ORDER BY` the engine may return rows in any order, and that order can change at any time. Add `ORDER BY` when order matters."
+      }
+    ],
     "watchOut": "`BETWEEN '2026-12-01' AND '2026-12-07'` on a date-time stops at midnight at the start of the 7th. Use `< '2026-12-08'`.",
     "context": [
       {

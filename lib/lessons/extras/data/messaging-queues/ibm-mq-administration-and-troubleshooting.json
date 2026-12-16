@@ -38,6 +38,63 @@
       "q": "A consumer gets a message, then its database update fails and it backs out. Where is the message now?",
       "a": "Back on the queue — backing out undoes the get, so the message can be processed again."
     },
+    "checks": [
+      {
+        "q": "What must an application do before it can open a queue in IBM MQ?",
+        "options": [
+          "Get a message from it",
+          "Connect to the queue manager",
+          "Commit a transaction",
+          "Start a channel to the queue manager"
+        ],
+        "correct": 1,
+        "why": "The first step is connecting to the queue manager; only then can the app open a queue and put or get."
+      },
+      {
+        "q": "A consumer gets a message under syncpoint, then crashes before committing. What happens to the message?",
+        "options": [
+          "It is lost",
+          "It goes straight to the dead-letter queue",
+          "It is backed out and returns to the queue",
+          "It is delivered to every other consumer"
+        ],
+        "correct": 2,
+        "why": "Work under syncpoint that isn't committed is backed out, so the message goes back on the queue."
+      },
+      {
+        "q": "A message keeps failing and being backed out. What lets an application notice this and move it aside?",
+        "options": [
+          "The backout count",
+          "The queue's maximum depth",
+          "The listener port",
+          "The channel name"
+        ],
+        "correct": 0,
+        "why": "MQ counts how often a message is backed out, so an app can spot a repeat failure instead of looping forever."
+      },
+      {
+        "q": "A producer puts a message under syncpoint, then the transaction is backed out. What happens to that message?",
+        "options": [
+          "It is delivered once anyway",
+          "It is moved to the transmission queue",
+          "It is delivered after a delay",
+          "It is never delivered"
+        ],
+        "correct": 3,
+        "why": "A put that is backed out is undone, so the message is never delivered."
+      },
+      {
+        "q": "What does 'committed' mean in the last processing step?",
+        "options": [
+          "The message is waiting to be retried",
+          "The work is final",
+          "The message is copied to a backup",
+          "The message is returned to the queue"
+        ],
+        "correct": 1,
+        "why": "Committed means the work is final; backed out means it is undone and the message goes back on the queue."
+      }
+    ],
     "context": [
       {
         "term": "Transaction (commit / back out)",
@@ -67,6 +124,63 @@
       "q": "Which command would you run to see whether any channel is stopped?",
       "a": "`DISPLAY CHSTATUS(*)` — it shows each channel's live state. `DISPLAY CHANNEL(*)` only shows how channels are set up."
     },
+    "checks": [
+      {
+        "q": "Remote messages stopped arriving. Which command shows whether the channel is running right now?",
+        "options": [
+          "`DISPLAY CHANNEL(*)`",
+          "`DISPLAY QUEUE(*)`",
+          "`DISPLAY CHSTATUS(*)`",
+          "`DISPLAY LISTENER(*)`"
+        ],
+        "correct": 2,
+        "why": "`DISPLAY CHSTATUS` shows whether a channel is running, retrying or stopped. `DISPLAY CHANNEL` only shows its definition."
+      },
+      {
+        "q": "Where do you type MQSC commands for a queue manager called QM1?",
+        "options": [
+          "Inside `runmqsc QM1`",
+          "Inside `amqsput QM1`",
+          "In the queue manager's error log",
+          "In any SQL client"
+        ],
+        "correct": 0,
+        "why": "MQSC commands are typed inside `runmqsc`, followed by the queue manager's name."
+      },
+      {
+        "q": "What does the `*` mean in `DISPLAY QUEUE(*)`?",
+        "options": [
+          "Only system queues",
+          "Only queues with messages",
+          "Only the default queue",
+          "All of them"
+        ],
+        "correct": 3,
+        "why": "`*` is a wildcard meaning all matching objects, so this shows every queue."
+      },
+      {
+        "q": "You need to see which applications have a queue open. Which command helps?",
+        "options": [
+          "`DISPLAY QUEUE(ORDER.QUEUE)`",
+          "`DISPLAY QSTATUS(ORDER.QUEUE)`",
+          "`DISPLAY LISTENER(*)`",
+          "`DISPLAY CHANNEL(*)`"
+        ],
+        "correct": 1,
+        "why": "`DISPLAY QSTATUS` shows current activity, such as which apps have the queue open and uncommitted messages."
+      },
+      {
+        "q": "A colleague runs `DISPLAY CHANNEL(TO.QM2)`, sees normal settings, and says the link is fine. What's wrong with this reasoning?",
+        "options": [
+          "`DISPLAY CHANNEL` only works on the receiving side",
+          "The channel name must be in lower case",
+          "Nothing; normal settings mean it is running",
+          "It shows the definition, not whether the channel is running"
+        ],
+        "correct": 3,
+        "why": "A stopped channel's definition looks perfectly normal. Only `DISPLAY CHSTATUS` shows its current state."
+      }
+    ],
     "watchOut": "Checking a broken link with `DISPLAY CHANNEL`: a stopped channel's setup looks perfectly normal. Use `DISPLAY CHSTATUS`.",
     "context": [
       {
@@ -97,6 +211,63 @@
       "q": "You run `DEFINE QLOCAL(ORDER.QUEUE)` again for a queue that already exists. What would you expect?",
       "a": "An error saying the object already exists — `DEFINE` creates; changing an existing queue needs `ALTER` or `REPLACE`."
     },
+    "checks": [
+      {
+        "q": "Which command creates a new local queue called ORDER.QUEUE?",
+        "options": [
+          "`DEFINE QLOCAL(ORDER.QUEUE)`",
+          "`DISPLAY QLOCAL(ORDER.QUEUE)`",
+          "`ALTER QLOCAL(ORDER.QUEUE)`",
+          "`amqsput ORDER.QUEUE QM1`"
+        ],
+        "correct": 0,
+        "why": "`DEFINE QLOCAL` creates a local queue. `DISPLAY` shows it and `ALTER` changes an existing one."
+      },
+      {
+        "q": "You run `DEFINE QLOCAL(ORDER.QUEUE)` a second time on the same queue manager. What happens?",
+        "options": [
+          "A second copy of the queue is created",
+          "The existing queue is emptied",
+          "The command fails because the queue exists",
+          "The queue's settings reset to defaults silently"
+        ],
+        "correct": 2,
+        "why": "Running `DEFINE` again for an existing queue fails. Use `ALTER QLOCAL` to change it."
+      },
+      {
+        "q": "You create a queue without setting `MAXDEPTH`. How many messages can it hold?",
+        "options": [
+          "Unlimited, until the disk fills",
+          "5000, the default",
+          "100",
+          "1"
+        ],
+        "correct": 1,
+        "why": "Unset attributes take defaults, and the default `MAXDEPTH` is 5000 messages."
+      },
+      {
+        "q": "A new queue keeps the default `DEFPSIST(NO)`. An app puts without asking for persistence. What kind of message is it?",
+        "options": [
+          "Persistent, written to disk",
+          "Rejected until persistence is set",
+          "Persistent only if the queue is full",
+          "Non-persistent"
+        ],
+        "correct": 3,
+        "why": "`DEFPSIST(NO)` makes messages non-persistent unless the application asks otherwise."
+      },
+      {
+        "q": "You need to raise the maximum depth of an existing queue. Which command fits?",
+        "options": [
+          "`DISPLAY QLOCAL`",
+          "`ALTER QLOCAL`",
+          "`DEFINE QLOCAL` again",
+          "`DISPLAY QSTATUS`"
+        ],
+        "correct": 1,
+        "why": "`ALTER QLOCAL` changes an existing queue. Running `DEFINE` again on it fails."
+      }
+    ],
     "context": [
       {
         "term": "Queue attributes",
@@ -120,6 +291,63 @@
       "q": "You run `amqsget ORDER.QUEUE QM1` twice in a row. What does the second run print?",
       "a": "Nothing new — the first run got (and removed) the messages, so the queue is empty."
     },
+    "checks": [
+      {
+        "q": "What is the right order of arguments for `amqsput`?",
+        "options": [
+          "Queue manager name, then queue name",
+          "Queue name, then queue manager name",
+          "Message text, then queue name",
+          "Channel name, then queue name"
+        ],
+        "correct": 1,
+        "why": "Both samples take the queue name first, then the queue manager name, as in `amqsput ORDER.QUEUE QM1`."
+      },
+      {
+        "q": "You start `amqsput ORDER.QUEUE QM1` and type three lines, then an empty line. How many messages are put?",
+        "options": [
+          "1",
+          "4",
+          "0",
+          "3"
+        ],
+        "correct": 3,
+        "why": "Each typed line becomes one message, and the empty line just ends the program."
+      },
+      {
+        "q": "You want to look at messages on a queue without removing them. Which sample do you use?",
+        "options": [
+          "`amqsget`",
+          "`amqsput`",
+          "`amqsbcg`",
+          "`runmqsc`"
+        ],
+        "correct": 2,
+        "why": "`amqsbcg` browses messages. `amqsget` gets them, which removes them from the queue."
+      },
+      {
+        "q": "You run `amqsget` on a queue holding 4 messages. What is left on the queue afterwards?",
+        "options": [
+          "0 messages",
+          "4 messages",
+          "3 messages",
+          "1 message"
+        ],
+        "correct": 0,
+        "why": "`amqsget` gets, and so removes, every message on the queue, waits about 15 seconds for more, then ends."
+      },
+      {
+        "q": "After printing all messages, `amqsget` seems to hang for a while. Why?",
+        "options": [
+          "It is waiting for a commit",
+          "It waits about 15 seconds for more messages",
+          "It is retrying a failed channel",
+          "It is browsing the dead-letter queue"
+        ],
+        "correct": 1,
+        "why": "`amqsget` waits roughly 15 seconds for more messages, then ends on its own."
+      }
+    ],
     "context": [
       {
         "term": "Sample program",
@@ -144,6 +372,63 @@
       "q": "A message sits in the dead-letter queue. What tells you why it got there?",
       "a": "The reason code in its MQ dead-letter header."
     },
+    "checks": [
+      {
+        "q": "An app fails to connect with reason code 2059. What should you check first?",
+        "options": [
+          "Whether the queue manager is running, with `dspmq`",
+          "The queue's `MAXDEPTH` setting",
+          "The dead-letter header",
+          "Whether the channel is defined"
+        ],
+        "correct": 0,
+        "why": "2059 means the queue manager is unavailable. `dspmq` shows whether it is Running or Ended."
+      },
+      {
+        "q": "Puts fail with reason code 2053. What is the likely cause?",
+        "options": [
+          "The user is not authorised",
+          "The queue manager has ended",
+          "The queue is full",
+          "The target queue doesn't exist"
+        ],
+        "correct": 2,
+        "why": "2053 means the queue is full; check current depth against `MAXDEPTH`. 2035 would be an authorisation problem."
+      },
+      {
+        "q": "Messages build up on a queue. `DISPLAY QSTATUS` shows `IPPROCS(0)`. What does that tell you?",
+        "options": [
+          "The queue is full",
+          "The channel is stopped",
+          "No application has the queue open for output",
+          "No application has the queue open to read from it"
+        ],
+        "correct": 3,
+        "why": "`IPPROCS(0)` means nothing has the queue open for input, so no consumer is reading."
+      },
+      {
+        "q": "A dead-lettered message's header shows reason 2085. What went wrong?",
+        "options": [
+          "The target queue doesn't exist",
+          "The target queue was full",
+          "The sender was not authorised",
+          "The listener was stopped"
+        ],
+        "correct": 0,
+        "why": "2085 means the target queue doesn't exist. 2053 would mean it was full."
+      },
+      {
+        "q": "A client's TLS connection is refused. Besides the listener and certificates, where can you see why?",
+        "options": [
+          "In `DISPLAY QLOCAL` output",
+          "In the error log, `AMQERR01.LOG`",
+          "In the transmission queue's current depth",
+          "In the dead-letter queue's message headers"
+        ],
+        "correct": 1,
+        "why": "The queue manager's error log records why a connection was refused."
+      }
+    ],
     "context": [
       {
         "term": "Reason code",
@@ -178,6 +463,63 @@
       "q": "Why inspect queue depth as the last exercise?",
       "a": "It confirms what happened: depth goes up after a put and back down after a get."
     },
+    "checks": [
+      {
+        "q": "What is the objective of the IBM MQ lab?",
+        "options": [
+          "Set up a cluster of queue managers",
+          "Configure TLS between two servers",
+          "Create a local queue, then send and receive a test message",
+          "Tune channel performance on production"
+        ],
+        "correct": 2,
+        "why": "The lab's goal is to create a local queue and send and retrieve a test message."
+      },
+      {
+        "q": "Which command starts the queue manager QM1 in the lab?",
+        "options": [
+          "`strmqm QM1`",
+          "`runmqsc QM1`",
+          "`dspmq QM1`",
+          "`amqsput QM1`"
+        ],
+        "correct": 0,
+        "why": "`strmqm` starts the queue manager. `runmqsc` opens the command environment and `dspmq` shows status."
+      },
+      {
+        "q": "Why does the lab finish by inspecting queue depth?",
+        "options": [
+          "To reset the queue for the next user",
+          "To free disk space",
+          "To check the channel is running",
+          "To prove the message really arrived and really left"
+        ],
+        "correct": 3,
+        "why": "Watching depth go up after the put and back down after the get proves the round trip worked."
+      },
+      {
+        "q": "A trainee wants to practise on the bank's live queue manager because it is already set up. What's the problem?",
+        "options": [
+          "Live queue managers can't run MQSC commands",
+          "Mistakes there stop real work",
+          "The samples only work on Windows",
+          "Production queues have no depth to inspect"
+        ],
+        "correct": 1,
+        "why": "Practise only on a licensed or approved training installation; mistakes on production stop real business work."
+      },
+      {
+        "q": "Which of these is a prerequisite for the lab?",
+        "options": [
+          "A running queue manager",
+          "A running Kafka cluster with topics",
+          "An MSMQ server",
+          "A production database"
+        ],
+        "correct": 0,
+        "why": "You need MQ installed, a running queue manager, admin access and the sample applications."
+      }
+    ],
     "watchOut": "Use a licensed or approved training installation — never practise on a production queue manager, where mistakes stop real work.",
     "context": [
       {
@@ -202,6 +544,63 @@
       "q": "`CURDEPTH` is 0, you put one message, then get it. What is `CURDEPTH` after each step?",
       "a": "1 after the put, 0 after the get."
     },
+    "checks": [
+      {
+        "q": "Why do you type `END` before running `amqsput`?",
+        "options": [
+          "It commits the new queue",
+          "It starts the queue manager",
+          "The samples aren't MQSC commands",
+          "It clears the queue before the test"
+        ],
+        "correct": 2,
+        "why": "`END` leaves `runmqsc` and returns to the normal prompt, where the sample programs run."
+      },
+      {
+        "q": "The queue starts empty. You put one message with `amqsput`. What does `CURDEPTH` show?",
+        "options": [
+          "0",
+          "2",
+          "5000",
+          "1"
+        ],
+        "correct": 3,
+        "why": "One message is on the queue, so the current depth is 1. It goes back to 0 after the get."
+      },
+      {
+        "q": "After `amqsput` has put your message, how do you finish the program?",
+        "options": [
+          "Type `END`",
+          "Press Enter on an empty line",
+          "Type `COMMIT`",
+          "Close the queue manager"
+        ],
+        "correct": 1,
+        "why": "`amqsput` stops at an empty line. `END` is for leaving `runmqsc`."
+      },
+      {
+        "q": "What does `amqsget ORDER.QUEUE QM1` print for the lab message?",
+        "options": [
+          "message <Order 1001 created successfully>",
+          "MQRC 2059 queue manager not available",
+          "CURDEPTH(1)",
+          "Nothing, because the message was browsed"
+        ],
+        "correct": 0,
+        "why": "`amqsget` prints each message it gets, then ends after about 15 seconds with no more messages."
+      },
+      {
+        "q": "After the get, you check `CURDEPTH` again. What value confirms the message left the queue?",
+        "options": [
+          "1",
+          "-1",
+          "0",
+          "5000"
+        ],
+        "correct": 2,
+        "why": "The depth was 1 after the put and returns to 0 after `amqsget` removes the message."
+      }
+    ],
     "context": [
       {
         "term": "`CURDEPTH`",

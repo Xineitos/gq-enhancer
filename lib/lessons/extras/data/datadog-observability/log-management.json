@@ -37,6 +37,63 @@
       "q": "You exclude debug logs from the index. Can you still chart how many debug logs arrive per minute?",
       "a": "Yes — exclusion only skips indexing; you can still generate metrics from those logs."
     },
+    "checks": [
+      {
+        "q": "What does indexing a log mean in Datadog?",
+        "options": [
+          "Making it searchable",
+          "Deleting it after one day",
+          "Copying it to a backup bucket in another cloud region",
+          "Compressing it so it takes less disk space on the host"
+        ],
+        "correct": 0,
+        "why": "Indexing makes a log searchable. You pay to ingest every log and pay more to index it."
+      },
+      {
+        "q": "Health-check logs are 40% of your volume and nobody reads them. What cuts the index cost?",
+        "options": [
+          "Turning off the Agent on every host during quiet hours",
+          "An exclusion filter on the index",
+          "A Grok parser for health checks",
+          "Log injection with trace IDs"
+        ],
+        "correct": 1,
+        "why": "An exclusion filter keeps noisy logs such as health checks out of the index, so you stop paying to index them."
+      },
+      {
+        "q": "You exclude debug logs from the index. Can you still build a metric from them?",
+        "options": [
+          "No, excluded logs are deleted before metrics run",
+          "Only if you index them again first",
+          "Yes, excluded logs can still become metrics",
+          "Only for logs from Java services"
+        ],
+        "correct": 2,
+        "why": "Exclusion filters drop logs from indexing but still let you generate metrics from them."
+      },
+      {
+        "q": "Do you still pay anything for logs dropped by an exclusion filter?",
+        "options": [
+          "No, excluded logs are completely free",
+          "Yes, the full indexing price",
+          "Only if someone searches for them",
+          "Yes, the ingest cost"
+        ],
+        "correct": 3,
+        "why": "You pay to ingest every log. Exclusion only saves the extra cost of indexing."
+      },
+      {
+        "q": "A teammate searches Logs > Explorer for a health-check log that an exclusion filter dropped. What happens?",
+        "options": [
+          "It still appears, marked with a grey excluded label",
+          "It isn't found, because it was never indexed",
+          "It appears after 15 minutes",
+          "It appears only for admins"
+        ],
+        "correct": 1,
+        "why": "Indexing is what makes a log searchable. A log kept out of the index won't show up in search."
+      }
+    ],
     "context": [
       {
         "term": "Ingest vs index",
@@ -61,6 +118,63 @@
       "q": "Why do JSON logs need almost no pipeline work compared with plain text?",
       "a": "They already arrive as named fields, so no Grok parsing is needed to pull out attributes."
     },
+    "checks": [
+      {
+        "q": "A pipeline has the filter `source:java`. Which logs does it handle?",
+        "options": [
+          "Logs tagged `source:java`",
+          "Every log from every source",
+          "Only logs that already failed parsing in another pipeline",
+          "Only logs from Java services with errors"
+        ],
+        "correct": 0,
+        "why": "A pipeline picks its logs with a filter. Only logs matching `source:java` go through its processors."
+      },
+      {
+        "q": "What does the Grok parser do?",
+        "options": [
+          "Masks card numbers",
+          "Deletes noisy logs",
+          "Sends logs to S3 archives for cheap long-term storage",
+          "Turns a text line into attributes"
+        ],
+        "correct": 3,
+        "why": "Grok matches a plain-text line against a pattern and pulls values out as attributes you can search and graph."
+      },
+      {
+        "q": "Which setup does the lesson recommend for structured logs in Java?",
+        "options": [
+          "`System.out.println` with commas",
+          "Plain text plus many Grok rules",
+          "Logback with `logstash-logback-encoder`",
+          "DogStatsD with log tags"
+        ],
+        "correct": 2,
+        "why": "Logback with `logstash-logback-encoder` writes JSON logs, which need almost no parsing."
+      },
+      {
+        "q": "Your team writes many Grok rules for messy text logs. What's the better long-term fix?",
+        "options": [
+          "Add more processors to every pipeline",
+          "Switch the apps to JSON structured logging",
+          "Index fewer logs",
+          "Turn off log collection in the Agent"
+        ],
+        "correct": 1,
+        "why": "JSON logs need almost no parsing, so structured logging removes most of the Grok work."
+      },
+      {
+        "q": "Logs from one app all show as INFO, even errors, because the level is in a field called `lvl`. Which processor helps?",
+        "options": [
+          "The URL parser",
+          "The category processor",
+          "The lookup processor",
+          "The status remapper"
+        ],
+        "correct": 3,
+        "why": "A status remapper takes the level from an attribute such as `lvl` and uses it as the log's status."
+      }
+    ],
     "context": [
       {
         "term": "Pipeline and processors",
@@ -95,6 +209,63 @@
       "q": "You want a year-long trend of error counts without keeping a year of raw logs. How?",
       "a": "Generate a metric from the logs — metrics are kept 15 months; raw logs only as long as the index keeps them (e.g. 15 days)."
     },
+    "checks": [
+      {
+        "q": "\"View Trace\" from a log never works. Which setting is likely off?",
+        "options": [
+          "`logs_enabled`",
+          "`dd.logs.injection`",
+          "`dd.profiling.enabled`",
+          "`apm_config`"
+        ],
+        "correct": 1,
+        "why": "`dd.logs.injection=true` adds `dd.trace_id` and `dd.span_id` to every log line. Without it, logs have no trace ID to link."
+      },
+      {
+        "q": "Only the payments team should see `service:payment` logs. What controls that?",
+        "options": [
+          "An exclusion filter",
+          "A Grok parser",
+          "Restriction queries and roles",
+          "Logs to metrics"
+        ],
+        "correct": 2,
+        "why": "Restriction queries and roles decide who can see which logs."
+      },
+      {
+        "q": "Card numbers appear in a debug log. What masks them before anyone sees them?",
+        "options": [
+          "Sensitive Data Scanner",
+          "The date remapper",
+          "Flex Logs",
+          "Restriction queries on the index"
+        ],
+        "correct": 0,
+        "why": "Sensitive Data Scanner masks card numbers and emails in your logs."
+      },
+      {
+        "q": "Raw logs expire after 15 days, but you need the error trend for the past year. What do you use?",
+        "options": [
+          "Index every log for 15 months at full price",
+          "Raise the exclusion filter rate",
+          "Turn on log injection",
+          "Logs to metrics, kept 15 months"
+        ],
+        "correct": 3,
+        "why": "A generated metric, such as a count of `status:error` by service, is kept 15 months and is cheap, while raw logs expire."
+      },
+      {
+        "q": "You want old logs kept cheaply but able to come back for an audit. What fits?",
+        "options": [
+          "A bigger index with longer retention",
+          "Archives to S3 that you can rehydrate",
+          "Deleting them after 15 days",
+          "A restriction query"
+        ],
+        "correct": 1,
+        "why": "Archives to S3, and Flex Logs, keep logs at lower cost while still letting you search or rehydrate them later."
+      }
+    ],
     "watchOut": "With log injection off (`dd.logs.injection=false`), logs have no trace ID, so you can't jump from a trace to its logs.",
     "context": [
       {
@@ -130,6 +301,63 @@
       "q": "The config is right, but no logs arrive. What does the section say the `dd-agent` user needs?",
       "a": "Read access to the log folder — otherwise the Agent can't open the files."
     },
+    "checks": [
+      {
+        "q": "Which file tells the Agent to tail your Java app's log files?",
+        "options": [
+          "`/etc/datadog-agent/datadog.yaml` under `apm_config`",
+          "`conf.d/java.d/conf.yaml`",
+          "`/var/log/shop/conf.yaml`",
+          "`conf.d/postgres.d/conf.yaml`"
+        ],
+        "correct": 1,
+        "why": "The lesson sets up log tailing in `conf.d/java.d/conf.yaml`."
+      },
+      {
+        "q": "What does `path: /var/log/shop/*.log` tail?",
+        "options": [
+          "Only a file literally named `*.log`",
+          "Every file on the server",
+          "Every `.log` file in `/var/log/shop`",
+          "Only the newest log file"
+        ],
+        "correct": 2,
+        "why": "`*` is a wildcard, so every file ending in `.log` in that folder is tailed."
+      },
+      {
+        "q": "Why set `source: java` in the log config?",
+        "options": [
+          "So logs are tagged and parsed by the right pipeline",
+          "So the Agent installs Java on the host if it is missing",
+          "So logs skip the index",
+          "So logs are sent over UDP"
+        ],
+        "correct": 0,
+        "why": "`source` tags the logs, so pipelines that filter on `source:java` pick them up and parse them correctly."
+      },
+      {
+        "q": "Config is right, but no logs arrive. The log folder is readable only by root. What's the fix?",
+        "options": [
+          "Run your app as the `dd-agent` user",
+          "Change `source` to `root`",
+          "Delete the old logs and restart the app so it writes new files",
+          "Give the `dd-agent` user read access to the folder"
+        ],
+        "correct": 3,
+        "why": "The Agent reads logs as `dd-agent`. Without read access to the folder, it can't tail the files."
+      },
+      {
+        "q": "You search `service:order-service` in Logs > Explorer. Which config line makes that tag exist?",
+        "options": [
+          "`type: file`",
+          "`service: order-service`",
+          "`path: /var/log/shop/*.log`",
+          "`source: java`"
+        ],
+        "correct": 1,
+        "why": "`service: order-service` tags every tailed line with that service name."
+      }
+    ],
     "context": [
       {
         "term": "Tail a file",
@@ -158,6 +386,63 @@
       "q": "What attributes does the rule pull out of \"Payment failed for order 77 in 1200 ms\"?",
       "a": "`order_id` = 77 and `duration` = 1200."
     },
+    "checks": [
+      {
+        "q": "The rule parses \"Payment failed for order 1234 in 812 ms\". Which attributes come out?",
+        "options": [
+          "`order_id` = 1234 and `duration` = 812",
+          "`payment` = failed",
+          "`order_id` = 812 and `duration` = 1234",
+          "One attribute holding the whole line"
+        ],
+        "correct": 0,
+        "why": "`%{integer:order_id}` grabs 1234 and `%{integer:duration}` grabs 812, each saved under its name."
+      },
+      {
+        "q": "In the rule, what is `payment_failed`?",
+        "options": [
+          "A word the log line must start with",
+          "An attribute holding the error text",
+          "The rule's name",
+          "The pipeline's filter"
+        ],
+        "correct": 2,
+        "why": "A Grok rule is a name followed by a pattern. `payment_failed` is the name; the pattern starts at \"Payment\"."
+      },
+      {
+        "q": "Will the rule match \"Payment failed on order 77 in 5 ms\"?",
+        "options": [
+          "Yes, close enough is fine",
+          "Yes, but `order_id` is left empty",
+          "Only if the `duration` value is under 500 milliseconds",
+          "No, \"on\" doesn't match the fixed word \"for\""
+        ],
+        "correct": 3,
+        "why": "Fixed words in the rule must match the log text exactly, so \"on\" instead of \"for\" breaks the match."
+      },
+      {
+        "q": "Will the rule match \"Payment failed for order ABC in 5 ms\"?",
+        "options": [
+          "Yes, `order_id` becomes ABC",
+          "No, `%{integer:...}` only matches a number",
+          "Yes, but the `duration` attribute is dropped from the result",
+          "Only with a status remapper"
+        ],
+        "correct": 1,
+        "why": "The `integer` matcher only matches numbers, so ABC fails and the line isn't parsed by this rule."
+      },
+      {
+        "q": "You want the milliseconds saved as `latency_ms` instead of `duration`. What do you change?",
+        "options": [
+          "Rename the rule to `latency_ms`",
+          "Add `latency_ms` after the word `ms` at the very end of the rule",
+          "Change `%{integer:duration}` to `%{integer:latency_ms}`",
+          "Change `integer` to `latency_ms`"
+        ],
+        "correct": 2,
+        "why": "The part after the colon is the attribute name. `integer` is the matcher and must stay."
+      }
+    ],
     "context": [
       {
         "term": "Grok matcher",
@@ -176,6 +461,63 @@
       "q": "Your category processor labels `duration > 500` as slow. Is a 500 ms request slow?",
       "a": "No — 500 isn't greater than 500, so only 501 ms and up are labelled slow."
     },
+    "checks": [
+      {
+        "q": "You found an error log for a failed order. How do you see the request's trace?",
+        "options": [
+          "Click the log, then View Trace",
+          "Search APM for the log's text",
+          "Open the Host Map",
+          "Rebuild the pipeline"
+        ],
+        "correct": 0,
+        "why": "With trace IDs injected into the logs, View Trace jumps straight from the log to its trace."
+      },
+      {
+        "q": "Which logs does the lab's exclusion filter drop from the index?",
+        "options": [
+          "All `status:error` logs",
+          "Logs from `payment-service`",
+          "`GET /actuator/health` logs",
+          "Every plain-text log"
+        ],
+        "correct": 2,
+        "why": "Health checks are noisy and rarely read, so the lab keeps `GET /actuator/health` logs out of the index."
+      },
+      {
+        "q": "What does the generated metric `shop.logs.errors` count?",
+        "options": [
+          "All logs from both services, grouped by host name",
+          "Health-check logs only",
+          "Slow requests over 500 ms",
+          "`status:error` logs, grouped by service"
+        ],
+        "correct": 3,
+        "why": "The lab generates `shop.logs.errors` counting `status:error` logs, grouped by service."
+      },
+      {
+        "q": "Which processor labels requests with `duration` > 500 as slow?",
+        "options": [
+          "The Grok parser",
+          "A category processor",
+          "The date remapper",
+          "The status remapper"
+        ],
+        "correct": 1,
+        "why": "A category processor assigns a label, such as slow, to logs that match a query like `duration` > 500."
+      },
+      {
+        "q": "A test role should only see `env:lab` logs. What do you create?",
+        "options": [
+          "An exclusion filter on `env:lab`",
+          "A logs-to-metrics rule",
+          "A new pipeline for `env:lab`",
+          "A restriction query"
+        ],
+        "correct": 3,
+        "why": "A restriction query tied to a role limits which logs that role can see."
+      }
+    ],
     "context": [
       {
         "term": "Category processor",

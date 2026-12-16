@@ -33,6 +33,63 @@
       "q": "The heap is 4 GB. Roughly how big is the dump, and what else should you plan for?",
       "a": "About 4 GB. Expect the app to pause, and store the file securely, since it may contain passwords or personal data."
     },
+    "checks": [
+      {
+        "q": "What is a heap dump?",
+        "options": [
+          "A list of every thread's state and stack trace",
+          "A full copy of every object in memory",
+          "A log of every garbage collection",
+          "A summary of CPU use per method"
+        ],
+        "correct": 1,
+        "why": "A heap dump holds every object in memory. A list of thread stacks is a thread dump, which is a different thing."
+      },
+      {
+        "q": "You want a heap dump written automatically when the app runs out of memory. Which flag do you add?",
+        "options": [
+          "`-Xlog:gc*:file=heapdump.hprof`",
+          "`-XX:+UseG1GC`",
+          "`-XX:+HeapDumpOnOutOfMemoryError`",
+          "`-Xmx512m`"
+        ],
+        "correct": 2,
+        "why": "`-XX:+HeapDumpOnOutOfMemoryError` writes a dump at the moment of the error, so you can analyse it afterwards."
+      },
+      {
+        "q": "You take a heap dump of a busy app in the middle of a load test. What happens to requests in flight?",
+        "options": [
+          "They wait while the dump is written",
+          "They carry on at full speed",
+          "They are cancelled and return an error code",
+          "They are moved to another server"
+        ],
+        "correct": 0,
+        "why": "Writing a dump pauses the app, for seconds or more on a big heap, so every request in flight waits."
+      },
+      {
+        "q": "The app runs with an 8 GB heap. Roughly how big will a heap dump file be?",
+        "options": [
+          "About 8 MB",
+          "About 800 MB",
+          "About 80 GB",
+          "About 8 GB"
+        ],
+        "correct": 3,
+        "why": "The dump file is about the size of the heap, so plan for around 8 GB of disk space."
+      },
+      {
+        "q": "A vendor asks you to email them a production heap dump. What should you keep in mind?",
+        "options": [
+          "It only holds class names, so it is safe",
+          "It may contain passwords or personal data",
+          "It can only be opened on the server that wrote it",
+          "It is always smaller than 1 MB"
+        ],
+        "correct": 1,
+        "why": "A heap dump holds every object, including sensitive data such as passwords or personal data, so handle it securely."
+      }
+    ],
     "context": [
       {
         "term": "Heap dump vs thread dump",
@@ -62,6 +119,63 @@
       "q": "Heap after full GC over 4 hours reads 210, 205, 212 and 208 MB. Is that a leak?",
       "a": "No. It keeps returning to about the same level. A leak shows a rising staircase."
     },
+    "checks": [
+      {
+        "q": "What does the heap after each full GC look like when there is a leak?",
+        "options": [
+          "It drops to the same low level every time",
+          "It rises in a staircase",
+          "It jumps up and down at random",
+          "It stays completely flat"
+        ],
+        "correct": 1,
+        "why": "With a leak, each full GC frees less, so the floor climbs step by step like a staircase."
+      },
+      {
+        "q": "If Java has a garbage collector, what is a memory leak?",
+        "options": [
+          "Objects the GC forgot to check",
+          "Memory used by the operating system",
+          "Objects no longer needed but still referenced",
+          "Objects that are created faster than one per second"
+        ],
+        "correct": 2,
+        "why": "The GC only frees objects nothing refers to. If unneeded objects are still referenced, they can never be freed."
+      },
+      {
+        "q": "How does a leaking app usually end in a soak test?",
+        "options": [
+          "It throws `OutOfMemoryError: Java heap space`",
+          "It runs faster as the cache warms up",
+          "It throws a deadlock error and stops the server",
+          "It stops sending responses with no error"
+        ],
+        "correct": 0,
+        "why": "As the leak fills the heap, GC can free less and less until the JVM throws OutOfMemoryError: Java heap space."
+      },
+      {
+        "q": "In a soak test, heap goes up and down, but after each full GC it drops back to the same level. What does this suggest?",
+        "options": [
+          "A slow leak",
+          "A deadlock",
+          "A full thread pool",
+          "Healthy memory use"
+        ],
+        "correct": 3,
+        "why": "The leak signature is a rising floor after full GC. A floor that stays level means memory is being freed."
+      },
+      {
+        "q": "As a leak grows, what happens to garbage collection?",
+        "options": [
+          "It runs less often to save CPU",
+          "It runs more and more often",
+          "It stops running",
+          "It only runs at night"
+        ],
+        "correct": 1,
+        "why": "With less free memory each time, the GC has to run more often, which also adds to response times."
+      }
+    ],
     "context": [
       {
         "term": "Still referenced (reachable)",
@@ -81,6 +195,63 @@
       "q": "A HashMap shows shallow heap 48 bytes and retained heap 1.9 GB. Which number matters, and why?",
       "a": "Retained: 1.9 GB would be freed if the map were collected, so that's the memory it keeps alive."
     },
+    "checks": [
+      {
+        "q": "You open a .hprof file in Eclipse MAT. Which report should you run first?",
+        "options": [
+          "Leak Suspects",
+          "Path to GC Roots",
+          "Thread Overview",
+          "Histogram of strings"
+        ],
+        "correct": 0,
+        "why": "The lesson's order starts with Leak Suspects, then the Dominator Tree, then Path to GC Roots."
+      },
+      {
+        "q": "An object has a shallow heap of 48 bytes and a retained heap of 1.5 GB. Which number matters for the leak?",
+        "options": [
+          "48 bytes, its own size",
+          "Neither, only class count matters",
+          "Both equally",
+          "1.5 GB, what it keeps alive"
+        ],
+        "correct": 3,
+        "why": "Retained heap is what would be freed if the object were collected. A small object can keep a huge amount alive."
+      },
+      {
+        "q": "You found a huge object and need to know who is holding on to it. Which MAT feature shows that?",
+        "options": [
+          "Leak Suspects",
+          "Dominator Tree",
+          "Path to GC Roots",
+          "Shallow heap column"
+        ],
+        "correct": 2,
+        "why": "Path to GC Roots, excluding weak references, shows the chain of references keeping the object alive."
+      },
+      {
+        "q": "Which MAT view shows which objects keep the most memory alive?",
+        "options": [
+          "Path to GC Roots",
+          "Dominator Tree",
+          "Shallow heap list",
+          "Heap after GC chart"
+        ],
+        "correct": 1,
+        "why": "The Dominator Tree sorts objects by retained heap, so the biggest memory holders are at the top."
+      },
+      {
+        "q": "You want to see what grew during a soak test. What does the lesson suggest?",
+        "options": [
+          "Compare two dumps taken an hour apart",
+          "Take one dump at the very end",
+          "Read the shallow heap of the largest single object",
+          "Take thread dumps instead"
+        ],
+        "correct": 0,
+        "why": "Comparing two dumps from different times shows which objects grew in between."
+      }
+    ],
     "context": [
       {
         "term": "GC roots",
@@ -115,6 +286,63 @@
       "q": "A cache map is fine in a 10-minute test but kills the app in a 12-hour soak. What's missing?",
       "a": "Eviction. Without removing old entries, the map grows for as long as the app runs."
     },
+    "checks": [
+      {
+        "q": "Why does a static map used as a cache often leak?",
+        "options": [
+          "Static maps are slower to read",
+          "It has no eviction, so entries stay forever",
+          "Static fields are copied per thread",
+          "Maps can never be garbage collected, even when empty"
+        ],
+        "correct": 1,
+        "why": "A static map lives as long as the app. With no eviction nothing is ever removed, so it only grows."
+      },
+      {
+        "q": "Why do ThreadLocal values leak in pooled threads?",
+        "options": [
+          "ThreadLocals are always static",
+          "ThreadLocals are copied into every single request",
+          "Pool threads never end, so their values stay",
+          "ThreadLocals bypass the heap"
+        ],
+        "correct": 2,
+        "why": "Pool threads are reused rather than ended. A value left in a ThreadLocal stays attached to the thread indefinitely."
+      },
+      {
+        "q": "Code registers a new event listener on each request and never removes it. What happens over time?",
+        "options": [
+          "The listeners are freed after each request",
+          "Nothing, listeners use no memory",
+          "The app gets faster",
+          "The listeners pile up and leak memory"
+        ],
+        "correct": 3,
+        "why": "Each listener stays referenced by whatever it is registered with, so they build up and are never freed."
+      },
+      {
+        "q": "A report endpoint loads all 2 million rows of a table into a list. Which cause from the lesson is this?",
+        "options": [
+          "Loading whole result sets into memory",
+          "A listener that is never removed",
+          "A ThreadLocal in a pooled thread",
+          "A user session that is far too large"
+        ],
+        "correct": 0,
+        "why": "Loading whole result sets puts every row in the heap at once, which can fill it quickly under load."
+      },
+      {
+        "q": "Producers add work to a queue faster than consumers take it out, and the queue has no limit. What happens?",
+        "options": [
+          "The queue blocks new work",
+          "The queue grows until memory runs out",
+          "The oldest work is dropped",
+          "The consumers speed up to match the producers"
+        ],
+        "correct": 1,
+        "why": "An unbounded queue has no limit to stop it, so if it fills faster than it drains it grows forever."
+      }
+    ],
     "context": [
       {
         "term": "Eviction",
@@ -144,6 +372,63 @@
       "q": "Over a 1-hour run, the app spends 6 minutes in GC. What's its GC throughput, and is it good?",
       "a": "90% (54 of 60 minutes outside GC). That's below the 95% target, so GC is costing too much time."
     },
+    "checks": [
+      {
+        "q": "What does GC throughput measure?",
+        "options": [
+          "How many objects GC frees per second",
+          "How long the longest pause was",
+          "The share of time not spent in GC",
+          "How big the heap is after GC"
+        ],
+        "correct": 2,
+        "why": "GC throughput is the share of time the app spends doing work rather than collecting garbage. Aim for over 95%."
+      },
+      {
+        "q": "GC logs show the app spends 20% of its time in garbage collection. Does it meet the target?",
+        "options": [
+          "Yes, 20% is under the limit",
+          "Yes, any value under 50% is fine",
+          "No, throughput is 20%, far too low",
+          "No, throughput is 80%, below 95%"
+        ],
+        "correct": 3,
+        "why": "If 20% of time is in GC, throughput is 80%. The target is over 95%, so it fails."
+      },
+      {
+        "q": "Which tools does the lesson suggest for analysing gc.log?",
+        "options": [
+          "GCeasy.io or GCViewer",
+          "Lighthouse or WebPageTest",
+          "fastThread.io or jstack",
+          "JMeter's Summary Report"
+        ],
+        "correct": 0,
+        "why": "GCeasy.io and GCViewer read GC logs. fastThread.io and jstack are for thread dumps."
+      },
+      {
+        "q": "Besides GC throughput, what two things does the lesson say to check in a GC log?",
+        "options": [
+          "The thread count and the CPU use on each core",
+          "The maximum pause and the heap-after-GC trend",
+          "Disk await and IOPS",
+          "Error rate and p95"
+        ],
+        "correct": 1,
+        "why": "The maximum pause shows the worst freeze, and the heap-after-GC trend shows whether memory is leaking."
+      },
+      {
+        "q": "Over a 6-hour soak, the heap-after-GC line climbs steadily. What should you suspect?",
+        "options": [
+          "The GC is working well",
+          "The load is too low",
+          "The JMeter machine is overloaded",
+          "A memory leak"
+        ],
+        "correct": 3,
+        "why": "A rising heap-after-GC trend is the leak staircase: memory that survives every collection."
+      }
+    ],
     "context": [
       {
         "term": "GC throughput",
@@ -168,6 +453,63 @@
       "q": "Each /leak call keeps 100 KB and the heap is 512 MB. Roughly how many calls until OutOfMemoryError?",
       "a": "About 5,000. `512 MB ÷ 100 KB` is about 5,400, minus what the app already uses."
     },
+    "checks": [
+      {
+        "q": "What does each call to /leak do?",
+        "options": [
+          "Adds 100,000 bytes to a list that is never cleared",
+          "Creates 100,000 small objects and frees them straight away",
+          "Writes 100 KB to the disk",
+          "Sends 100 KB to the client"
+        ],
+        "correct": 0,
+        "why": "Each call adds a 100,000-byte array to the static `CACHE` list, and nothing ever removes it."
+      },
+      {
+        "q": "With `-Xmx512m`, roughly how many /leak calls fill the heap?",
+        "options": [
+          "About 500",
+          "About 50,000",
+          "About 5,000",
+          "About 512"
+        ],
+        "correct": 2,
+        "why": "512 MB is about 537 million bytes. Divided by 100,000 bytes per call, that is roughly 5,000 calls."
+      },
+      {
+        "q": "Why can the garbage collector never free the arrays in `CACHE`?",
+        "options": [
+          "Byte arrays are too big for the GC",
+          "The GC only runs when the app is idle between requests",
+          "`ArrayList` objects are never collected",
+          "`CACHE` is static, so it is always referenced"
+        ],
+        "correct": 3,
+        "why": "A static field is reachable from a GC root for the app's whole life, so everything in the list stays referenced."
+      },
+      {
+        "q": "In MAT, how do you trace `CACHE` to what holds it?",
+        "options": [
+          "Find it in Leak Suspects, then Path to GC Roots",
+          "Read its shallow heap in the Histogram",
+          "Search jmeter.log for the word CACHE and count the lines",
+          "Open the GC log in GCViewer"
+        ],
+        "correct": 0,
+        "why": "Leak Suspects points to `CACHE`, and Path to GC Roots shows the reference chain keeping it alive."
+      },
+      {
+        "q": "When you load the lab's GC log into GCeasy, what pattern should you see?",
+        "options": [
+          "A flat heap after every GC",
+          "A staircase rising after each GC",
+          "Heap falling to zero after each GC",
+          "No GC events at all"
+        ],
+        "correct": 1,
+        "why": "The leak keeps adding memory GC cannot free, so the heap after GC climbs step by step until the error."
+      }
+    ],
     "context": [
       {
         "term": "VisualVM",
@@ -186,6 +528,63 @@
       "q": "Two dumps an hour apart show one HashMap's retained heap grew from 200 MB to 900 MB. What's your next step?",
       "a": "Follow its Path to GC Roots to find who holds it, fix that code (e.g. add eviction), then retest."
     },
+    "checks": [
+      {
+        "q": "Response time grows over a soak test. Which investigation does the lesson suggest?",
+        "options": [
+          "Raise the heap and rerun",
+          "Restart the app every hour",
+          "Check GC logs, compare two heap dumps, check thread dumps",
+          "Only look at the average response time across the whole soak test"
+        ],
+        "correct": 2,
+        "why": "GC logs show the staircase, two dumps compared in MAT show what grew, and thread dumps catch growing pools or contention."
+      },
+      {
+        "q": "How do you explain a Java memory leak in an interview?",
+        "options": [
+          "Objects the GC never checks",
+          "Memory lost when the app crashes and never comes back",
+          "Objects created on the stack",
+          "Objects still referenced but no longer needed"
+        ],
+        "correct": 3,
+        "why": "The GC can only free unreferenced objects. Leaks are objects still held by static collections, listeners or ThreadLocals."
+      },
+      {
+        "q": "Shallow or retained heap: which matters for leaks, and why?",
+        "options": [
+          "Retained, it shows what an object keeps alive",
+          "Shallow, it shows the object's real size",
+          "Shallow, because retained is only a rough estimate",
+          "Neither, only the object count matters"
+        ],
+        "correct": 0,
+        "why": "Retained heap is the memory freed if the object went away, which is what a leak is holding."
+      },
+      {
+        "q": "Which is a typical example of a Java memory leak?",
+        "options": [
+          "A local variable inside a short method",
+          "A ThreadLocal value left in a pooled thread",
+          "A string that is built and returned within one request",
+          "An object set to null after use"
+        ],
+        "correct": 1,
+        "why": "Pooled threads live on, so a ThreadLocal value left behind stays referenced. The others become free when no longer used."
+      },
+      {
+        "q": "Comparing two dumps, one HashMap grew from 200 MB to 1.4 GB in an hour. What do you do next?",
+        "options": [
+          "Ignore it, maps always grow",
+          "Raise the heap to 4 GB so the map has room, then move on",
+          "Delete the older dump",
+          "Check its path to GC roots and who adds to it"
+        ],
+        "correct": 3,
+        "why": "The growing map is the suspect. Its path to GC roots and the code that fills it show the root cause."
+      }
+    ],
     "context": []
   }
 ]

@@ -38,6 +38,63 @@
       "q": "Is `raw/orders/ingest_date=2026-12-07/` a real folder in S3?",
       "a": "No — it's just the start of each file's key. It only looks like a folder; query engines use it to skip partitions."
     },
+    "checks": [
+      {
+        "q": "In `s3://acme-lake/raw/orders/part-0001.json`, what is the object's key?",
+        "options": [
+          "`raw/orders/part-0001.json`",
+          "`acme-lake`",
+          "`part-0001.json`",
+          "`s3://acme-lake`"
+        ],
+        "correct": 0,
+        "why": "`acme-lake` is the bucket. The key is the full name after it, `raw/orders/part-0001.json`, including the path-like prefix."
+      },
+      {
+        "q": "Are `raw/` and `orders/` in an S3 key real folders?",
+        "options": [
+          "Yes, S3 creates a folder for each `/`",
+          "Yes, but only in versioned buckets",
+          "Only after you run `aws s3 ls`",
+          "No, they're just part of the key name"
+        ],
+        "correct": 3,
+        "why": "S3 has no real folders. Prefixes only look like paths, but they still organise data and let engines skip what they don't need."
+      },
+      {
+        "q": "Data is stored under `order_date=2026-12-07/` prefixes. A query asks for one day. What does partitioning let Athena do?",
+        "options": [
+          "Read only that day's prefix",
+          "Read every file, but faster",
+          "Skip the `WHERE` clause",
+          "Copy the files to Glacier"
+        ],
+        "correct": 0,
+        "why": "Partition prefixes let engines like Athena prune partitions, so they scan only the days the query needs and you pay for less data."
+      },
+      {
+        "q": "You overwrite an S3 object and read it straight away. What do you get?",
+        "options": [
+          "Sometimes the old version, for a few seconds",
+          "An error until the write finishes copying",
+          "The new version",
+          "Both versions merged"
+        ],
+        "correct": 2,
+        "why": "S3 now offers strong read-after-write consistency, so a read right after a successful write returns the new data."
+      },
+      {
+        "q": "What is the largest single object S3 can store?",
+        "options": [
+          "5 GB",
+          "5 TB",
+          "500 MB",
+          "There's no limit per object"
+        ],
+        "correct": 1,
+        "why": "Each S3 object can be up to 5 TB. The total amount you can store in S3 is effectively unlimited."
+      }
+    ],
     "context": [
       {
         "term": "Object storage (bucket, key, object)",
@@ -72,6 +129,63 @@
       "q": "Files are kept for 3 days then deleted. Why might Standard-IA cost more than Standard?",
       "a": "IA charges for at least 30 days — so you pay for 30 even though you deleted after 3."
     },
+    "checks": [
+      {
+        "q": "A team doesn't know how often a dataset will be read. Which storage class fits?",
+        "options": [
+          "S3 Intelligent-Tiering",
+          "S3 Glacier Deep Archive",
+          "S3 One Zone-IA",
+          "S3 Standard-IA"
+        ],
+        "correct": 0,
+        "why": "Intelligent-Tiering moves objects between tiers automatically, which suits data with unknown access patterns."
+      },
+      {
+        "q": "Compliance logs are kept for 7 years and almost never read. Waiting up to 48 hours is fine. Which class is cheapest?",
+        "options": [
+          "S3 Standard",
+          "S3 Glacier Instant Retrieval",
+          "S3 Standard-IA",
+          "S3 Glacier Deep Archive"
+        ],
+        "correct": 3,
+        "why": "Deep Archive is the cheapest archive class, with retrieval taking up to 48 hours, which fits rarely read long-term data."
+      },
+      {
+        "q": "You put temporary files in Standard-IA and delete them after 5 days. What happens to the cost?",
+        "options": [
+          "You pay for 5 days only",
+          "You are billed for 30 days",
+          "There's no charge for deleted files",
+          "You pay a Glacier fee instead"
+        ],
+        "correct": 1,
+        "why": "Standard-IA has a 30-day minimum storage duration. You're billed for the minimum even if you delete sooner."
+      },
+      {
+        "q": "A dashboard reads the same files every hour. Someone moves them to Standard-IA to save money. What's the likely result?",
+        "options": [
+          "Lower cost, as storage is cheaper",
+          "The files can no longer be read",
+          "Higher overall cost from retrieval fees",
+          "Reads that now take several hours each time"
+        ],
+        "correct": 2,
+        "why": "IA storage is cheaper, but each read pays a retrieval fee. For data read often, those fees outweigh the savings."
+      },
+      {
+        "q": "Which Glacier class still returns data in milliseconds?",
+        "options": [
+          "Glacier Flexible Retrieval",
+          "Glacier Deep Archive",
+          "Glacier Instant Retrieval",
+          "Glacier One Zone"
+        ],
+        "correct": 2,
+        "why": "Glacier Instant Retrieval returns data in milliseconds. Flexible Retrieval takes minutes to hours, and Deep Archive up to 48 hours."
+      }
+    ],
     "watchOut": "Cheaper storage isn't cheaper overall if the data is read often — the fees for reading it back add up.",
     "context": [
       {
@@ -103,6 +217,63 @@
       "q": "In the example rule, where is a raw order file on day 45, and when is it deleted?",
       "a": "In `STANDARD_IA` (moved on day 30; Glacier from day 90); deleted on day 2,555 — about 7 years."
     },
+    "checks": [
+      {
+        "q": "Under the lesson's lifecycle rule, where is a `raw/orders/` file 60 days after it was created?",
+        "options": [
+          "S3 Standard",
+          "Glacier",
+          "Deleted",
+          "Standard-IA"
+        ],
+        "correct": 3,
+        "why": "The rule moves files to `STANDARD_IA` at 30 days and to `GLACIER` at 90 days, so at day 60 it is in Standard-IA."
+      },
+      {
+        "q": "In the lesson's rule, which files does it apply to?",
+        "options": [
+          "Every file in the bucket",
+          "Files under the `raw/orders/` prefix",
+          "Only files with a `GLACIER` tag",
+          "Only files that are older than 2555 days"
+        ],
+        "correct": 1,
+        "why": "The `Filter` sets `Prefix` to `raw/orders/`, so the rule applies only to objects whose keys start with that prefix."
+      },
+      {
+        "q": "Versioning is on, with no rule for old versions. Files are overwritten daily. What happens to storage cost?",
+        "options": [
+          "It keeps growing, as every old version is kept",
+          "It stays flat, as old versions are free",
+          "Old versions are deleted after 30 days",
+          "It drops, because S3 compresses all old versions"
+        ],
+        "correct": 0,
+        "why": "Versioning keeps every old version forever unless a rule like `NoncurrentVersionExpiration` deletes them, and you pay for all of them."
+      },
+      {
+        "q": "What does `\"NoncurrentVersionExpiration\": { \"NoncurrentDays\": 30 }` do?",
+        "options": [
+          "Deletes current files after 30 days",
+          "Turns versioning off after 30 days",
+          "Moves old versions to Glacier",
+          "Deletes old versions 30 days after they're replaced"
+        ],
+        "correct": 3,
+        "why": "It removes noncurrent (replaced or deleted) versions 30 days after they stop being current. The current version is untouched."
+      },
+      {
+        "q": "Someone accidentally deletes an important object in a versioned bucket. What can you do?",
+        "options": [
+          "Nothing, deletes are permanent",
+          "Restore a previous version",
+          "Request it from Glacier",
+          "Rebuild it from the lifecycle rule"
+        ],
+        "correct": 1,
+        "why": "Versioning keeps previous versions of overwritten or deleted objects, so you can get the earlier version back."
+      }
+    ],
     "watchOut": "Versioning without `NoncurrentVersionExpiration` keeps every old version forever — and you pay for all of them.",
     "context": [
       {
@@ -134,6 +305,63 @@
       "q": "Four EC2 servers need to read and write the same files at once. EBS or EFS?",
       "a": "EFS — many machines can use it together; an EBS disk plugs into one machine."
     },
+    "checks": [
+      {
+        "q": "Five EC2 instances in different Availability Zones need to read and write the same files. Which storage fits?",
+        "options": [
+          "EBS gp3",
+          "EFS",
+          "EBS io2",
+          "An instance's boot disk"
+        ],
+        "correct": 1,
+        "why": "EFS is a shared network file system that many instances can mount at once across AZs. An EBS volume attaches to one instance in one AZ."
+      },
+      {
+        "q": "A database runs on one EC2 instance and needs a fast disk with high IOPS. Which fits best?",
+        "options": [
+          "EFS",
+          "S3 Standard",
+          "EBS io2",
+          "S3 Glacier"
+        ],
+        "correct": 2,
+        "why": "EBS is block storage attached to one instance. `io2` volumes are built for high IOPS, which suits databases on EC2."
+      },
+      {
+        "q": "How are EBS volumes backed up?",
+        "options": [
+          "Snapshots saved to S3",
+          "Lifecycle rules to Glacier",
+          "Copying them to EFS",
+          "Versioning on the volume"
+        ],
+        "correct": 0,
+        "why": "EBS snapshots back up the volume to S3. Lifecycle rules and versioning are S3 bucket features, not EBS ones."
+      },
+      {
+        "q": "You are building a data lake for Athena and Spark. Where should the data live?",
+        "options": [
+          "On a large EBS volume",
+          "On EFS",
+          "On an EC2 instance's boot disk",
+          "In S3"
+        ],
+        "correct": 3,
+        "why": "For data lakes and analytics, S3 is almost always the right choice: effectively unlimited, durable and read directly by Athena and Spark."
+      },
+      {
+        "q": "What kind of storage is EBS?",
+        "options": [
+          "Object storage addressed by keys",
+          "A shared network file system",
+          "Block storage, a virtual disk for one instance",
+          "An archive class for rarely used data in S3"
+        ],
+        "correct": 2,
+        "why": "EBS is block storage: a virtual disk attached to one EC2 instance in one Availability Zone."
+      }
+    ],
     "context": [
       {
         "term": "Block storage (EBS)",
@@ -168,6 +396,63 @@
       "q": "Why is partitioning by `customer_id` a trap when you have 2 million customers?",
       "a": "It creates 2 million prefixes, mostly holding tiny files — exactly what makes every query slow."
     },
+    "checks": [
+      {
+        "q": "A table is stored as 200,000 files of about 50 KB each. Queries are slow. What's the usual fix?",
+        "options": [
+          "Move the files to Glacier",
+          "Compact them into files of about 128 MB to 1 GB",
+          "Split them into even smaller files",
+          "Turn on versioning"
+        ],
+        "correct": 1,
+        "why": "Thousands of tiny files make every query slow. Compacting into files of roughly 128 MB–1 GB fixes the small-files problem."
+      },
+      {
+        "q": "A team partitions orders by `customer_id`, with millions of customers. What's the problem?",
+        "options": [
+          "Too many tiny partitions from a high-cardinality column",
+          "S3 can't have more than 1,000 prefixes",
+          "Athena can't read partitions by ID",
+          "Customers' data gets mixed together"
+        ],
+        "correct": 0,
+        "why": "Partitioning by a high-cardinality column creates one prefix per customer, so data is split into huge numbers of tiny files."
+      },
+      {
+        "q": "Which file format does the lesson recommend for analytics data in S3?",
+        "options": [
+          "Plain CSV",
+          "Uncompressed JSON",
+          "Compressed Parquet",
+          "Excel workbooks, one per day"
+        ],
+        "correct": 2,
+        "why": "Compressed columnar files like Parquet let engines read only the columns they need, and compression cuts the data scanned."
+      },
+      {
+        "q": "Why turn on Block Public Access at the account level?",
+        "options": [
+          "It speeds up Athena queries",
+          "It encrypts every object",
+          "It stops all access from every other AWS account you own",
+          "One mistaken bucket policy can't expose data to the internet"
+        ],
+        "correct": 3,
+        "why": "Account-level Block Public Access overrides public settings, so a single bad bucket policy can't make data public."
+      },
+      {
+        "q": "Files read every day are moved to Glacier Flexible Retrieval by a lifecycle rule. What happens?",
+        "options": [
+          "Reads stay instant and get cheaper",
+          "The files are deleted after 90 days",
+          "Nothing changes, as Glacier is just a tag",
+          "Each read pays a fee and may wait minutes or hours"
+        ],
+        "correct": 3,
+        "why": "Glacier Flexible Retrieval is for archives: each read pays a retrieval fee and can take minutes to hours, a trap for data read daily."
+      }
+    ],
     "watchOut": "Several machines need the same data? Use EFS or S3, not EBS — an EBS disk plugs into one machine.",
     "context": [
       {

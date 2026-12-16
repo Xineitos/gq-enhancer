@@ -39,6 +39,63 @@
       "q": "`inner` is called from somewhere far away in the code. Can it still read `name`?",
       "a": "Yes — what it can see depends on where `inner` was written (inside `outer`), not where it's called."
     },
+    "checks": [
+      {
+        "q": "What decides which variables a JavaScript function can see?",
+        "options": [
+          "Where the function is called from",
+          "Where the function is written in the code",
+          "Which variables were created most recently",
+          "Whichever variables the caller passes in by name"
+        ],
+        "correct": 1,
+        "why": "JavaScript uses lexical scope: what a function can see depends on where it is written, not where it is called from."
+      },
+      {
+        "q": "`const a = 1; function f() { const b = 2; function g() { console.log(a, b); } g(); } f();` What is logged?",
+        "options": [
+          "`undefined 2`",
+          "A `ReferenceError` for `a`",
+          "`1 2`",
+          "`1 undefined`"
+        ],
+        "correct": 2,
+        "why": "`g` can read every enclosing scope: `b` from `f` and `a` from the global scope. So it logs `1 2`."
+      },
+      {
+        "q": "`function outer() { const secret = 42; } outer(); console.log(secret);` What happens?",
+        "options": [
+          "It throws a `ReferenceError`",
+          "It logs `42`",
+          "It logs `undefined`",
+          "It logs `null` because `outer` already ran"
+        ],
+        "correct": 0,
+        "why": "Outer code can't see variables declared inside a function. `secret` only exists inside `outer`, so using it outside throws a `ReferenceError`."
+      },
+      {
+        "q": "`function show() { console.log(x); }` is written where `const x = \"global\"` is visible. It's called inside a function that has its own `const x = \"local\"`. What is logged?",
+        "options": [
+          "`\"local\"`, because that's where it was called",
+          "`undefined`, because the two `x` values clash",
+          "A `ReferenceError` for `x`",
+          "`\"global\"`, because that's where it was written"
+        ],
+        "correct": 3,
+        "why": "Lexical scope is fixed by where `show` is written. The caller's local `x` is not visible to it, so it reads the global `x`."
+      },
+      {
+        "q": "How far out can an inner function look for variables?",
+        "options": [
+          "Only its own scope",
+          "Through every enclosing scope out to the global scope",
+          "Only its own scope and its direct parent",
+          "Only the global scope and its own scope"
+        ],
+        "correct": 1,
+        "why": "Inner functions can read variables from every enclosing scope, layer by layer, all the way out to the global scope."
+      }
+    ],
     "context": [
       {
         "term": "Scope",
@@ -68,6 +125,63 @@
       "q": "`let x = 1; const show = () => x; x = 5;` What does `show()` return?",
       "a": "`5` — the closure reads `x` when it runs, not when it was created."
     },
+    "checks": [
+      {
+        "q": "What is a closure?",
+        "options": [
+          "A function that has finished running",
+          "A function that runs once and then locks its variables forever",
+          "A function bundled with the variables of the scope it was made in",
+          "A saved copy of a function's return value, kept in memory for later use"
+        ],
+        "correct": 2,
+        "why": "A closure is a function plus the variables around where it was created. Those variables stay reachable through the function."
+      },
+      {
+        "q": "Using `makeCounter` from the lesson: `const next = makeCounter(); next(); next(); console.log(next());` What is logged?",
+        "options": [
+          "`3`",
+          "`1`",
+          "`0`",
+          "`NaN`"
+        ],
+        "correct": 0,
+        "why": "`count` stays alive in the closure between calls. The calls return 1, then 2, so the third call returns 3."
+      },
+      {
+        "q": "`let x = 1; const show = () => console.log(x); x = 2; show();` What is logged?",
+        "options": [
+          "`1`, the value when `show` was made",
+          "`undefined`",
+          "A `TypeError`",
+          "`2`, the value when `show` runs"
+        ],
+        "correct": 3,
+        "why": "A closure captures the variable itself, not a snapshot. `show` reads `x` when it runs, and by then `x` is 2."
+      },
+      {
+        "q": "`makeCounter()` has already returned. Why can the returned function still use `count`?",
+        "options": [
+          "`count` is moved to the global scope",
+          "The closure keeps `count` alive after the outer function returns",
+          "`count` is copied into the returned function fresh each time it is called",
+          "The outer function quietly runs again on each call"
+        ],
+        "correct": 1,
+        "why": "Variables captured by a closure stay alive as long as the function that uses them is reachable, even after the outer function has finished."
+      },
+      {
+        "q": "A developer expects a closure to \"freeze\" a value at creation time. Why is that wrong?",
+        "options": [
+          "Closures delete their variables after the first call",
+          "Closures can't read variables declared with `let`",
+          "The closure reads the variable each time it runs, so later changes show up",
+          "Closures only see global variables, not local ones"
+        ],
+        "correct": 2,
+        "why": "A closure keeps a live link to the variable, not a copy of its value. If the variable changes later, the closure sees the new value."
+      }
+    ],
     "watchOut": "Expecting a closure to freeze a value. It reads the variable each time it runs, so later changes show up.",
     "context": [
       {
@@ -93,6 +207,63 @@
       "q": "`double` and `triple` come from `makeMultiplier`. Does creating `triple` change `double`'s `factor`?",
       "a": "No — each call makes its own closure with its own `factor`."
     },
+    "checks": [
+      {
+        "q": "With the lesson's `createAccount(100)`, how can outside code change `balance`?",
+        "options": [
+          "Only through `deposit`",
+          "By setting `acc.balance = 0`",
+          "By calling `createAccount` again with a new value",
+          "By reading `acc.getBalance` and assigning to it"
+        ],
+        "correct": 0,
+        "why": "`balance` lives in the closure, so only the returned functions can reach it. `acc.balance = 0` just adds a new, unrelated property."
+      },
+      {
+        "q": "`const acc = createAccount(100); acc.balance = 0; acc.deposit(50);` What does `acc.getBalance()` return?",
+        "options": [
+          "`50`",
+          "`0`",
+          "`100`",
+          "`150`"
+        ],
+        "correct": 3,
+        "why": "`acc.balance` is a separate property, not the private `balance` variable. The private balance was 100, plus 50 is 150."
+      },
+      {
+        "q": "`const makeMultiplier = f => n => n * f; const double = makeMultiplier(2); const triple = makeMultiplier(3);` What is `double(5)`?",
+        "options": [
+          "`15`, because `triple` was created last",
+          "`10`",
+          "`NaN`, because `f` is gone",
+          "`25`"
+        ],
+        "correct": 1,
+        "why": "Each call to the factory makes a separate closure with its own `f`. `double` keeps `f = 2`, so `double(5)` is 10."
+      },
+      {
+        "q": "What is a function factory?",
+        "options": [
+          "A function that runs other functions in a loop",
+          "A built-in JavaScript tool that copies functions along with their names",
+          "A function that returns new functions set up with the arguments it was given",
+          "A class that stores a list of functions"
+        ],
+        "correct": 2,
+        "why": "A factory builds and returns ready-configured functions. `makeMultiplier(2)` returns a function that always multiplies by 2."
+      },
+      {
+        "q": "Why is closure state called \"truly private\" in the module pattern?",
+        "options": [
+          "The browser encrypts the captured variables",
+          "Only the returned functions can reach the captured variables",
+          "The variables are hidden only in production builds",
+          "Private variables can't be logged with `console.log`"
+        ],
+        "correct": 1,
+        "why": "Nothing outside can name the captured variables. The only way to read or change them is through the functions that closed over them."
+      }
+    ],
     "context": [
       {
         "term": "Private data",
@@ -122,6 +293,63 @@
       "q": "`const add = a => b => a + b;` What is `add(2)(10)`?",
       "a": "`12` — `add(2)` returns a function that remembers `a` is 2."
     },
+    "checks": [
+      {
+        "q": "`const add = a => b => a + b; const add5 = add(5);` What does `add5(3)` return?",
+        "options": [
+          "`8`",
+          "`5`",
+          "A function",
+          "`53`"
+        ],
+        "correct": 0,
+        "why": "`add(5)` returns a function that remembers `a = 5`. Calling it with 3 gives 5 + 3, which is 8."
+      },
+      {
+        "q": "What does currying do to `f(a, b, c)`?",
+        "options": [
+          "Runs `f` three times with each argument",
+          "Turns it into `f(a)(b)(c)`, taking one argument at a time",
+          "Stores its results in a cache so they are never recalculated again",
+          "Sorts its arguments before calling it"
+        ],
+        "correct": 1,
+        "why": "Currying turns a multi-argument function into a chain of one-argument functions. Storing results is memoisation, a different idea."
+      },
+      {
+        "q": "A slow function is wrapped with the lesson's `memoize`, then called twice with `10`. What happens the second time?",
+        "options": [
+          "The slow function runs again",
+          "It throws, because the input was already used",
+          "The cache is cleared and refilled",
+          "The stored result is returned without running it"
+        ],
+        "correct": 3,
+        "why": "The first call stores the result in the private `cache`. The second call finds `10` in the cache and returns the stored value."
+      },
+      {
+        "q": "You often call `fetchPrice(currency, id)` with the same `currency`. Which idea lets you fix `currency` now and pass `id` later?",
+        "options": [
+          "Memoisation",
+          "Debouncing",
+          "Partial application",
+          "Lexical scope"
+        ],
+        "correct": 2,
+        "why": "Partial application fills in some arguments now and the rest later. A closure remembers `currency` for each later call."
+      },
+      {
+        "q": "In `memoize`, why is `cache` created outside the returned function?",
+        "options": [
+          "So it's shared by every call to that memoised function",
+          "So it is reset on every call",
+          "So other code can read it directly",
+          "So it becomes a global variable"
+        ],
+        "correct": 0,
+        "why": "`cache` is made once per `memoize` call and captured by the returned function, so every call to it uses the same private cache."
+      }
+    ],
     "context": [
       {
         "term": "Partial application",
@@ -151,6 +379,63 @@
       "q": "In `debounce`, why is `timer` declared outside the returned function?",
       "a": "So every call shares the same `timer` and can cancel the one still waiting from the previous call."
     },
+    "checks": [
+      {
+        "q": "`for (var i = 0; i < 3; i++) setTimeout(() => console.log(i));` What is logged?",
+        "options": [
+          "`0 1 2`",
+          "`3 3 3`",
+          "`2 2 2`",
+          "`undefined` three times"
+        ],
+        "correct": 1,
+        "why": "With `var`, the whole loop shares one `i`. The callbacks run after the loop ends, when `i` is 3."
+      },
+      {
+        "q": "The same loop uses `let j` instead of `var`. What is logged?",
+        "options": [
+          "`3 3 3`",
+          "`1 2 3`",
+          "`0 1 2`",
+          "A `ReferenceError`"
+        ],
+        "correct": 2,
+        "why": "`let` creates a fresh variable for each loop pass, so each callback keeps its own value: 0, 1 and 2."
+      },
+      {
+        "q": "Why do callbacks in a `var` loop all see the same value?",
+        "options": [
+          "`setTimeout` copies the value of `i` once the whole page has finished loading",
+          "`var` resets to its final value after each pass",
+          "Each callback gets its own copy, but they are merged",
+          "There's only one variable, and they read it after the loop ends"
+        ],
+        "correct": 3,
+        "why": "`var` belongs to the whole function, not each loop pass. The callbacks run later and all read that single variable's final value."
+      },
+      {
+        "q": "In the lesson's `debounce`, what keeps `timer` between calls?",
+        "options": [
+          "The returned function's closure over `timer`",
+          "A global variable created by `setTimeout`",
+          "The browser stores it on the `fn` argument",
+          "`clearTimeout` saves it for the next call"
+        ],
+        "correct": 0,
+        "why": "`timer` is declared once in `debounce` and captured by the returned function, so each call can clear the previous timer."
+      },
+      {
+        "q": "A debounced handler is called 5 times, 100ms apart, with `ms = 300`. How many times does `fn` run?",
+        "options": [
+          "5 times",
+          "Once, 300ms after the last call",
+          "Once, 300ms after the first call",
+          "Never, because the timer keeps clearing"
+        ],
+        "correct": 1,
+        "why": "Each call clears the pending timer and starts a new one. Only the last timer survives, so `fn` runs once, 300ms after the final call."
+      }
+    ],
     "context": [
       {
         "term": "Code that runs later (async)",
@@ -181,6 +466,63 @@
       "q": "In the interval, `setCount(count + 1)` runs every second from 0. What does the screen show after 5 seconds?",
       "a": "`1` — `count` is always the first render's `0`, so it keeps setting `0 + 1`."
     },
+    "checks": [
+      {
+        "q": "In `useEffect(..., [])`, an interval calls `setCount(count + 1)` every second. What does the count do?",
+        "options": [
+          "Goes up by 1 every second",
+          "Goes up by 2 every second",
+          "Stays at 0 forever",
+          "Goes to 1 and stays there"
+        ],
+        "correct": 3,
+        "why": "The callback was made in the first render, so it always sees `count` as 0. It keeps setting the count to 0 + 1, which is 1."
+      },
+      {
+        "q": "What is a stale closure in React?",
+        "options": [
+          "A callback that keeps seeing props and state from the render that created it",
+          "A component that never re-renders",
+          "A function that React deletes automatically after it has been used in one render",
+          "A state value that has been removed with `setState`"
+        ],
+        "correct": 0,
+        "why": "Each render makes new functions with that render's values. A callback created once keeps reading those old values, so it is \"stale\"."
+      },
+      {
+        "q": "Which change fixes the interval counter that gets stuck?",
+        "options": [
+          "Move `setCount(count + 1)` outside the interval",
+          "Use `setCount(c => c + 1)`",
+          "Remove `clearInterval` from the cleanup",
+          "Wrap `count` in quotes"
+        ],
+        "correct": 1,
+        "why": "A functional update gets the latest value from React each time, so it doesn't depend on the stale `count` the closure captured."
+      },
+      {
+        "q": "A long-lived event listener closes over a large object you no longer need. What happens if you never remove it?",
+        "options": [
+          "The object is freed when the component re-renders",
+          "The listener stops working but the memory is freed",
+          "The object stays in memory, so memory use keeps growing",
+          "React removes it for you after a minute"
+        ],
+        "correct": 2,
+        "why": "Closures keep their captured objects alive while the function is reachable. A forgotten listener keeps the object, causing a memory leak."
+      },
+      {
+        "q": "A handler created once must read the latest value of a prop, and a functional update doesn't apply. What can it read instead?",
+        "options": [
+          "A copy of the prop saved in a `const` on first render",
+          "The prop declared again with `var` inside the handler",
+          "A global variable set once when the app starts",
+          "A ref that is kept updated with the latest value"
+        ],
+        "correct": 3,
+        "why": "A ref is one object that lasts across renders, so updating it each render lets an old callback read the newest value. A saved copy is just as stale."
+      }
+    ],
     "watchOut": "An empty dependency array `[]` means the effect only ever sees first-render values, so anything it reads never updates.",
     "context": [
       {

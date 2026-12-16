@@ -27,6 +27,63 @@
       "q": "The server loses power one second after a transfer is committed. Is the transfer still there on restart?",
       "a": "Yes — durability means committed changes survive crashes."
     },
+    "checks": [
+      {
+        "q": "A transfer debits A, then the server crashes before crediting B. Which ACID property should stop A losing money?",
+        "options": [
+          "Durable",
+          "Atomic",
+          "Isolated",
+          "Consistent only"
+        ],
+        "correct": 1,
+        "why": "Atomic means all of the transaction happens or none of it does, so the debit is rolled back if the credit fails."
+      },
+      {
+        "q": "Which property means a committed transaction survives a crash?",
+        "options": [
+          "Isolated",
+          "Consistent",
+          "Atomic",
+          "Durable"
+        ],
+        "correct": 3,
+        "why": "Durable means once a transaction is committed, it survives crashes."
+      },
+      {
+        "q": "One transaction is halfway through. Another reads the same account. Which property stops it seeing the partial work?",
+        "options": [
+          "Isolated",
+          "Durable",
+          "Atomic",
+          "Committed"
+        ],
+        "correct": 0,
+        "why": "Isolation means concurrent transactions don't see each other's partial work."
+      },
+      {
+        "q": "What does 'consistent' mean in ACID?",
+        "options": [
+          "It runs at the same speed every time",
+          "It survives a power cut",
+          "Data moves from one valid state to another",
+          "It never runs alongside another transaction"
+        ],
+        "correct": 2,
+        "why": "Consistent means the transaction moves the data from one valid state to another."
+      },
+      {
+        "q": "A transaction commits, then the database restarts and the change is gone. Which property was broken?",
+        "options": [
+          "Atomic",
+          "Isolated",
+          "Consistent",
+          "Durable"
+        ],
+        "correct": 3,
+        "why": "Durability promises that a committed change survives crashes and restarts."
+      }
+    ],
     "context": [
       {
         "term": "Database transaction",
@@ -51,6 +108,63 @@
       "q": "With a row lock, what happens to the second $80 withdrawal on a $100 balance?",
       "a": "It waits, then sees the $20 balance and is rejected for insufficient funds."
     },
+    "checks": [
+      {
+        "q": "What is a race condition?",
+        "options": [
+          "A result that depends on the timing of two operations",
+          "A payment rail competing with another rail",
+          "A slow database query that times out",
+          "A customer paying faster than the bank"
+        ],
+        "correct": 0,
+        "why": "A race condition happens when two operations read and update the same data at the same time and the result depends on timing."
+      },
+      {
+        "q": "Two $80 withdrawals both read a $100 balance and both succeed. What is the balance?",
+        "options": [
+          "$20",
+          "−$60",
+          "$100",
+          "$0"
+        ],
+        "correct": 1,
+        "why": "Each withdrawal saw $100 and took $80, so $160 leaves an account that had $100: the balance ends at −$60."
+      },
+      {
+        "q": "With a row lock, what happens to the second $80 withdrawal?",
+        "options": [
+          "It also reads 00 and succeeds like the first one",
+          "It is posted twice",
+          "It sees the updated $20 balance and is refused",
+          "It is moved to suspense"
+        ],
+        "correct": 2,
+        "why": "The lock makes the second withdrawal wait and see the updated balance, so it can't overdraw the account."
+      },
+      {
+        "q": "Which of these is a fix the lesson names for race conditions?",
+        "options": [
+          "Adding more servers",
+          "Optimistic concurrency checks",
+          "Longer timeouts",
+          "Bigger batch jobs"
+        ],
+        "correct": 1,
+        "why": "Isolation levels, row locks and optimistic concurrency checks prevent race conditions."
+      },
+      {
+        "q": "With an optimistic concurrency check, the balance changed after the second withdrawal read it. What happens?",
+        "options": [
+          "Its update is rejected",
+          "It overwrites the first withdrawal",
+          "It succeeds and is fixed tomorrow",
+          "Both are reversed automatically"
+        ],
+        "correct": 0,
+        "why": "An optimistic check detects that the data changed since it was read, so the second update is rejected."
+      }
+    ],
     "context": [
       {
         "term": "Isolation level",
@@ -85,6 +199,63 @@
       "q": "A request with key K-42 succeeds, and the client retries with K-42. What should happen?",
       "a": "The server returns the original result without debiting again — it has already processed K-42."
     },
+    "checks": [
+      {
+        "q": "What is double spending?",
+        "options": [
+          "Paying with two different cards",
+          "The same money spent twice",
+          "Splitting a bill between friends",
+          "Paying a fee and interest together"
+        ],
+        "correct": 1,
+        "why": "Double spending is the same money being spent twice."
+      },
+      {
+        "q": "A customer double-taps 'pay' and the app sends the same idempotency key twice. What does the server do with the second request?",
+        "options": [
+          "Debits again",
+          "Rejects both requests",
+          "Returns the original result",
+          "Creates a new key"
+        ],
+        "correct": 2,
+        "why": "The server remembers processed keys, so a repeated key returns the original result instead of debiting again."
+      },
+      {
+        "q": "Who generates the idempotency key and sends it with the request?",
+        "options": [
+          "The client",
+          "The card network",
+          "The central bank",
+          "The ledger"
+        ],
+        "correct": 0,
+        "why": "The client sends a unique idempotency key with each request; the server remembers which keys it has processed."
+      },
+      {
+        "q": "A client retries a timed-out payment with a brand-new idempotency key. What can go wrong?",
+        "options": [
+          "Nothing, keys are optional",
+          "The retry is always rejected",
+          "The server forgets the first key",
+          "The customer is debited twice"
+        ],
+        "correct": 3,
+        "why": "A new key looks like a new request, so the server may debit again. Retries must reuse the original key."
+      },
+      {
+        "q": "What must the server keep so idempotency works?",
+        "options": [
+          "The customer's password",
+          "A record of the keys it has processed",
+          "Every webpage the user visited before paying",
+          "The card's PIN"
+        ],
+        "correct": 1,
+        "why": "The server remembers which keys it has processed so it can recognise a retry."
+      }
+    ],
     "watchOut": "A new key on every retry defeats the point — the retry must reuse the original key.",
     "context": [
       {
@@ -109,6 +280,63 @@
       "q": "A bug tries to move a declined payment to posted. What should the state machine do?",
       "a": "Refuse it — declined to posted isn't an allowed transition."
     },
+    "checks": [
+      {
+        "q": "In the course's flow, which states can come straight after validating?",
+        "options": [
+          "Rejected, authorized or declined",
+          "Posted or completed",
+          "Pending or failed",
+          "Processing or settled"
+        ],
+        "correct": 0,
+        "why": "Validating leads to rejected, authorized or declined."
+      },
+      {
+        "q": "A bug tries to move a declined payment to posted. What should the state machine do?",
+        "options": [
+          "Allow it if the amount is small",
+          "Allow it and log a warning",
+          "Move it to completed instead",
+          "Refuse the transition"
+        ],
+        "correct": 3,
+        "why": "Enforcing allowed transitions prevents impossible states, such as a declined payment being posted."
+      },
+      {
+        "q": "Which state comes after posted in the flow?",
+        "options": [
+          "Processing",
+          "Authorized",
+          "Completed",
+          "Validating"
+        ],
+        "correct": 2,
+        "why": "Posted leads to completed."
+      },
+      {
+        "q": "A payment is processing and waiting for confirmation from the rail. Which state can it move to and back from?",
+        "options": [
+          "Declined",
+          "Pending",
+          "Rejected",
+          "Initiated"
+        ],
+        "correct": 1,
+        "why": "Processing can go to pending and back, as well as to failed or posted."
+      },
+      {
+        "q": "How might refunds and reversals be modelled in this state design?",
+        "options": [
+          "As separate linked transactions",
+          "By editing the original state back to initiated",
+          "By deleting the original transaction",
+          "By moving it to validating again"
+        ],
+        "correct": 0,
+        "why": "Refunds and reversals may be separate linked transactions rather than changes to the original."
+      }
+    ],
     "context": [
       {
         "term": "Allowed transitions in code",
@@ -127,6 +355,63 @@
       "q": "A payment's entries are in the ledger but the banks haven't yet moved funds. Posted or settled?",
       "a": "Posted — it only becomes settled once the money has actually moved between the banks."
     },
+    "checks": [
+      {
+        "q": "A payment fails because the account number has the wrong format. Which status fits?",
+        "options": [
+          "Declined",
+          "Failed",
+          "Rejected",
+          "Expired"
+        ],
+        "correct": 2,
+        "why": "Rejected means validation failed. Declined is for authorization being denied."
+      },
+      {
+        "q": "The issuer refuses a payment for insufficient funds. Which status fits?",
+        "options": [
+          "Declined",
+          "Rejected",
+          "Reversed",
+          "Failed"
+        ],
+        "correct": 0,
+        "why": "Declined means authorization was denied."
+      },
+      {
+        "q": "What is the difference between posted and settled?",
+        "options": [
+          "They mean the same thing",
+          "Settled is recorded in the ledger first, and posted comes later",
+          "Posted is only used for cards",
+          "Posted records entries; settled means money moved between banks"
+        ],
+        "correct": 3,
+        "why": "Posted means the financial entries are recorded; settled means obligations are discharged between banks."
+      },
+      {
+        "q": "A hold's validity period runs out before the merchant captures it. Which status fits?",
+        "options": [
+          "Refunded",
+          "Expired",
+          "Disputed",
+          "Completed"
+        ],
+        "correct": 1,
+        "why": "Expired means the validity period was exceeded."
+      },
+      {
+        "q": "A cardholder challenges a charge with their issuer. Which status fits?",
+        "options": [
+          "Reversed",
+          "Refunded",
+          "Disputed",
+          "Rejected"
+        ],
+        "correct": 2,
+        "why": "Disputed means the transaction has been challenged."
+      }
+    ],
     "context": [
       {
         "term": "Posted, settled and completed",
@@ -145,6 +430,63 @@
       "q": "Without an outbox, the ledger saves a posting but the app crashes before publishing 'payment posted'. What goes wrong?",
       "a": "The event is lost, so other systems never learn of the posting."
     },
+    "checks": [
+      {
+        "q": "Why can't one database transaction cover a payment that spans several services?",
+        "options": [
+          "Each service has its own data, beyond one transaction",
+          "Services never store any data of their own at all",
+          "Databases forbid payments",
+          "Sagas are faster"
+        ],
+        "correct": 0,
+        "why": "When a payment spans several services, one database transaction can't cover them all."
+      },
+      {
+        "q": "In a saga, the debit step succeeded but the credit step failed. What runs next?",
+        "options": [
+          "The debit runs again",
+          "Nothing, it is left half done",
+          "The compensating step for the debit",
+          "A new saga started again from the very first step"
+        ],
+        "correct": 2,
+        "why": "Each saga step has a compensating step that undoes it if a later step fails."
+      },
+      {
+        "q": "What does the transactional outbox save in the same database transaction?",
+        "options": [
+          "The business change and its event",
+          "Only the event",
+          "Only the log line",
+          "The customer's password"
+        ],
+        "correct": 0,
+        "why": "The outbox writes the business change and the event announcing it together, then publishes the event."
+      },
+      {
+        "q": "A service updates its database, then crashes before publishing 'payment posted'. Which pattern prevents the lost event?",
+        "options": [
+          "A row lock",
+          "An idempotency key",
+          "Floating-point rounding",
+          "The transactional outbox"
+        ],
+        "correct": 3,
+        "why": "With the outbox, the event is saved with the change, so it can still be published after the crash."
+      },
+      {
+        "q": "What problem does the outbox pattern stop besides lost events?",
+        "options": [
+          "Race conditions when two withdrawals hit one balance",
+          "Events sent for changes that didn't happen",
+          "Slow user interfaces",
+          "Wrong exchange rates"
+        ],
+        "correct": 1,
+        "why": "Because the event is saved only if the change commits, no event is sent for a change that didn't happen."
+      }
+    ],
     "context": [
       {
         "term": "Service",
@@ -174,6 +516,63 @@
       "q": "A reversal arrives before the debit it reverses. Why is that a problem?",
       "a": "Order matters — the reversal has nothing to offset yet, so it must wait for the debit."
     },
+    "checks": [
+      {
+        "q": "What makes a retry safe?",
+        "options": [
+          "Waiting a long time first",
+          "Idempotency",
+          "Using a new request ID",
+          "Sending it from another server"
+        ],
+        "correct": 1,
+        "why": "Retries must be safe, so they rely on idempotency to avoid duplicate effects."
+      },
+      {
+        "q": "A call to the payment provider times out. What should you do before deciding what happened?",
+        "options": [
+          "Assume it failed and pay again",
+          "Assume it succeeded",
+          "Check the status",
+          "Cancel the customer's account"
+        ],
+        "correct": 2,
+        "why": "A timeout doesn't say whether the payment happened. Check the status before deciding."
+      },
+      {
+        "q": "Which operations must be processed in order, per the lesson's example?",
+        "options": [
+          "A debit before its reversal",
+          "Two unrelated customers' logins",
+          "Any two reports",
+          "Two different banks' holidays"
+        ],
+        "correct": 0,
+        "why": "Some operations must stay in order, such as a debit before its reversal."
+      },
+      {
+        "q": "Right after paying, a customer's balance briefly shows the old amount. What is the likely explanation?",
+        "options": [
+          "The payment was lost",
+          "A race condition",
+          "A floating-point error in the balance calculation",
+          "The system is eventually consistent"
+        ],
+        "correct": 3,
+        "why": "In eventually consistent systems, services agree after a short delay, so a read just after a payment can be briefly out of date."
+      },
+      {
+        "q": "What does 'eventually consistent' mean?",
+        "options": [
+          "Data is never correct",
+          "Services agree after a short delay",
+          "Every read is instant and exact",
+          "Only batch jobs update data"
+        ],
+        "correct": 1,
+        "why": "Different services agree after a short delay rather than instantly."
+      }
+    ],
     "context": [
       {
         "term": "Eventually consistent",
@@ -193,6 +592,63 @@
       "q": "Why store $12.34 as `1234` cents rather than `12.34` as a float?",
       "a": "Integers are exact; floats can't represent many decimals exactly, so totals drift."
     },
+    "checks": [
+      {
+        "q": "In JavaScript, what does `0.1 + 0.2` give?",
+        "options": [
+          "`0.3`",
+          "`0.30000000000000004`",
+          "`0.2`",
+          "An error"
+        ],
+        "correct": 1,
+        "why": "Floating-point numbers can't represent many decimals exactly, so `0.1 + 0.2` is `0.30000000000000004`."
+      },
+      {
+        "q": "How should a balance of $12.34 be stored?",
+        "options": [
+          "As the float `12.34`",
+          "As the text \"twelve dollars\"",
+          "As `1234` minor units with currency `USD`",
+          "As `12` with the cents dropped"
+        ],
+        "correct": 2,
+        "why": "Use integer minor units (cents) or a decimal type, and always store the currency with the amount."
+      },
+      {
+        "q": "A record says `amount: 1000` with no currency. Why is that a problem?",
+        "options": [
+          "It could be US$10.00 or ¥1,000",
+          "It is too large for a database",
+          "Integers can't store money",
+          "It must be a float"
+        ],
+        "correct": 0,
+        "why": "Currencies have different decimal places, so `1000` minor units could be US$10.00 or ¥1,000."
+      },
+      {
+        "q": "Which of these is a decimal type the lesson recommends?",
+        "options": [
+          "JavaScript `Number`",
+          "A float column",
+          "A string with a $ sign",
+          "Java's `BigDecimal`"
+        ],
+        "correct": 3,
+        "why": "Decimal types such as Python's `Decimal` or Java's `BigDecimal` store values exactly."
+      },
+      {
+        "q": "Two systems compute the same interest but differ by one cent at the halfway point. What is missing?",
+        "options": [
+          "A faster database",
+          "An explicitly defined rounding rule",
+          "A correlation ID shared between the two systems",
+          "A webhook"
+        ],
+        "correct": 1,
+        "why": "Different rounding rules give different cents at the halfway point, so the rule must be defined explicitly."
+      }
+    ],
     "watchOut": "Storing an amount without its currency makes `1000` ambiguous — it could be US$10.00 or ¥1,000.",
     "context": [
       {
@@ -222,6 +678,63 @@
       "q": "Your service crashes after debiting but before crediting. What must it do on restart?",
       "a": "Detect the half-done transfer and either complete the credit or compensate the debit."
     },
+    "checks": [
+      {
+        "q": "Which tool stops the transfer service debiting twice for a retried request?",
+        "options": [
+          "Idempotency keys",
+          "Floating-point amounts",
+          "Longer timeouts",
+          "Bigger batches"
+        ],
+        "correct": 0,
+        "why": "Idempotency keys make a retried request return the original result instead of debiting again."
+      },
+      {
+        "q": "Two transfers from the same $100 account arrive together. What must your service guarantee?",
+        "options": [
+          "Both always succeed",
+          "Both are always rejected",
+          "The balance never goes negative",
+          "The faster one is doubled"
+        ],
+        "correct": 2,
+        "why": "The service must handle concurrent transfers without letting balances go negative, using locks or concurrency checks."
+      },
+      {
+        "q": "The service crashes after debiting A but before crediting B. Which recovery options does the exercise allow?",
+        "options": [
+          "Leave it for the customer to notice and complain",
+          "Debit A again",
+          "Delete the debit from the ledger",
+          "Complete the credit or compensate the debit"
+        ],
+        "correct": 3,
+        "why": "A half-done transfer is recovered by completing it or compensating it."
+      },
+      {
+        "q": "Which reliability idea from this lesson best fits recovering the half-done transfer?",
+        "options": [
+          "A row lock",
+          "A saga with a compensating step",
+          "Floating-point rounding of the transfer amount",
+          "A correlation ID"
+        ],
+        "correct": 1,
+        "why": "A saga gives each step a compensating step that undoes it if a later step fails."
+      },
+      {
+        "q": "To compensate the debit on A, what should the service do?",
+        "options": [
+          "Post a new credit back to A",
+          "Edit A's debit to zero",
+          "Delete A's debit row",
+          "Debit B instead"
+        ],
+        "correct": 0,
+        "why": "Compensation is a new step that undoes the effect, like crediting A back, rather than editing or deleting history."
+      }
+    ],
     "context": [
       {
         "term": "Recovering a half-done transfer",

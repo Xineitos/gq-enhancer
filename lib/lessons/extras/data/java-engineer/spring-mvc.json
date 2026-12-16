@@ -43,6 +43,63 @@
       "q": "Which method handles `GET /api/orders/42`, and what is `id`?",
       "a": "`one` — the class's `/api/orders` plus the method's `/{id}` match, and `id` is `42`."
     },
+    "checks": [
+      {
+        "q": "The class has `@RequestMapping(\"/api/orders\")` and a method has `@GetMapping(\"/{id}\")`. Which request reaches that method?",
+        "options": [
+          "`GET /{id}/api/orders`",
+          "`GET /api/orders/42`",
+          "`GET /42`",
+          "`POST /api/orders/42`"
+        ],
+        "correct": 1,
+        "why": "The class path is the base and the method path is added after it. `@GetMapping` only matches GET requests."
+      },
+      {
+        "q": "Which annotation maps `DELETE /api/orders/42` to a method, given the class base path `/api/orders`?",
+        "options": [
+          "`@GetMapping(\"/delete/{id}\")`",
+          "`@PostMapping(\"/{id}\")`",
+          "`@RequestMapping(\"/delete\")`",
+          "`@DeleteMapping(\"/{id}\")`"
+        ],
+        "correct": 3,
+        "why": "Each shortcut links one HTTP method plus a path. `@DeleteMapping` handles DELETE requests."
+      },
+      {
+        "q": "In a controller with base path `/api/orders`, a method has a bare `@GetMapping` with no path. What does it handle?",
+        "options": [
+          "`GET /api/orders`",
+          "Nothing, because a path is required",
+          "Every GET under `/api/orders/...`",
+          "`GET /` at the root"
+        ],
+        "correct": 0,
+        "why": "With no path of its own, the method uses just the class's base path."
+      },
+      {
+        "q": "A `@RestController` method returns a `List<Order>`. What turns that list into JSON for the response?",
+        "options": [
+          "Hibernate",
+          "Tomcat",
+          "Jackson",
+          "The browser"
+        ],
+        "correct": 2,
+        "why": "Spring uses the Jackson library to convert returned objects into JSON in the response body."
+      },
+      {
+        "q": "You add an endpoint that changes only an order's status, leaving the rest as it is. Which mapping fits best?",
+        "options": [
+          "`@GetMapping`",
+          "`@PatchMapping`",
+          "`@DeleteMapping`",
+          "`@RequestBody`"
+        ],
+        "correct": 1,
+        "why": "PATCH is for changing part of a resource. PUT would replace the whole order, and `@RequestBody` isn't a mapping at all."
+      }
+    ],
     "context": [
       {
         "term": "Jackson",
@@ -72,6 +129,63 @@
       "q": "`GET /api/products/search?category=books&page=3` — what do `category` and `page` receive?",
       "a": "`category` is `\"books\"` and `page` is `3` — Spring converts the text `3` to an `int` for you."
     },
+    "checks": [
+      {
+        "q": "Using the lesson's search method, what is `page` for `GET /api/products/search?category=books`?",
+        "options": [
+          "`null`",
+          "`0`",
+          "`1`",
+          "The request fails with 400"
+        ],
+        "correct": 1,
+        "why": "`page` is missing from the URL, so its `defaultValue = \"0\"` is used. Only `category` is required."
+      },
+      {
+        "q": "What happens on `GET /api/products/search` with no `category` in the URL?",
+        "options": [
+          "The method runs with `category` set to `null`",
+          "The method runs and returns an empty list",
+          "The server crashes with a 500 error",
+          "`400 Bad Request`, before your code runs"
+        ],
+        "correct": 3,
+        "why": "`@RequestParam` is required by default. Spring rejects the request itself, so your method never runs."
+      },
+      {
+        "q": "For `GET /products?sort=price`, which annotation reads the value of `sort`?",
+        "options": [
+          "`@PathVariable`",
+          "`@RequestBody`",
+          "`@RequestParam`",
+          "`@RequestHeader`"
+        ],
+        "correct": 2,
+        "why": "Values after the `?` are query parameters, read with `@RequestParam`. `@PathVariable` reads parts of the path itself."
+      },
+      {
+        "q": "A client sends `POST /api/orders` with the JSON body `{\"item\":\"book\",\"qty\":2}`. Which annotation turns it into a `CreateOrderRequest` parameter?",
+        "options": [
+          "`@RequestBody`",
+          "`@RequestParam`",
+          "`@PathVariable`",
+          "`@ResponseBody`"
+        ],
+        "correct": 0,
+        "why": "`@RequestBody` converts the JSON body into a Java object. `@ResponseBody` works the other way, for what you send back."
+      },
+      {
+        "q": "You need the value of the `X-Request-Id` header in a handler. Which parameter works?",
+        "options": [
+          "`@RequestParam(\"X-Request-Id\") String id`",
+          "`@RequestHeader(\"X-Request-Id\") String id`",
+          "`@PathVariable(\"X-Request-Id\") String id`",
+          "`@RequestBody String id`"
+        ],
+        "correct": 1,
+        "why": "`@RequestHeader` reads a header. `@RequestParam` would look for `?X-Request-Id=` in the URL instead."
+      }
+    ],
     "watchOut": "A missing required `@RequestParam` makes Spring reply `400 Bad Request` before your code runs. Give optional ones a `defaultValue`.",
     "context": [
       {
@@ -102,6 +216,63 @@
       "q": "`POST /api/orders` saves order 42 via the `create` method shown. What status and `Location` come back?",
       "a": "`201 Created` with `Location: /api/orders/42`."
     },
+    "checks": [
+      {
+        "q": "A handler simply returns an `Order` object and nothing fails. Which status code does the client get?",
+        "options": [
+          "`200 OK`",
+          "`201 Created`",
+          "`204 No Content`",
+          "`202 Accepted`"
+        ],
+        "correct": 0,
+        "why": "Returning a plain object gives `200 OK`. For any other code you use `ResponseEntity` or `@ResponseStatus`."
+      },
+      {
+        "q": "Your create endpoint should reply `201 Created` with a `Location` header. What should it return?",
+        "options": [
+          "The saved `Order` object directly",
+          "`ResponseEntity.created(uri).body(saved)`",
+          "The text `\"201 Created\"` as a String",
+          "The saved `Order` with `@GetMapping` added"
+        ],
+        "correct": 1,
+        "why": "`ResponseEntity.created(uri)` sets status 201 and the `Location` header, and `.body(saved)` adds the order."
+      },
+      {
+        "q": "Following the lesson, what should a successful delete endpoint reply?",
+        "options": [
+          "`200 OK` with the deleted order",
+          "`201 Created`",
+          "`404 Not Found`",
+          "`204 No Content`"
+        ],
+        "correct": 3,
+        "why": "A delete has nothing to send back, so `204 No Content` is the usual reply."
+      },
+      {
+        "q": "What does `@ResponseStatus(HttpStatus.NO_CONTENT)` on a `void delete(...)` method do?",
+        "options": [
+          "It deletes the response body after sending",
+          "It only runs the method if there's no content",
+          "It replies `204` instead of the usual `200`",
+          "It makes the method return `null` as JSON"
+        ],
+        "correct": 2,
+        "why": "`@ResponseStatus` sets the status code for a successful call, here `204 No Content`."
+      },
+      {
+        "q": "After a create, why include a `Location` header in the `201` response?",
+        "options": [
+          "It gives the URL of the newly created item",
+          "It tells the client where the server is hosted",
+          "It redirects the browser to the home page",
+          "It shows which country the request came from"
+        ],
+        "correct": 0,
+        "why": "`Location` points to the new resource, like `/api/orders/42`, so the client knows where to find it."
+      }
+    ],
     "context": [
       {
         "term": "`ResponseEntity`",
@@ -131,6 +302,63 @@
       "q": "`@GetMapping(\"/{id}\") public Order one(@PathVariable Long orderId)` — what's wrong?",
       "a": "`orderId` doesn't match `{id}`. Rename it to `id`, or write `@PathVariable(\"id\") Long orderId`."
     },
+    "checks": [
+      {
+        "q": "`create(CreateOrderRequest body)` is missing `@RequestBody`. A client posts valid JSON. What happens?",
+        "options": [
+          "Spring returns `400 Bad Request`",
+          "The project fails to compile",
+          "The fields arrive `null` or `0`, with no error",
+          "Spring reads the JSON anyway"
+        ],
+        "correct": 2,
+        "why": "Without `@RequestBody`, Spring doesn't read the JSON body, so the object's fields stay empty and nothing complains."
+      },
+      {
+        "q": "`@GetMapping(\"/{id}\") public Order one(@PathVariable Long orderId)`. What happens when it's called?",
+        "options": [
+          "Every call fails with a 500 error",
+          "`orderId` is always `null`",
+          "Spring matches it to `{id}` by position",
+          "It works only for numbers"
+        ],
+        "correct": 0,
+        "why": "The parameter name must match the `{id}` placeholder. It doesn't, so Spring throws `MissingPathVariableException`, a 500."
+      },
+      {
+        "q": "How do you fix `@PathVariable Long orderId` for the path `/{id}` while keeping the name `orderId`?",
+        "options": [
+          "`@RequestParam(\"id\") Long orderId`",
+          "`@PathVariable Long id, Long orderId`",
+          "`@PathVariable(required = false) Long orderId`",
+          "`@PathVariable(\"id\") Long orderId`"
+        ],
+        "correct": 3,
+        "why": "Naming the placeholder explicitly in `@PathVariable(\"id\")` links it to any parameter name."
+      },
+      {
+        "q": "An API class uses `@Controller` instead of `@RestController`. A method returns an `Order`. What does the client get?",
+        "options": [
+          "The `Order` as JSON, as usual",
+          "An error page instead of the data",
+          "An empty `204` response",
+          "The `Order` as plain text"
+        ],
+        "correct": 1,
+        "why": "`@Controller` treats the return value as a view name. No such view exists, so the client gets an error page."
+      },
+      {
+        "q": "Without `@RequestBody`, where does Spring try to fill the object's fields from?",
+        "options": [
+          "The response body",
+          "The query parameters",
+          "The request headers",
+          "The database"
+        ],
+        "correct": 1,
+        "why": "Spring binds the object from query parameters instead of the JSON body, which is why the fields end up empty."
+      }
+    ],
     "watchOut": "A missing `@RequestBody` doesn't fail loudly — the object arrives with empty fields and the bad data flows on into your code.",
     "context": [
       {

@@ -33,6 +33,63 @@
       "q": "Tomcat has `maxThreads=200` and 260 requests arrive at once. What happens to the other 60?",
       "a": "They queue until a thread becomes free, so their response time includes the wait."
     },
+    "checks": [
+      {
+        "q": "Where in the heap are new objects created?",
+        "options": [
+          "In Metaspace",
+          "In the young generation",
+          "In the old generation",
+          "On the thread's stack trace"
+        ],
+        "correct": 1,
+        "why": "New objects start in the young generation (Eden). Those that live long enough move to the old generation."
+      },
+      {
+        "q": "Which kind of garbage collection is slower and more likely to pause the app?",
+        "options": [
+          "Minor GC of the young generation",
+          "Metaspace cleanup",
+          "Full GC of the old generation",
+          "Thread pool cleanup"
+        ],
+        "correct": 2,
+        "why": "Minor GC is quick. Major or full GC cleans the old generation more slowly and may pause the app."
+      },
+      {
+        "q": "Which garbage collector has been the default since Java 9?",
+        "options": [
+          "G1",
+          "ZGC",
+          "Shenandoah",
+          "Serial"
+        ],
+        "correct": 0,
+        "why": "G1 has been the default since Java 9. ZGC and Shenandoah are options that give very short pauses."
+      },
+      {
+        "q": "Tomcat has `maxThreads=200`, and 250 requests arrive at the same moment. What happens to the extra 50?",
+        "options": [
+          "They are rejected at once with an error",
+          "Tomcat creates 50 more threads",
+          "They run on the garbage collector's threads",
+          "They queue until a thread is free"
+        ],
+        "correct": 3,
+        "why": "Each request needs a pooled thread. When all 200 are busy, new requests wait in a queue."
+      },
+      {
+        "q": "What does `-XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/tmp` do?",
+        "options": [
+          "Raises the maximum heap whenever memory runs out at /tmp",
+          "Writes a heap dump to /tmp if memory runs out",
+          "Logs every GC event to /tmp",
+          "Prevents out-of-memory errors"
+        ],
+        "correct": 1,
+        "why": "It saves a heap dump to /tmp when an out-of-memory error happens, so you can investigate later. It does not prevent the error."
+      }
+    ],
     "context": [
       {
         "term": "JVM",
@@ -62,6 +119,63 @@
       "q": "One thread shows the same stack in all 4 dumps, taken 10 seconds apart. What does that suggest?",
       "a": "It's been stuck in the same place for at least 30 seconds, not just passing through."
     },
+    "checks": [
+      {
+        "q": "How do you find the process id of a running Java app?",
+        "options": [
+          "`jstack -l`",
+          "`kill -3`",
+          "`jps -l`",
+          "`top -H`"
+        ],
+        "correct": 2,
+        "why": "`jps -l` lists running Java processes with their ids. The other commands need the pid first."
+      },
+      {
+        "q": "How should you take thread dumps during a slowdown?",
+        "options": [
+          "3 to 5 dumps, 5 to 10 seconds apart",
+          "One dump as soon as the test ends",
+          "One dump every hour during the test",
+          "10 dumps all within one second"
+        ],
+        "correct": 0,
+        "why": "Several dumps a few seconds apart during the slowdown show which threads stay stuck. One dump is only a photo."
+      },
+      {
+        "q": "You run `kill -3 <pid>` on the app. Where does the thread dump appear?",
+        "options": [
+          "In a new file called td1.txt",
+          "In jmeter.log",
+          "In the terminal you ran it from",
+          "In the app's standard output"
+        ],
+        "correct": 3,
+        "why": "`kill -3` asks the JVM to print a dump to its own stdout, not to your terminal or a new file."
+      },
+      {
+        "q": "Why take several thread dumps rather than one?",
+        "options": [
+          "One dump cannot show if a thread is stuck",
+          "A single dump is often incomplete",
+          "Each dump only shows the 10 busiest threads in the JVM",
+          "Tools refuse to read a single dump"
+        ],
+        "correct": 0,
+        "why": "A single snapshot shows a moment. Seeing the same stack in several dumps shows the thread is stuck there."
+      },
+      {
+        "q": "Which command writes a thread dump to the file td1.txt?",
+        "options": [
+          "`jps -l > td1.txt`",
+          "`jcmd <pid> Thread.print > td1.txt`",
+          "`kill -3 <pid> --output td1.txt`",
+          "`jstat -gcutil <pid> 5000 > td1.txt`"
+        ],
+        "correct": 1,
+        "why": "`jcmd <pid> Thread.print` prints the dump, and `>` saves it to td1.txt."
+      }
+    ],
     "context": [
       {
         "term": "Thread dump",
@@ -91,6 +205,63 @@
       "q": "40 threads are WAITING in `HikariPool.getConnection`. Normal idle threads, or a problem?",
       "a": "A problem. They're waiting for a database connection, not idle, so the connection pool is exhausted."
     },
+    "checks": [
+      {
+        "q": "What does the BLOCKED thread state mean?",
+        "options": [
+          "The thread crashed and is waiting to be cleaned up",
+          "The thread is sleeping with a timeout",
+          "The thread is waiting to enter a `synchronized` lock",
+          "The thread is reading from a socket"
+        ],
+        "correct": 2,
+        "why": "BLOCKED means waiting to enter a synchronized lock that another thread holds."
+      },
+      {
+        "q": "A thread is reading a response from a socket. Which state does the dump show?",
+        "options": [
+          "BLOCKED",
+          "WAITING",
+          "TIMED_WAITING",
+          "RUNNABLE"
+        ],
+        "correct": 3,
+        "why": "RUNNABLE covers running or ready, including socket reads, so slow I/O can hide among RUNNABLE threads."
+      },
+      {
+        "q": "A dump shows 150 idle pool threads in WAITING. Is that a problem?",
+        "options": [
+          "Not by itself; idle pool threads wait",
+          "Yes, WAITING always means the threads are deadlocked",
+          "Yes, they should all be RUNNABLE",
+          "Yes, it means the heap is full"
+        ],
+        "correct": 0,
+        "why": "WAITING is not automatically bad. What matters is what the thread is waiting for, such as a connection pool."
+      },
+      {
+        "q": "Many threads are in TIMED_WAITING inside `Thread.sleep`, dump after dump. What should you look for?",
+        "options": [
+          "A deadlock",
+          "Retry loops or polling",
+          "A full heap",
+          "A hot loop using CPU on every core"
+        ],
+        "correct": 1,
+        "why": "TIMED_WAITING is a wait with a timeout, like sleep. Repeated sleeps point to code that retries or polls."
+      },
+      {
+        "q": "The same RUNNABLE stack appears in all 5 dumps for one thread. What does that suggest?",
+        "options": [
+          "The thread is idle",
+          "The thread is waiting for a lock",
+          "A hot loop or slow I/O",
+          "Normal, healthy behaviour"
+        ],
+        "correct": 2,
+        "why": "A thread that stays RUNNABLE at the same place across dumps is either spinning in a loop or stuck on slow I/O."
+      }
+    ],
     "watchOut": "WAITING isn't automatically bad: idle pool threads wait too. What matters is what the thread is waiting for.",
     "context": [
       {
@@ -116,6 +287,63 @@
       "q": "`top -H -p <pid>` shows thread 6699 using the most CPU. What do you search for in the dump?",
       "a": "`nid=0x1a2b`, because 6699 in hexadecimal is 1a2b."
     },
+    "checks": [
+      {
+        "q": "40 threads are BLOCKED waiting to lock one synchronized cache. Which fix fits?",
+        "options": [
+          "Add more threads to the pool so more can wait",
+          "Raise the heap size",
+          "Increase the DB pool",
+          "Use a concurrent collection or smaller lock"
+        ],
+        "correct": 3,
+        "why": "This is lock contention. Shrinking the lock scope or using a concurrent collection lets threads stop queueing for one lock."
+      },
+      {
+        "q": "The dump prints \"Found one Java-level deadlock\". What is the right fix?",
+        "options": [
+          "Restart the app every hour",
+          "Raise the thread pool size so a free thread breaks it",
+          "Use a consistent lock order and timeouts",
+          "Increase the GC pause target"
+        ],
+        "correct": 2,
+        "why": "A deadlock means two threads each hold the lock the other wants. Taking locks in the same order, with timeouts, prevents it."
+      },
+      {
+        "q": "Many threads are WAITING in `HikariPool.getConnection`. What should you fix first?",
+        "options": [
+          "The slow queries",
+          "The pool size",
+          "The JVM heap",
+          "The Tomcat thread count"
+        ],
+        "correct": 0,
+        "why": "Raising the pool size hides slow queries. Fix the slow queries first, then size the pool."
+      },
+      {
+        "q": "Many threads are RUNNABLE in `SocketInputStream.read` to the same host. What is the likely issue?",
+        "options": [
+          "A deadlock in the app",
+          "A slow downstream service",
+          "Lock contention on a logger",
+          "A full young generation"
+        ],
+        "correct": 1,
+        "why": "Threads waiting on socket reads to one host point to a slow downstream. Timeouts, caching or async calls help."
+      },
+      {
+        "q": "`top -H -p <pid>` shows the busiest thread id is 12345. Which `nid` do you search for in the dump?",
+        "options": [
+          "`nid=12345`",
+          "`nid=0x12345`",
+          "`nid=0x3930`",
+          "`nid=0x3039`"
+        ],
+        "correct": 3,
+        "why": "Dumps show thread ids in hex. 12345 in hex is 3039 (3 × 4096 + 0 × 256 + 3 × 16 + 9)."
+      }
+    ],
     "watchOut": "Raising the connection pool size hides slow queries. Fix the slow queries first, then size the pool.",
     "context": [
       {
@@ -146,6 +374,63 @@
       "q": "38 threads wait to lock `<0x7a1>` and 2 wait for `<0x7b2>`. Which lock line prints first?",
       "a": "`Lock 0x7a1: 38 threads waiting`. The script sorts locks by most waiting threads."
     },
+    "checks": [
+      {
+        "q": "How do you run the summarizer on a dump file called td1.txt?",
+        "options": [
+          "`groovy tdsummary.groovy td1.txt`",
+          "`jcmd td1.txt tdsummary.groovy`",
+          "`jstack -l td1.txt`",
+          "`java -jar tdsummary.groovy td1.txt`"
+        ],
+        "correct": 0,
+        "why": "The script reads the file named in `args[0]`, so you pass td1.txt after the script name."
+      },
+      {
+        "q": "The script prints `Lock 0x7f3a: 42 threads waiting`. What does that mean?",
+        "options": [
+          "42 threads hold that lock at the same moment",
+          "42 threads are deadlocked",
+          "42 threads are waiting to lock that monitor",
+          "The lock was released 42 times"
+        ],
+        "correct": 2,
+        "why": "The script counts \"waiting to lock <address>\" lines, so 42 threads are queued for that one lock."
+      },
+      {
+        "q": "At most, how many locks does the script list?",
+        "options": [
+          "1",
+          "3",
+          "15",
+          "All of them"
+        ],
+        "correct": 1,
+        "why": "`.take(3)` keeps only the three most contended locks after sorting by count."
+      },
+      {
+        "q": "When does the script print DEADLOCK FOUND?",
+        "options": [
+          "When any thread is BLOCKED",
+          "When two locks have the same count",
+          "When more than 3 different locks have waiting threads in the dump",
+          "When the dump contains \"Found one Java-level deadlock\""
+        ],
+        "correct": 3,
+        "why": "It checks the text for that exact message, which the JVM prints when it detects a deadlock."
+      },
+      {
+        "q": "Which tool lets you upload a thread dump and get an analysis back?",
+        "options": [
+          "fastThread.io",
+          "VisualVM",
+          "jstack",
+          "Lighthouse"
+        ],
+        "correct": 0,
+        "why": "fastThread.io analyses uploaded dumps. IBM TMDA, VisualVM and JMC also help, and grep works on plain text."
+      }
+    ],
     "context": [
       {
         "term": "`countBy { it }`",
@@ -169,6 +454,63 @@
       "q": "Why won't raising the pool size from 5 to 50 really fix /db?",
       "a": "The slow query is the root cause. More connections just send more slow queries to the database at once."
     },
+    "checks": [
+      {
+        "q": "Why does the /lock endpoint cap out at about 5 TPS?",
+        "options": [
+          "Tomcat only allows 5 threads",
+          "The heap is set to 512 MB",
+          "One request at a time holds the lock for 200 ms",
+          "JMeter can only send 5 requests per second per thread group"
+        ],
+        "correct": 2,
+        "why": "The lock lets only one request in at a time, and each holds it for 200 ms. 1 ÷ 0.2 s = 5 requests per second."
+      },
+      {
+        "q": "50 users with no think time hit /lock, which serves 5 TPS. Using Little's Law, what response time do they see?",
+        "options": [
+          "About 0.2 s",
+          "About 10 s",
+          "About 2 s",
+          "About 50 s"
+        ],
+        "correct": 1,
+        "why": "R = N ÷ X − Z = 50 ÷ 5 − 0 = 10 seconds. Most of it is waiting for the lock."
+      },
+      {
+        "q": "In the /lock dumps, what state is the thread holding the lock most likely in?",
+        "options": [
+          "BLOCKED",
+          "WAITING",
+          "RUNNABLE",
+          "TIMED_WAITING"
+        ],
+        "correct": 3,
+        "why": "The holder is inside `Thread.sleep(200)`, which is a timed wait. The other threads are BLOCKED waiting for its lock."
+      },
+      {
+        "q": "On /db, threads wait in `getConnection`. Why is raising the pool size alone not the real fix?",
+        "options": [
+          "It hides the slow query that holds connections",
+          "Hikari cannot be resized once the app has started up",
+          "It would cause a deadlock",
+          "More connections use less memory"
+        ],
+        "correct": 0,
+        "why": "Connections are held because the query is slow. A bigger pool only moves the wait, often onto the database."
+      },
+      {
+        "q": "Which parts does the lab's short RCA need?",
+        "options": [
+          "Tool, version, date and tester",
+          "Symptom, evidence, root cause, fix and result",
+          "Users, ramp-up, loops, duration and the JMeter version",
+          "Heap, GC, threads and CPU"
+        ],
+        "correct": 1,
+        "why": "A root cause analysis links what was seen, the proof, the cause, the change and what happened after it."
+      }
+    ],
     "context": [
       {
         "term": "The TPS cap, with Little's Law",
@@ -198,6 +540,63 @@
       "q": "`top -H` shows thread 4660 burning CPU. Which `nid` do you look for?",
       "a": "`nid=0x1234`, because 4660 in hexadecimal is 1234."
     },
+    "checks": [
+      {
+        "q": "Which approach to analysing thread dumps is right?",
+        "options": [
+          "Take one dump and read the first thread",
+          "Look only at RUNNABLE threads",
+          "Count all the threads and compare the total against maxThreads",
+          "Take several, group by state, look for locks and pool waits"
+        ],
+        "correct": 3,
+        "why": "Several dumps grouped by state show BLOCKED threads, deadlocks, pool waits and repeated stacks, which you then map to code."
+      },
+      {
+        "q": "An interviewer asks why several dumps beat one. What do you say?",
+        "options": [
+          "One snapshot cannot show stuck vs passing through",
+          "One dump misses half the threads",
+          "JVMs only print BLOCKED threads from the second dump onwards",
+          "Several dumps make the app faster"
+        ],
+        "correct": 0,
+        "why": "A thread seen at one spot once may just be passing. If it is there in every dump, it is stuck."
+      },
+      {
+        "q": "How do you map a high-CPU OS thread to its Java stack?",
+        "options": [
+          "Use `jps -l` and read the thread names",
+          "Run `kill -3` and pick the first RUNNABLE thread",
+          "Use `top -H -p <pid>`, convert the id to hex, match `nid`",
+          "Use `jstat -gcutil <pid>` and find the thread with the highest GC time"
+        ],
+        "correct": 2,
+        "why": "`top -H` shows per-thread CPU. The dump lists thread ids as hex in `nid=0x...`, so convert and search."
+      },
+      {
+        "q": "Across 5 dumps, a thread is BLOCKED on a lock in only one of them. What does that most likely mean?",
+        "options": [
+          "It is deadlocked",
+          "It was just passing through",
+          "The lock object is broken and must be replaced",
+          "The dump is corrupt"
+        ],
+        "correct": 1,
+        "why": "Appearing once means the thread waited briefly and moved on. A stuck thread would show the same state every time."
+      },
+      {
+        "q": "The busiest thread id from `top -H` is 4660. Which `nid` matches it?",
+        "options": [
+          "`nid=0x4660`",
+          "`nid=0x1234`",
+          "`nid=0x4321`",
+          "`nid=0x1A34`"
+        ],
+        "correct": 1,
+        "why": "4660 = 1 × 4096 + 2 × 256 + 3 × 16 + 4, which is 0x1234 in hex."
+      }
+    ],
     "context": []
   }
 ]

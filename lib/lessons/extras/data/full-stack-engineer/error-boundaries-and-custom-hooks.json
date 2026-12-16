@@ -38,6 +38,63 @@
       "q": "Where should the call to your logging service go: `getDerivedStateFromError` or `componentDidCatch`?",
       "a": "`componentDidCatch` — that's where side effects belong; `getDerivedStateFromError` should only return new state."
     },
+    "checks": [
+      {
+        "q": "What does an error boundary do?",
+        "options": [
+          "Retries failed network requests made by its child components",
+          "Catches render errors in its children and shows a fallback",
+          "Stops the browser from logging any errors",
+          "Turns class components into function components"
+        ],
+        "correct": 1,
+        "why": "A boundary catches errors thrown while its child tree renders and shows fallback UI instead. It has nothing to do with retrying requests."
+      },
+      {
+        "q": "Your app has no error boundary anywhere. One component throws while rendering. What does the user see?",
+        "options": [
+          "Only that component disappears",
+          "React skips the error and keeps going",
+          "An error message shown inside the broken component only",
+          "A blank page, because the whole tree unmounts"
+        ],
+        "correct": 3,
+        "why": "Without a boundary, a render error unmounts the entire React tree. Containing the damage to one component is exactly what a boundary is for."
+      },
+      {
+        "q": "Which method makes an error boundary switch to its fallback UI?",
+        "options": [
+          "`static getDerivedStateFromError`",
+          "`componentDidCatch`",
+          "`componentWillUnmount`",
+          "`render` wrapped in `try` / `catch`"
+        ],
+        "correct": 0,
+        "why": "`getDerivedStateFromError` returns new state such as `{ hasError: true }`, and `render` then shows the fallback. `componentDidCatch` is for logging."
+      },
+      {
+        "q": "You want every caught render error sent to a logging service. Where should that call go?",
+        "options": [
+          "In `render`",
+          "In `static getDerivedStateFromError`",
+          "In `componentDidCatch`",
+          "In the constructor"
+        ],
+        "correct": 2,
+        "why": "`componentDidCatch(error, info)` is where side effects like logging belong. `getDerivedStateFromError` should only return the new state."
+      },
+      {
+        "q": "A teammate builds an error boundary as a function component using hooks. What's the problem?",
+        "options": [
+          "Error boundaries must be classes; no hook does this job",
+          "It needs `useEffect` instead of `useState`",
+          "Its name has to start with `use`",
+          "Function components only catch async errors"
+        ],
+        "correct": 0,
+        "why": "React has no hook version of `getDerivedStateFromError` or `componentDidCatch`, so a function component can't be a boundary on its own."
+      }
+    ],
     "watchOut": "There's no hook version of this — a function component can't be an error boundary on its own.",
     "context": [
       {
@@ -73,6 +130,63 @@
       "q": "In the example, `RevenueChart` crashes while rendering. What happens to `RecentOrders`?",
       "a": "It keeps working — only the chart's boundary shows \"Chart unavailable\"."
     },
+    "checks": [
+      {
+        "q": "A dashboard has a chart and an orders list, and the chart sometimes crashes. Where should boundaries go?",
+        "options": [
+          "One boundary around the whole app only",
+          "A boundary around every button and label",
+          "A separate boundary around each widget",
+          "None; wrap the chart's JSX in `try` / `catch`"
+        ],
+        "correct": 2,
+        "why": "Wrapping each independent widget keeps a crash contained, so the rest of the page keeps working. One top-level boundary would replace everything."
+      },
+      {
+        "q": "Your only error boundary wraps the entire app. One small widget crashes while rendering. What happens?",
+        "options": [
+          "Only the widget is replaced by the fallback",
+          "The whole app is replaced by the fallback",
+          "The widget retries rendering on its own",
+          "Nothing visible changes"
+        ],
+        "correct": 1,
+        "why": "A boundary replaces everything inside it. With just one at the top, any crash swaps the whole app for the fallback."
+      },
+      {
+        "q": "What is the downside of putting a boundary around every tiny component?",
+        "options": [
+          "The app can no longer render at all",
+          "Errors stop being logged",
+          "Nested boundaries are not allowed by React",
+          "Repetitive code and a patchy screen of error messages"
+        ],
+        "correct": 3,
+        "why": "Lots of tiny boundaries mean repeated code and a half-broken screen dotted with small messages. Nesting boundaries is allowed."
+      },
+      {
+        "q": "What does the `react-error-boundary` package give you?",
+        "options": [
+          "A ready-made `ErrorBoundary` component with a reset option",
+          "A linter rule that finds code that might throw",
+          "A way to stop components from throwing",
+          "Automatic error pages for server rendering"
+        ],
+        "correct": 0,
+        "why": "Many teams use it so they don't write the class themselves. Its `ErrorBoundary` component also supports resetting after an error."
+      },
+      {
+        "q": "Using the lesson's layout, `RevenueChart` throws while rendering. What does the user see?",
+        "options": [
+          "A blank page, because the error unmounts everything",
+          "\"Orders unavailable\" in place of the orders",
+          "\"Chart unavailable\", with `RecentOrders` still showing",
+          "\"Chart unavailable\" shown in place of both of the widgets"
+        ],
+        "correct": 2,
+        "why": "Only the boundary around `RevenueChart` catches it. `RecentOrders` has its own boundary and keeps rendering normally."
+      }
+    ],
     "context": [
       {
         "term": "Choosing where to put boundaries",
@@ -102,6 +216,63 @@
       "q": "A click handler throws an error. Will the nearest error boundary show its fallback?",
       "a": "No — boundaries don't catch errors from event handlers. Use `try/catch` inside the handler."
     },
+    "checks": [
+      {
+        "q": "Which of these errors will an error boundary catch?",
+        "options": [
+          "One thrown inside an `onClick` handler",
+          "One thrown in a `setTimeout` callback",
+          "One from a failed `fetch` promise",
+          "One thrown while a child component renders"
+        ],
+        "correct": 3,
+        "why": "Boundaries catch errors during rendering, lifecycle methods and constructors. Click handlers and async callbacks run outside rendering."
+      },
+      {
+        "q": "An error is thrown inside a button's click handler, with no `try` / `catch`. What does the user see?",
+        "options": [
+          "Nothing; it only shows in the browser console",
+          "The nearest boundary's fallback UI, in place of the button",
+          "A blank page",
+          "A browser alert with the error"
+        ],
+        "correct": 0,
+        "why": "Event handlers run outside React's rendering, so the boundary never sees the error. The action just silently fails."
+      },
+      {
+        "q": "How do you get an error from async code to show the boundary's fallback?",
+        "options": [
+          "Throw it again inside the `catch` block",
+          "Save it in state and throw it during render",
+          "Call `componentDidCatch` yourself",
+          "Wrap the boundary itself in `try` / `catch`"
+        ],
+        "correct": 1,
+        "why": "Storing the error in state triggers a re-render, and throwing it during render is something the boundary can catch. Throwing in `catch` is still outside rendering."
+      },
+      {
+        "q": "An error boundary's own `render` method throws. What does that boundary do?",
+        "options": [
+          "Shows its own fallback",
+          "Catches it, but only in development",
+          "Nothing; a boundary can't catch its own errors",
+          "Retries rendering until it works"
+        ],
+        "correct": 2,
+        "why": "Boundaries catch errors in their children, not in themselves. The error goes up to a boundary higher in the tree, if there is one."
+      },
+      {
+        "q": "In the lesson's `SaveButton`, `saveOrder()` fails. What happens to the error?",
+        "options": [
+          "The boundary catches it straight from the `await` line",
+          "It's stored in state, then thrown on the next render",
+          "It is ignored, because `try` swallows every error",
+          "React reads it from `handleClick`'s return value"
+        ],
+        "correct": 1,
+        "why": "`catch` calls `setError(e)`, the component re-renders, and `if (error) throw error` hands it to the boundary during render."
+      }
+    ],
     "watchOut": "An uncaught error in a click handler only appears in the browser console. The user sees nothing — the button just silently doesn't work.",
     "context": [
       {
@@ -137,6 +308,63 @@
       "q": "In `useFetch`, why does the cleanup set `ignore = true`?",
       "a": "So an answer for an old `url` is thrown away if the `url` changed or the component disappeared first."
     },
+    "checks": [
+      {
+        "q": "What makes a function a custom hook?",
+        "options": [
+          "Its name starts with `use` and it calls other hooks",
+          "It is a class that extends `React.Component`",
+          "It returns JSX for a component",
+          "It lives in a file named `hooks`"
+        ],
+        "correct": 0,
+        "why": "A custom hook is just a function named `use...` that calls other hooks. It extracts stateful logic so components can reuse it."
+      },
+      {
+        "q": "Components `A` and `B` both call `useFetch(\"/api/orders\")`. What is true about their `data`?",
+        "options": [
+          "They share one `data` value, so both show the same orders",
+          "`B` waits until `A` finishes loading",
+          "Each has its own separate `data`, `error` and `loading`",
+          "`B` crashes because the hook is already in use"
+        ],
+        "correct": 2,
+        "why": "Every call to a custom hook gets its own independent state. Hooks share logic, not data."
+      },
+      {
+        "q": "`useFetch` has `[url]` as its effect's dependency array. When does the fetch run again?",
+        "options": [
+          "On every single render",
+          "Whenever `url` changes",
+          "Never; it runs only once",
+          "Only when `error` is set"
+        ],
+        "correct": 1,
+        "why": "The effect re-runs when a value in its dependency array changes. A new `url` means a new request."
+      },
+      {
+        "q": "The server answers `useFetch`'s request with a 404. What does the lesson's hook do?",
+        "options": [
+          "`fetch` rejects on its own, so `catch` runs",
+          "It parses the 404 page and stores it in `data`",
+          "`loading` stays `true` forever",
+          "`res.ok` is false, so it throws and sets `error`"
+        ],
+        "correct": 3,
+        "why": "`fetch` doesn't reject on HTTP errors, so the hook checks `res.ok` and throws itself. `catch` then calls `setError`, and `finally` turns off loading."
+      },
+      {
+        "q": "Two pages need the same loading, error and data logic for different URLs. What's the best approach?",
+        "options": [
+          "Copy the `useState` and `useEffect` code into both",
+          "Write one custom hook and call it on both pages",
+          "Store `data` in a global variable",
+          "Put the fetching code inside an error boundary"
+        ],
+        "correct": 1,
+        "why": "Custom hooks exist to write stateful logic once and reuse it. Each page still gets its own state from the hook."
+      }
+    ],
     "context": [
       {
         "term": "Shares logic, not data",
@@ -166,6 +394,63 @@
       "q": "`localStorage` already holds `\"light\"` for `theme`. What does `useLocalStorage(\"theme\", \"dark\")` start with?",
       "a": "`\"light\"` — the saved value wins; `\"dark\"` is only used when nothing has been saved yet."
     },
+    "checks": [
+      {
+        "q": "Two components call `useLocalStorage(\"theme\", \"dark\")`. One calls `setTheme(\"light\")`. What does the other show?",
+        "options": [
+          "`light` right away",
+          "An error, because that storage key is already in use",
+          "Its own old value, until it reads storage again",
+          "`dark`, and it resets storage to `dark`"
+        ],
+        "correct": 2,
+        "why": "Each call has its own state. Storage changes, but the other component's state doesn't update until it reads storage again."
+      },
+      {
+        "q": "Why should a custom hook's name start with `use`?",
+        "options": [
+          "So React's linter can check the rules of hooks",
+          "So the function runs faster",
+          "So it is allowed to return JSX",
+          "So components can share its state"
+        ],
+        "correct": 0,
+        "why": "The `use` prefix tells the linter it's a hook, so it can flag rule breaks. The prefix does not make state shared."
+      },
+      {
+        "q": "Nothing is saved under `\"theme\"` yet. What is `theme` after `const [theme, setTheme] = useLocalStorage(\"theme\", \"dark\")`?",
+        "options": [
+          "`null`",
+          "`undefined`",
+          "`\"theme\"`",
+          "`\"dark\"`"
+        ],
+        "correct": 3,
+        "why": "`localStorage.getItem` returns `null` for a missing key, so the hook falls back to `initialValue`, which is `\"dark\"`."
+      },
+      {
+        "q": "Several components must all see the same live cart. What should you use?",
+        "options": [
+          "A custom hook with its own `useState`, called in each",
+          "Context or a store",
+          "A copy of the cart state in each component",
+          "An error boundary around each component"
+        ],
+        "correct": 1,
+        "why": "A custom hook alone gives each caller separate state. Context or a store holds one shared value everyone reads."
+      },
+      {
+        "q": "What's wrong with `if (loggedIn) { const [t] = useLocalStorage(\"theme\", \"dark\"); }`?",
+        "options": [
+          "`localStorage` can only store objects, so the string value fails",
+          "The key has to be a number",
+          "The hook is called conditionally, breaking the rules of hooks",
+          "`useLocalStorage` has to be a class"
+        ],
+        "correct": 2,
+        "why": "Custom hooks follow the same rules as built-in ones: call them at the top level, never inside conditions."
+      }
+    ],
     "watchOut": "Two components calling `useLocalStorage(\"theme\")` don't see each other's changes until they read storage again.",
     "context": [
       {

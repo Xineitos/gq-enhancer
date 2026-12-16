@@ -39,6 +39,63 @@
       "q": "A consumer logs \"cannot parse message body\" after a producer release. Which issue is it, and what do you investigate?",
       "a": "A serialization error — check the message schema and format the new producer is sending."
     },
+    "checks": [
+      {
+        "q": "Queue depth climbs steadily all morning. What should you investigate first?",
+        "options": [
+          "The message schema and format",
+          "Consumer availability and processing rate",
+          "The channel's TLS certificates and cipher settings",
+          "The producer's user permissions"
+        ],
+        "correct": 1,
+        "why": "Rising depth means messages arrive faster than they are consumed, so check that consumers are up and keeping pace."
+      },
+      {
+        "q": "A consumer did the work but its acknowledgement was lost. What issue does this cause?",
+        "options": [
+          "Duplicate messages",
+          "A stopped channel",
+          "Access denied errors",
+          "A serialization error"
+        ],
+        "correct": 0,
+        "why": "Without the acknowledgement, the broker delivers the message again, so it is processed twice."
+      },
+      {
+        "q": "Right after a producer team released a new version, consumers fail to read any new messages. What is the likely issue?",
+        "options": [
+          "Consumer lag from slow processing",
+          "A stopped channel between queue managers",
+          "Duplicate messages from lost acknowledgements",
+          "A serialization error from a changed format"
+        ],
+        "correct": 3,
+        "why": "Serialization errors often follow a producer changing the format. Check the message schema and format."
+      },
+      {
+        "q": "An IBM MQ app gets reason code 2035. What should you check?",
+        "options": [
+          "The queue's maximum depth",
+          "The channel status",
+          "User permissions and queue access",
+          "The message payload"
+        ],
+        "correct": 2,
+        "why": "2035 means not authorized, so investigate the user's permissions and access to the queue."
+      },
+      {
+        "q": "Remote IBM MQ messages wait on the transmission queue. Which issue fits?",
+        "options": [
+          "Channel stopped",
+          "Poison message",
+          "Consumer lag",
+          "Serialization error"
+        ],
+        "correct": 0,
+        "why": "A stopped channel interrupts queue manager communication, so messages wait on the transmission queue. Check `DISPLAY CHSTATUS`."
+      }
+    ],
     "context": [
       {
         "term": "Processing rate",
@@ -67,6 +124,63 @@
       "q": "You find 20 payments in the dead-letter queue. Why fix the cause before reprocessing them?",
       "a": "Reprocessing before the fix would just send them straight back to the dead-letter queue."
     },
+    "checks": [
+      {
+        "q": "In IBM MQ, an application puts directly to a local queue that doesn't exist. What happens?",
+        "options": [
+          "The message goes to the dead-letter queue",
+          "The message waits until the queue is created",
+          "The application gets an error back",
+          "The message is quietly dropped"
+        ],
+        "correct": 2,
+        "why": "A direct put to a missing local queue just returns an error. The DLQ catches messages that can't be handed back, like ones arriving over a channel."
+      },
+      {
+        "q": "Does Kafka have a built-in dead-letter queue?",
+        "options": [
+          "Yes, every topic has one",
+          "Yes, but only for keyed records",
+          "No, but it deletes failed records after the retry limit",
+          "No; tools such as Kafka Connect add one"
+        ],
+        "correct": 3,
+        "why": "Kafka has no built-in DLQ; frameworks such as Kafka Connect or Spring add a dead-letter topic."
+      },
+      {
+        "q": "You find payment messages in a dead-letter queue. What should you check before reprocessing them?",
+        "options": [
+          "Whether any were already partly processed",
+          "Whether the queue is persistent",
+          "How many partitions the topic has",
+          "Whether the producer is still running"
+        ],
+        "correct": 0,
+        "why": "Reprocessing a partly handled payment could charge the customer twice."
+      },
+      {
+        "q": "You reprocess a dead-lettered message without fixing the cause. What will most likely happen?",
+        "options": [
+          "It succeeds the second time",
+          "It fails again",
+          "It is deleted automatically",
+          "It goes to a different consumer and succeeds"
+        ],
+        "correct": 1,
+        "why": "Correct the underlying issue first, or the reprocessed message will fail again."
+      },
+      {
+        "q": "Messages have sat in the dead-letter queue for a week and no one noticed. What was missing?",
+        "options": [
+          "A bigger dead-letter queue",
+          "More consumers reading from the main queue",
+          "An alert on the dead-letter queue's depth",
+          "Persistent messages"
+        ],
+        "correct": 2,
+        "why": "A DLQ only helps if someone watches it, so alert on its depth."
+      }
+    ],
     "watchOut": "Blindly reprocessing payments from a dead-letter queue can charge customers twice if some were already partly handled.",
     "context": [
       {
@@ -97,6 +211,63 @@
       "q": "Why make the delay between retries longer each time rather than retrying instantly?",
       "a": "Temporary problems need time to clear; instant retries hammer the struggling system and just fail again."
     },
+    "checks": [
+      {
+        "q": "A consumer retries with delays of 1 s, 2 s, then 4 s. What is this pattern called?",
+        "options": [
+          "Backoff",
+          "Rebalancing",
+          "Compaction",
+          "Syncpoint"
+        ],
+        "correct": 0,
+        "why": "Backoff increases the delay for each retry so a struggling system isn't hammered."
+      },
+      {
+        "q": "A message with bad data is retried with no limit. What happens?",
+        "options": [
+          "It eventually succeeds",
+          "It is moved to the DLQ after 3 tries",
+          "The broker fixes the data",
+          "It loops forever and can block messages behind it"
+        ],
+        "correct": 3,
+        "why": "A message that can never succeed loops endlessly, wasting processing and, in ordered handling, blocking others."
+      },
+      {
+        "q": "Why retry first after a short delay instead of at once?",
+        "options": [
+          "To make sure the message is written to disk first",
+          "To give a temporary problem time to clear",
+          "To change the message order",
+          "To let the DLQ fill up first"
+        ],
+        "correct": 1,
+        "why": "A timeout or restarting database often clears in a moment, so a short wait improves the next try."
+      },
+      {
+        "q": "A message still fails after the maximum retries. What should happen next?",
+        "options": [
+          "Retry it again from the start",
+          "Delete it and carry on",
+          "Move it to a dead-letter destination and alert support",
+          "Return it to the producer to send again later"
+        ],
+        "correct": 2,
+        "why": "Permanently failing messages go to a dead-letter destination so the rest keep flowing, and support is alerted."
+      },
+      {
+        "q": "Which failure is worth retrying?",
+        "options": [
+          "A database timeout",
+          "A payload missing a required field",
+          "A message in the wrong format",
+          "An order with an invalid customer ID"
+        ],
+        "correct": 0,
+        "why": "A timeout is temporary and may succeed later. Bad data fails every time, so retrying it doesn't help."
+      }
+    ],
     "watchOut": "Unlimited retries turn one bad message into an endless loop that wastes processing and can block everything behind it.",
     "context": [
       {
@@ -122,6 +293,63 @@
       "q": "MSMQ message count is steady but the oldest message is 6 hours old. What does that suggest?",
       "a": "Something is stuck — new messages flow, but that one isn't being processed. Message age catches what the count alone hides."
     },
+    "checks": [
+      {
+        "q": "An MSMQ queue shows a normal message count, but the oldest message is 6 hours old. What does this suggest?",
+        "options": [
+          "Everything is fine",
+          "The service has restarted",
+          "Something is stuck",
+          "The journal is full"
+        ],
+        "correct": 2,
+        "why": "Message age reveals stuck messages even when the count looks normal."
+      },
+      {
+        "q": "Kafka reports under-replicated partitions. Why is this a concern?",
+        "options": [
+          "Consumers will read duplicates",
+          "One more broker failure could lose data",
+          "Producers are sending too fast",
+          "The topic has too many partitions"
+        ],
+        "correct": 1,
+        "why": "Under-replicated means fewer up-to-date copies than configured, so another broker failure could lose data."
+      },
+      {
+        "q": "An IBM MQ queue reaches its maximum depth. What happens to new puts?",
+        "options": [
+          "They are rejected",
+          "They overwrite old messages",
+          "They wait in memory",
+          "They go to the transmission queue"
+        ],
+        "correct": 0,
+        "why": "A full queue rejects new puts, which is why queue depth is a key IBM MQ metric."
+      },
+      {
+        "q": "Why watch uncommitted messages in IBM MQ?",
+        "options": [
+          "They are always duplicates",
+          "They use no disk space",
+          "They show channel status",
+          "They're started work no other consumer can pick up"
+        ],
+        "correct": 3,
+        "why": "Uncommitted messages are work an application began but hasn't finished; no other consumer can take them meanwhile."
+      },
+      {
+        "q": "Which metric is specific to Kafka in the lesson's list?",
+        "options": [
+          "Channel status",
+          "Consumer lag",
+          "Message age",
+          "Journal activity"
+        ],
+        "correct": 1,
+        "why": "Consumer lag is a Kafka metric. Channel status is IBM MQ; message age and journal activity are MSMQ."
+      }
+    ],
     "context": [
       {
         "term": "Metric and alert",
@@ -155,6 +383,63 @@
       "q": "How would you tell whether messages are building up?",
       "a": "Watch queue depth (or consumer lag in Kafka) — a rising number means they're piling up."
     },
+    "checks": [
+      {
+        "q": "In the lab scenario, what is unavailable?",
+        "options": [
+          "The order application",
+          "The broker",
+          "The order-processing service",
+          "The network"
+        ],
+        "correct": 2,
+        "why": "The order-processing service (the consumer) is down, while the order application keeps sending."
+      },
+      {
+        "q": "How would you tell whether messages are building up in the scenario?",
+        "options": [
+          "Watch queue depth rising",
+          "Check the producer's CPU",
+          "Count the channel definitions",
+          "Read the payload schema"
+        ],
+        "correct": 0,
+        "why": "Rising queue depth, or consumer lag in Kafka, shows messages building up."
+      },
+      {
+        "q": "What does the lab expect you to be able to describe?",
+        "options": [
+          "How to write a new consumer application from scratch",
+          "How to install IBM MQ",
+          "How to design a Kafka schema",
+          "A structured messaging troubleshooting approach"
+        ],
+        "correct": 3,
+        "why": "The expected result is a structured approach to troubleshooting messaging problems."
+      },
+      {
+        "q": "Which question does the lab ask you to plan for?",
+        "options": [
+          "How to rename the queue",
+          "What happens if the queue reaches capacity",
+          "How to change the broker's listener port number",
+          "How to add a new producer"
+        ],
+        "correct": 1,
+        "why": "The lab asks what happens at capacity, alongside build-up, recovery and repeated failures."
+      },
+      {
+        "q": "Messages keep failing even after the service returns. What is a sensible first step?",
+        "options": [
+          "Restart the order application",
+          "Delete the queue and recreate it",
+          "Check the payload and the errors",
+          "Turn off persistence"
+        ],
+        "correct": 2,
+        "why": "Repeated failures point to bad data or application errors, so check the payload and errors first."
+      }
+    ],
     "context": [
       {
         "term": "Capacity",
@@ -178,6 +463,63 @@
       "q": "The consumer restarts. Depth stops rising but doesn't fall. Has processing resumed?",
       "a": "Not convincingly — recovery means depth falling as the backlog is cleared; flat depth means it's only keeping pace, or stuck."
     },
+    "checks": [
+      {
+        "q": "The broker restarts while the consumer is down. Which messages may be lost?",
+        "options": [
+          "Persistent messages",
+          "Non-persistent messages",
+          "Messages already sitting in the dead-letter queue",
+          "Messages already processed"
+        ],
+        "correct": 1,
+        "why": "Persistent messages wait safely on the queue; non-persistent ones can be lost on a broker restart."
+      },
+      {
+        "q": "An IBM MQ queue is full and the app puts again. Which reason code is likely?",
+        "options": [
+          "2053",
+          "2035",
+          "2059",
+          "2085"
+        ],
+        "correct": 0,
+        "why": "2053 means queue full. 2035 is not authorized, 2059 queue manager unavailable and 2085 unknown object."
+      },
+      {
+        "q": "What happens when a Kafka topic keeps growing during an outage?",
+        "options": [
+          "Producers get a queue-full error",
+          "New events go to a dead-letter topic",
+          "Kafka stops accepting events",
+          "Retention deletes the oldest events, read or not"
+        ],
+        "correct": 3,
+        "why": "Kafka has no queue-full state; retention removes the oldest events whether or not they were read."
+      },
+      {
+        "q": "The service is back. What confirms processing has resumed?",
+        "options": [
+          "Queue depth keeps rising",
+          "The DLQ depth grows",
+          "Queue depth falls as messages are processed",
+          "The producer stops sending"
+        ],
+        "correct": 2,
+        "why": "Falling depth and messages being processed show recovery."
+      },
+      {
+        "q": "What does the model answer recommend for messages that keep failing?",
+        "options": [
+          "Limited retries, then the dead-letter queue",
+          "Unlimited retries until they pass",
+          "Deleting them straight away",
+          "Sending them back to the order application to resend"
+        ],
+        "correct": 0,
+        "why": "Check the payload and errors, use limited retries, and move bad messages to the DLQ for investigation."
+      }
+    ],
     "context": [
       {
         "term": "Queue full (reason code 2053)",

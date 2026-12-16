@@ -43,6 +43,63 @@
       "q": "A Redis pod starts on a new node. How does the Agent know to run the Redis check on it?",
       "a": "Autodiscovery — it reads the pod's annotations or labels and sets up the check automatically."
     },
+    "checks": [
+      {
+        "q": "What does running the node Agent as a DaemonSet mean?",
+        "options": [
+          "One Agent pod runs on each node",
+          "One Agent runs for the whole cluster",
+          "The Agent only runs during the day",
+          "The Agent runs inside every app container"
+        ],
+        "correct": 0,
+        "why": "A DaemonSet puts one copy of a pod on every node, so each node gets its own Agent."
+      },
+      {
+        "q": "Fifty node Agents all query the Kubernetes API and slow it down. What solves this?",
+        "options": [
+          "Adding a second DaemonSet",
+          "Turning off Autodiscovery",
+          "The Cluster Agent, which talks to the API for them",
+          "Raising every node Agent's check interval to one hour"
+        ],
+        "correct": 2,
+        "why": "The Cluster Agent is one per cluster. It talks to the Kubernetes API so the node Agents don't all hammer it."
+      },
+      {
+        "q": "Which are the two ways the lesson gives to install Datadog on Kubernetes?",
+        "options": [
+          "`apt install` and an MSI",
+          "The Datadog Operator or the Helm chart",
+          "CloudFormation or Terraform only",
+          "A DaemonSet or a Lambda layer"
+        ],
+        "correct": 1,
+        "why": "You either apply a `DatadogAgent` custom resource with the Operator, or install `datadog/datadog` with a Helm `values.yaml`."
+      },
+      {
+        "q": "A postgres pod starts and the Agent begins checking it without you writing a config file. What feature did that?",
+        "options": [
+          "Tracer injection",
+          "The admission controller",
+          "Single Step Instrumentation",
+          "Autodiscovery"
+        ],
+        "correct": 3,
+        "why": "Autodiscovery finds services in pods using annotations or labels and configures their checks automatically."
+      },
+      {
+        "q": "The platform team won't let you rebuild images to add the Java tracer. What can you do?",
+        "options": [
+          "Add a label so the admission controller injects the tracer",
+          "Copy the tracer jar into each running container by hand with kubectl",
+          "Use DogStatsD instead of APM",
+          "Install the tracer on the node with `apt`"
+        ],
+        "correct": 0,
+        "why": "With the label set, the Cluster Agent's admission controller injects the Java tracer as the pod starts, with no image change."
+      }
+    ],
     "context": [
       {
         "term": "DaemonSet",
@@ -77,6 +134,63 @@
       "q": "You copy this `values.yaml` to a real production cluster. Which line should you remove?",
       "a": "`tlsVerify: false` — it's only needed for local kind and minikube clusters."
     },
+    "checks": [
+      {
+        "q": "In this `values.yaml`, where does the Agent get its API key?",
+        "options": [
+          "From a plain-text `apiKey:` line",
+          "From the `clusterName` value",
+          "From a Kubernetes secret named `datadog-secret`",
+          "From the kubelet's TLS certificate stored on each node"
+        ],
+        "correct": 2,
+        "why": "`apiKeyExistingSecret: datadog-secret` tells the chart to read the key from a Kubernetes secret, not from text in the file."
+      },
+      {
+        "q": "Spot the mistake: a production cluster's `values.yaml` contains `kubelet: { tlsVerify: false }`.",
+        "options": [
+          "It should be `tlsVerify: no`",
+          "The Agent can't tell the real kubelet from a fake one",
+          "It turns off log collection for every pod on the node",
+          "It disables the Cluster Agent"
+        ],
+        "correct": 1,
+        "why": "Turning off TLS checks is only meant for kind and minikube. In production it lets a fake kubelet go unnoticed."
+      },
+      {
+        "q": "What does `logs: { enabled: true, containerCollectAll: true }` do?",
+        "options": [
+          "Collects only the Agent's own logs",
+          "Sends logs to the Cluster Agent only",
+          "Turns on APM for every container",
+          "Collects logs from all containers"
+        ],
+        "correct": 3,
+        "why": "`enabled: true` turns logs on and `containerCollectAll: true` collects them from every container, not just chosen ones."
+      },
+      {
+        "q": "What does `clusterAgent: enabled: true` add?",
+        "options": [
+          "One Cluster Agent for the whole cluster",
+          "A second Agent on every node",
+          "A Datadog account for the cluster",
+          "A Helm repo called `clusterAgent`"
+        ],
+        "correct": 0,
+        "why": "It deploys the Cluster Agent, which handles the Kubernetes API and cluster-level checks and events."
+      },
+      {
+        "q": "You remove `apm: { portEnabled: true }`. What will you most likely lose?",
+        "options": [
+          "Container logs",
+          "Traces from your apps",
+          "Host tags",
+          "The API key secret"
+        ],
+        "correct": 1,
+        "why": "`apm: { portEnabled: true }` opens the APM port on the node Agent so apps can send it traces."
+      }
+    ],
     "watchOut": "With TLS checking off, the Agent can't tell the real kubelet from a fake one — use `tlsVerify: false` on local clusters only.",
     "context": [
       {
@@ -111,6 +225,63 @@
       "q": "Which annotation chooses the Java tracer version, and what should production use instead of `latest`?",
       "a": "`admission.datadoghq.com/java-lib.version` — in real life, pin a specific version number."
     },
+    "checks": [
+      {
+        "q": "Which pod label turns on automatic tracer injection?",
+        "options": [
+          "`tags.datadoghq.com/service`",
+          "`admission.datadoghq.com/java-lib.version`",
+          "`kube_namespace: datadog`",
+          "`admission.datadoghq.com/enabled: \"true\"`"
+        ],
+        "correct": 3,
+        "why": "The `admission.datadoghq.com/enabled: \"true\"` label tells the admission controller to act. The `java-lib.version` annotation picks the tracer version."
+      },
+      {
+        "q": "Your production pods use `admission.datadoghq.com/java-lib.version: \"latest\"`. What's the risk?",
+        "options": [
+          "`latest` disables the tracer entirely",
+          "The tracer can change version on any restart",
+          "Pods can't start with that annotation",
+          "Traces lose their `pod_name` tag"
+        ],
+        "correct": 1,
+        "why": "`latest` can quietly pull a new tracer version when a pod restarts. Pin an exact version outside the lab."
+      },
+      {
+        "q": "You built `order-service:1.0.0` on your laptop. How do you make it available to the kind cluster?",
+        "options": [
+          "`kubectl get pods`",
+          "`helm repo update`",
+          "`kind load docker-image order-service:1.0.0 --name dd-lab`",
+          "`kind create cluster --name dd-lab --image order-service:1.0.0`"
+        ],
+        "correct": 2,
+        "why": "`kind load docker-image` copies a local image into the kind cluster's nodes so pods can use it."
+      },
+      {
+        "q": "You send traffic to your services. Which tags show the traces came from Kubernetes?",
+        "options": [
+          "`kube_namespace` and `pod_name`",
+          "`cloud_provider:gcp` and `host`",
+          "`source:lambda` and `env`",
+          "`team` and `version` only"
+        ],
+        "correct": 0,
+        "why": "The lab's check is that traces arrive tagged with `kube_namespace` and `pod_name`."
+      },
+      {
+        "q": "Which label sets the service name Datadog shows for your pod?",
+        "options": [
+          "`admission.datadoghq.com/enabled`",
+          "`tags.datadoghq.com/env`",
+          "`app.kubernetes.io/datadog`",
+          "`tags.datadoghq.com/service`"
+        ],
+        "correct": 3,
+        "why": "The `tags.datadoghq.com/service` label sets the service name. Its siblings set `env` and `version`."
+      }
+    ],
     "watchOut": "`latest` can quietly change to a new tracer version on any restart — pin an exact version outside the lab.",
     "context": [
       {

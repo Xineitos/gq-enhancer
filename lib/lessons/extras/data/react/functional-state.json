@@ -33,6 +33,63 @@
       "q": "`count` is 5. A handler calls `setCount(count + 1)` three times. What's the next `count`?",
       "a": "`6`. All three calls work out `5 + 1` from the same render, so each one just asks for 6."
     },
+    "checks": [
+      {
+        "q": "`count` is 0. A click runs `setCount(count + 1); setCount(count + 1);` What is `count` after the re-render?",
+        "options": [
+          "2",
+          "1",
+          "0",
+          "It throws an error"
+        ],
+        "correct": 1,
+        "why": "Both calls read `count` as 0 from this render, so both ask for 1. Two updates end up as one."
+      },
+      {
+        "q": "`count` is 5. A handler runs `setCount(count + 1); console.log(count);` What is logged?",
+        "options": [
+          "6",
+          "`undefined`",
+          "5",
+          "Both 5 and 6"
+        ],
+        "correct": 2,
+        "why": "Calling the setter doesn't change `count` straight away. The next line still sees the value from this render."
+      },
+      {
+        "q": "Why does an event handler see an 'old' state value?",
+        "options": [
+          "It reads state from the render it was created in",
+          "React delays every handler by one render on purpose",
+          "State only updates after the page reloads fully",
+          "Handlers always read the initial state value"
+        ],
+        "correct": 0,
+        "why": "A handler captures the state of the render that created it. It doesn't see updates made after that render."
+      },
+      {
+        "q": "A handler does `await saveDraft(); setText(text + \"!\");` Meanwhile the user typed more. What can go wrong?",
+        "options": [
+          "`await` cancels the pending state update",
+          "React throws because setters can't follow `await`",
+          "Nothing, `text` is always fresh after `await`",
+          "It may overwrite the newer text with old data"
+        ],
+        "correct": 3,
+        "why": "`text` was captured before the `await`. Setting from it can replace newer changes with the stale value."
+      },
+      {
+        "q": "A like button runs `setLikes(likes + 1)` three times in one click, starting from 10. What does it show after?",
+        "options": [
+          "13",
+          "10",
+          "12",
+          "11"
+        ],
+        "correct": 3,
+        "why": "All three calls read `likes` as 10 from this render, so each asks for 11. The result is 11."
+      }
+    ],
     "watchOut": "Calling the setter doesn't change `count` straight away. The very next line still sees the old value.",
     "context": [
       {
@@ -53,6 +110,63 @@
       "q": "`count` is 0. A handler calls `setCount(prev => prev + 1)` then `setCount(count + 1)`. What's the result?",
       "a": "`1`. The updater makes it 1, then `count + 1` sets it to `0 + 1` = 1 again."
     },
+    "checks": [
+      {
+        "q": "`count` is 0. A click runs `setCount(prev => prev + 1); setCount(prev => prev + 1);` What is `count` after?",
+        "options": [
+          "1",
+          "2",
+          "0",
+          "3"
+        ],
+        "correct": 1,
+        "why": "Each updater gets the latest value, including the queued one. 0 becomes 1, then 1 becomes 2."
+      },
+      {
+        "q": "In `setCount(prev => prev + 1)`, what is `prev`?",
+        "options": [
+          "The latest state, including queued updates",
+          "The value from when the component first mounted",
+          "The value from the render that created the handler",
+          "The value from the previous page load"
+        ],
+        "correct": 0,
+        "why": "React calls the updater with the most recent state, after applying any updates still waiting in line."
+      },
+      {
+        "q": "What do you pass to a state setter to use the functional updater pattern?",
+        "options": [
+          "A promise that resolves to the new value",
+          "The new value wrapped in an array",
+          "A function that takes the old state",
+          "An object with a `next` property"
+        ],
+        "correct": 2,
+        "why": "Instead of a value, pass a function. React calls it with the latest state and uses what it returns."
+      },
+      {
+        "q": "`count` is 0. A click runs `setCount(count + 5); setCount(prev => prev + 1);` What is `count` after?",
+        "options": [
+          "1",
+          "5",
+          "0",
+          "6"
+        ],
+        "correct": 3,
+        "why": "The first call queues 5. The updater then receives that queued 5 as `prev` and returns 6."
+      },
+      {
+        "q": "Why does the updater form fix the 'two +1s only add 1' bug?",
+        "options": [
+          "Each call works from the result of the last one",
+          "It makes React re-render between the two calls",
+          "It forces both calls to run at exactly the same time",
+          "It skips batching so updates apply one at a time"
+        ],
+        "correct": 0,
+        "why": "React passes each updater the latest queued state, so the second call builds on the first instead of the old value."
+      }
+    ],
     "context": [
       {
         "term": "How React applies queued updates",
@@ -72,6 +186,63 @@
       "q": "A handler `await`s a save, then updates `count`. Which form should it use, and why?",
       "a": "`setCount(prev => prev + 1)`. During the `await`, other updates may have happened, so the remembered `count` may be out of date."
     },
+    "checks": [
+      {
+        "q": "Which update should use the functional updater?",
+        "options": [
+          "`setName(\"Ada\")`",
+          "`setOpen(false)`",
+          "`setTotal(t => t + price)`",
+          "`setItems([])`"
+        ],
+        "correct": 2,
+        "why": "Use the updater when the new state depends on the old one. The others set a fixed value that doesn't depend on the old state."
+      },
+      {
+        "q": "An `async` handler awaits a request, then increments a counter. Which line is safe?",
+        "options": [
+          "`setCount(prev => prev + 1)`",
+          "`setCount(count + 1)`",
+          "`count++`",
+          "`setCount(count)`"
+        ],
+        "correct": 0,
+        "why": "After `await`, the captured `count` may be stale. The updater always gets the current value."
+      },
+      {
+        "q": "A cart's `addItem` can be clicked several times quickly. How should it update `cart`?",
+        "options": [
+          "`setCart([...cart, item])`",
+          "`cart.push(item)`",
+          "`setCart(cart.concat(item))`",
+          "`setCart(prev => [...prev, item])`"
+        ],
+        "correct": 3,
+        "why": "Each add should build on the real current cart. Using `cart` directly can work from an old snapshot and lose items."
+      },
+      {
+        "q": "Inside a `setInterval` set up once in an effect, you want to increase `seconds` every tick. What should you write?",
+        "options": [
+          "`setSeconds(seconds + 1)`",
+          "`setSeconds(s => s + 1)`",
+          "`seconds = seconds + 1`",
+          "`setSeconds(1)`"
+        ],
+        "correct": 1,
+        "why": "The interval callback keeps the `seconds` from the first render. The updater reads the current value each tick."
+      },
+      {
+        "q": "When is passing a plain value to the setter perfectly fine?",
+        "options": [
+          "When updating after an `await`",
+          "When calling the setter twice in one handler",
+          "When the new value doesn't depend on the old one",
+          "When adding one to the previous value"
+        ],
+        "correct": 2,
+        "why": "If the new state doesn't come from the old state, there's nothing stale to read, so a plain value works."
+      }
+    ],
     "context": [
       {
         "term": "`async` / `await`",
@@ -90,6 +261,63 @@
       "q": "`useState(readSettings())` — how often does `readSettings` run if the component renders 10 times?",
       "a": "10 times. The call happens on every render; React just ignores the result after the first one."
     },
+    "checks": [
+      {
+        "q": "`useState(localStorage.getItem(\"token\"))` How often is `getItem` called?",
+        "options": [
+          "Only on the first render",
+          "Never, React skips it",
+          "Every render",
+          "Only when the token changes"
+        ],
+        "correct": 2,
+        "why": "The argument is evaluated on every render. React ignores the result after mount, but the work still runs."
+      },
+      {
+        "q": "How do you make `processLargeDataset(rawInput)` run only once for the initial state?",
+        "options": [
+          "`useState(processLargeDataset(rawInput))`",
+          "`useState(() => processLargeDataset(rawInput))`",
+          "`useState(processLargeDataset)(rawInput)`",
+          "`useState([processLargeDataset(rawInput)])`"
+        ],
+        "correct": 1,
+        "why": "Passing a function makes it a lazy initializer. React calls it once on mount and uses its return value."
+      },
+      {
+        "q": "Why does `useState(processLargeDataset(rawInput))` still run every render?",
+        "options": [
+          "React re-runs initial values to keep state fresh",
+          "The function is cached only in production builds",
+          "The result is stored in a new state each render",
+          "The call happens before `useState` even sees it"
+        ],
+        "correct": 3,
+        "why": "JavaScript evaluates arguments first, so the function runs every render. Only the `() =>` wrapper delays it."
+      },
+      {
+        "q": "When is a lazy initializer worth using?",
+        "options": [
+          "When the initial value is expensive to compute",
+          "Whenever the initial value is a number",
+          "Whenever state is updated from an event",
+          "When the state never changes after mount"
+        ],
+        "correct": 0,
+        "why": "Lazy init saves work only if computing the start value is costly, like reading `localStorage` or parsing data."
+      },
+      {
+        "q": "A component reads `localStorage` for its starting theme. It re-renders 50 times. With `useState(() => localStorage.getItem(\"theme\"))`, how many reads happen?",
+        "options": [
+          "50",
+          "51",
+          "1",
+          "0"
+        ],
+        "correct": 2,
+        "why": "The lazy initializer runs once, when the component first appears. Later renders don't call it again."
+      }
+    ],
     "watchOut": "`useState(processLargeDataset(rawInput))` still runs every render. Only the `() =>` wrapper makes it run once.",
     "context": [
       {

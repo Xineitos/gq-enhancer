@@ -39,6 +39,63 @@
       "q": "`int? discount = null;` — what do `discount.GetValueOrDefault()` and `discount.Value` give?",
       "a": "`0`, and an `InvalidOperationException` — `Value` throws when there's no value."
     },
+    "checks": [
+      {
+        "q": "Which declaration lets an `int` variable hold `null`?",
+        "options": [
+          "`int x = null;`",
+          "`int? x = null;`",
+          "`int! x = null;`",
+          "`object int x = null;`"
+        ],
+        "correct": 1,
+        "why": "`int?` is short for `Nullable<int>`, which adds the ability to be null. A plain `int` can't."
+      },
+      {
+        "q": "`int? discount = null;` What does `discount.GetValueOrDefault()` return?",
+        "options": [
+          "`null`",
+          "It throws an exception",
+          "0",
+          "-1"
+        ],
+        "correct": 2,
+        "why": "`GetValueOrDefault()` returns the type's default, 0 for `int`, when there's no value. It never throws."
+      },
+      {
+        "q": "`int? discount = null;` What happens on `int x = discount.Value;`?",
+        "options": [
+          "It throws `InvalidOperationException`",
+          "`x` becomes 0",
+          "`x` becomes `null`",
+          "It won't compile"
+        ],
+        "correct": 0,
+        "why": "`.Value` on an empty nullable throws, because there's nothing inside to give back. Check `HasValue` first."
+      },
+      {
+        "q": "A `Discount` column in the database can be left empty. Which C# type maps it best?",
+        "options": [
+          "`decimal` with 0 meaning empty",
+          "`string`",
+          "`object`",
+          "`decimal?`"
+        ],
+        "correct": 3,
+        "why": "`decimal?` can say \"no value\" with `null`, while plain `decimal` would confuse empty with a real 0."
+      },
+      {
+        "q": "`int? discount = null;` What is `discount.HasValue`?",
+        "options": [
+          "`true`",
+          "`false`",
+          "`null`",
+          "It throws an exception"
+        ],
+        "correct": 1,
+        "why": "`HasValue` is `false` when the nullable is empty. Reading it never throws."
+      }
+    ],
     "watchOut": "Reading `.Value` without checking `HasValue` first crashes when it's empty — there's nothing inside to give back.",
     "context": [
       {
@@ -64,6 +121,63 @@
       "q": "After `if (c.Email is not null)`, why is there no warning on `c.Email.Length`?",
       "a": "The compiler follows the code: inside that `if` it knows `Email` can't be null."
     },
+    "checks": [
+      {
+        "q": "With `<Nullable>enable</Nullable>`, what does `string? Email` tell the compiler?",
+        "options": [
+          "Email must never be null",
+          "Email is optional in the database",
+          "Email may be null",
+          "Email is checked at runtime"
+        ],
+        "correct": 2,
+        "why": "The `?` marks the reference as maybe null, so the compiler warns when you use it without checking."
+      },
+      {
+        "q": "`Console.WriteLine(c.Email.Length);` where `Email` is `string?`. What does the compiler do?",
+        "options": [
+          "Warns about a possible null dereference",
+          "Refuses to compile the line",
+          "Adds a null check automatically",
+          "Nothing at all"
+        ],
+        "correct": 0,
+        "why": "It gives warning CS8602. It's only a warning; the code still builds and can throw at runtime."
+      },
+      {
+        "q": "`string Name` (non-nullable) ends up `null` at runtime because of data from outside. What happens?",
+        "options": [
+          "The runtime blocks the null from ever being assigned to it",
+          "`Name` is turned into an empty string",
+          "The program refuses to start",
+          "It can be null; the checks were compile-time only"
+        ],
+        "correct": 3,
+        "why": "Nullable reference types only produce compile-time warnings. They don't change runtime behaviour."
+      },
+      {
+        "q": "After `if (c.Email is not null)`, why is `c.Email.Length` fine inside the block?",
+        "options": [
+          "`is not null` converts it to `string`",
+          "The compiler knows it's not null there",
+          "The `?` is removed at runtime",
+          "Warnings are turned off in `if` blocks"
+        ],
+        "correct": 1,
+        "why": "The compiler tracks null state, so after the check it knows `Email` isn't null in that block."
+      },
+      {
+        "q": "You write `c.Email!.Length` but `Email` really is null. What happens?",
+        "options": [
+          "`Length` returns 0",
+          "The compiler stops the build",
+          "It throws `NullReferenceException`",
+          "`!` makes it an empty string"
+        ],
+        "correct": 2,
+        "why": "`!` only silences the warning. If you're wrong, the code still throws at runtime."
+      }
+    ],
     "watchOut": "These checks only happen while compiling — a `string` can still turn out to be `null` when the program runs.",
     "context": [
       {
@@ -99,6 +213,63 @@
       "q": "`order` is not null but `order.Lines` is. What is `order?.Lines?.Count ?? 0`?",
       "a": "`0` — `?.` stops at the null `Lines` and gives `null`, then `??` supplies `0`."
     },
+    "checks": [
+      {
+        "q": "`order` is not null, but `order.Customer` is null. What is `order?.Customer?.Address?.City`?",
+        "options": [
+          "`null`",
+          "An empty string",
+          "It throws `NullReferenceException`",
+          "The text \"null\""
+        ],
+        "correct": 0,
+        "why": "`?.` stops at the first null link and returns null instead of throwing."
+      },
+      {
+        "q": "`order.Lines` is null. What is `order?.Lines?.Count ?? 0`?",
+        "options": [
+          "`null`",
+          "It throws an exception",
+          "1",
+          "0"
+        ],
+        "correct": 3,
+        "why": "`?.Count` gives null, then `??` swaps null for 0."
+      },
+      {
+        "q": "`user.DisplayName` is null and `user.Email` is \"a@b.com\". What is `user.DisplayName ?? user.Email ?? \"Guest\"`?",
+        "options": [
+          "\"Guest\"",
+          "\"a@b.com\"",
+          "`null`",
+          "An empty string"
+        ],
+        "correct": 1,
+        "why": "`??` picks the first non-null value from left to right, which is the email."
+      },
+      {
+        "q": "`cache` already holds a dictionary with 3 items. What does `cache ??= new Dictionary<string, Order>();` do?",
+        "options": [
+          "Replaces it with an empty dictionary",
+          "Throws because `cache` isn't null",
+          "Leaves it unchanged",
+          "Adds a fourth empty item"
+        ],
+        "correct": 2,
+        "why": "`??=` only assigns when the variable is currently null, so the existing dictionary stays."
+      },
+      {
+        "q": "Which operator gives a default when the left side is null?",
+        "options": [
+          "`??`",
+          "`?.`",
+          "`!`",
+          "`?:`"
+        ],
+        "correct": 0,
+        "why": "`??` returns the right side when the left is null. `?.` safely accesses a member but doesn't supply a default."
+      }
+    ],
     "context": [
       {
         "term": "Chaining",
@@ -123,6 +294,63 @@
       "q": "`object value = 42;` — does `value is int n && n > 10` succeed, and what is `n`?",
       "a": "Yes. The value is an `int`, so it's copied into `n`, which is `42`."
     },
+    "checks": [
+      {
+        "q": "`object value = 42; if (value is int n && n > 10) ...` What does `is int n` do?",
+        "options": [
+          "Converts any value to `int`, using 0 if it can't",
+          "Checks for `int` and creates `n` if it is one",
+          "Only checks that `value` is not null",
+          "Throws if `value` isn't an `int`"
+        ],
+        "correct": 1,
+        "why": "A type pattern tests the type and, if it matches, declares a variable holding the value."
+      },
+      {
+        "q": "An order has `Status = \"PAID\"` and `Total = 80m`. Is `order is { Status: \"PAID\", Total: > 100m }` true?",
+        "options": [
+          "Yes, the status matches",
+          "Yes, because 80 is a valid total",
+          "It throws an exception",
+          "No, the total isn't over 100"
+        ],
+        "correct": 3,
+        "why": "A property pattern needs every listed member to match. The total fails the `> 100m` check."
+      },
+      {
+        "q": "What does `input is null or \"\"` check?",
+        "options": [
+          "`input` is null or an empty string",
+          "`input` is null and empty at once",
+          "`input` contains the text \"null\"",
+          "`input` is a whitespace string"
+        ],
+        "correct": 0,
+        "why": "The `or` pattern matches if either side matches: a null reference or an empty string."
+      },
+      {
+        "q": "Which pattern is true for Saturday and Sunday only?",
+        "options": [
+          "`day is DayOfWeek.Saturday and DayOfWeek.Sunday`",
+          "`day is > DayOfWeek.Friday`",
+          "`day is DayOfWeek.Saturday or DayOfWeek.Sunday`",
+          "`day is not DayOfWeek.Monday`"
+        ],
+        "correct": 2,
+        "why": "`or` matches either value. `and` would need the day to be both at once, which is never true."
+      },
+      {
+        "q": "Which is a relational pattern?",
+        "options": [
+          "`x is int`",
+          "`x is null`",
+          "`x is { Total: 5 }`",
+          "`x is > 100`"
+        ],
+        "correct": 3,
+        "why": "Relational patterns compare with `<`, `>`, `<=` or `>=`. The others are type, constant and property patterns."
+      }
+    ],
     "context": [
       {
         "term": "Pattern",
@@ -156,6 +384,63 @@
       "q": "An order has `Total = 150m` and `Country = \"US\"`. Which shipping cost does `Shipping` return?",
       "a": "`0m` — arms are tried top to bottom, and `{ Total: >= 100m }` matches first."
     },
+    "checks": [
+      {
+        "q": "An order has `Total = 150m` and `Country = \"US\"`. What does `Shipping(o)` return?",
+        "options": [
+          "5",
+          "0",
+          "12",
+          "25"
+        ],
+        "correct": 1,
+        "why": "Arms are checked top to bottom. `Total >= 100m` matches first, so shipping is 0."
+      },
+      {
+        "q": "An order has `Total = 50m`, `Country = \"FR\"` and `Weight = 30`. What does `Shipping(o)` return?",
+        "options": [
+          "25",
+          "12",
+          "5",
+          "0"
+        ],
+        "correct": 0,
+        "why": "It fails the total and country arms, then matches `Weight > 20`, which gives 25."
+      },
+      {
+        "q": "What does the `_` arm in a switch expression match?",
+        "options": [
+          "Only `null`",
+          "Only empty strings",
+          "Anything not matched above it",
+          "Nothing; it is just a comment"
+        ],
+        "correct": 2,
+        "why": "`_` is the discard pattern, the catch-all default arm."
+      },
+      {
+        "q": "A switch expression has no `_` arm and no arm matches at runtime. What happens?",
+        "options": [
+          "It returns the default value",
+          "It returns `null`",
+          "The program skips the line",
+          "It throws `SwitchExpressionException`"
+        ],
+        "correct": 3,
+        "why": "With no matching arm it throws. The compiler also warns that the arms aren't exhaustive."
+      },
+      {
+        "q": "Why should specific arms like `{ Total: >= 100m }` come before broad ones in a switch expression?",
+        "options": [
+          "Specific arms run faster when placed first",
+          "Arms are checked in order; the first match wins",
+          "The compiler sorts arms by how specific they are",
+          "Broad arms are only checked if every other arm fails"
+        ],
+        "correct": 1,
+        "why": "Only the first matching arm is used, so a broad arm placed early would grab values meant for the specific arms below it."
+      }
+    ],
     "watchOut": "A broad arm placed early catches everything, so the arms below it can never be reached.",
     "context": [
       {
@@ -181,6 +466,63 @@
       "q": "Why is `ArgumentNullException.ThrowIfNull` still needed in a project with nullable enabled?",
       "a": "The nullable checks are only warnings while compiling; a caller can still pass `null` when it runs."
     },
+    "checks": [
+      {
+        "q": "Your public method takes a non-nullable `Customer c`. Why still call `ArgumentNullException.ThrowIfNull(c)`?",
+        "options": [
+          "It removes the compiler warning",
+          "Callers can still pass null at runtime",
+          "It makes the parameter optional",
+          "It turns warnings into errors"
+        ],
+        "correct": 1,
+        "why": "Nullable annotations are only warnings. Other code can still pass null, so public APIs need runtime checks."
+      },
+      {
+        "q": "A teammate adds `!` everywhere to clear 40 nullable warnings. What's the risk?",
+        "options": [
+          "The build becomes slower",
+          "The `!` turns into runtime checks",
+          "Real null bugs become crashes users hit",
+          "The warnings all come back on the next build anyway"
+        ],
+        "correct": 2,
+        "why": "Each `!` hides a warning that might point to a real bug, so it shows up later as a crash."
+      },
+      {
+        "q": "A class overloads `==` with a bug. Which check reliably tests for a real null reference?",
+        "options": [
+          "`obj is null`",
+          "`obj == null`",
+          "`obj.Equals(null)`",
+          "`obj?.Equals(null)`"
+        ],
+        "correct": 0,
+        "why": "`is null` always checks the reference itself. `== null` calls the class's operator, which may be wrong."
+      },
+      {
+        "q": "In a switch expression, where should the `_` arm go?",
+        "options": [
+          "First, so nothing is missed",
+          "Right after the `null` arm",
+          "Anywhere; order doesn't matter",
+          "Last"
+        ],
+        "correct": 3,
+        "why": "`_` matches anything, so any arm placed after it could never be reached. Put it last as the catch-all."
+      },
+      {
+        "q": "Why can `== null` give a different answer from `is null`?",
+        "options": [
+          "`==` only works on value types",
+          "`==` can be overloaded by the type",
+          "`is null` checks for empty strings too",
+          "`is null` only works in `if` statements"
+        ],
+        "correct": 1,
+        "why": "`==` calls the type's operator, which can be redefined. `is null` always checks for an actual null."
+      }
+    ],
     "watchOut": "Adding `!` just to clear warnings turns helpful early warnings back into crashes users will hit.",
     "context": [
       {

@@ -43,6 +43,63 @@
       "q": "`appsettings.json` sets `Payments:ApiUrl`, and the environment variable `Payments__ApiUrl` is also set. Which wins?",
       "a": "The environment variable. It's loaded later, so it overrides the JSON file."
     },
+    "checks": [
+      {
+        "q": "`appsettings.json` sets `Payments:ApiUrl` to a sandbox URL, and an environment variable sets it to the live URL. Which value does the app use?",
+        "options": [
+          "The sandbox URL from `appsettings.json`",
+          "The live URL from the environment variable",
+          "Whichever file was edited most recently",
+          "The app fails to start because of the clash"
+        ],
+        "correct": 1,
+        "why": "Later sources override earlier ones, and environment variables load after the JSON files."
+      },
+      {
+        "q": "How do you write the nested key `Payments:ApiUrl` as an environment variable?",
+        "options": [
+          "`Payments:ApiUrl`",
+          "`Payments__Api__Url`",
+          "`Payments__ApiUrl`",
+          "`Payments_ApiUrl`"
+        ],
+        "correct": 2,
+        "why": "Environment variables use a double underscore for each level. In code, the same key is written with `:`."
+      },
+      {
+        "q": "Which source has the final say, overriding all the others listed in the section?",
+        "options": [
+          "Command-line arguments",
+          "`appsettings.{Environment}.json`",
+          "User secrets",
+          "`appsettings.json`"
+        ],
+        "correct": 0,
+        "why": "Command-line arguments load last, so they override everything before them."
+      },
+      {
+        "q": "The app runs with Environment set to Production. Which file overrides `appsettings.json`?",
+        "options": [
+          "`appsettings.Development.json`",
+          "`appsettings.override.json`",
+          "`secrets.json` in the project folder",
+          "`appsettings.Production.json`"
+        ],
+        "correct": 3,
+        "why": "`appsettings.{Environment}.json` loads right after `appsettings.json`, using the current environment's name."
+      },
+      {
+        "q": "Which line reads the `Shop` connection string from the `ConnectionStrings` section?",
+        "options": [
+          "`Configuration[\"Shop\"]`",
+          "`Configuration.GetConnectionString(\"Shop\")`",
+          "`Configuration.GetSection(\"Connections\")[\"Shop\"]`",
+          "`Configuration[\"Shop:ConnectionStrings\"]`"
+        ],
+        "correct": 1,
+        "why": "`GetConnectionString(\"Shop\")` is a shortcut for `ConnectionStrings:Shop`. Plain `[\"Shop\"]` looks at the top level."
+      }
+    ],
     "context": [
       {
         "term": "Environment variable",
@@ -77,6 +134,63 @@
       "q": "How does `PaymentClient` get its settings after `Configure<PaymentOptions>(...)`?",
       "a": "It injects `IOptions<PaymentOptions>` and reads `options.Value`."
     },
+    "checks": [
+      {
+        "q": "What is the main idea of the options pattern?",
+        "options": [
+          "Store settings in the database",
+          "Read `IConfiguration` strings directly in each class that needs them",
+          "Bind a config section to a typed class and inject it",
+          "Put every setting in one global static class"
+        ],
+        "correct": 2,
+        "why": "Settings become a plain typed class that is injected, instead of raw strings read across the codebase."
+      },
+      {
+        "q": "`PaymentClient` takes `IOptions<PaymentOptions> options`. How does it get the actual settings object?",
+        "options": [
+          "`options.Value`",
+          "`options.Get()`",
+          "`options.Current`",
+          "`(PaymentOptions)options`"
+        ],
+        "correct": 0,
+        "why": "`IOptions<T>` exposes the bound object through its `.Value` property."
+      },
+      {
+        "q": "Which registration binds the \"Payments\" section to `PaymentOptions`?",
+        "options": [
+          "`services.AddSingleton<PaymentOptions>()`",
+          "`services.AddScoped<IOptions<PaymentOptions>>()`",
+          "`services.Bind(\"Payments\")`",
+          "`services.Configure<PaymentOptions>(config.GetSection(\"Payments\"))`"
+        ],
+        "correct": 3,
+        "why": "`Configure<T>(section)` binds the section. `AddOptions<T>().Bind(section)` does the same thing."
+      },
+      {
+        "q": "`appsettings.json` has no `TimeoutSeconds` under Payments. What does `_options.TimeoutSeconds` hold?",
+        "options": [
+          "0",
+          "30",
+          "`null`",
+          "It throws on startup"
+        ],
+        "correct": 1,
+        "why": "Missing keys leave the property at its default, and the class sets `TimeoutSeconds = 30`."
+      },
+      {
+        "q": "Why is `PaymentClient` easy to test with the options pattern?",
+        "options": [
+          "Tests always load the real `appsettings.json` file from disk",
+          "It never needs any settings",
+          "You can pass in a fake `IOptions<PaymentOptions>`",
+          "Options are skipped in test runs"
+        ],
+        "correct": 2,
+        "why": "A test can build the options object directly, for example with `Options.Create(...)`, with no config files."
+      }
+    ],
     "context": [
       {
         "term": "Binding configuration",
@@ -106,6 +220,63 @@
       "q": "A singleton service must react when a feature flag changes in `appsettings.json`. Which interface?",
       "a": "`IOptionsMonitor<T>`. `IOptionsSnapshot` can't go into a singleton, and `IOptions` never updates."
     },
+    "checks": [
+      {
+        "q": "A singleton uses `IOptions<FeatureOptions>`. You edit `appsettings.json` while the app runs. What does it see?",
+        "options": [
+          "The old values",
+          "The new values on the next request",
+          "The new values after a short delay",
+          "An exception"
+        ],
+        "correct": 0,
+        "why": "`IOptions<T>` is read once and cached as a singleton, so later file changes aren't seen."
+      },
+      {
+        "q": "Which options interface re-reads configuration once per request?",
+        "options": [
+          "`IOptions<T>`",
+          "`IOptionsMonitor<T>`",
+          "`IConfiguration<T>`",
+          "`IOptionsSnapshot<T>`"
+        ],
+        "correct": 3,
+        "why": "`IOptionsSnapshot<T>` is scoped, so it gives each request a freshly read value."
+      },
+      {
+        "q": "A singleton service needs feature flags that update live. Which should it inject?",
+        "options": [
+          "`IOptionsSnapshot<T>`",
+          "`IOptionsMonitor<T>`",
+          "`IOptions<T>`",
+          "The options class directly"
+        ],
+        "correct": 1,
+        "why": "`IOptionsMonitor<T>` is a singleton with a live `CurrentValue`. A snapshot is scoped and can't go in a singleton."
+      },
+      {
+        "q": "A constructor does `_opts = monitor.CurrentValue;` and the class uses `_opts` later. What's the problem?",
+        "options": [
+          "`CurrentValue` is null in constructors",
+          "It reads the settings file from disk again on every call",
+          "It loses live updates; read `CurrentValue` each time",
+          "It throws if config changes"
+        ],
+        "correct": 2,
+        "why": "Saving the value once freezes it. Reading `_monitor.CurrentValue` when needed keeps it current."
+      },
+      {
+        "q": "What does `_monitor.OnChange(...)` give you?",
+        "options": [
+          "A callback when the settings change",
+          "A way to change the settings file",
+          "A check that the settings are valid",
+          "A new value on every request"
+        ],
+        "correct": 0,
+        "why": "`OnChange` registers code that runs whenever the monitored configuration is reloaded."
+      }
+    ],
     "watchOut": "Reading `_monitor.CurrentValue` once in the constructor and saving it loses the live updates. Read it each time you need it.",
     "context": [
       {
@@ -137,6 +308,63 @@
       "q": "Without `ValidateOnStart()`, when would an invalid `ApiUrl` be found?",
       "a": "Only when something first reads the options, possibly mid-request, long after deployment."
     },
+    "checks": [
+      {
+        "q": "`ApiUrl` has `[Required, Url]`. What must you call so those attributes are checked?",
+        "options": [
+          "`ValidateOnStart()` alone",
+          "`Bind()` alone",
+          "`ValidateDataAnnotations()`",
+          "`Configure<T>()`"
+        ],
+        "correct": 2,
+        "why": "`ValidateDataAnnotations()` turns on the attribute checks. `ValidateOnStart()` only controls when they run."
+      },
+      {
+        "q": "Without `ValidateOnStart()`, when would a missing `ApiUrl` be reported?",
+        "options": [
+          "At compile time",
+          "When the app starts, before any request arrives",
+          "Never, it is ignored",
+          "When something first reads the options"
+        ],
+        "correct": 3,
+        "why": "Validation runs lazily by default, so the error appears on the first request that uses the setting."
+      },
+      {
+        "q": "You want \"Sandbox URL is not allowed outside Development\". Which method adds that custom rule?",
+        "options": [
+          "`Validate(o => ..., \"message\")`",
+          "`ValidateDataAnnotations(\"message\")`",
+          "`Bind(o => ...)`",
+          "`[Range]` on `ApiUrl`"
+        ],
+        "correct": 0,
+        "why": "`Validate()` takes your own condition and an error message for rules attributes can't express."
+      },
+      {
+        "q": "`TimeoutSeconds` has `[Range(1, 120)]`, validation is on with `ValidateOnStart()`, and config sets it to 500. What happens?",
+        "options": [
+          "It is clamped to 120",
+          "The app fails at startup",
+          "It is reset to the default 30",
+          "Only a warning is logged"
+        ],
+        "correct": 1,
+        "why": "`ValidateOnStart()` checks the options as the app starts, and an out-of-range value makes startup fail."
+      },
+      {
+        "q": "Why is failing at startup better than failing on the first request?",
+        "options": [
+          "Startup errors are hidden from users",
+          "Startup is the only time config loads",
+          "It makes the app start faster because config is cached",
+          "You find the bad setting right after deploying"
+        ],
+        "correct": 3,
+        "why": "The problem shows up immediately during deployment instead of later, when some user happens to hit that code."
+      }
+    ],
     "context": [
       {
         "term": "Options validation failure",
@@ -155,6 +383,63 @@
       "q": "The class has `ApiUrl` but the JSON key is `ApiURI`. What happens?",
       "a": "Nothing binds, so `ApiUrl` quietly keeps its default `\"\"`. A `[Required]` check would catch it."
     },
+    "checks": [
+      {
+        "q": "A developer puts the production API key in `appsettings.json` and commits it. What's the risk?",
+        "options": [
+          "The app ignores keys in JSON",
+          "Anyone with repo access, or its history, can read it",
+          "None, because JSON settings files are encrypted when committed",
+          "It only works in Development"
+        ],
+        "correct": 1,
+        "why": "Committed secrets stay in source control history. Use user secrets locally and Key Vault or environment variables in production."
+      },
+      {
+        "q": "Production sets `Payments_ApiUrl=https://api.pay.example` (one underscore). What happens?",
+        "options": [
+          "It overrides `Payments:ApiUrl`",
+          "Startup fails because the variable name isn't valid",
+          "It's an unrelated key, so the JSON value is used",
+          "It overrides only in Development"
+        ],
+        "correct": 2,
+        "why": "A single underscore isn't a separator, so it's just a different key. It must be `Payments__ApiUrl`."
+      },
+      {
+        "q": "A singleton injects `IOptionsSnapshot<T>`. What happens with scope validation on?",
+        "options": [
+          "It's rejected as a captive dependency",
+          "It works and updates per request",
+          "It silently acts like `IOptions<T>`",
+          "It becomes scoped automatically"
+        ],
+        "correct": 0,
+        "why": "A singleton can't hold a scoped service. Scope validation rejects it; use `IOptionsMonitor<T>` instead."
+      },
+      {
+        "q": "The JSON key is `ApiUrl` but the class property is `ApiEndpoint`. What happens?",
+        "options": [
+          "Binding throws at startup",
+          "The value maps by position",
+          "The JSON key is renamed",
+          "`ApiEndpoint` silently keeps its default"
+        ],
+        "correct": 3,
+        "why": "Binding matches by name. With no match, the property stays at its default unless validation, like `[Required]`, catches it."
+      },
+      {
+        "q": "Which setup keeps secrets out of the repository?",
+        "options": [
+          "A separate `appsettings.Production.json` committed to Git",
+          "User secrets locally, Key Vault in production",
+          "A `secrets.txt` file in the project",
+          "Hard-coding them in `Program.cs`"
+        ],
+        "correct": 1,
+        "why": "User secrets live outside the project folder, and Key Vault or environment variables supply them in production."
+      }
+    ],
     "watchOut": "`Payments_ApiUrl` (one underscore) is just an unrelated key name, so it's ignored. It must be `Payments__ApiUrl`.",
     "context": [
       {

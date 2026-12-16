@@ -38,7 +38,7 @@ function add(prev: OutLine[], l: OutLine): OutLine[] {
   return [...prev, l];
 }
 
-function Editor({ value, onChange, lang, onRun, label }: { value: string; onChange: (v: string) => void; lang: RunnableLang; onRun: () => void; label: string }) {
+export function Editor({ value, onChange, lang, onRun, label }: { value: string; onChange: (v: string) => void; lang: RunnableLang; onRun: () => void; label: string }) {
   const lineCount = value.split("\n").length;
   // Coloured copy of the code drawn under a transparent textarea (the usual "overlay" editor).
   // A trailing newline needs a space after it, or the last empty line has no height.

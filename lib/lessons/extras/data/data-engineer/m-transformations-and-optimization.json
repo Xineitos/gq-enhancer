@@ -38,6 +38,63 @@
       "q": "In the example, what would the query return if `in` said `Recent` instead of `Typed`?",
       "a": "The filtered rows with all columns and their original types — `in` returns whichever step it names."
     },
+    "checks": [
+      {
+        "q": "In a `let ... in` query, what does the `in` clause do?",
+        "options": [
+          "Lists the data sources used by the query",
+          "Returns the final step's result",
+          "Imports another query by name",
+          "Marks where errors are handled"
+        ],
+        "correct": 1,
+        "why": "Each step in `let` is a named result; `in` returns the final one, here `Typed`."
+      },
+      {
+        "q": "A step uses `Table.selectRows(Orders, ...)`. What happens?",
+        "options": [
+          "It fails, because M is case-sensitive",
+          "It works, since M ignores case",
+          "It works but runs more slowly",
+          "Power Query renames it without telling you"
+        ],
+        "correct": 0,
+        "why": "M is case-sensitive, so `Table.selectRows` isn't a known function. It must be `Table.SelectRows`."
+      },
+      {
+        "q": "In the example, which step does `Selected` transform?",
+        "options": [
+          "`Source`",
+          "`Typed`",
+          "`Orders`",
+          "`Recent`"
+        ],
+        "correct": 3,
+        "why": "`Selected = Table.SelectColumns(Recent, ...)`, so it builds on the `Recent` step."
+      },
+      {
+        "q": "A step refers to `[orderdate]`, but the column is `OrderDate`. What happens?",
+        "options": [
+          "It finds `OrderDate` as a close match",
+          "It returns an empty column",
+          "It fails, since names must match exactly",
+          "It creates a new column called `orderdate`"
+        ],
+        "correct": 2,
+        "why": "M is case-sensitive, so a differently cased name is an error, not a near match."
+      },
+      {
+        "q": "Where can you see and edit the M code that Power Query writes as you click?",
+        "options": [
+          "The Model view",
+          "The Advanced Editor",
+          "The DAX formula bar",
+          "The Report view"
+        ],
+        "correct": 1,
+        "why": "The editor writes M for you as you click, and you can edit it directly in the Advanced Editor."
+      }
+    ],
     "watchOut": "`Table.selectRows` fails with an error — M is case-sensitive, so it must be `Table.SelectRows`.",
     "context": [
       {
@@ -72,6 +129,63 @@
       "q": "You right-click a step and View Native Query is greyed out. What does that tell you?",
       "a": "That step doesn't fold — it, and every step after it, runs inside Power BI instead of at the source."
     },
+    "checks": [
+      {
+        "q": "What is query folding?",
+        "options": [
+          "Turning your steps into one native query run at the source",
+          "Running every step inside Power BI on the full data set",
+          "Merging two queries into one table",
+          "Hiding steps in the Applied Steps list"
+        ],
+        "correct": 0,
+        "why": "Folding translates steps into one native query, such as SQL, so only the filtered result is transferred."
+      },
+      {
+        "q": "Step 3 of 6 breaks folding. Where do steps 4 to 6 run?",
+        "options": [
+          "At the source, as usual",
+          "Only on the first 1,000 rows of the preview",
+          "Locally in Power BI, on all the data",
+          "They are skipped until refresh"
+        ],
+        "correct": 2,
+        "why": "After a step that doesn't fold, every later step runs locally on all the data."
+      },
+      {
+        "q": "How can you check whether a step folds?",
+        "options": [
+          "Look for a green tick next to the step in the formula bar",
+          "Count the rows in the preview",
+          "Open the Model view",
+          "Right-click it and see if View Native Query is available"
+        ],
+        "correct": 3,
+        "why": "If View Native Query is available on a step, that step folds."
+      },
+      {
+        "q": "Which step usually folds?",
+        "options": [
+          "Adding an index column",
+          "Filtering rows by date",
+          "Using `Table.Buffer`",
+          "Combining two different sources"
+        ],
+        "correct": 1,
+        "why": "Filtering, removing columns, renaming, grouping and joining usually fold. The others commonly break folding."
+      },
+      {
+        "q": "A 200-million-row table is filtered to two years, and the filter folds. What is transferred to Power BI?",
+        "options": [
+          "Only the filtered rows",
+          "All 200 million rows",
+          "Only the column names",
+          "A random sample of rows"
+        ],
+        "correct": 0,
+        "why": "With folding, the source runs the filter and only the final, filtered result is sent."
+      }
+    ],
     "context": [
       {
         "term": "Query folding",
@@ -101,6 +215,63 @@
       "q": "Steps: add an index column, then filter to 2025. Which order is better, and why?",
       "a": "Filter first — the index column breaks folding, so a filter after it runs in Power BI on every row."
     },
+    "checks": [
+      {
+        "q": "You need an index column on a big SQL table you'll also filter. What order is best?",
+        "options": [
+          "Add the index first, then filter",
+          "Filter first, then add the index",
+          "Add `Table.Buffer`, then filter",
+          "Order doesn't matter in M"
+        ],
+        "correct": 1,
+        "why": "An index column breaks folding. Filtering first lets the source shrink the data before folding stops."
+      },
+      {
+        "q": "Which step commonly breaks folding?",
+        "options": [
+          "Removing columns",
+          "Renaming a column",
+          "Grouping rows",
+          "`Table.Buffer`"
+        ],
+        "correct": 3,
+        "why": "`Table.Buffer` loads data into memory and breaks folding. The others usually fold."
+      },
+      {
+        "q": "A query joins a SQL table with an Excel file. What happens to folding?",
+        "options": [
+          "It folds into one SQL query",
+          "Excel takes over the folding",
+          "It often breaks, since the sources differ",
+          "Only the Excel part folds"
+        ],
+        "correct": 2,
+        "why": "Combining data from different sources often breaks folding, as no single source can run the whole query."
+      },
+      {
+        "q": "Complex logic in your query breaks folding early. What is a good fix?",
+        "options": [
+          "Move the logic into a SQL view at the source",
+          "Add `Table.Buffer` just before the complex step",
+          "Split the query into more steps",
+          "Turn off the data preview"
+        ],
+        "correct": 0,
+        "why": "A SQL view runs the logic at the source, so Power Query can still fold the rest."
+      },
+      {
+        "q": "Where should folding-friendly steps like filters and column removal go?",
+        "options": [
+          "At the very end",
+          "Right after an index column",
+          "Inside a custom function",
+          "As early as possible"
+        ],
+        "correct": 3,
+        "why": "Putting them early lets the source do the work before any step that breaks folding."
+      }
+    ],
     "context": [
       {
         "term": "Index column",
@@ -134,6 +305,63 @@
       "q": "Why must the `RangeStart` / `RangeEnd` filter be on a date/time column that folds?",
       "a": "Incremental refresh relies on that filter running at the source, so only each date range's rows are loaded."
     },
+    "checks": [
+      {
+        "q": "You want the same query to point at a test server in dev and a prod server in production. What helps?",
+        "options": [
+          "A custom function",
+          "A parameter for the server name",
+          "An index column",
+          "`Table.Buffer`"
+        ],
+        "correct": 1,
+        "why": "Parameters make queries reusable, such as a different server name per environment."
+      },
+      {
+        "q": "Which column type must `RangeStart` and `RangeEnd` filter for incremental refresh?",
+        "options": [
+          "A text column",
+          "A whole number ID column",
+          "A date/time column",
+          "Any column at all"
+        ],
+        "correct": 2,
+        "why": "They must filter a date/time column so the filter folds."
+      },
+      {
+        "q": "50 CSV files in a folder share the same layout. How do you clean them all the same way?",
+        "options": [
+          "Write a custom function and invoke it on each file",
+          "Copy the query 50 times and edit each file path by hand",
+          "Merge them with an index column first",
+          "Use a parameter for each file"
+        ],
+        "correct": 0,
+        "why": "A custom function takes a file as input. Invoke Custom Function runs it on every file."
+      },
+      {
+        "q": "What does `(file as binary) as table => ...` define?",
+        "options": [
+          "A parameter",
+          "A native query",
+          "A data source",
+          "A custom function"
+        ],
+        "correct": 3,
+        "why": "The `(arguments) =>` form makes a custom function that takes `file` and returns a table."
+      },
+      {
+        "q": "In the custom function, what does `Table.PromoteHeaders(Csv)` do?",
+        "options": [
+          "Sorts the rows by the first column",
+          "Uses the first row as column names",
+          "Removes empty columns",
+          "Converts every column to text"
+        ],
+        "correct": 1,
+        "why": "PromoteHeaders turns the first row into the column headers."
+      }
+    ],
     "context": [
       {
         "term": "Parameter",
@@ -168,6 +396,63 @@
       "q": "Ranges use `>= RangeStart and <= RangeEnd`. What happens to a row stamped exactly at a boundary?",
       "a": "It loads twice — it matches the end of one range and the start of the next."
     },
+    "checks": [
+      {
+        "q": "`Amount` holds \"12.5\" and \"N/A\". With `try Number.From([Amount]) otherwise null`, what does \"N/A\" become?",
+        "options": [
+          "0",
+          "An error that stops the refresh",
+          "The text \"N/A\"",
+          "null"
+        ],
+        "correct": 3,
+        "why": "`Number.From(\"N/A\")` fails, so `try ... otherwise` returns the fallback, null."
+      },
+      {
+        "q": "Incremental refresh uses `>= RangeStart and <= RangeEnd`. What goes wrong?",
+        "options": [
+          "Rows on the boundary load twice",
+          "No rows load at all",
+          "Folding breaks every time",
+          "The newest rows are skipped"
+        ],
+        "correct": 0,
+        "why": "With `>=` on both ends, a boundary row falls in two ranges. Use `>=` the start and `<` the end."
+      },
+      {
+        "q": "You change `Amount` to a number type as the first step on raw text. What happens to \"N/A\"?",
+        "options": [
+          "It becomes 0",
+          "It stays as text",
+          "It becomes an error before you can clean it",
+          "It's removed from the table"
+        ],
+        "correct": 2,
+        "why": "Changing types too early turns odd values into errors before you've had a chance to clean them."
+      },
+      {
+        "q": "You use `Table.RemoveRowsWithErrors`. What should you add so bad rows aren't lost silently?",
+        "options": [
+          "An index column",
+          "A separate errors query",
+          "A second parameter",
+          "`Table.Buffer`"
+        ],
+        "correct": 1,
+        "why": "A separate errors query keeps bad rows visible instead of silently dropping them."
+      },
+      {
+        "q": "Adding an index column as the second step of a large query is a trap. Why?",
+        "options": [
+          "Index columns can't be numbered once the data is filtered",
+          "It breaks folding early, so the rest runs locally",
+          "It deletes the source table",
+          "It changes the column names"
+        ],
+        "correct": 1,
+        "why": "Index columns break folding. Doing it early means later steps run on all the data in Power BI."
+      }
+    ],
     "watchOut": "Changing types too early on raw text turns odd values like `N/A` into errors before you've had a chance to clean them.",
     "context": [
       {

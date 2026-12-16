@@ -33,6 +33,63 @@
       "q": "Each account allows only one login at a time. Which row-selection setting do you need for usernames?",
       "a": "Unique — so no two Vusers ever use the same account at once."
     },
+    "checks": [
+      {
+        "q": "Every Vuser logs in as the same user and the server rejects the extra sessions. What fixes this?",
+        "options": [
+          "Adding more think time between the login steps",
+          "Parameterising the username and password",
+          "Wrapping the login in a transaction",
+          "Adding a rendezvous point before login"
+        ],
+        "correct": 1,
+        "why": "Parameterisation replaces the hard-coded login with values from a data file, so each Vuser uses different credentials."
+      },
+      {
+        "q": "How is a parameter named `Username` written inside a VuGen script?",
+        "options": [
+          "`$Username`",
+          "`<Username>`",
+          "`{Username}`",
+          "`%Username%`"
+        ],
+        "correct": 2,
+        "why": "Parameters are written in curly braces, like `{Username}`, as in `\"Value={Username}\"`."
+      },
+      {
+        "q": "The server allows only one active login per account. Which row selection should you use?",
+        "options": [
+          "Unique",
+          "Random",
+          "Sequential",
+          "Same row for all"
+        ],
+        "correct": 0,
+        "why": "Unique gives each Vuser its own row, so no two Vusers log in with the same account at once."
+      },
+      {
+        "q": "Which value in a recorded script is a good candidate for parameterisation?",
+        "options": [
+          "The `Method=POST` setting",
+          "The `LAST` marker",
+          "The `ITEMDATA` keyword in the request",
+          "The search term a user types"
+        ],
+        "correct": 3,
+        "why": "User-supplied data like search terms, usernames and product IDs should vary per Vuser. The others are script syntax."
+      },
+      {
+        "q": "Besides how rows are picked, what else do parameter settings control?",
+        "options": [
+          "When the value updates, like each iteration",
+          "Which server the script runs against",
+          "The colour of the parameter in VuGen",
+          "How many Load Generators are used"
+        ],
+        "correct": 0,
+        "why": "Settings decide both how the next row is chosen and when it updates: each iteration, each occurrence or once."
+      }
+    ],
     "context": [
       {
         "term": "Parameterisation",
@@ -67,6 +124,63 @@
       "q": "You put `web_reg_save_param_ex` after the request that returns the token. What happens?",
       "a": "Nothing is captured — it only watches the next request's response, so it must be registered before it."
     },
+    "checks": [
+      {
+        "q": "Replay fails because the server sends a new session token each time. What fixes it?",
+        "options": [
+          "Parameterising the token from a data file",
+          "Correlation",
+          "Adding think time",
+          "Removing the request"
+        ],
+        "correct": 1,
+        "why": "Server-generated values change every session, so they must be captured from the response and reused. That is correlation."
+      },
+      {
+        "q": "When must `web_reg_save_param_ex` be called?",
+        "options": [
+          "After the request that returns the value",
+          "At the very end of the script",
+          "Before the request whose response holds the value",
+          "Only inside a transaction"
+        ],
+        "correct": 2,
+        "why": "Registration functions watch the next response, so they must be registered before that request runs."
+      },
+      {
+        "q": "In the example, what do `LB` and `RB` define?",
+        "options": [
+          "Load balancer and response body",
+          "The text right before and after the value",
+          "The lower and upper time limits",
+          "The first and last request recorded in the script"
+        ],
+        "correct": 1,
+        "why": "`LB` and `RB` are the left and right boundaries: the text that surrounds the value to capture."
+      },
+      {
+        "q": "In the example, which request's response contains the CSRF token?",
+        "options": [
+          "`web_url(\"LoginPage\")`",
+          "`web_submit_data(\"Login\")`",
+          "`web_reg_save_param_ex` itself",
+          "None, it comes from a data file"
+        ],
+        "correct": 0,
+        "why": "The capture is registered just before `web_url(\"LoginPage\")`, so the token is taken from that page's response."
+      },
+      {
+        "q": "What happens if a script sends the recorded session ID instead of correlating it?",
+        "options": [
+          "It works, since IDs never change",
+          "The server makes a new ID silently",
+          "VuGen fixes it during replay",
+          "The script sends a stale value and fails"
+        ],
+        "correct": 3,
+        "why": "Without correlation, the stale recorded value is sent and the server rejects the request."
+      }
+    ],
     "watchOut": "Correlation functions are registered before the request, not after — they watch the response that comes next.",
     "context": [
       {
@@ -97,6 +211,63 @@
       "q": "A search transaction includes an 8-second `lr_think_time` and reports 9 seconds. What's wrong?",
       "a": "The think time is counted — the real response is about 1 second. Keep think time outside the transaction."
     },
+    "checks": [
+      {
+        "q": "What do `lr_start_transaction` and `lr_end_transaction` measure?",
+        "options": [
+          "The number of Vusers",
+          "The script's memory use",
+          "The response time of a business step",
+          "The think time between steps"
+        ],
+        "correct": 2,
+        "why": "A transaction wraps the requests of a business step and measures how long they take."
+      },
+      {
+        "q": "A search takes 1 second, but 8 seconds of think time sit inside its transaction. What is reported?",
+        "options": [
+          "About 9 seconds",
+          "About 1 second",
+          "About 8 seconds",
+          "About 7 seconds"
+        ],
+        "correct": 0,
+        "why": "Think time inside a transaction is added to the measured time, so the search appears to take about 9 seconds."
+      },
+      {
+        "q": "Which is a valid end status for `lr_end_transaction`?",
+        "options": [
+          "`LR_START`",
+          "`LR_DONE`",
+          "`LR_SKIP`",
+          "`LR_AUTO`"
+        ],
+        "correct": 3,
+        "why": "The end status can be `LR_AUTO`, `LR_PASS` or `LR_FAIL`. `LR_AUTO` lets LoadRunner decide from the step's result."
+      },
+      {
+        "q": "Which statistics does Analysis report per transaction?",
+        "options": [
+          "Only the fastest time",
+          "Average, 90th percentile and max",
+          "Only the number of errors",
+          "The lines of script code inside each one"
+        ],
+        "correct": 1,
+        "why": "Analysis reports average, 90th percentile and maximum times for each transaction."
+      },
+      {
+        "q": "Think time can't be moved out of a transaction. What does the lesson suggest?",
+        "options": [
+          "Delete the transaction",
+          "Double the Vusers",
+          "Set the end status to `LR_FAIL`",
+          "Exclude think time in Analysis"
+        ],
+        "correct": 3,
+        "why": "If you can't keep think time out, exclude it in Analysis so the response times aren't inflated."
+      }
+    ],
     "context": [
       {
         "term": "Transaction",
@@ -126,6 +297,63 @@
       "q": "You add realistic think time. Why might you now need more Vusers?",
       "a": "Each Vuser sends requests less often, so more are needed to reach the same target throughput."
     },
+    "checks": [
+      {
+        "q": "What does `lr_think_time(5)` simulate?",
+        "options": [
+          "A 5-second server timeout",
+          "A user pausing 5 seconds between actions",
+          "5 seconds between iterations",
+          "A 5-second transaction"
+        ],
+        "correct": 1,
+        "why": "Think time models a real user's pause between actions. Time between iterations is pacing."
+      },
+      {
+        "q": "What does pacing control?",
+        "options": [
+          "The time between iterations",
+          "The time between requests in one step",
+          "How fast the server responds",
+          "The number of Load Generators"
+        ],
+        "correct": 0,
+        "why": "Pacing sets the gap between one iteration of the script and the next."
+      },
+      {
+        "q": "A test removes all think time. What is the effect?",
+        "options": [
+          "Results predict production more accurately",
+          "Fewer requests reach the server",
+          "Each Vuser behaves exactly like a real user",
+          "A few Vusers create unrealistically high request rates"
+        ],
+        "correct": 3,
+        "why": "Without think time, Vusers fire requests back to back, a rate no real user population produces."
+      },
+      {
+        "q": "After adding realistic think time, the test no longer reaches its target throughput. What should you do?",
+        "options": [
+          "Remove the think time again",
+          "Add more Vusers",
+          "Shorten each transaction",
+          "Lower the target"
+        ],
+        "correct": 1,
+        "why": "With think time each Vuser sends less often, so you need more Vusers to reach the same throughput."
+      },
+      {
+        "q": "Why add think time at all?",
+        "options": [
+          "To make transactions look faster",
+          "To reduce the size of the script",
+          "To keep load realistic",
+          "To speed up the test run"
+        ],
+        "correct": 2,
+        "why": "Think time recreates real users' pauses, keeping the load pattern close to production."
+      }
+    ],
     "context": [
       {
         "term": "Think time vs pacing",
@@ -150,6 +378,63 @@
       "q": "Login returns HTTP 200, but the page says 'Invalid password'. How does the script detect it?",
       "a": "A text check — `web_reg_find` for 'Welcome back' finds no match, so the step fails (or, with `SaveCount`, the count is `0` and the script logs an error)."
     },
+    "checks": [
+      {
+        "q": "A login request returns HTTP 200 but shows an error page. What catches this?",
+        "options": [
+          "Checking the status code only",
+          "A text check with `web_reg_find`",
+          "A longer think time",
+          "A rendezvous point"
+        ],
+        "correct": 1,
+        "why": "HTTP 200 can still carry an error page. A text check confirms the expected content is actually there."
+      },
+      {
+        "q": "Where must `web_reg_find` be placed?",
+        "options": [
+          "Before the request it checks",
+          "Right after the request it is meant to check",
+          "At the end of the script",
+          "Inside `lr_end_transaction`"
+        ],
+        "correct": 0,
+        "why": "Like other registration functions, `web_reg_find` is registered before the request so it can check the next response."
+      },
+      {
+        "q": "In the example, what happens if 'Welcome back' is not found?",
+        "options": [
+          "The step fails at once and the script stops",
+          "Nothing is logged",
+          "The text is added to the page",
+          "An error message names the username"
+        ],
+        "correct": 3,
+        "why": "With `SaveCount`, the count is stored instead of failing. The `if` sees 0 and calls `lr_error_message` with the username."
+      },
+      {
+        "q": "What does adding `SaveCount=WelcomeCount` change about `web_reg_find`?",
+        "options": [
+          "It fails the step faster",
+          "It stores the match count instead of failing",
+          "It searches only the page title",
+          "It removes the need for `Text=`"
+        ],
+        "correct": 1,
+        "why": "With `SaveCount`, the number of matches is saved to a parameter and your own code decides what to do."
+      },
+      {
+        "q": "Which function helps with debugging by writing a message to the output log?",
+        "options": [
+          "`lr_think_time`",
+          "`lr_start_transaction`",
+          "`lr_output_message`",
+          "`web_reg_save_param_ex`"
+        ],
+        "correct": 2,
+        "why": "`lr_output_message` and `lr_log_message` write messages to help you debug a script."
+      }
+    ],
     "context": [
       {
         "term": "HTTP status code",

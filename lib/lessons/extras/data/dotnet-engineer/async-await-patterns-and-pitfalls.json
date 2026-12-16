@@ -44,6 +44,63 @@
       "q": "Why shouldn't a normal method be `async void`?",
       "a": "Callers can't await it or catch its errors. It's only acceptable for event handlers."
     },
+    "checks": [
+      {
+        "q": "An async method needs to return a number to its caller. Which return type fits?",
+        "options": [
+          "`void`",
+          "`Task`",
+          "`Task<int>`",
+          "`async int`"
+        ],
+        "correct": 2,
+        "why": "`Task<T>` carries a result. Plain `Task` has no result, and `void` can't be awaited."
+      },
+      {
+        "q": "What happens to the thread while `await _db.Orders.FindAsync(id)` waits for the database?",
+        "options": [
+          "It is freed to do other work",
+          "It sleeps until the query returns",
+          "It spins in a loop checking",
+          "It is killed and a new one made"
+        ],
+        "correct": 0,
+        "why": "`await` pauses the method without blocking the thread, so the thread can serve other requests meanwhile."
+      },
+      {
+        "q": "`GetCustomerAsync` throws an exception. Where does `GetOrderAsync` see it?",
+        "options": [
+          "Nowhere; async errors are lost",
+          "Only in the event log",
+          "On the first line of the method",
+          "At the `await` of that call"
+        ],
+        "correct": 3,
+        "why": "Exceptions from an awaited task are rethrown at the `await`, so a normal `try/catch` around it works."
+      },
+      {
+        "q": "A helper is written as `async void SaveAsync()` and throws. What can happen?",
+        "options": [
+          "The caller's `catch` handles it",
+          "The whole process can crash",
+          "The error is returned as `null`",
+          "It retries automatically"
+        ],
+        "correct": 1,
+        "why": "Callers can't await `async void` or catch its exceptions. Use `async Task` everywhere except event handlers."
+      },
+      {
+        "q": "When does the section suggest using `ValueTask<T>` instead of `Task<T>`?",
+        "options": [
+          "For every async method by default",
+          "Only inside event handlers and UI callbacks",
+          "On hot paths that often finish synchronously",
+          "When the method has no result"
+        ],
+        "correct": 2,
+        "why": "`ValueTask<T>` avoids an allocation when the result is often ready right away, which helps on very busy code paths."
+      }
+    ],
     "watchOut": "An exception inside an `async void` method can't be caught by the caller and can crash the whole app.",
     "context": [
       {
@@ -79,6 +136,63 @@
       "q": "Three independent calls take 100ms each. Roughly how long with one-by-one awaits, and with `Task.WhenAll`?",
       "a": "About 300ms one by one, about 100ms with `WhenAll`, because they all wait at the same time."
     },
+    "checks": [
+      {
+        "q": "Three calls each take 100ms and you write `await` on each one in turn. Roughly how long does it take?",
+        "options": [
+          "About 300ms",
+          "About 100ms",
+          "About 33ms",
+          "About 200ms"
+        ],
+        "correct": 0,
+        "why": "Each `await` waits before the next call starts, so the times add up."
+      },
+      {
+        "q": "You start three 100ms calls, store the tasks, then `await Task.WhenAll(...)`. Roughly how long?",
+        "options": [
+          "About 300ms",
+          "About 200ms",
+          "About 100ms",
+          "It depends on CPU cores only"
+        ],
+        "correct": 2,
+        "why": "All three run at once, so the total is about the slowest call."
+      },
+      {
+        "q": "After `await Task.WhenAll(userTask, ordersTask)`, why is `userTask.Result` safe here?",
+        "options": [
+          "`.Result` never blocks in ASP.NET Core",
+          "`WhenAll` copies the results for you",
+          "`.Result` is async under the hood",
+          "The task has already completed"
+        ],
+        "correct": 3,
+        "why": "`.Result` only blocks while a task is running. After `WhenAll`, every task is done, so it returns at once."
+      },
+      {
+        "q": "You want to give up on a slow call after 2 seconds. Which method helps most?",
+        "options": [
+          "`Task.WhenAll`",
+          "`Task.WhenAny`",
+          "`Task.Run`",
+          "`Task.Delay` alone"
+        ],
+        "correct": 1,
+        "why": "`Task.WhenAny(call, Task.Delay(2000))` returns when the first finishes, so you can tell if the timeout won."
+      },
+      {
+        "q": "A teammate wraps a database query in `Task.Run` to \"make it faster\". What's wrong?",
+        "options": [
+          "`Task.Run` can't run database code",
+          "It makes the query run twice in parallel",
+          "It turns the query into `async void`",
+          "Awaited I/O already waits without a thread"
+        ],
+        "correct": 3,
+        "why": "`Task.Run` is for CPU-heavy work. An awaited I/O call doesn't hold a thread, so this just uses an extra one."
+      }
+    ],
     "watchOut": "Putting `await` on each call as you start it makes them run one after another again.",
     "context": [
       {
@@ -109,6 +223,63 @@
       "q": "A user closes the page mid-report. How does an ASP.NET Core action find out?",
       "a": "Its `CancellationToken` parameter (or `HttpContext.RequestAborted`) fires when the browser disconnects."
     },
+    "checks": [
+      {
+        "q": "Where should a `CancellationToken` parameter go in a method signature?",
+        "options": [
+          "Last",
+          "First",
+          "Anywhere, it doesn't matter",
+          "It should be a field, not a parameter"
+        ],
+        "correct": 0,
+        "why": "By convention the token is the last parameter, so it's easy to find and pass along."
+      },
+      {
+        "q": "A method accepts `ct` but calls `ToListAsync()` without it. The user cancels. What happens?",
+        "options": [
+          "The query stops right away",
+          "An exception is thrown at once",
+          "The query keeps running to the end",
+          "The token cancels itself"
+        ],
+        "correct": 2,
+        "why": "Nothing stops unless the token is passed down. The query only knows about cancellation if it receives `ct`."
+      },
+      {
+        "q": "In a long `foreach` loop doing CPU work, how do you react to cancellation?",
+        "options": [
+          "Call `ct.Cancel()` each time",
+          "Call `ct.ThrowIfCancellationRequested()` each time",
+          "Check whether `ct` is `null` on every pass of the loop",
+          "Await `Task.Delay(0)` each time"
+        ],
+        "correct": 1,
+        "why": "`ThrowIfCancellationRequested` throws `OperationCanceledException` when cancellation was asked for, stopping the loop."
+      },
+      {
+        "q": "How should you treat an `OperationCanceledException` from a cancelled request?",
+        "options": [
+          "Log it as a serious error",
+          "Retry the operation",
+          "Rethrow it so the client gets a 500 error",
+          "Catch it separately as an expected stop"
+        ],
+        "correct": 3,
+        "why": "Cancellation is a normal way to stop, so it shouldn't be logged as an error or turned into a server failure."
+      },
+      {
+        "q": "What does `new CancellationTokenSource(TimeSpan.FromSeconds(30))` give you?",
+        "options": [
+          "A token that cancels after 30 seconds",
+          "A task that waits 30 seconds",
+          "A loop that retries for 30 seconds",
+          "A token that can never cancel"
+        ],
+        "correct": 0,
+        "why": "A source created with a time span cancels its token automatically when that time passes, making a timeout."
+      }
+    ],
     "watchOut": "Accepting a token but not passing it to the async calls inside means nothing actually stops.",
     "context": [
       {
@@ -139,6 +310,63 @@
       "q": "ASP.NET Core has no synchronization context. Is calling `.Result` there harmless?",
       "a": "No. It won't deadlock, but it ties up pool threads and causes starvation under load."
     },
+    "checks": [
+      {
+        "q": "Which of these blocks the current thread until the task finishes?",
+        "options": [
+          "`await task`",
+          "`task.ConfigureAwait(false)`",
+          "`Task.WhenAll(task)`",
+          "`task.GetAwaiter().GetResult()`"
+        ],
+        "correct": 3,
+        "why": "`.GetAwaiter().GetResult()`, like `.Result` and `.Wait()`, blocks. `await` pauses without blocking."
+      },
+      {
+        "q": "In a WPF app, a button handler calls `GetOrderAsync(id).Result`. The app freezes forever. Why?",
+        "options": [
+          "The database is down",
+          "`.Result` waits for the UI thread that it is blocking",
+          "WPF can't run `Task` code while a window is open",
+          "The task was never started"
+        ],
+        "correct": 1,
+        "why": "The UI thread waits for the task, and the task's continuation needs the UI thread. Each waits on the other: a deadlock."
+      },
+      {
+        "q": "ASP.NET Core has no synchronization context. What does `.Result` cause there under load?",
+        "options": [
+          "Nothing, it's harmless",
+          "An instant deadlock",
+          "Thread-pool starvation",
+          "A compile error"
+        ],
+        "correct": 2,
+        "why": "No sync context means no classic deadlock, but each blocked request ties up a thread, and under load the pool runs dry."
+      },
+      {
+        "q": "What is the fix the section calls \"async all the way\"?",
+        "options": [
+          "Use `await` instead of blocking, up the whole call chain",
+          "Wrap every call in `Task.Run`",
+          "Use `.Wait()` with a timeout so it can never hang forever",
+          "Make every method `async void`"
+        ],
+        "correct": 0,
+        "why": "Each caller awaits instead of blocking, so no thread ever sits waiting on a task."
+      },
+      {
+        "q": "`public Order GetOrder(int id) => GetOrderAsync(id).Result;` Which rewrite fixes it?",
+        "options": [
+          "`public Order GetOrder(int id) => GetOrderAsync(id).Wait();`",
+          "`public async void GetOrder(int id) => await GetOrderAsync(id);`",
+          "`public Order GetOrder(int id) => Task.Run(() => GetOrderAsync(id)).Result;`",
+          "`public async Task<Order> GetOrder(int id) => await GetOrderAsync(id);`"
+        ],
+        "correct": 3,
+        "why": "Returning `Task<Order>` and awaiting lets callers await too. The other options still block or use `async void`."
+      }
+    ],
     "watchOut": "One blocking `.Result` deep in a chain of calls can freeze a desktop app or an old (classic) ASP.NET site.",
     "context": [
       {
@@ -168,6 +396,63 @@
       "q": "Why use `ConfigureAwait(false)` inside a reusable library?",
       "a": "It avoids hopping back to the caller's context, and prevents deadlocks if a caller blocks on the task."
     },
+    "checks": [
+      {
+        "q": "By default, where does code after `await` continue in a UI app?",
+        "options": [
+          "On a random pool thread",
+          "On the original context, such as the UI thread",
+          "On a brand-new thread made just for that method",
+          "On the database's thread"
+        ],
+        "correct": 1,
+        "why": "`await` captures the current synchronization context and resumes on it, so UI code can keep touching controls."
+      },
+      {
+        "q": "What does `.ConfigureAwait(false)` change?",
+        "options": [
+          "The task won't be awaited",
+          "Exceptions are swallowed",
+          "The continuation can run on any pool thread",
+          "The call runs synchronously"
+        ],
+        "correct": 2,
+        "why": "It tells the `await` not to return to the captured context, so the rest of the method may run on a pool thread."
+      },
+      {
+        "q": "Where is `ConfigureAwait(false)` most recommended?",
+        "options": [
+          "In reusable library code",
+          "In WPF button handlers",
+          "In Razor views",
+          "In every ASP.NET Core controller"
+        ],
+        "correct": 0,
+        "why": "Libraries don't need the caller's context, and skipping it avoids needless hops and deadlocks if a caller blocks."
+      },
+      {
+        "q": "In a WinForms handler you `await LoadAsync().ConfigureAwait(false);` then set `label.Text`. What happens?",
+        "options": [
+          "The label updates normally",
+          "The label update is queued until the UI thread is free",
+          "The compiler rejects it",
+          "It throws, because you may be off the UI thread"
+        ],
+        "correct": 3,
+        "why": "After `ConfigureAwait(false)` you may be on a background thread, and UI controls throw when touched from there."
+      },
+      {
+        "q": "Why does `ConfigureAwait(false)` make little difference inside ASP.NET Core apps?",
+        "options": [
+          "ASP.NET Core ignores `await`",
+          "There is no synchronization context",
+          "ASP.NET Core has only one thread",
+          "It is turned on by default there"
+        ],
+        "correct": 1,
+        "why": "With no sync context to return to, awaits already continue on any pool thread."
+      }
+    ],
     "watchOut": "Code after `ConfigureAwait(false)` may run on a background thread, and updating a UI control from there throws an error.",
     "context": [
       {
@@ -193,6 +478,63 @@
       "q": "`SaveAuditAsync(entry);` is called without `await` and throws. What does the caller see?",
       "a": "Nothing. The exception sits inside the ignored task, so the failure disappears silently."
     },
+    "checks": [
+      {
+        "q": "`SaveAuditAsync(entry);` is called without `await`, and the save fails. What happens?",
+        "options": [
+          "The caller gets the exception",
+          "The request returns 500",
+          "The failure vanishes silently",
+          "The compiler refuses to build"
+        ],
+        "correct": 2,
+        "why": "An un-awaited task's errors aren't observed by anyone. The compiler only warns (CS4014); it still builds."
+      },
+      {
+        "q": "You see compiler warning CS4014 on a line. What does it usually mean?",
+        "options": [
+          "An async call isn't awaited",
+          "A method is missing `async`",
+          "A token wasn't passed",
+          "A variable is unused"
+        ],
+        "correct": 0,
+        "why": "CS4014 flags an async call whose task is ignored. Add `await` unless fire-and-forget is truly intended."
+      },
+      {
+        "q": "A loop does `foreach (var t in tasks) results.Add(t.Result);`. What's the better approach?",
+        "options": [
+          "Use `.Wait()` instead of `.Result`",
+          "Wrap the loop in `Task.Run`",
+          "Add `ConfigureAwait(false)` to each task",
+          "`await Task.WhenAll(tasks)`"
+        ],
+        "correct": 3,
+        "why": "`.Result` blocks the thread at every step. `await Task.WhenAll` waits for all of them without blocking."
+      },
+      {
+        "q": "A controller action ignores its `CancellationToken`. A user closes the tab mid-report. What happens?",
+        "options": [
+          "The query stops automatically",
+          "The query keeps running for nobody",
+          "The server crashes",
+          "The user's browser waits"
+        ],
+        "correct": 1,
+        "why": "Without passing the token down, abandoned requests keep running queries whose results nobody will read."
+      },
+      {
+        "q": "Which use of `async void` is acceptable?",
+        "options": [
+          "A repository's save method",
+          "A controller action",
+          "A UI event handler like `Button_Click`",
+          "A background job runner started when the app boots"
+        ],
+        "correct": 2,
+        "why": "Event handlers must return `void`, so `async void` is allowed there. Everywhere else, return `Task`."
+      }
+    ],
     "watchOut": "The compiler warns (CS4014) when an async call isn't awaited. Don't ignore that warning.",
     "context": [
       {

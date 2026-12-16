@@ -42,6 +42,63 @@
       "q": "You want to slice sales by a \"Low / Mid / High\" price band. Calculated column or measure?",
       "a": "Calculated column — you slice by stored per-row values; a measure can't be used as a slicer category."
     },
+    "checks": [
+      {
+        "q": "You want to slice a report by a price band like \"Cheap\" or \"Premium\" for each product. What should you build?",
+        "options": [
+          "A measure",
+          "A calculated column",
+          "A report filter",
+          "A slicer on the price"
+        ],
+        "correct": 1,
+        "why": "Values you want to slice or group by belong in a calculated column, which is stored per row."
+      },
+      {
+        "q": "When is a measure such as `Total Sales = SUM(FactSales[Amount])` worked out?",
+        "options": [
+          "Once per row when the model refreshes",
+          "Once a day by a scheduled job",
+          "When a visual cell asks for it",
+          "Only when the report is published"
+        ],
+        "correct": 2,
+        "why": "Measures are computed at query time for whatever cell is shown, in that cell's filter context."
+      },
+      {
+        "q": "Which statement about calculated columns is true?",
+        "options": [
+          "They are stored in the model and use memory",
+          "They are computed fresh for every visual",
+          "They react to slicers each time you click",
+          "They are never saved in the model"
+        ],
+        "correct": 0,
+        "why": "Calculated columns are computed once per row at refresh and stored, so they take memory."
+      },
+      {
+        "q": "You need an average order value that changes with whatever year the user picks. What should you build?",
+        "options": [
+          "A calculated column on the fact table",
+          "A calculated column on the Date table",
+          "A new table copied from the fact table",
+          "A measure"
+        ],
+        "correct": 3,
+        "why": "Averages and ratios should be measures. They are computed per cell, so they follow the year the user selects."
+      },
+      {
+        "q": "`Line Total = FactSales[Quantity] * FactSales[UnitPrice]` is a calculated column. In which context is it evaluated?",
+        "options": [
+          "Filter context, per visual cell",
+          "Row context, one row at a time",
+          "Query context, when a slicer moves",
+          "No context, it's a constant"
+        ],
+        "correct": 1,
+        "why": "Calculated columns are evaluated row by row in row context, using that row's quantity and price."
+      }
+    ],
     "context": [
       {
         "term": "Calculated column vs measure",
@@ -76,6 +133,63 @@
       "q": "In a visual filtered to Bikes, what does `[All Product Sales]` show?",
       "a": "Sales for all products — `REMOVEFILTERS(DimProduct)` takes the Bikes filter away."
     },
+    "checks": [
+      {
+        "q": "A slicer is set to Color = Blue. What does `CALCULATE([Total Sales], DimProduct[Color] = \"Red\")` return?",
+        "options": [
+          "Sales for Blue and Red together",
+          "Blank, because no product is both",
+          "Sales for Blue only",
+          "Sales for Red"
+        ],
+        "correct": 3,
+        "why": "A CALCULATE filter on a column that's already filtered replaces that filter. Blue becomes Red, not Blue-and-Red."
+      },
+      {
+        "q": "Which measure gives sales for all products, ignoring any product slicer?",
+        "options": [
+          "`CALCULATE([Total Sales], REMOVEFILTERS(DimProduct))`",
+          "`SUM(DimProduct[Color])`",
+          "`DIVIDE([Total Sales], 0)`",
+          "`CALCULATE([Total Sales], DimProduct[Color] = \"Red\")`"
+        ],
+        "correct": 0,
+        "why": "`REMOVEFILTERS(DimProduct)` removes product filters, so the expression covers every product."
+      },
+      {
+        "q": "Total Sales is 200 for the selected product and All Product Sales is 1,000. What does `% of All Products` show?",
+        "options": [
+          "200%",
+          "5",
+          "20%",
+          "Blank"
+        ],
+        "correct": 2,
+        "why": "`DIVIDE(200, 1000)` is 0.2, shown as 20%. The denominator ignores the product filter, so it's the total."
+      },
+      {
+        "q": "Which of these is part of a cell's filter context?",
+        "options": [
+          "The current row inside SUMX",
+          "A slicer selection",
+          "A VAR inside a measure",
+          "The model's refresh time"
+        ],
+        "correct": 1,
+        "why": "Filter context is the filters on a calculation: slicers, visual rows and columns, and report filters."
+      },
+      {
+        "q": "What does `DIVIDE([Total Sales], [All Product Sales])` return when All Product Sales is 0?",
+        "options": [
+          "Infinity",
+          "An error that stops the visual",
+          "Zero",
+          "Blank"
+        ],
+        "correct": 3,
+        "why": "`DIVIDE` returns blank when the denominator is 0, unlike `/`, which shows Infinity or NaN."
+      }
+    ],
     "watchOut": "If `CALCULATE` filters a column that's already filtered, it replaces that filter rather than adding to it — Blue becomes Red, not Blue-and-Red.",
     "context": [
       {
@@ -106,6 +220,63 @@
       "q": "Inside `FILTER(DimCustomer, [Total Sales] > 10000)`, why is `[Total Sales]` per customer, not the grand total?",
       "a": "Using a measure adds a hidden `CALCULATE`, so context transition turns the current customer row into a filter."
     },
+    "checks": [
+      {
+        "q": "A calculated column on DimCustomer is `SUM(FactSales[Amount])`. What does each customer row show?",
+        "options": [
+          "That customer's own sales total",
+          "Blank",
+          "The grand total of all sales",
+          "An error"
+        ],
+        "correct": 2,
+        "why": "Row context alone doesn't filter other tables. Without CALCULATE, every row sees all of FactSales, so it shows the grand total."
+      },
+      {
+        "q": "How do you fix that column so each customer row shows only its own sales?",
+        "options": [
+          "Use `CALCULATE(SUM(FactSales[Amount]))`",
+          "Use `SUM(DimCustomer[Amount])`",
+          "Make it a slicer",
+          "Wrap it in `DIVIDE`"
+        ],
+        "correct": 0,
+        "why": "CALCULATE triggers context transition: the current customer row becomes a filter on related tables."
+      },
+      {
+        "q": "What does `SUMX(FactSales, FactSales[Quantity] * FactSales[UnitPrice])` do?",
+        "options": [
+          "Sums Quantity, then multiplies by the total UnitPrice",
+          "Multiplies the two columns once for the whole table",
+          "Returns the largest Quantity times UnitPrice",
+          "Multiplies per row, then adds up the results"
+        ],
+        "correct": 3,
+        "why": "SUMX is an iterator. It computes the expression for each row, then sums them."
+      },
+      {
+        "q": "In `FILTER(DimCustomer, [Total Sales] > 10000)`, why is `[Total Sales]` different for each customer?",
+        "options": [
+          "FILTER adds a hidden slicer for each customer row",
+          "A measure reference triggers context transition",
+          "Total Sales is a calculated column",
+          "DimCustomer stores each customer's sales"
+        ],
+        "correct": 1,
+        "why": "A measure reference has an implicit CALCULATE, so the current customer row becomes a filter."
+      },
+      {
+        "q": "Where does row context exist?",
+        "options": [
+          "In slicers and report filters",
+          "Only in measures with VAR",
+          "In calculated columns and iterators like SUMX",
+          "Only in the Date table"
+        ],
+        "correct": 2,
+        "why": "Row context means \"the current row\". It exists in calculated columns and iterator functions like SUMX, AVERAGEX and FILTER."
+      }
+    ],
     "context": [
       {
         "term": "Row context",
@@ -135,6 +306,63 @@
       "q": "This year £120k, last year £100k. What does `YoY Growth %` return?",
       "a": "`0.2` (20%) — `DIVIDE(120k − 100k, 100k)`."
     },
+    "checks": [
+      {
+        "q": "Your year-to-date measure returns blanks. The Date table is missing some days. What's the likely cause?",
+        "options": [
+          "TOTALYTD needs a measure, not a column",
+          "Time functions need a marked Date table with no gaps",
+          "The slicer is set to the wrong year",
+          "SUM can't be used with dates"
+        ],
+        "correct": 1,
+        "why": "Time intelligence needs a proper, marked Date table with contiguous dates. Gaps make it silently return blanks."
+      },
+      {
+        "q": "Which function gives year-to-date sales?",
+        "options": [
+          "`TOTALYTD`",
+          "`SAMEPERIODLASTYEAR`",
+          "`PARALLELPERIOD`",
+          "`REMOVEFILTERS`"
+        ],
+        "correct": 0,
+        "why": "`TOTALYTD` (or `DATESYTD`) gives year-to-date. The others shift periods or remove filters."
+      },
+      {
+        "q": "Current sales are 120 and Sales LY is 100. What does the YoY Growth % measure return?",
+        "options": [
+          "120%",
+          "-20%",
+          "0.2, shown as 20%",
+          "1.2"
+        ],
+        "correct": 2,
+        "why": "`DIVIDE(120 - 100, 100)` is 0.2, which is 20% growth."
+      },
+      {
+        "q": "Why use `VAR LastYear = [Sales LY]` instead of writing `[Sales LY]` twice?",
+        "options": [
+          "It is required whenever you use DIVIDE in a measure",
+          "It stores the value in the model",
+          "It makes the measure run at refresh",
+          "It's easier to read and worked out once"
+        ],
+        "correct": 3,
+        "why": "VAR names an in-between result. It improves readability and avoids computing the same thing twice."
+      },
+      {
+        "q": "You want sales for the same dates one year earlier. Which expression fits?",
+        "options": [
+          "`CALCULATE([Total Sales], SAMEPERIODLASTYEAR(DimDate[Date]))`",
+          "`TOTALYTD([Total Sales], DimDate[Date])`",
+          "`SUMX(DimDate, [Total Sales])`",
+          "`DIVIDE([Total Sales], 365)`"
+        ],
+        "correct": 0,
+        "why": "`SAMEPERIODLASTYEAR` shifts the dates back one year. `TOTALYTD` gives year-to-date, not last year."
+      }
+    ],
     "context": [
       {
         "term": "Date table (marked, contiguous)",
@@ -168,6 +396,63 @@
       "q": "Which is cheaper: `CALCULATE([Total Sales], DimProduct[Color] = \"Red\")` or `CALCULATE([Total Sales], FILTER(DimProduct, DimProduct[Color] = \"Red\"))`?",
       "a": "The first — a simple column filter; `FILTER` checks every row of the table one by one."
     },
+    "checks": [
+      {
+        "q": "Which CALCULATE filter is usually faster on a large table?",
+        "options": [
+          "`FILTER(FactSales, FactSales[Region] = \"EU\")`",
+          "`FactSales[Region] = \"EU\"`",
+          "`FILTER(ALL(FactSales), TRUE())`",
+          "`SUMX(FactSales, 1)`"
+        ],
+        "correct": 1,
+        "why": "A simple column filter is efficient. FILTER over a whole table iterates every row and gets slow."
+      },
+      {
+        "q": "A measure uses `[Profit] / [Sales]`. For a month with no sales, what does the chart show?",
+        "options": [
+          "Zero",
+          "Blank",
+          "Infinity or NaN",
+          "The previous month's value"
+        ],
+        "correct": 2,
+        "why": "`/` with a zero or blank denominator shows Infinity or NaN. `DIVIDE` would return blank instead."
+      },
+      {
+        "q": "A model has a stored calculated column `Total Amount` summed with SUM in visuals. What does the lesson suggest instead?",
+        "options": [
+          "Use a measure for the total",
+          "Add a second calculated column",
+          "Turn it into a slicer",
+          "Move it to the Date table"
+        ],
+        "correct": 0,
+        "why": "Aggregations should be measures. Calculated columns are stored and use memory."
+      },
+      {
+        "q": "Time intelligence measures return blanks even though the Date table has every day. What else should you check?",
+        "options": [
+          "That every measure uses SUMX",
+          "That the slicer is cleared",
+          "That DIVIDE is used everywhere",
+          "That the Date table is marked as a date table"
+        ],
+        "correct": 3,
+        "why": "Time functions need a Date table that is both contiguous and marked. If it isn't marked, they can return blanks."
+      },
+      {
+        "q": "A colleague expects a calculated column on DimProduct with `SUM(FactSales[Amount])` to show per-product sales. What's the trap?",
+        "options": [
+          "SUM can't read a fact table",
+          "Calculated columns can't use SUM on another table at all",
+          "Row context doesn't filter FactSales without CALCULATE",
+          "DimProduct has no row context"
+        ],
+        "correct": 2,
+        "why": "Expecting row context to filter related tables without CALCULATE is a common trap. Every row shows the grand total."
+      }
+    ],
     "watchOut": "Use `DIVIDE`, not `/` — with a zero or blank bottom number, `/` shows Infinity or NaN in the chart; `DIVIDE` returns blank.",
     "context": [
       {

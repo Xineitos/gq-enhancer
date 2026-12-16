@@ -38,6 +38,63 @@
       "q": "You need 15-second CPU detail and per-process memory for an EC2 VM. Integration or Agent?",
       "a": "The Agent. It runs inside the VM; CloudWatch data is minutes apart and has no process list."
     },
+    "checks": [
+      {
+        "q": "You need metrics for an RDS database, where you cannot install anything. What collects them?",
+        "options": [
+          "The Agent installed on the RDS host",
+          "The AWS integration, reading CloudWatch",
+          "DogStatsD on port 8125",
+          "A Datadog tracer in the database"
+        ],
+        "correct": 1,
+        "why": "Managed services like RDS cannot run the Agent. The integration reads their CloudWatch metrics through an IAM role instead."
+      },
+      {
+        "q": "You want per-process data and traces from your own EC2 VM. Which option gives them?",
+        "options": [
+          "The AWS integration alone",
+          "CloudWatch Metric Streams",
+          "The Datadog Agent running on the VM",
+          "A CloudFormation stack that reads the VM's metrics"
+        ],
+        "correct": 2,
+        "why": "The Agent inside the VM gives per-process data and traces, which CloudWatch does not provide."
+      },
+      {
+        "q": "How does the AWS integration get its data?",
+        "options": [
+          "It reads CloudWatch through an IAM role",
+          "It installs the Agent on every service",
+          "It logs into each VM over SSH",
+          "It asks you to upload CSV exports"
+        ],
+        "correct": 0,
+        "why": "The integration is agentless: it reads CloudWatch using an IAM role, so nothing is installed on the services."
+      },
+      {
+        "q": "How do Agent metrics compare with CloudWatch metrics from the integration?",
+        "options": [
+          "CloudWatch is faster, because AWS pushes each of its metrics every 5 seconds",
+          "They are identical in detail",
+          "The Agent only reports once an hour",
+          "Agent metrics come every 15 seconds; CloudWatch's are minutes apart"
+        ],
+        "correct": 3,
+        "why": "The Agent sends metrics every 15 seconds. CloudWatch's are usually 1 to 5 minutes apart and Datadog polls them about every 10 minutes."
+      },
+      {
+        "q": "Your app runs on EC2 and uses RDS and Lambda. What setup does the lesson recommend?",
+        "options": [
+          "The Agent everywhere, including RDS",
+          "Only the integration everywhere, since it covers EC2 processes and traces too",
+          "Both: the integration for RDS and Lambda, the Agent on EC2",
+          "Neither, CloudWatch dashboards are enough"
+        ],
+        "correct": 2,
+        "why": "Use the integration for services that cannot run the Agent, and the Agent on your own VMs for richer data."
+      }
+    ],
     "context": [
       {
         "term": "EC2 instance (VM)",
@@ -68,6 +125,63 @@
       "q": "Why is the IAM role approach safer than giving Datadog an access key?",
       "a": "There's no permanent key to leak. Datadog only gets short-lived access by assuming the role."
     },
+    "checks": [
+      {
+        "q": "What does Datadog's CloudFormation template create?",
+        "options": [
+          "A new EC2 VM with the Agent",
+          "An IAM role Datadog can assume",
+          "A long-lived access key for Datadog",
+          "A Kinesis Firehose stream"
+        ],
+        "correct": 1,
+        "why": "The template creates an IAM role in your account that Datadog's AWS account is allowed to assume."
+      },
+      {
+        "q": "In whose AWS account is that IAM role created?",
+        "options": [
+          "In Datadog's own AWS account",
+          "In a shared AWS account for all customers",
+          "In the AWS account of whoever runs Datadog support",
+          "In your own AWS account"
+        ],
+        "correct": 3,
+        "why": "The template runs in your AWS account and creates the role there. Datadog's account is then allowed to assume it."
+      },
+      {
+        "q": "Who is allowed to assume the role the template creates?",
+        "options": [
+          "Datadog's own AWS account",
+          "Any AWS user on the internet",
+          "Only the root user of your account",
+          "The Agent on each EC2 instance"
+        ],
+        "correct": 0,
+        "why": "The role trusts Datadog's AWS account, which assumes it to read your CloudWatch data."
+      },
+      {
+        "q": "Why is the IAM role approach safer than handing over keys?",
+        "options": [
+          "Roles make AWS cheaper to run",
+          "Roles encrypt your CloudWatch metrics",
+          "No long-lived access keys exist to leak",
+          "Roles hide your account from Datadog"
+        ],
+        "correct": 2,
+        "why": "You never hand over access keys, so there are no long-lived keys that could be leaked or stolen."
+      },
+      {
+        "q": "A colleague wants to create an IAM user and paste its access keys into Datadog. What does the lesson suggest instead?",
+        "options": [
+          "Store the keys in a public repo for backup",
+          "Use the CloudFormation template's IAM role",
+          "Email the keys to Datadog support",
+          "Use your personal root keys instead"
+        ],
+        "correct": 1,
+        "why": "The template's role lets Datadog assume access without any keys changing hands, so nothing long-lived can leak."
+      }
+    ],
     "context": [
       {
         "term": "CloudFormation",
@@ -98,6 +212,63 @@
       "q": "An RDS CPU spike starts at 10:00. Using default polling, roughly when could it show in Datadog?",
       "a": "Up to about 10 minutes later, since polling runs about every 10 minutes. Metric Streams would cut that to 2 to 3 minutes."
     },
+    "checks": [
+      {
+        "q": "By default, how often does Datadog poll CloudWatch for AWS metrics?",
+        "options": [
+          "About every 10 minutes",
+          "Every 15 seconds",
+          "Once a day",
+          "Every second, in real time"
+        ],
+        "correct": 0,
+        "why": "Default polling fetches CloudWatch metrics about every 10 minutes. 15 seconds is the Agent's interval, not the integration's."
+      },
+      {
+        "q": "Which AWS service do CloudWatch Metric Streams push metrics through?",
+        "options": [
+          "CloudFormation",
+          "IAM",
+          "The Datadog Forwarder Lambda",
+          "Kinesis Firehose"
+        ],
+        "correct": 3,
+        "why": "Metric Streams push metrics through Kinesis Firehose, arriving in about 2 to 3 minutes."
+      },
+      {
+        "q": "Why does the lesson tell you to skip Metric Streams in the labs?",
+        "options": [
+          "They don't work with EC2",
+          "They cost more on the AWS side",
+          "They need the Agent on every service",
+          "They are slower than polling"
+        ],
+        "correct": 1,
+        "why": "Metric Streams are faster but cost more in AWS. For a lab, default polling is good enough."
+      },
+      {
+        "q": "In production you need AWS metrics in Datadog within a few minutes, not ten. What fits?",
+        "options": [
+          "Poll CloudWatch less often",
+          "Turn off unused namespaces",
+          "Install the Agent on RDS",
+          "CloudWatch Metric Streams"
+        ],
+        "correct": 3,
+        "why": "Metric Streams push metrics in 2 to 3 minutes instead of waiting for the roughly 10-minute poll."
+      },
+      {
+        "q": "A CloudWatch metric changed 4 minutes ago but Datadog doesn't show it yet. You use default polling. What's likely?",
+        "options": [
+          "The integration is broken and must be reinstalled",
+          "The IAM role has expired",
+          "It just hasn't been polled yet",
+          "CloudWatch deleted the data point"
+        ],
+        "correct": 2,
+        "why": "Default polling runs about every 10 minutes, so a few minutes' delay is normal."
+      }
+    ],
     "context": [
       {
         "term": "Polling vs pushing",
@@ -122,6 +293,63 @@
       "q": "You only want 3 of 40 EC2 instances in Datadog. What do you configure?",
       "a": "A tag filter: tag those 3 (e.g. `datadog:monitored`) and collect only instances with that tag."
     },
+    "checks": [
+      {
+        "q": "The integration finds 30 EC2 instances that have no Agent. Are they billed?",
+        "options": [
+          "Yes, each one counts as a billable host",
+          "No, only hosts with the Agent are billed",
+          "Only if they run Lambda",
+          "Only after 30 days"
+        ],
+        "correct": 0,
+        "why": "Each EC2 instance the integration discovers counts as a billable host, even without the Agent."
+      },
+      {
+        "q": "You only want Datadog to collect EC2 instances you chose on purpose. What do you do?",
+        "options": [
+          "Delete the other instances",
+          "Turn on every namespace",
+          "Limit collection by a tag such as `datadog:monitored`",
+          "Switch to Metric Streams so only chosen instances are sent"
+        ],
+        "correct": 2,
+        "why": "A tag filter limits collection to instances tagged, for example, `datadog:monitored`, so the rest are not collected or billed."
+      },
+      {
+        "q": "The Datadog bill jumped after someone enabled every AWS namespace \"just in case\". What's the fix?",
+        "options": [
+          "Turn on Metric Streams for faster data",
+          "Add more dashboards to spread the cost",
+          "Install the Agent on RDS",
+          "Turn off the namespaces nobody watches"
+        ],
+        "correct": 3,
+        "why": "Each namespace adds metrics and hosts you pay for. Enable only what you actually watch."
+      },
+      {
+        "q": "In the AWS integration, what is a namespace?",
+        "options": [
+          "A Datadog user group that controls who can see the AWS data",
+          "An AWS service whose metrics you can switch on or off",
+          "A tag like `env:prod`",
+          "A Datadog site such as US1"
+        ],
+        "correct": 1,
+        "why": "Each AWS service, such as EC2 or Lambda, is a namespace. Every one you enable creates more metrics."
+      },
+      {
+        "q": "According to the lesson, what does Datadog bill for here?",
+        "options": [
+          "Hosts and custom metrics",
+          "Only the number of dashboards",
+          "Only log lines read by humans",
+          "Only the number of users"
+        ],
+        "correct": 0,
+        "why": "Datadog bills for hosts and custom metrics, which is why unused namespaces and untagged instances add cost."
+      }
+    ],
     "watchOut": "Leaving every AWS namespace on \"just in case\" is how bills jump. Each one adds metrics and hosts you pay for, so enable only what you watch.",
     "context": [
       {
@@ -151,6 +379,63 @@
       "q": "What does the Forwarder Lambda actually do with a CloudWatch log group?",
       "a": "It subscribes to the group and ships each new log line to Datadog."
     },
+    "checks": [
+      {
+        "q": "Where does AWS write service logs, such as Lambda output?",
+        "options": [
+          "Straight into Datadog",
+          "Into an S3 bucket only",
+          "Into CloudWatch log groups",
+          "Into the Agent's `datadog.yaml`"
+        ],
+        "correct": 2,
+        "why": "AWS writes service logs to CloudWatch log groups. You then ship them from there to Datadog."
+      },
+      {
+        "q": "What does the Datadog Forwarder Lambda do?",
+        "options": [
+          "Subscribes to CloudWatch log groups and ships them to Datadog",
+          "Installs the Agent on every EC2 instance",
+          "Creates the IAM role that Datadog assumes to poll CloudWatch metrics",
+          "Sends traces to port 8126 on the Agent"
+        ],
+        "correct": 0,
+        "why": "The Forwarder Lambda subscribes to log groups and sends new log events on to Datadog."
+      },
+      {
+        "q": "Besides the Forwarder Lambda, what is the other way to ship CloudWatch logs?",
+        "options": [
+          "DogStatsD over UDP",
+          "A CloudFormation template",
+          "Metric polling every 10 minutes",
+          "A Firehose delivery stream"
+        ],
+        "correct": 3,
+        "why": "The lesson names a Firehose delivery stream as the alternative to the Forwarder Lambda."
+      },
+      {
+        "q": "Lambda errors only show in CloudWatch, not in Datadog. What's the fix?",
+        "options": [
+          "Install the Agent inside the Lambda code",
+          "Subscribe the Forwarder to that function's log group",
+          "Turn on the EC2 namespace",
+          "Raise the CloudWatch polling rate"
+        ],
+        "correct": 1,
+        "why": "The Forwarder needs a subscription on the Lambda's log group to ship those logs to Datadog."
+      },
+      {
+        "q": "Why can't you rely on metrics alone for Lambda errors?",
+        "options": [
+          "Metrics show Lambda errors in full detail",
+          "Lambda doesn't produce metrics",
+          "Error details live in the logs, not the numbers",
+          "Datadog blocks Lambda metrics"
+        ],
+        "correct": 2,
+        "why": "Metrics tell you errors went up. The actual error messages are in the CloudWatch logs, so you need to ship those too."
+      }
+    ],
     "context": [
       {
         "term": "Log group",
@@ -180,6 +465,63 @@
       "q": "You launched the stack 2 minutes ago and your VM isn't in the Host Map. Problem?",
       "a": "Not yet. Data takes 10 to 15 minutes to appear after connecting."
     },
+    "checks": [
+      {
+        "q": "How does the lab connect your AWS account to Datadog?",
+        "options": [
+          "By creating an IAM user and pasting its access keys into Datadog",
+          "By installing the Agent on Lambda",
+          "By uploading a CSV of instances",
+          "With the CloudFormation quick-create option and your API key"
+        ],
+        "correct": 3,
+        "why": "You choose CloudFormation quick-create in the Datadog AWS integration page, paste your API key and launch the stack."
+      },
+      {
+        "q": "You launched the stack 2 minutes ago and your EC2 instance isn't in the Host Map. What should you do?",
+        "options": [
+          "Delete the stack and try again",
+          "Wait 10 to 15 minutes, then check again",
+          "Install the Agent on RDS",
+          "Open port 443 inbound on the VM"
+        ],
+        "correct": 1,
+        "why": "The lab says to wait 10 to 15 minutes before the instance appears with an AWS icon and its `env:lab` tag."
+      },
+      {
+        "q": "How do you find your Lambda's logs in Logs > Explorer?",
+        "options": [
+          "Search `source:lambda`",
+          "Search `host:lambda`",
+          "Search `env:prod`",
+          "Search `service:cloudformation`"
+        ],
+        "correct": 0,
+        "why": "Lambda logs shipped by the Forwarder are found with `source:lambda` in the Log Explorer."
+      },
+      {
+        "q": "Your Lambda is named `hello`. Which log group do you point the Forwarder at?",
+        "options": [
+          "`/aws/ec2/hello`",
+          "`/var/log/datadog/hello`",
+          "`/aws/lambda/hello`",
+          "`/lambda/logs/hello`"
+        ],
+        "correct": 2,
+        "why": "Lambda writes to the log group `/aws/lambda/<name>`, so `hello` logs to `/aws/lambda/hello`."
+      },
+      {
+        "q": "On the Metric Collection tab, which services does the lab keep enabled?",
+        "options": [
+          "Every service, to be safe",
+          "Only S3",
+          "None, the Agent covers everything",
+          "EC2, Lambda and later RDS"
+        ],
+        "correct": 3,
+        "why": "You disable everything you don't use and keep EC2, Lambda and, later, RDS. Fewer namespaces means fewer billed metrics."
+      }
+    ],
     "context": [
       {
         "term": "CloudFormation stack",

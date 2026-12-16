@@ -38,6 +38,63 @@
       "q": "The grain is \"one row per order line\". Can you add an `order_total` column to it?",
       "a": "Not safely — it's an order-level value repeated on every line, so adding it up counts it several times. Every number must match the grain."
     },
+    "checks": [
+      {
+        "q": "Which of these belongs in a fact table rather than a dimension?",
+        "options": [
+          "A customer's home city",
+          "A product's colour and category",
+          "The quantity sold on an order line",
+          "A store's manager name and sales region"
+        ],
+        "correct": 2,
+        "why": "Fact tables hold numeric measures of business events, like quantity. Cities, colours and names are descriptive context for dimensions."
+      },
+      {
+        "q": "What does the grain of a fact table describe?",
+        "options": [
+          "Exactly what one fact row represents",
+          "How many dimensions link to the fact table",
+          "How often the table is refreshed each day",
+          "The data type used for every measure column"
+        ],
+        "correct": 0,
+        "why": "The grain is what one fact row means, such as \"one row per order line\". It must be declared first."
+      },
+      {
+        "q": "In `fact_sales`, `order_number` has no table of its own. What is it called?",
+        "options": [
+          "A surrogate key",
+          "An additive measure",
+          "A conformed dimension",
+          "A degenerate dimension"
+        ],
+        "correct": 3,
+        "why": "A degenerate dimension is a dimension value stored in the fact table without its own dimension table."
+      },
+      {
+        "q": "You start building a fact table by adding columns before agreeing what one row means. What problem may follow?",
+        "options": [
+          "The table can't have foreign keys",
+          "Measures and dimensions may not match the grain",
+          "The dimensions will all be snowflaked",
+          "The table will need Type 3 history on every column"
+        ],
+        "correct": 1,
+        "why": "The grain must come first, because every measure and dimension has to match it."
+      },
+      {
+        "q": "An analyst wants to group revenue by product category. Where does the category column live?",
+        "options": [
+          "In the fact table, next to the sales amount",
+          "In a separate measure table",
+          "In the product dimension",
+          "In the order_number column"
+        ],
+        "correct": 2,
+        "why": "Dimension tables hold descriptive context used to filter and group, like a product's category."
+      }
+    ],
     "context": [
       {
         "term": "Grain",
@@ -71,6 +128,63 @@
       "q": "An account holds £100 on Monday and £100 on Tuesday. Is the right weekly figure £200?",
       "a": "No — a balance is semi-additive. Take the last value (£100) or the average over time, not the sum."
     },
+    "checks": [
+      {
+        "q": "Which measure is semi-additive?",
+        "options": [
+          "An account balance",
+          "Sales amount",
+          "Quantity sold",
+          "A profit margin percentage"
+        ],
+        "correct": 0,
+        "why": "A balance can be summed across accounts but not over time. Sales and quantity are fully additive; a percentage is non-additive."
+      },
+      {
+        "q": "Store A converts 1 of 10 visitors, Store B 90 of 100. What is the true combined conversion rate?",
+        "options": [
+          "50%, the average of the two rates",
+          "100%, the sum of the two rates",
+          "About 83%, from 91 of 110",
+          "90%, the higher of the two rates"
+        ],
+        "correct": 2,
+        "why": "Add the tops and bottoms first: 91 / 110 ≈ 83%. Averaging the stored rates gives a wrong 50%."
+      },
+      {
+        "q": "How should you store a conversion rate in a fact table?",
+        "options": [
+          "As a percentage column only",
+          "As the numerator and denominator",
+          "As a text label like \"high\"",
+          "As the average of all past rates"
+        ],
+        "correct": 1,
+        "why": "Ratios are non-additive. Storing the top and bottom lets you recompute the rate correctly for any total."
+      },
+      {
+        "q": "You need one row per order that is updated as it moves from placed to paid to shipped. Which fact table type fits?",
+        "options": [
+          "Transaction fact table",
+          "Periodic snapshot",
+          "Conformed fact table",
+          "Accumulating snapshot"
+        ],
+        "correct": 3,
+        "why": "An accumulating snapshot has one row per process instance, updated as it reaches each milestone."
+      },
+      {
+        "q": "You record stock levels for every product at the end of each day. Which fact table type is this?",
+        "options": [
+          "Periodic snapshot",
+          "Transaction fact table",
+          "Accumulating snapshot",
+          "Degenerate fact table"
+        ],
+        "correct": 0,
+        "why": "A periodic snapshot records the state at regular intervals, such as daily inventory."
+      }
+    ],
     "watchOut": "Averaging stored percentages gives the wrong answer — add up the top and bottom numbers first, then divide.",
     "context": [
       {
@@ -106,6 +220,63 @@
       "q": "Customer C42 moves from Lisbon to Porto on 1 July 2026. Under Type 2, which key does a March 2026 sale point to?",
       "a": "1001 (Lisbon) — old facts keep the old surrogate key; only new sales use 1187."
     },
+    "checks": [
+      {
+        "q": "Customer C42 moves from Lisbon to Porto and the business needs history. What does SCD Type 2 do?",
+        "options": [
+          "Overwrites Lisbon with Porto",
+          "Adds a new row with a new key and dates",
+          "Adds a column called previous_city",
+          "Deletes the Lisbon row"
+        ],
+        "correct": 1,
+        "why": "Type 2 adds a new row with a new surrogate key, effective dates and a current flag, keeping full history."
+      },
+      {
+        "q": "In the lesson's example, a sale made in March 2026 by C42 points to which key?",
+        "options": [
+          "1187 (Porto)",
+          "C42 directly",
+          "Both 1001 and 1187",
+          "1001 (Lisbon)"
+        ],
+        "correct": 3,
+        "why": "Sales before July 2026 keep pointing at key 1001, the Lisbon row that was current then."
+      },
+      {
+        "q": "A customer's name had a typo that you now fix. Which SCD type is fine here?",
+        "options": [
+          "Type 1",
+          "Type 2",
+          "Type 3",
+          "None, you can't fix it"
+        ],
+        "correct": 0,
+        "why": "Type 1 overwrites the old value with no history. That's fine for corrections like a typo."
+      },
+      {
+        "q": "Why do dimensions use surrogate keys instead of the source's natural keys?",
+        "options": [
+          "Surrogate keys are easier for users to read",
+          "Natural keys can't be stored as integers",
+          "One customer can then have several history rows",
+          "Surrogate keys remove the need for a fact table"
+        ],
+        "correct": 2,
+        "why": "Each history row gets its own surrogate key. It also protects the warehouse if a source changes or reuses IDs."
+      },
+      {
+        "q": "Which SCD type keeps only the previous value, in an extra column?",
+        "options": [
+          "Type 1",
+          "Type 2",
+          "Type 0",
+          "Type 3"
+        ],
+        "correct": 3,
+        "why": "Type 3 adds a column for the previous value, so it keeps only the last change."
+      }
+    ],
     "watchOut": "Type 1 wipes out history — fine for fixing a typo, wrong when reports need to show the old value.",
     "context": [
       {
@@ -136,6 +307,63 @@
       "q": "Sales and inventory each build their own product table, with different category names. What goes wrong?",
       "a": "Their reports disagree — \"Electronics\" in one isn't the same as in the other. One shared `dim_product` fixes this."
     },
+    "checks": [
+      {
+        "q": "Sales and inventory reports use different product tables and disagree on totals by category. What fixes this?",
+        "options": [
+          "A snowflake schema",
+          "One conformed product dimension",
+          "A Type 3 SCD",
+          "A degenerate dimension"
+        ],
+        "correct": 1,
+        "why": "A conformed dimension shares the same keys and meaning across fact tables, so reports from different processes agree."
+      },
+      {
+        "q": "What is the main difference between a star and a snowflake schema?",
+        "options": [
+          "A star keeps each dimension in one table; a snowflake splits it",
+          "A star has no fact table; a snowflake has one",
+          "A snowflake keeps all dimensions in one table",
+          "A star can only be used for date and time dimensions"
+        ],
+        "correct": 0,
+        "why": "A star denormalises each dimension into one table. A snowflake normalises dimensions into sub-tables."
+      },
+      {
+        "q": "Why are star schemas usually preferred for analytics?",
+        "options": [
+          "They store less data than any other design",
+          "They don't need any keys at all",
+          "They keep full SCD history automatically",
+          "Fewer joins make queries simpler and faster"
+        ],
+        "correct": 3,
+        "why": "Stars mean fewer joins, so queries are faster and easier for business users to write."
+      },
+      {
+        "q": "In Kimball's method, what shows which conformed dimensions each business process uses?",
+        "options": [
+          "The grain statement",
+          "The surrogate key",
+          "The bus matrix",
+          "The current flag"
+        ],
+        "correct": 2,
+        "why": "The bus matrix maps business processes to the conformed dimensions they share."
+      },
+      {
+        "q": "A product dimension is split into product, subcategory and category tables. Which design is this?",
+        "options": [
+          "Star schema",
+          "Snowflake schema",
+          "Accumulating snapshot",
+          "Periodic snapshot"
+        ],
+        "correct": 1,
+        "why": "Splitting a dimension into normalised sub-tables is a snowflake design."
+      }
+    ],
     "context": [
       {
         "term": "Conformed dimension",
@@ -165,6 +393,63 @@
       "q": "Why add a dimension row with key `-1`, \"Unknown\"?",
       "a": "Facts with a missing link point to `-1` instead of `NULL`, so inner joins keep them rather than quietly dropping them."
     },
+    "checks": [
+      {
+        "q": "A balance stays at £100 every day for 30 days. A report sums it over the month. What does it show?",
+        "options": [
+          "£100",
+          "£3,000",
+          "£30",
+          "£3.33"
+        ],
+        "correct": 1,
+        "why": "A balance is semi-additive. Summing it over time adds 30 copies of £100, giving a wrong £3,000."
+      },
+      {
+        "q": "A fact table holds both order headers and order lines. What goes wrong?",
+        "options": [
+          "Totals count some things twice",
+          "Inner joins stop working",
+          "Dimensions can't be conformed",
+          "The table can't store dates"
+        ],
+        "correct": 0,
+        "why": "Mixing grains in one fact table causes double counting when you add up measures."
+      },
+      {
+        "q": "Facts store the natural key C42, and the customer dimension has two Type 2 rows for C42. What happens on join?",
+        "options": [
+          "Each fact joins only to the current row",
+          "Each fact joins only to the oldest row",
+          "The join fails with an error",
+          "Each fact joins to both rows and is counted twice"
+        ],
+        "correct": 3,
+        "why": "The fact can't say which history row it belongs to, so it matches both and is double counted."
+      },
+      {
+        "q": "Some sales have no known customer. With an inner join to dim_customer, those sales vanish. What helps?",
+        "options": [
+          "Use Type 3 on the customer dimension",
+          "Delete those sales from the fact table",
+          "Add an \"Unknown\" row, such as key -1",
+          "Store the customer name in the fact"
+        ],
+        "correct": 2,
+        "why": "An \"Unknown\" dimension row gives unmatched facts a key to join to, so inner joins don't drop them."
+      },
+      {
+        "q": "The business wants last year's sales reported under the region customers lived in then. You use Type 1. What's the problem?",
+        "options": [
+          "Type 1 can't store regions",
+          "Type 1 overwrites the old region, so history is lost",
+          "Type 1 creates duplicate rows for every changed customer",
+          "Type 1 needs a snowflake schema"
+        ],
+        "correct": 1,
+        "why": "Type 1 overwrites values, so old sales show the new region. Historical reporting needs Type 2."
+      }
+    ],
     "watchOut": "Don't add up a balance over time — it's semi-additive. A steady £100 balance summed over 30 days reports £3,000.",
     "context": [
       {

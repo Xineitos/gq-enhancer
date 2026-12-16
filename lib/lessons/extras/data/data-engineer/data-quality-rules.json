@@ -37,6 +37,63 @@
       "q": "A status column contains `'LOST'`, but only `PENDING`, `PAID` and `SHIPPED` are allowed. Which dimension fails?",
       "a": "Validity — the value isn't one of the allowed ones."
     },
+    "checks": [
+      {
+        "q": "A product's price in the warehouse is `9.99`, but the source system says `19.99`. Which dimension has failed?",
+        "options": [
+          "Validity",
+          "Accuracy",
+          "Completeness",
+          "Uniqueness"
+        ],
+        "correct": 1,
+        "why": "`9.99` is a valid number, so validity passes. It doesn't match reality, so accuracy fails."
+      },
+      {
+        "q": "The `orders` table has two rows with the same `order_id`. Which dimension has failed?",
+        "options": [
+          "Timeliness",
+          "Consistency",
+          "Uniqueness",
+          "Validity"
+        ],
+        "correct": 2,
+        "why": "Uniqueness means no duplicate keys. Two rows with the same business key break it."
+      },
+      {
+        "q": "Yesterday's sales file usually lands by 6 a.m. but today it arrived at 2 p.m. Which dimension is affected?",
+        "options": [
+          "Timeliness",
+          "Accuracy",
+          "Validity",
+          "Completeness"
+        ],
+        "correct": 0,
+        "why": "Timeliness, or freshness, is about data arriving when expected."
+      },
+      {
+        "q": "A `status` column contains `SHIPED`, but only `PENDING`, `PAID` and `SHIPPED` are allowed. Which dimension is broken?",
+        "options": [
+          "Completeness",
+          "Uniqueness",
+          "Timeliness",
+          "Validity"
+        ],
+        "correct": 3,
+        "why": "Validity means values follow the rules, such as being one of the allowed values."
+      },
+      {
+        "q": "The CRM says a customer lives in Leeds, but the billing table says York. Which dimension is broken?",
+        "options": [
+          "Uniqueness",
+          "Consistency",
+          "Timeliness",
+          "Completeness"
+        ],
+        "correct": 1,
+        "why": "Consistency means the same fact agrees across systems and tables. Here two systems disagree."
+      }
+    ],
     "watchOut": "Valid isn't the same as accurate: a price of `9.99` is a perfectly valid number, but it's wrong if the source system says `19.99`.",
     "context": [
       {
@@ -67,6 +124,63 @@
       "q": "The uniqueness query returns one row: `order_id 1010, count 2`. What's wrong with the data?",
       "a": "Order 1010 is in staging twice — a duplicate business key."
     },
+    "checks": [
+      {
+        "q": "A rule is written as `SELECT COUNT(*) FROM staging.orders WHERE customer_id IS NULL`. What result means it passed?",
+        "options": [
+          "Any number below 100",
+          "The total row count",
+          "Zero",
+          "One"
+        ],
+        "correct": 2,
+        "why": "The query returns the bad rows. The rule passes when no required values are missing, so you expect zero."
+      },
+      {
+        "q": "What does `GROUP BY order_id HAVING COUNT(*) > 1` find?",
+        "options": [
+          "Orders with a NULL `order_id`",
+          "Order IDs that appear more than once",
+          "Orders whose quantity is more than 1 unit",
+          "Orders missing a product"
+        ],
+        "correct": 1,
+        "why": "It groups rows by `order_id` and keeps groups with more than one row, which are duplicate keys."
+      },
+      {
+        "q": "A row has `status = NULL` and `quantity = 5`. Does `WHERE status NOT IN ('PENDING','PAID','SHIPPED') OR quantity <= 0` return it?",
+        "options": [
+          "No, both tests are unknown or false",
+          "Yes, because NULL is not in the list",
+          "Yes, because NULL counts as zero",
+          "It raises an error"
+        ],
+        "correct": 0,
+        "why": "`NULL NOT IN (...)` is unknown, not true, and `5 <= 0` is false. So the row slips past; NULLs need their own check."
+      },
+      {
+        "q": "You want to find orders whose `product_id` doesn't exist in `dim_product`. Which pattern fits?",
+        "options": [
+          "`INNER JOIN dw.dim_product` and keep all matched rows",
+          "`GROUP BY product_id HAVING COUNT(*) > 1`",
+          "`WHERE product_id IS NOT NULL`",
+          "`LEFT JOIN` and keep rows with no matching product"
+        ],
+        "correct": 3,
+        "why": "A `LEFT JOIN` keeps every order. Where no product matches, the product side is NULL, which marks the orphans."
+      },
+      {
+        "q": "Besides a query that returns bad rows, what other way does the lesson give to write a rule?",
+        "options": [
+          "A metric compared with a threshold",
+          "A trigger that deletes bad rows",
+          "A manual review of every table",
+          "A foreign key in the lake files"
+        ],
+        "correct": 0,
+        "why": "Rules are written as a query returning bad rows (expect zero) or a metric compared with a threshold, like NULL rate under 1%."
+      }
+    ],
     "context": [
       {
         "term": "Staging table",
@@ -96,6 +210,63 @@
       "q": "Why can't a fixed rule like `quantity > 0` catch a half-finished export?",
       "a": "Every row that did arrive is valid. Only comparing today's row count with recent days shows that many are missing."
     },
+    "checks": [
+      {
+        "q": "Which query checks the business rule \"ship date must be on or after order date\"?",
+        "options": [
+          "`WHERE ship_date >= order_date`",
+          "`WHERE ship_date IS NULL`",
+          "`WHERE ship_date < order_date`",
+          "`WHERE order_date < CURRENT_DATE`"
+        ],
+        "correct": 2,
+        "why": "Rule queries return the bad rows. Rows where `ship_date < order_date` break the rule; `>=` would return the good rows."
+      },
+      {
+        "q": "Today's file has 40% fewer rows than usual. No fixed rule failed. What kind of check catches this?",
+        "options": [
+          "A uniqueness check",
+          "Anomaly detection on row count",
+          "A referential integrity check",
+          "A NULL check"
+        ],
+        "correct": 1,
+        "why": "Anomaly detection compares a metric like row count with its recent history and flags big changes."
+      },
+      {
+        "q": "In the volume anomaly query, what is `avg_14d` compared against?",
+        "options": [
+          "Last year's average",
+          "The highest day in 14 days",
+          "The total of all 14 days",
+          "Today's row count"
+        ],
+        "correct": 3,
+        "why": "The query returns today's count `n` next to the average of the earlier days in the 14-day window."
+      },
+      {
+        "q": "Which is a business rule rather than a basic format check?",
+        "options": [
+          "A refund can't be more than the original payment",
+          "An email must contain an @",
+          "A date must be a real date",
+          "An ID must not be NULL"
+        ],
+        "correct": 0,
+        "why": "Business rules encode domain logic. Refund limits come from how the business works, not from the data type."
+      },
+      {
+        "q": "Using the lesson's 30% example, which change should be flagged?",
+        "options": [
+          "Rows go from 1,000 to 900",
+          "Rows go from 1,000 to 1,200",
+          "Rows go from 1,000 to 600",
+          "Rows go from 1,000 to 1,250"
+        ],
+        "correct": 2,
+        "why": "1,000 to 600 is a 40% drop, over 30%. The others are changes of 10%, 20% and 25%."
+      }
+    ],
     "context": [
       {
         "term": "Business rule",
@@ -124,6 +295,63 @@
       "q": "3 out of 50,000 rows have an invalid email. Fail, warn or quarantine?",
       "a": "Quarantine — move the 3 rows to an errors table with the reason, and load the other 49,997."
     },
+    "checks": [
+      {
+        "q": "The fact table has duplicate `order_id` values after today's load. What should the pipeline do?",
+        "options": [
+          "Log a warning and publish anyway",
+          "Stop before the data is published",
+          "Drop the duplicates silently",
+          "Publish and fix it next week"
+        ],
+        "correct": 1,
+        "why": "Duplicate keys in a fact table are critical. They should stop the run so bad data isn't published."
+      },
+      {
+        "q": "Some phone numbers are badly formatted, and no report reads that column. What is a sensible action?",
+        "options": [
+          "Warn and let the load continue",
+          "Stop the whole pipeline",
+          "Delete the phone column",
+          "Quarantine the whole table"
+        ],
+        "correct": 0,
+        "why": "Warning rules suit problems that don't make the data wrong to use. Log and alert, but keep loading."
+      },
+      {
+        "q": "50 rows out of 10,000 have an invalid date. What does quarantining do?",
+        "options": [
+          "Loads all 10,000 rows and flags the whole table as bad",
+          "Stops the load until someone fixes the 50 rows",
+          "Deletes the 50 bad rows and keeps no record of them",
+          "Moves the 50 rows to an errors table, loads the rest"
+        ],
+        "correct": 3,
+        "why": "Quarantine moves bad rows, with the reason, to an errors table and still loads the good ones."
+      },
+      {
+        "q": "In the dbt example, what does `relationships: { to: ref('dim_product'), field: product_id }` test?",
+        "options": [
+          "`product_id` is unique",
+          "`product_id` is never NULL",
+          "Every `product_id` exists in `dim_product`",
+          "`dim_product` has no duplicate `product_id` values"
+        ],
+        "correct": 2,
+        "why": "A `relationships` test checks referential integrity: each value must exist in the referenced model."
+      },
+      {
+        "q": "Why record a result for every rule on every run, even when it passes?",
+        "options": [
+          "So you can report quality trends over time",
+          "So the pipeline runs faster next time",
+          "So failed rows are fixed automatically",
+          "Because dbt won't run otherwise"
+        ],
+        "correct": 0,
+        "why": "Storing each rule's result on each run lets you report quality metrics and see trends."
+      }
+    ],
     "watchOut": "Turning a critical rule into a mere warning lets bad data be published — duplicate keys in a fact table should stop the run.",
     "context": [
       {
@@ -154,6 +382,63 @@
       "q": "The rule `amount > 0` passes on a batch where 50 rows have `amount` `NULL`. Why?",
       "a": "`NULL > 0` is unknown, not false, so those rows aren't returned as failures. Add a separate `IS NULL` check."
     },
+    "checks": [
+      {
+        "q": "A rule `WHERE amount <= 0` is meant to find bad amounts. What does it miss?",
+        "options": [
+          "Negative amounts",
+          "Rows where `amount` is NULL",
+          "Amounts of exactly zero",
+          "Very large amounts"
+        ],
+        "correct": 1,
+        "why": "NULL fails most comparisons, so `NULL <= 0` isn't true and those rows slip past. Check NULLs explicitly."
+      },
+      {
+        "q": "A fixed threshold of 10,000 rows fires every Sunday, when volume is always low. What is the risk?",
+        "options": [
+          "The pipeline gets slower on Sundays",
+          "Sunday's data gets loaded twice into the warehouse",
+          "The threshold changes by itself",
+          "The team learns to ignore alerts, even real ones"
+        ],
+        "correct": 3,
+        "why": "Hard-coded thresholds that ignore weekends cause false alarms. People stop trusting them and miss real problems."
+      },
+      {
+        "q": "A pipeline drops invalid rows without saving them anywhere. What is the main problem?",
+        "options": [
+          "Totals come out low and nobody knows rows are missing",
+          "The pipeline takes much longer to finish each run",
+          "The dropped rows reappear again in the next day's load",
+          "Dropped rows still appear in reports"
+        ],
+        "correct": 0,
+        "why": "Silently dropped rows leave no trace. Quarantining keeps them so you know what is missing and what to fix."
+      },
+      {
+        "q": "When should quality checks run?",
+        "options": [
+          "Only after the report has refreshed",
+          "Once a month, during an audit",
+          "Before data is published to consumers",
+          "Only when a user complains"
+        ],
+        "correct": 2,
+        "why": "Checking only after publishing means consumers see bad data first. Check before publishing."
+      },
+      {
+        "q": "Order volume always jumps in December. How should a volume rule handle this?",
+        "options": [
+          "Use one fixed row limit for every day of the year",
+          "Turn off all checks in December",
+          "Compare with history to allow for seasonality",
+          "Lower the threshold to zero"
+        ],
+        "correct": 2,
+        "why": "Fixed limits ignore seasons and cause false alarms. Comparing with history or season-aware limits avoids that."
+      }
+    ],
     "watchOut": "Silently dropped rows leave no trace — totals come out low and nobody knows data is missing until a report is wrong.",
     "context": [
       {

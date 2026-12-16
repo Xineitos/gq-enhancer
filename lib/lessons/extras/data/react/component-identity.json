@@ -44,6 +44,63 @@
       "q": "`isLoggedIn ? <Dashboard /> : <Login />` — what happens to `Login`'s state when `isLoggedIn` becomes `true`?",
       "a": "It's thrown away. A different component now sits in that spot, so `Login` is removed and `Dashboard` starts fresh."
     },
+    "checks": [
+      {
+        "q": "How does React decide if a component in a new render is the 'same' one as before?",
+        "options": [
+          "It compares the props passed to the component",
+          "It compares its type at the same spot in the tree",
+          "It compares the HTML the component returns",
+          "It compares the component's state values"
+        ],
+        "correct": 1,
+        "why": "React looks at the type (the function) in the same spot of the tree. Props and output can change while React still treats it as the same component."
+      },
+      {
+        "q": "`return isLoggedIn ? <Dashboard /> : <Login />;` What happens when `isLoggedIn` flips from `false` to `true`?",
+        "options": [
+          "`Login` gets new props and smoothly turns into `Dashboard`",
+          "Nothing changes until the page reloads",
+          "`Login` is removed and a fresh `Dashboard` is mounted",
+          "Both components stay mounted, one is hidden"
+        ],
+        "correct": 2,
+        "why": "The type in that spot changes from `Login` to `Dashboard`. A different type means React unmounts the old component and mounts a new one."
+      },
+      {
+        "q": "A parent always renders `<Counter />` in the same place, but its own props change. What happens to `Counter`'s state?",
+        "options": [
+          "It is kept, because the type and spot are the same",
+          "It resets, because the parent component re-rendered",
+          "It resets, because the parent's props changed",
+          "It is copied into a new Counter instance"
+        ],
+        "correct": 0,
+        "why": "Same type in the same spot means React updates the existing `Counter`. A parent re-render alone does not reset a child's state."
+      },
+      {
+        "q": "What does 'type' mean when React compares components?",
+        "options": [
+          "The `type` attribute written on an HTML input element",
+          "The TypeScript type of the component's props",
+          "Whether it is a page or a small widget",
+          "The function (or class) used to make the component"
+        ],
+        "correct": 3,
+        "why": "The type is the component's function reference, like `Counter`. React checks whether that reference is the same in that position."
+      },
+      {
+        "q": "In one spot, a component switches from `<Profile />` to `<Settings />`. What does React do with `Profile`'s effects?",
+        "options": [
+          "Leaves them running for `Settings` to reuse",
+          "It unmounts `Profile`, running its cleanups",
+          "Pauses them until `Profile` comes back",
+          "Moves them into `Settings` because the spot is the same"
+        ],
+        "correct": 1,
+        "why": "A different type means a full unmount of the old component and a mount of the new one. Nothing from `Profile` is reused."
+      }
+    ],
     "context": [
       {
         "term": "Component tree",
@@ -79,6 +136,63 @@
       "q": "`Inner` is declared inside `Parent` and has a `useState` counter. What happens to the count whenever `Parent` re-renders?",
       "a": "It goes back to its starting value. `Inner` is a new function each render, so React treats it as new and starts it fresh."
     },
+    "checks": [
+      {
+        "q": "Why does defining `function Inner()` inside `Parent` cause problems?",
+        "options": [
+          "React throws an error about nested component functions",
+          "`Inner` can't read `Parent`'s props",
+          "`Inner` becomes a new type on every `Parent` render",
+          "`Inner` only renders on the first render"
+        ],
+        "correct": 2,
+        "why": "A function written inside another is recreated on every call. React sees a different type each render and remounts the child."
+      },
+      {
+        "q": "A search box component is defined inside its parent. Users say their typed text disappears whenever the parent re-renders. What's the fix?",
+        "options": [
+          "Move the search box component to the top level of the file",
+          "Wrap the input's value in `useMemo` so it survives re-renders",
+          "Wrap the input in a `<div>`",
+          "Store the text in a global variable"
+        ],
+        "correct": 0,
+        "why": "Defining the component at module level gives it a stable reference, so React keeps the same instance and its state between renders."
+      },
+      {
+        "q": "When a component is defined inside its parent, what warning does React show?",
+        "options": [
+          "A console warning about unstable components",
+          "A red error overlay in development",
+          "A warning about missing keys",
+          "None, it just silently resets the child"
+        ],
+        "correct": 3,
+        "why": "The lesson stresses there's no error or warning. The child just quietly loses its state each parent render, which makes the bug hard to spot."
+      },
+      {
+        "q": "`Inner` (defined inside `Parent`) has a `useEffect` that fetches data. What happens each time `Parent` re-renders?",
+        "options": [
+          "The effect runs only once, as usual",
+          "`Inner` remounts, so the effect cleans up and runs again",
+          "The effect is skipped because `Inner`'s code didn't change at all",
+          "React merges the old and new effects"
+        ],
+        "correct": 1,
+        "why": "Each parent render makes a new `Inner` type, so React unmounts and remounts it. That re-runs its effects and rebuilds its DOM."
+      },
+      {
+        "q": "Where should component functions be written?",
+        "options": [
+          "Inside the component that uses them",
+          "Inside a `useEffect` so they run once",
+          "Inside the return statement as arrow functions",
+          "At the top level of the module"
+        ],
+        "correct": 3,
+        "why": "Module-level components are created once, so their reference stays the same across renders and React can keep their state."
+      }
+    ],
     "watchOut": "Nothing warns you. The inner component quietly loses its state, typed text and open menus every time the parent re-renders.",
     "context": [
       {
@@ -104,6 +218,63 @@
       "q": "`isAdmin ? <Counter color=\"red\" /> : <Counter color=\"blue\" />` — the count is 5. Toggle `isAdmin`. What's the count?",
       "a": "Still 5. It's the same component type in the same spot, so only the `color` prop changes."
     },
+    "checks": [
+      {
+        "q": "`{isAdmin ? <Counter color=\"red\" /> : <Counter color=\"blue\" />}` The count is 5 and `isAdmin` toggles. What does the counter show?",
+        "options": [
+          "0, because a different Counter is shown",
+          "5, with the new color",
+          "An error, two Counters can't share a spot",
+          "5 in red and 0 in blue"
+        ],
+        "correct": 1,
+        "why": "Both branches put a `Counter` in the same spot. Same type, same position, so React keeps the state and only updates the `color` prop."
+      },
+      {
+        "q": "In the code above, how could you make each `Counter` keep its own separate count?",
+        "options": [
+          "Give each `Counter` a different `key`",
+          "Give each `Counter` a different `color`",
+          "Wrap one of them in `React.memo`",
+          "Write them on separate lines"
+        ],
+        "correct": 0,
+        "why": "The lesson says a different key forces a reset. Different props or separate lines don't change identity."
+      },
+      {
+        "q": "What does React track to decide which component is which across renders?",
+        "options": [
+          "The order the components were imported in",
+          "The variable names used in JSX",
+          "The component's position in the JSX tree",
+          "The time each component was created"
+        ],
+        "correct": 2,
+        "why": "React tracks components by their spot in the tree. If type and spot match, it treats them as the same component."
+      },
+      {
+        "q": "A beginner writes the same `<Form />` in two branches of a ternary and expects the form to clear when switching. What actually happens?",
+        "options": [
+          "The form clears, because two JSX lines always make two components",
+          "React throws a duplicate component error",
+          "The form clears only if props differ",
+          "The form keeps its state, because type and spot are the same"
+        ],
+        "correct": 3,
+        "why": "Two separate JSX lines are not two components. Same type at the same spot is treated as one, so its state is kept."
+      },
+      {
+        "q": "When a component keeps its state but gets new props, what does React do?",
+        "options": [
+          "Updates the existing component with the new props",
+          "Throws away the state to match the new props",
+          "Ignores the new props until the component remounts",
+          "Creates a second copy of the component"
+        ],
+        "correct": 0,
+        "why": "Same type in the same spot means React updates the component that's already there. Its state stays, and it renders with the new props."
+      }
+    ],
     "watchOut": "Two separate JSX lines aren't two components. If type and spot match, React treats them as one and keeps its state.",
     "context": [
       {
@@ -123,6 +294,63 @@
       "q": "A counter at 7 is hidden with `if (!show) return <p>Hidden</p>` and then shown again. What does it show?",
       "a": "0. Hiding it removed (unmounted) it, so showing it again builds a brand-new one with starting state."
     },
+    "checks": [
+      {
+        "q": "A counter is at 7. Its parent changes a `color` prop on it. What does 'state preserved' mean here?",
+        "options": [
+          "The counter shows 0 with the new color",
+          "The counter saves 7 to local storage",
+          "The counter still shows 7 with the new color",
+          "The counter shows 7 but stops responding to clicks"
+        ],
+        "correct": 2,
+        "why": "State preserved means React kept the same component alive. Its `useState` values weren't touched, only the prop changed."
+      },
+      {
+        "q": "What happens to `useState` values when a component remounts?",
+        "options": [
+          "They go back to their initial values",
+          "They keep their last values",
+          "They are copied from the old component",
+          "They become `undefined`"
+        ],
+        "correct": 0,
+        "why": "A remount destroys the old component and builds a new one, so every `useState` starts again from its initial value."
+      },
+      {
+        "q": "`if (showCounter) return <Counter />; return <p>Hidden</p>;` The count is 7. `showCounter` goes false then true. What does the counter show?",
+        "options": [
+          "7, because it's the same `Counter`",
+          "7, because React caches hidden components for later",
+          "It never appears again",
+          "0, because `Counter` was removed and remounted"
+        ],
+        "correct": 3,
+        "why": "When hidden, a `<p>` takes that spot, so `Counter` unmounts. Showing it again mounts a fresh one starting from 0."
+      },
+      {
+        "q": "Which of these happens during a remount but NOT when state is preserved?",
+        "options": [
+          "The component renders again",
+          "The component receives props",
+          "Effect cleanups run and every effect starts fresh",
+          "The DOM may be updated"
+        ],
+        "correct": 2,
+        "why": "Remounting runs cleanups and restarts all effects. Rendering, receiving props and DOM updates also happen during a normal update."
+      },
+      {
+        "q": "What does the word 'mount' mean?",
+        "options": [
+          "A component re-renders after a state change",
+          "A component appears in the DOM for the first time",
+          "A component's props are updated",
+          "A component is removed from the page"
+        ],
+        "correct": 1,
+        "why": "Mount means appearing in the DOM for the first time. Remount means going through that full birth cycle again."
+      }
+    ],
     "context": [
       {
         "term": "DOM",

@@ -43,6 +43,63 @@
       "q": "p99 jumped at 14:05 and a deploy marker sits at 14:04. Which step of the loop are you in?",
       "a": "Correlate: lining up metrics and deploy markers on one time range."
     },
+    "checks": [
+      {
+        "q": "What is the order of the SRE debugging loop?",
+        "options": [
+          "Fix, detect, scope, correlate, find root cause",
+          "Detect, scope, correlate, find root cause, fix and verify",
+          "Correlate, detect, fix, scope, verify",
+          "Scope, fix, detect, verify, correlate"
+        ],
+        "correct": 1,
+        "why": "You notice a symptom, narrow it down, line up the data, find the cause, then fix it and check the fix worked."
+      },
+      {
+        "q": "You ask \"which service, which version, which hosts, since when?\" Which step is that?",
+        "options": [
+          "Detect",
+          "Correlate",
+          "Fix and verify",
+          "Scope"
+        ],
+        "correct": 3,
+        "why": "Scoping narrows the problem down using tags such as service, version and host."
+      },
+      {
+        "q": "You put metrics, traces, logs and deploy markers on one time range. Which step is that?",
+        "options": [
+          "Correlate",
+          "Detect",
+          "Scope",
+          "Fix and verify"
+        ],
+        "correct": 0,
+        "why": "Correlating lines up all the signals over the same time so you can see what changed together."
+      },
+      {
+        "q": "You shipped a fix for a slow method. What should you do next?",
+        "options": [
+          "Close the alert and move on",
+          "Delete the old traces to save space",
+          "Compare before vs after",
+          "Turn off the profiler to cut overhead"
+        ],
+        "correct": 2,
+        "why": "The last step is fix and verify: ship, then compare before vs after to prove the fix worked."
+      },
+      {
+        "q": "You know which service is slow. Which tools take you down to the exact method or query?",
+        "options": [
+          "The profiler and traces",
+          "The Host Map and Processes",
+          "Status Pages and On-Call",
+          "The Agent status and flare commands"
+        ],
+        "correct": 0,
+        "why": "Finding the root cause uses the profiler and traces to reach the method or query responsible."
+      }
+    ],
     "context": [
       {
         "term": "The debugging loop",
@@ -77,6 +134,63 @@
       "q": "Latency is high but CPU is only 10%. Which profiles do you open first?",
       "a": "Wall time or lock. The service is waiting, not computing."
     },
+    "checks": [
+      {
+        "q": "A service has high latency but low CPU. Which profiles should you check first?",
+        "options": [
+          "CPU and allocations",
+          "Wall time or lock",
+          "Live heap only",
+          "None, profiles only help with CPU problems"
+        ],
+        "correct": 1,
+        "why": "Low CPU means the code is mostly waiting, not computing. Wall time and lock profiles show waiting time."
+      },
+      {
+        "q": "Memory grows for hours because a cache never removes entries. Which profile shows it?",
+        "options": [
+          "CPU",
+          "Wall time / I/O",
+          "Lock / thread",
+          "Live heap"
+        ],
+        "correct": 3,
+        "why": "The live heap profile shows objects that stay in memory, which is where leaks and unbounded caches show up."
+      },
+      {
+        "q": "A loop builds a big string with `+` on every pass and creates many objects. Which profile catches it?",
+        "options": [
+          "Allocations",
+          "Lock / thread",
+          "Live heap",
+          "Wall time / I/O"
+        ],
+        "correct": 0,
+        "why": "The allocation profile shows code creating the most objects, such as string concatenation in loops."
+      },
+      {
+        "q": "Requests pile up behind one `synchronized` method. Which profile shows the waiting threads?",
+        "options": [
+          "CPU",
+          "Allocations",
+          "Lock / thread",
+          "Live heap"
+        ],
+        "correct": 2,
+        "why": "The lock profile shows threads waiting on locks, such as a synchronized hot method or an exhausted thread pool."
+      },
+      {
+        "q": "A regex runs on every request and CPU is at 90%. Which profile finds the method?",
+        "options": [
+          "Wall time / I/O",
+          "CPU",
+          "Live heap",
+          "Lock / thread"
+        ],
+        "correct": 1,
+        "why": "The CPU profile shows methods using CPU time. Regex in a hot path is one of its typical bugs."
+      }
+    ],
     "context": [
       {
         "term": "Wall time vs CPU time",
@@ -113,6 +227,63 @@
       "q": "20 requests share one `synchronized` method that sleeps 500 ms. Roughly how long does the last one wait?",
       "a": "About 9.5 s. They run one at a time, so the 20th waits for 19 × 500 ms."
     },
+    "checks": [
+      {
+        "q": "How do you turn the profiler on for the lab services?",
+        "options": [
+          "Add `-Ddd.logs.injection=true`",
+          "Set `logs_enabled: true` in the Agent",
+          "Add `-Ddd.profiling.enabled=true`",
+          "Set `-Xmx256m`"
+        ],
+        "correct": 2,
+        "why": "`-Ddd.profiling.enabled=true`, or `DD_PROFILING_ENABLED=true`, turns on the profiler for that Java service."
+      },
+      {
+        "q": "`/leak` adds 1 MB arrays to a static list. Which profile shows the class holding memory?",
+        "options": [
+          "The live heap profile",
+          "The lock profile",
+          "The CPU profile",
+          "The wall time profile"
+        ],
+        "correct": 0,
+        "why": "The live heap profile shows objects that stay in memory. You also watch the `jvm.heap_memory` metric climb until the crash."
+      },
+      {
+        "q": "You shipped the `/cpu` fix but left `dd.version` at 1.0.0. What goes wrong?",
+        "options": [
+          "Profiling stops on that service",
+          "The Comparison view can't tell before from after",
+          "The fix is rolled back automatically",
+          "Traces lose their service name"
+        ],
+        "correct": 1,
+        "why": "The Comparison view compares versions. Without a new `dd.version`, before and after look like the same release."
+      },
+      {
+        "q": "You want to see which endpoint caused a CPU spike and rank endpoints by CPU and wall time. Which feature?",
+        "options": [
+          "The Service Map",
+          "The Comparison view",
+          "Session Replay",
+          "Endpoint Profiling"
+        ],
+        "correct": 3,
+        "why": "Endpoint Profiling ties profile data to endpoints, so you can match a spike to an endpoint and rank them."
+      },
+      {
+        "q": "Why does the lab run the leak service with `-Xmx256m`?",
+        "options": [
+          "To make the profiler faster",
+          "To turn on the live heap profile",
+          "So the small heap fills up and crashes sooner",
+          "To hide the leak from Datadog"
+        ],
+        "correct": 2,
+        "why": "`-Xmx256m` caps the heap at 256 MB, so the leak quickly hits `OutOfMemoryError` and you can watch it happen."
+      }
+    ],
     "watchOut": "If the fix isn't shipped with a new `dd.version` tag, the Comparison view can't tell before from after.",
     "context": [
       {

@@ -38,6 +38,63 @@
       "q": "What does a lakehouse add on top of a plain data lake?",
       "a": "A table format giving ACID transactions, schema enforcement and warehouse-like speed on the lake's files."
     },
+    "checks": [
+      {
+        "q": "A job writing to a plain data lake fails halfway. What might readers see?",
+        "options": [
+          "Nothing until the job is retried",
+          "Half a load",
+          "The previous full version only",
+          "An error message on every read"
+        ],
+        "correct": 1,
+        "why": "A plain lake lacks transactions, so a half-finished write is visible to readers."
+      },
+      {
+        "q": "What turns a data lake into a lakehouse?",
+        "options": [
+          "Moving all files into a SQL warehouse",
+          "Storing only CSV files in it",
+          "Adding a table format like Delta Lake",
+          "Giving every analyst write access"
+        ],
+        "correct": 2,
+        "why": "A table format such as Delta, Iceberg or Hudi adds ACID transactions, schema enforcement and better performance."
+      },
+      {
+        "q": "A malformed file lands in a plain data lake. What happens?",
+        "options": [
+          "It is stored anyway",
+          "It is rejected at upload",
+          "It is fixed automatically",
+          "It is moved to a quarantine zone"
+        ],
+        "correct": 0,
+        "why": "A plain lake has no schema enforcement, so bad files are stored like any other."
+      },
+      {
+        "q": "Which is a drawback of a traditional data warehouse?",
+        "options": [
+          "It has no SQL support",
+          "It can't guarantee safe writes",
+          "It can't store structured, modelled tables at all",
+          "It's costlier and rigid with raw data"
+        ],
+        "correct": 3,
+        "why": "Warehouses give strong SQL and ACID guarantees but cost more and handle raw or semi-structured data less well."
+      },
+      {
+        "q": "A lake has piles of files with no owners or rules, and nobody trusts them. What is this called?",
+        "options": [
+          "A lakehouse",
+          "A data swamp",
+          "A gold zone",
+          "A star schema"
+        ],
+        "correct": 1,
+        "why": "A lake with no rules or owners becomes a \"data swamp\" of files nobody can find or trust."
+      }
+    ],
     "watchOut": "A lake with no rules or owners turns into a \"data swamp\" — piles of files nobody can find or trust.",
     "context": [
       {
@@ -73,6 +130,63 @@
       "q": "A finance dashboard needs daily revenue by region. Which zone should it read from?",
       "a": "Gold — report-ready totals built for that purpose. Bronze is raw and silver isn't summed up."
     },
+    "checks": [
+      {
+        "q": "Which zone holds data exactly as it was received?",
+        "options": [
+          "Silver",
+          "Gold",
+          "Bronze",
+          "Consumption"
+        ],
+        "correct": 2,
+        "why": "Bronze (raw, landing) keeps data as received, immutable and append-only, so you can always reprocess."
+      },
+      {
+        "q": "Where should a daily revenue-by-region table for the finance team live?",
+        "options": [
+          "Gold",
+          "Bronze",
+          "Silver",
+          "Landing"
+        ],
+        "correct": 0,
+        "why": "Gold holds business-level aggregates and models built for specific reports and teams."
+      },
+      {
+        "q": "In the PySpark example, what does `dropDuplicates([\"order_id\"])` do?",
+        "options": [
+          "Drops rows where `order_id` is NULL",
+          "Drops the `order_id` column entirely",
+          "Sorts the rows by `order_id`",
+          "Keeps one row per `order_id`"
+        ],
+        "correct": 3,
+        "why": "It removes rows with repeated `order_id` values. The NULL filter is a separate `.filter` step."
+      },
+      {
+        "q": "Why do few people get read access to bronze?",
+        "options": [
+          "Bronze files are too slow to open",
+          "It may hold raw, sensitive data",
+          "Bronze is deleted every night",
+          "Bronze only stores images"
+        ],
+        "correct": 1,
+        "why": "Bronze is raw and may include sensitive values such as unmasked emails, so access is tight."
+      },
+      {
+        "q": "Which step belongs in moving data from bronze to silver?",
+        "options": [
+          "Building a revenue dashboard",
+          "Deleting the bronze files afterwards",
+          "Casting `amount` to a decimal type",
+          "Summing sales by region for finance"
+        ],
+        "correct": 2,
+        "why": "Silver is cleaned, deduplicated and typed. Aggregates belong in gold, and bronze is never deleted."
+      }
+    ],
     "context": [
       {
         "term": "Immutable and append-only",
@@ -106,6 +220,63 @@
       "q": "What makes a Delta table different from a folder of Parquet files?",
       "a": "The `_delta_log` transaction log — it adds ACID transactions, updates and deletes, schema rules and time travel."
     },
+    "checks": [
+      {
+        "q": "A query needs 2 of 80 columns from a large table. Which format reads the least data?",
+        "options": [
+          "CSV",
+          "JSON",
+          "Plain text logs",
+          "Parquet"
+        ],
+        "correct": 3,
+        "why": "Parquet is columnar, so a query reads only the columns it needs. CSV and JSON are row-based."
+      },
+      {
+        "q": "What does Delta Lake add on top of Parquet files?",
+        "options": [
+          "A transaction log called `_delta_log`",
+          "A CSV copy of every Parquet file for easy reading",
+          "A row-based storage layout",
+          "Automatic emails on each change"
+        ],
+        "correct": 0,
+        "why": "Delta is Parquet plus a transaction log, which enables ACID, MERGE, schema enforcement and time travel."
+      },
+      {
+        "q": "What does `SELECT * FROM silver.orders VERSION AS OF 12` return?",
+        "options": [
+          "The 12 newest rows",
+          "Rows where version equals 12",
+          "The table as it was at version 12",
+          "Orders from December only"
+        ],
+        "correct": 2,
+        "why": "This is Delta time travel. It reads the table as it was at a previous version."
+      },
+      {
+        "q": "How does Parquet skip row groups that can't match a filter?",
+        "options": [
+          "By reading every row and discarding some",
+          "Using min and max stats per row group",
+          "By sorting the file before each query",
+          "By storing each row in its own file"
+        ],
+        "correct": 1,
+        "why": "Parquet keeps min/max statistics, so row groups outside the filter range are skipped. This is predicate pushdown."
+      },
+      {
+        "q": "You need to update and delete rows in lake data. Which format supports this?",
+        "options": [
+          "Delta Lake",
+          "CSV",
+          "JSON",
+          "Plain Parquet without a log"
+        ],
+        "correct": 0,
+        "why": "Delta adds MERGE, UPDATE and DELETE through its transaction log. Plain files don't support these safely."
+      }
+    ],
     "context": [
       {
         "term": "Row-based vs columnar",
@@ -140,6 +311,63 @@
       "q": "A table has 200,000 files of 50 KB each. What should you run, and why?",
       "a": "`OPTIMIZE` — it merges them into fewer large files, because many tiny files slow every query down."
     },
+    "checks": [
+      {
+        "q": "Most queries filter on `order_date`. Which column should you partition by?",
+        "options": [
+          "`customer_id`",
+          "`order_id`",
+          "`order_date`",
+          "`amount`"
+        ],
+        "correct": 2,
+        "why": "Partition on a column used in filters, usually a date, so queries skip partitions they don't need."
+      },
+      {
+        "q": "A table is partitioned by `customer_id`, with millions of customers. What happens?",
+        "options": [
+          "Queries get much faster",
+          "Millions of tiny folders slow things down",
+          "Delta refuses to write the table",
+          "Each customer gets one large file"
+        ],
+        "correct": 1,
+        "why": "High-cardinality partition columns create huge numbers of small folders and files, adding overhead."
+      },
+      {
+        "q": "Why do many small files slow down queries?",
+        "options": [
+          "Each file is listed and opened, adding overhead",
+          "Small files can't be compressed",
+          "Small files are stored in CSV",
+          "Queries read small files twice"
+        ],
+        "correct": 0,
+        "why": "Time goes on listing and opening files rather than reading data. Compact them regularly."
+      },
+      {
+        "q": "What does `OPTIMIZE silver.orders ZORDER BY (customer_id)` do?",
+        "options": [
+          "Partitions the table by `customer_id`",
+          "Deletes old versions of the table",
+          "Sorts query results by `customer_id`",
+          "Compacts files and co-locates related data"
+        ],
+        "correct": 3,
+        "why": "OPTIMIZE merges small files; Z-ORDER groups related values together. It doesn't create partitions."
+      },
+      {
+        "q": "Roughly what file size should you aim for after compaction?",
+        "options": [
+          "A few kilobytes",
+          "Hundreds of megabytes",
+          "Exactly one row per file",
+          "Hundreds of gigabytes"
+        ],
+        "correct": 1,
+        "why": "The lesson suggests files in the hundreds of megabytes, large enough to avoid small-file overhead."
+      }
+    ],
     "context": [
       {
         "term": "Partitioning",
@@ -174,6 +402,63 @@
       "q": "Two gold tables are each built straight from bronze. What goes wrong over time?",
       "a": "Each repeats the cleaning logic separately, so they drift apart and the reports disagree. Silver holds that logic once."
     },
+    "checks": [
+      {
+        "q": "An engineer edits a bronze file to fix a bad value. Why is this a problem?",
+        "options": [
+          "Bronze files can't be read again after they are edited",
+          "Silver tables are deleted",
+          "You can no longer reprocess from the original",
+          "It changes the partition column"
+        ],
+        "correct": 2,
+        "why": "Bronze must stay immutable. Changing it loses the original data you'd reprocess from."
+      },
+      {
+        "q": "Analysts query raw JSON in bronze directly. What is the main risk?",
+        "options": [
+          "Each cleans it differently, so numbers disagree",
+          "JSON can't be read by SQL tools",
+          "The JSON files will be deleted",
+          "Gold tables get overwritten"
+        ],
+        "correct": 0,
+        "why": "Raw data is untyped and uncleaned. Each analyst cleans it their own way, and results disagree."
+      },
+      {
+        "q": "An upstream system renames a column and schema enforcement is off. What can happen?",
+        "options": [
+          "The load fails at once",
+          "The column is renamed in the lake too, automatically",
+          "Old rows are deleted",
+          "The old column silently fills with NULLs"
+        ],
+        "correct": 3,
+        "why": "Without schema enforcement, the expected column just stops getting values and becomes NULLs."
+      },
+      {
+        "q": "Each gold report is built straight from bronze. What's the problem?",
+        "options": [
+          "Gold can't read bronze files",
+          "Cleaning logic is repeated in every report",
+          "Bronze gets overwritten by gold",
+          "Reports refresh far too often and slow everything down"
+        ],
+        "correct": 1,
+        "why": "Silver holds the shared cleaning. Skipping it duplicates the same cleaning in every gold table."
+      },
+      {
+        "q": "Which is the safe way to fix an error found in bronze data?",
+        "options": [
+          "Edit the bronze file in place",
+          "Delete the bronze file and re-upload",
+          "Fix it in the silver step, keeping bronze as is",
+          "Ask analysts to correct it in their reports"
+        ],
+        "correct": 2,
+        "why": "Bronze stays untouched so you can always reprocess. Cleaning and fixes happen when building silver."
+      }
+    ],
     "context": [
       {
         "term": "Renamed column becomes `NULL`s",

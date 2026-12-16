@@ -33,6 +33,63 @@
       "q": "In the example, is Order 1004 guaranteed to be processed after Order 1003?",
       "a": "No — they're in different partitions (0 and 2), and order is only guaranteed within a partition."
     },
+    "checks": [
+      {
+        "q": "In the example, which partition holds Order 1005?",
+        "options": [
+          "Partition 0",
+          "Partition 1",
+          "Partition 2",
+          "Partitions 0 and 1"
+        ],
+        "correct": 1,
+        "why": "The example deals orders out in turn: 1002 and 1005 are in Partition 1."
+      },
+      {
+        "q": "How many partitions does a single record land in?",
+        "options": [
+          "Every partition in the topic",
+          "Two, for safety",
+          "Exactly one",
+          "None until a consumer reads it"
+        ],
+        "correct": 2,
+        "why": "Each record lands in exactly one partition. Copies on other brokers come from replication, not partitioning."
+      },
+      {
+        "q": "In real use, what normally decides which partition a keyed record goes to?",
+        "options": [
+          "The record's key",
+          "The time it was sent",
+          "Strict turn-taking across partitions",
+          "The consumer that will read it"
+        ],
+        "correct": 0,
+        "why": "The example deals orders in turn for simplicity, but in practice the key decides the partition."
+      },
+      {
+        "q": "How do partitions help Kafka handle more load?",
+        "options": [
+          "They compress records so they take less space",
+          "They keep strict order across the whole topic",
+          "They delete records as soon as they are read",
+          "They spread storage and reading across brokers and consumers"
+        ],
+        "correct": 3,
+        "why": "Each partition can live on a different broker and be read by a different consumer at the same time."
+      },
+      {
+        "q": "A record is sent without a key. Who chooses its partition?",
+        "options": [
+          "The consumer group",
+          "The record's offset",
+          "Kafka",
+          "The broker with the most free disk space, always"
+        ],
+        "correct": 2,
+        "why": "For records without a key, Kafka chooses the partition."
+      }
+    ],
     "context": [
       {
         "term": "Partition",
@@ -57,6 +114,63 @@
       "q": "A 4-partition topic has a consumer group of 6. How many consumers do work?",
       "a": "4 — one per partition. The other 2 sit idle as standbys."
     },
+    "checks": [
+      {
+        "q": "A topic has 4 partitions and a consumer group has 6 consumers. How many consumers sit idle?",
+        "options": [
+          "0",
+          "2",
+          "4",
+          "6"
+        ],
+        "correct": 1,
+        "why": "Each partition is read by only one consumer in the group, so only 4 are active and 2 sit idle as standbys."
+      },
+      {
+        "q": "All events for customer C42 must be processed in order. What should the producer do?",
+        "options": [
+          "Send them without a key so Kafka can balance them",
+          "Use one topic per event type",
+          "Add more partitions to the topic",
+          "Use the customer ID as the record key"
+        ],
+        "correct": 3,
+        "why": "Records with the same key normally go to the same partition, and order is guaranteed within a partition."
+      },
+      {
+        "q": "Partitions are added to a keyed topic. What risk does this bring?",
+        "options": [
+          "A key's new events may be read before its older ones",
+          "All existing records are deleted",
+          "Consumers can no longer join the group",
+          "Keys stop being stored alongside each record"
+        ],
+        "correct": 0,
+        "why": "With a new partition count some keys hash to a different partition, so new events may overtake older ones."
+      },
+      {
+        "q": "Where does Kafka guarantee ordering?",
+        "options": [
+          "Across the whole topic",
+          "Across all topics in a cluster",
+          "Within each partition",
+          "Only for records without keys"
+        ],
+        "correct": 2,
+        "why": "Each partition is read independently at its own speed, so order is only guaranteed inside one partition."
+      },
+      {
+        "q": "What happens to idle consumers in a group if an active one fails?",
+        "options": [
+          "They are deleted from the cluster",
+          "They can take over as standbys",
+          "They start reading every partition at once",
+          "They stay idle until the topic is recreated"
+        ],
+        "correct": 1,
+        "why": "Extra consumers sit idle but act as standbys, taking over partitions if another consumer fails."
+      }
+    ],
     "watchOut": "Adding partitions to a keyed topic can send a key to a different partition, so its new events may be read before its older ones.",
     "context": [
       {
@@ -87,6 +201,63 @@
       "q": "The `order-processors` and `analytics` groups both read `orders`. If `order-processors` is at offset 500, where is `analytics`?",
       "a": "Wherever it has got to — each group keeps track of its own offsets."
     },
+    "checks": [
+      {
+        "q": "In the example, which partition does Consumer 2 read?",
+        "options": [
+          "Partition 0",
+          "Partition 2",
+          "All three partitions",
+          "Partition 1"
+        ],
+        "correct": 3,
+        "why": "The group `order-processors` assigns Consumer 1 to Partition 0, Consumer 2 to Partition 1 and Consumer 3 to Partition 2."
+      },
+      {
+        "q": "A second group, `analytics`, subscribes to the same `orders` topic. What does it get?",
+        "options": [
+          "Only events `order-processors` hasn't read",
+          "Its own pass over the retained events",
+          "Nothing until `order-processors` leaves",
+          "Half the partitions of the topic"
+        ],
+        "correct": 1,
+        "why": "Each group processes the retained events independently, with its own progress."
+      },
+      {
+        "q": "Consumer 3 crashes. What does Kafka do?",
+        "options": [
+          "Rebalances so Partition 2 goes to another consumer",
+          "Leaves Partition 2 unread until it restarts",
+          "Deletes Partition 2's records",
+          "Stops the whole group"
+        ],
+        "correct": 0,
+        "why": "A rebalance reassigns partitions whenever a consumer joins, leaves or crashes, so every partition stays covered."
+      },
+      {
+        "q": "The group has 2 consumers for a 3-partition topic. What happens?",
+        "options": [
+          "One partition is never read",
+          "Kafka adds a third consumer itself",
+          "One consumer reads two partitions",
+          "Both consumers read all three partitions"
+        ],
+        "correct": 2,
+        "why": "With fewer consumers than partitions, some consumers read several partitions."
+      },
+      {
+        "q": "What is a consumer group for?",
+        "options": [
+          "Storing copies of partitions on other brokers",
+          "Letting several consumer instances share the work",
+          "Giving each consumer its own copy of every event",
+          "Choosing which partition a record goes to"
+        ],
+        "correct": 1,
+        "why": "A consumer group shares one topic's partitions among its consumers, so the work is split."
+      }
+    ],
     "context": [
       {
         "term": "Consumer group",
@@ -117,6 +288,63 @@
       "q": "A consumer committed offset 2 in partition 0, then restarted. Which order does it read next?",
       "a": "Order 1007 at offset 2 — the committed offset is the next one to read, so 1001 and 1004 aren't repeated."
     },
+    "checks": [
+      {
+        "q": "A consumer has processed up to offset 2 in Partition 0. What committed offset should it save?",
+        "options": [
+          "2",
+          "1",
+          "0",
+          "3"
+        ],
+        "correct": 3,
+        "why": "The committed offset is the next record to read: last processed plus 1, so 3."
+      },
+      {
+        "q": "A consumer processes offsets 4, 5 and 6 but crashes before committing. Its committed offset is 4. Where does it restart?",
+        "options": [
+          "At offset 4, so 4 to 6 are read again",
+          "At offset 7, the next unread record",
+          "At offset 0",
+          "At the latest record"
+        ],
+        "correct": 0,
+        "why": "It resumes from its committed offset, so records processed after the last commit are read again as duplicates."
+      },
+      {
+        "q": "A consumer commits an offset before it finishes processing, then crashes. What can happen?",
+        "options": [
+          "The record is read twice",
+          "The record is lost to that consumer",
+          "Kafka rolls back the commit",
+          "The partition is reassigned with no effect"
+        ],
+        "correct": 1,
+        "why": "The commit says the record is done, so after a restart the consumer skips it, even though it was never processed."
+      },
+      {
+        "q": "A brand-new group has no committed offset. What decides where it starts reading?",
+        "options": [
+          "`auto.offset.reset`",
+          "The replication factor",
+          "The number of partitions",
+          "`--bootstrap-server`"
+        ],
+        "correct": 0,
+        "why": "With no usable committed offset, `auto.offset.reset` decides whether to start from the earliest or latest record."
+      },
+      {
+        "q": "In the example, which order is at offset 2 of Partition 0?",
+        "options": [
+          "Order 1004",
+          "Order 1010",
+          "Order 1007",
+          "Order 1001"
+        ],
+        "correct": 2,
+        "why": "Offsets count from 0: 1001 is 0, 1004 is 1, 1007 is 2 and 1010 is 3."
+      }
+    ],
     "watchOut": "Committing an offset before processing finishes can lose that record if the consumer crashes in between.",
     "context": [
       {
@@ -142,6 +370,63 @@
       "q": "A bug corrupted yesterday's processing. How can Kafka help you fix it?",
       "a": "Replay — the events are still kept, so after fixing the bug the consumer can move its offset back and process them again."
     },
+    "checks": [
+      {
+        "q": "Three consumer groups read the same event. What happens to it in the topic?",
+        "options": [
+          "It stays until retention removes it",
+          "It is deleted after the third read",
+          "It is deleted after the first read",
+          "It moves to a compacted topic"
+        ],
+        "correct": 0,
+        "why": "Consuming does not remove events from a Kafka topic; they stay until retention removes them."
+      },
+      {
+        "q": "A consumer is down for 10 days on a topic with default retention. What happens to events from its first few days away?",
+        "options": [
+          "They wait until it returns",
+          "Kafka extends retention until it comes back",
+          "They are moved to a dead-letter topic",
+          "They are deleted before it can read them"
+        ],
+        "correct": 3,
+        "why": "Default retention is 7 days, so events older than that are deleted while the consumer is away."
+      },
+      {
+        "q": "A topic uses log compaction. What does it keep?",
+        "options": [
+          "Every record forever",
+          "Only the latest record for each key",
+          "Only the records from the last hour or so",
+          "Only records without a key"
+        ],
+        "correct": 1,
+        "why": "Log compaction keeps only the latest record for each key."
+      },
+      {
+        "q": "What makes replay possible in Kafka but not in a traditional queue?",
+        "options": [
+          "Kafka records are always persistent",
+          "Kafka uses more partitions",
+          "Events stay after they are read",
+          "Kafka pushes events twice"
+        ],
+        "correct": 2,
+        "why": "In a queue, a received message is gone; Kafka keeps events until retention removes them, so they can be read again."
+      },
+      {
+        "q": "What is Kafka's default retention size limit per partition?",
+        "options": [
+          "1 GB",
+          "Unlimited",
+          "7 GB",
+          "100 MB"
+        ],
+        "correct": 1,
+        "why": "Retention size is a per-partition limit and is unlimited by default; retention time defaults to 7 days."
+      }
+    ],
     "context": [
       {
         "term": "Replay",
@@ -177,6 +462,63 @@
       "q": "A partition's latest offset is 1,500 and the consumer's committed offset is 1,200. What's the lag?",
       "a": "300 records — the consumer is 300 behind the newest data."
     },
+    "checks": [
+      {
+        "q": "A partition's log-end offset is 1,500 and the group's committed offset is 1,200. What is the lag?",
+        "options": [
+          "1,200",
+          "2,700",
+          "300",
+          "1,500"
+        ],
+        "correct": 2,
+        "why": "Lag is usually the log-end offset minus the committed offset: 1,500 minus 1,200 is 300 waiting records."
+      },
+      {
+        "q": "Lag keeps rising all afternoon. What does it mean?",
+        "options": [
+          "Producers are slowing down and sending less",
+          "Consumers are falling behind producers",
+          "Retention is about to be increased",
+          "The topic has too few brokers"
+        ],
+        "correct": 1,
+        "why": "Rising lag means records arrive faster than consumers handle them, so events are handled later and later."
+      },
+      {
+        "q": "Lag grows larger than the retention period allows. What is the risk?",
+        "options": [
+          "Unread events are deleted before processing",
+          "Producers are blocked from sending",
+          "Records are processed twice",
+          "The topic is compacted automatically"
+        ],
+        "correct": 0,
+        "why": "If lag grows past retention, unread events are deleted before they are processed."
+      },
+      {
+        "q": "One partition's lag is huge while the others are near 0. What should you investigate?",
+        "options": [
+          "The producer's network speed and batch settings",
+          "The topic's retention size",
+          "Adding more brokers",
+          "Whether that partition's consumer is stuck"
+        ],
+        "correct": 3,
+        "why": "Check partition assignment: one stuck or slow consumer leaves its partition falling behind."
+      },
+      {
+        "q": "Which command shows lag per partition for a consumer group?",
+        "options": [
+          "`kafka-topics.sh --list`",
+          "`kafka-console-producer.sh`",
+          "`kafka-consumer-groups.sh --describe`",
+          "`kafka-topics.sh --create`"
+        ],
+        "correct": 2,
+        "why": "`kafka-consumer-groups.sh --describe` shows each partition's offsets and lag for a group."
+      }
+    ],
     "context": [
       {
         "term": "Consumer lag",

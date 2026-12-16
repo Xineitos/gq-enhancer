@@ -39,6 +39,63 @@
       "q": "Why do teams still run an occasional full reload if incremental loads work?",
       "a": "To catch drift — small errors the incremental loads may have built up, which a full reload wipes out."
     },
+    "checks": [
+      {
+        "q": "What does a full load do?",
+        "options": [
+          "Loads only rows changed since the last run",
+          "Empties the table and reloads everything",
+          "Reads changes from the database log",
+          "Merges new rows into existing ones by key"
+        ],
+        "correct": 1,
+        "why": "A full load truncates and reloads all rows. It's simple and self-correcting but slow at scale."
+      },
+      {
+        "q": "A table has 500 million rows and about 50,000 change each day. Which daily load fits best?",
+        "options": [
+          "An incremental load of changed rows",
+          "A full reload every night",
+          "A full reload every hour to be safe",
+          "Copying the whole database file each day"
+        ],
+        "correct": 0,
+        "why": "Incremental loads process only new or changed rows, which is far cheaper when most rows don't change."
+      },
+      {
+        "q": "Why is a full load called self-correcting?",
+        "options": [
+          "It checks every single row against each quality rule first",
+          "It retries failed rows automatically",
+          "It rebuilds from the source, so past mistakes vanish",
+          "It only keeps rows that passed validation"
+        ],
+        "correct": 2,
+        "why": "Reloading everything from the source wipes out any drift or past errors in the target."
+      },
+      {
+        "q": "Many teams run incremental loads daily. What do they often add, and why?",
+        "options": [
+          "A second incremental load each day, just to double-check",
+          "A periodic full reload or reconciliation to catch drift",
+          "A manual review of every changed row",
+          "Nothing, incremental loads never drift"
+        ],
+        "correct": 1,
+        "why": "A periodic full reload or comparison catches drift that incremental loads can slowly build up."
+      },
+      {
+        "q": "What does an incremental (delta) load process?",
+        "options": [
+          "Every row, but only the changed columns",
+          "Only rows from the current calendar month or week",
+          "Only rows with a NULL key",
+          "Only rows new or changed since the last good run"
+        ],
+        "correct": 3,
+        "why": "A delta load handles rows that are new or changed since the last successful run."
+      }
+    ],
     "context": [
       {
         "term": "Truncate",
@@ -67,6 +124,63 @@
       "q": "Why does the extract also use `last_modified <= :run_started_at`?",
       "a": "It caps the window, so rows still being written during the run are left for next time instead of half-caught."
     },
+    "checks": [
+      {
+        "q": "What is a watermark in an incremental load?",
+        "options": [
+          "The number of rows loaded last run",
+          "A flag marking deleted rows",
+          "The highest change value successfully loaded",
+          "The time the pipeline is scheduled to start each day"
+        ],
+        "correct": 2,
+        "why": "A watermark is the highest value of a change-tracking column, like `last_modified`, that was successfully loaded."
+      },
+      {
+        "q": "A pipeline updates the watermark, then the load fails. What happens on the next run?",
+        "options": [
+          "It reloads the failed rows automatically",
+          "It skips the rows that were never loaded",
+          "It loads every row in the table again",
+          "It stops until someone resets the table"
+        ],
+        "correct": 1,
+        "why": "The watermark already moved past the failed rows, so the next run starts after them and they are lost."
+      },
+      {
+        "q": "Why does the lesson's query add `AND last_modified <= :run_started_at`?",
+        "options": [
+          "So rows written mid-run wait for the next run",
+          "It makes the query return fewer columns per row",
+          "It removes rows with NULL timestamps",
+          "It lets the load skip the watermark table"
+        ],
+        "correct": 0,
+        "why": "The upper bound avoids racing with in-flight writes. Rows written during the run are picked up next time."
+      },
+      {
+        "q": "Where should the watermark be stored?",
+        "options": [
+          "In a variable that resets each run",
+          "In a comment in the pipeline code",
+          "In the target table's column names",
+          "In a control table, such as `etl.watermarks`"
+        ],
+        "correct": 3,
+        "why": "A control table keeps the watermark between runs so the next run knows where to start."
+      },
+      {
+        "q": "When should the watermark be updated?",
+        "options": [
+          "Before extracting the changed rows from the source",
+          "At the start of every run",
+          "In the same transaction as the load, or after it",
+          "Whenever a row fails validation"
+        ],
+        "correct": 2,
+        "why": "Updating it with or after a successful load means a failed run doesn't skip any rows."
+      }
+    ],
     "watchOut": "Moving the watermark before the load succeeds means a failed run's rows are skipped for good — the next run starts after them.",
     "context": [
       {
@@ -102,6 +216,63 @@
       "q": "In the example `MERGE`, what happens to a customer whose change row has `is_deleted = 1`?",
       "a": "They're deleted from `dim_customer` — the first `WHEN MATCHED AND s.is_deleted = 1` branch applies."
     },
+    "checks": [
+      {
+        "q": "Customer 42 changed their email. The changed row is loaded with a plain `INSERT`. What happens?",
+        "options": [
+          "The old row is updated",
+          "The target now has two rows for customer 42",
+          "The insert fails with an error",
+          "The old row is deleted first"
+        ],
+        "correct": 1,
+        "why": "Incremental rows can be updates. A plain `INSERT` adds a second row instead of changing the existing one."
+      },
+      {
+        "q": "In the lesson's `MERGE`, a staging row has a new `customer_id` not in the target. What happens?",
+        "options": [
+          "It is inserted",
+          "It updates the closest match",
+          "It is deleted",
+          "It is skipped"
+        ],
+        "correct": 0,
+        "why": "`WHEN NOT MATCHED THEN INSERT` adds rows whose key isn't in the target yet."
+      },
+      {
+        "q": "A row is hard-deleted in the source. Why doesn't a watermark load notice?",
+        "options": [
+          "Its `last_modified` is set to NULL",
+          "Deleted rows get an older timestamp than the watermark",
+          "The watermark resets after a delete",
+          "The row is gone, so there is nothing to read"
+        ],
+        "correct": 3,
+        "why": "A watermark reads rows above a value. A hard-deleted row no longer exists, so it never shows up."
+      },
+      {
+        "q": "In the `MERGE`, a matched staging row has `is_deleted = 1`. What happens to the target row?",
+        "options": [
+          "Its name and email are updated",
+          "A new row is inserted",
+          "It is deleted",
+          "Nothing happens to it"
+        ],
+        "correct": 2,
+        "why": "`WHEN MATCHED AND s.is_deleted = 1 THEN DELETE` removes it. That clause comes before the plain update."
+      },
+      {
+        "q": "The source does hard deletes and has no CDC or delete flag. How can you still find deleted rows?",
+        "options": [
+          "Use `>=` instead of `>` on the watermark",
+          "Run a periodic key comparison with the source",
+          "Switch the MERGE to a plain INSERT",
+          "Move the watermark back one day"
+        ],
+        "correct": 1,
+        "why": "Comparing keys in the target with keys in the source shows which rows no longer exist."
+      }
+    ],
     "context": [
       {
         "term": "Upsert / `MERGE`",
@@ -130,6 +301,63 @@
       "q": "A row is updated three times between two watermark runs. What does the watermark load see, and what does CDC see?",
       "a": "The watermark sees only the final state; CDC captures all three updates, in order."
     },
+    "checks": [
+      {
+        "q": "How does CDC usually capture changes?",
+        "options": [
+          "By reading the database's transaction log",
+          "By querying each table for a new timestamp",
+          "By comparing two full copies of the table",
+          "By asking users to flag changed rows"
+        ],
+        "correct": 0,
+        "why": "CDC usually reads the transaction log, which records every insert, update and delete."
+      },
+      {
+        "q": "A row is updated three times between two loads. What does a watermark load see, and what does CDC see?",
+        "options": [
+          "Both see all three updates, in the order they happened",
+          "Watermark sees three; CDC sees one",
+          "Neither sees any updates",
+          "Watermark sees the last version; CDC sees all three"
+        ],
+        "correct": 3,
+        "why": "A watermark reads the row's current state once. CDC records each change, including in-between updates."
+      },
+      {
+        "q": "What does each CDC change record carry?",
+        "options": [
+          "Only the new row values",
+          "The operation type, row values and an order value",
+          "The full table as of that change",
+          "Just the primary key and a timestamp of the change"
+        ],
+        "correct": 1,
+        "why": "Each record has the operation (I/U/D), the row values and an ordering value such as an LSN or timestamp."
+      },
+      {
+        "q": "Two updates to the same row are applied in the wrong order. What happens?",
+        "options": [
+          "The target keeps the newest value anyway",
+          "Both values are stored side by side",
+          "The older value can overwrite the newer one",
+          "The CDC tool rejects both changes"
+        ],
+        "correct": 2,
+        "why": "Changes must be applied in order. Otherwise an older update can overwrite a newer one, leaving stale values."
+      },
+      {
+        "q": "Why does CDC put little load on the source database?",
+        "options": [
+          "It runs only once a week",
+          "It reads the log instead of querying the tables",
+          "It copies only the primary keys",
+          "It pauses the database while it reads"
+        ],
+        "correct": 1,
+        "why": "Reading the transaction log avoids running heavy queries against the source tables."
+      }
+    ],
     "watchOut": "Apply changes out of order and an older update can overwrite a newer one — the target ends up with stale values.",
     "context": [
       {
@@ -165,6 +393,63 @@
       "q": "You run the same batch twice, then run the duplicate-check query. What result proves idempotency?",
       "a": "Zero rows — no `customer_id` appears more than once after the second run."
     },
+    "checks": [
+      {
+        "q": "What does it mean for a load to be idempotent?",
+        "options": [
+          "It always finishes in under a minute, whatever the size",
+          "It never needs a watermark",
+          "It loads each row exactly once a day",
+          "Running it once or five times gives the same result"
+        ],
+        "correct": 3,
+        "why": "An idempotent load ends with the same result no matter how many times it runs."
+      },
+      {
+        "q": "A daily load deletes all rows for 2026-12-07, then inserts that day again. You rerun it. What happens?",
+        "options": [
+          "The day's rows are doubled",
+          "The same rows end up in the table, no duplicates",
+          "The rerun fails because rows already exist",
+          "Earlier days are also deleted"
+        ],
+        "correct": 1,
+        "why": "Delete-then-insert of a whole partition makes reruns safe: the day is replaced, not added again."
+      },
+      {
+        "q": "After running the same batch twice, which query should return zero rows?",
+        "options": [
+          "`SELECT customer_id, COUNT(*) ... GROUP BY customer_id HAVING COUNT(*) > 1`",
+          "`SELECT COUNT(*) FROM dw.dim_customer WHERE customer_id IS NOT NULL`",
+          "`SELECT * FROM etl.watermarks`",
+          "`SELECT MAX(updated_at) FROM dw.dim_customer`"
+        ],
+        "correct": 0,
+        "why": "It returns customer IDs that appear more than once. An idempotent load should leave none."
+      },
+      {
+        "q": "Which test checks that a load recovers from a crash?",
+        "options": [
+          "Insert a row exactly at the watermark",
+          "Update a source row and check the target",
+          "Kill a run halfway, then rerun it",
+          "Count the rows in the source table"
+        ],
+        "correct": 2,
+        "why": "Killing a run halfway and rerunning it shows whether the load recovers without loss or duplicates."
+      },
+      {
+        "q": "Which load is NOT idempotent?",
+        "options": [
+          "`MERGE` on the business key",
+          "Delete-then-insert of one day's partition",
+          "Plain `INSERT` of all rows above the watermark",
+          "A full truncate and reload of the table"
+        ],
+        "correct": 2,
+        "why": "If a plain `INSERT` reruns after a failure, it adds the same rows again. The others replace or match rows."
+      }
+    ],
     "context": [
       {
         "term": "Delete-then-insert a partition",
@@ -188,6 +473,63 @@
       "q": "A transaction commits at 10:05 with `last_modified` 09:58, after your run read up to 10:00. What happens without an overlap window?",
       "a": "The row is never loaded — the next run starts above 10:00 and skips its 09:58 timestamp."
     },
+    "checks": [
+      {
+        "q": "A load uses `last_modified >= watermark` with plain `INSERT`. What happens each run?",
+        "options": [
+          "Rows exactly at the boundary value are skipped every run",
+          "Rows at the boundary are loaded again as duplicates",
+          "Only deleted rows are loaded",
+          "The watermark stops moving"
+        ],
+        "correct": 1,
+        "why": "`>=` re-reads rows equal to the watermark every run. Without `MERGE`, they become duplicates."
+      },
+      {
+        "q": "A source stores `last_modified` to the whole second and you use `>`. What can go wrong?",
+        "options": [
+          "Every row is loaded twice",
+          "The query returns no rows at all",
+          "Rows sharing the boundary second can be skipped",
+          "Deleted rows reappear"
+        ],
+        "correct": 2,
+        "why": "If some rows with that second were loaded and others committed later, `>` skips the late ones."
+      },
+      {
+        "q": "A bulk `UPDATE` script changes prices but doesn't set `last_modified`. What happens?",
+        "options": [
+          "The watermark load never sees those changes",
+          "The watermark load reloads every row",
+          "The rows are flagged as deleted",
+          "The script fails with an error"
+        ],
+        "correct": 0,
+        "why": "Watermarks only see rows whose `last_modified` moved. Code paths that skip it silently miss changes."
+      },
+      {
+        "q": "To catch late-arriving rows, you re-read the last 10 minutes each run. What must go with this?",
+        "options": [
+          "A full reload every run",
+          "Using `>=` instead of `>`",
+          "Moving the watermark before loading",
+          "`MERGE` instead of plain `INSERT`"
+        ],
+        "correct": 3,
+        "why": "An overlap window re-reads rows on purpose. With `MERGE` they update in place; with plain `INSERT` they duplicate."
+      },
+      {
+        "q": "A transaction commits with a `last_modified` older than the watermark you already passed. What is this?",
+        "options": [
+          "Late-arriving data",
+          "A hard delete",
+          "A full load",
+          "Drift from a truncate"
+        ],
+        "correct": 0,
+        "why": "Late commits or source clock skew can produce rows behind the watermark. A small overlap window plus `MERGE` helps."
+      }
+    ],
     "watchOut": "An overlap window re-reads some rows on purpose, so it only works together with `MERGE` — with plain `INSERT` it creates duplicates.",
     "context": [
       {

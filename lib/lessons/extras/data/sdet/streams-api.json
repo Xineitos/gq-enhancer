@@ -38,6 +38,63 @@
       "q": "You call `.count()` on a stream, then `.toList()` on the same stream variable. What happens?",
       "a": "`IllegalStateException` — the stream was already consumed by `count()`. Create a new stream from the source."
     },
+    "checks": [
+      {
+        "q": "What are the three parts of a stream pipeline?",
+        "options": [
+          "Input values, a loop over each item, and an output list",
+          "Source, intermediate operations, terminal operation",
+          "List, map and set",
+          "Start, filter and stop"
+        ],
+        "correct": 1,
+        "why": "A pipeline has a source, zero or more intermediate operations and exactly one terminal operation."
+      },
+      {
+        "q": "`Stream<String> s = list.stream(); s.count(); s.count();` What happens on the second `count()`?",
+        "options": [
+          "It returns 0",
+          "It returns the same count again",
+          "It throws `IllegalStateException`",
+          "It counts the list twice"
+        ],
+        "correct": 2,
+        "why": "A stream can be consumed only once. Reusing it throws `IllegalStateException`; call `list.stream()` again instead."
+      },
+      {
+        "q": "After `products.stream().filter(p -> p.price() > 20).toList()`, what is in `products`?",
+        "options": [
+          "All the original products, unchanged",
+          "Only products over 20",
+          "Nothing, because the stream consumed every item",
+          "Products sorted by price"
+        ],
+        "correct": 0,
+        "why": "Streams don't modify their source. The filtered result is a new list; `products` is unchanged."
+      },
+      {
+        "q": "In the example pipeline, which call is the terminal operation?",
+        "options": [
+          "`.filter(...)`",
+          "`.map(Product::name)`",
+          "`.sorted()`",
+          "`.toList()`"
+        ],
+        "correct": 3,
+        "why": "`toList()` ends the pipeline and produces the result. `filter`, `map` and `sorted` are intermediate."
+      },
+      {
+        "q": "Which of these can be a stream source?",
+        "options": [
+          "`Collectors.toList()`",
+          "`IntStream.range(0, 10)`",
+          "`.filter(x -> x > 0)`",
+          "`Optional.empty()`"
+        ],
+        "correct": 1,
+        "why": "Sources include collections, arrays, `Stream.of`, `IntStream.range` and `Files.lines`. `filter` is an intermediate step."
+      }
+    ],
     "watchOut": "Keep the collection, not the stream: call `list.stream()` again whenever you need a new pipeline.",
     "context": [
       {
@@ -73,6 +130,63 @@
       "q": "`Stream.of(1, 2, 3).map(n -> n * 10).peek(System.out::println);` — what's printed?",
       "a": "Nothing. There's no terminal operation, so the pipeline never runs."
     },
+    "checks": [
+      {
+        "q": "What does `Stream.of(\"a\", \"b\", \"c\").peek(System.out::println);` print?",
+        "options": [
+          "a b c",
+          "Only a",
+          "Nothing",
+          "An error"
+        ],
+        "correct": 2,
+        "why": "`peek` is intermediate and lazy. With no terminal operation, the pipeline never runs, so nothing is printed."
+      },
+      {
+        "q": "What does `Stream.iterate(1, n -> n * 2).limit(5).forEach(System.out::println)` print?",
+        "options": [
+          "1 2 4 8 16",
+          "2 4 8 16 32",
+          "1 2 3 4 5",
+          "It never stops"
+        ],
+        "correct": 0,
+        "why": "It starts at 1 and doubles each time. `limit(5)` stops the infinite stream after five elements."
+      },
+      {
+        "q": "Why can `limit` stop an infinite stream?",
+        "options": [
+          "Streams compute all elements first",
+          "Infinite streams have a hidden size",
+          "`limit` throws an exception to stop it",
+          "Elements flow through one at a time"
+        ],
+        "correct": 3,
+        "why": "Elements pass through the pipeline one by one, so once `limit` has enough, no more are generated."
+      },
+      {
+        "q": "Which of these is an intermediate operation?",
+        "options": [
+          "`distinct`",
+          "`count`",
+          "`findFirst`",
+          "`collect`"
+        ],
+        "correct": 0,
+        "why": "`distinct` returns a new stream, so it is intermediate. `count`, `findFirst` and `collect` are terminal."
+      },
+      {
+        "q": "A test uses `list.stream().map(x -> log(x));` to log values, but nothing is logged. Why?",
+        "options": [
+          "`map` is not allowed to call other methods",
+          "There is no terminal operation",
+          "`log` must be static",
+          "Lists can't be streamed"
+        ],
+        "correct": 1,
+        "why": "Intermediate operations do nothing until a terminal one runs. Without it, `map` never executes."
+      }
+    ],
     "watchOut": "Don't rely on `peek` or `map` for side effects — without a terminal operation they never run.",
     "context": [
       {
@@ -103,6 +217,63 @@
       "q": "Why does the price check use `allMatch` rather than `forEach`?",
       "a": "`allMatch` returns one boolean and stops at the first unsorted pair; `forEach` returns nothing."
     },
+    "checks": [
+      {
+        "q": "What does `findFirst()` return when no element matches?",
+        "options": [
+          "`null`",
+          "An empty `Optional`",
+          "It throws an exception",
+          "The first element anyway"
+        ],
+        "correct": 1,
+        "why": "`findFirst` and `findAny` return an `Optional`, which is empty when nothing matches instead of `null`."
+      },
+      {
+        "q": "`prices` is [5, 7, 7, 9]. What does the `allSorted` check in the example return?",
+        "options": [
+          "`true`",
+          "`false`",
+          "It throws an exception",
+          "`3`"
+        ],
+        "correct": 0,
+        "why": "It checks each price is `<=` the next. 5≤7, 7≤7 and 7≤9 all hold, so `allMatch` returns `true`."
+      },
+      {
+        "q": "Which call gives a sum of order quantities directly?",
+        "options": [
+          "`orders.stream().sum()`",
+          "`orders.stream().count()`",
+          "`orders.stream().findAny()`",
+          "`orders.stream().mapToInt(Order::qty).sum()`"
+        ],
+        "correct": 3,
+        "why": "`mapToInt` turns the stream into an `IntStream`, which has `sum()`. A plain stream of objects has no `sum()`."
+      },
+      {
+        "q": "`anyMatch` finds a match on the 2nd of 1,000 elements. What happens next?",
+        "options": [
+          "It checks the other 998 anyway",
+          "It throws an exception",
+          "It stops and returns `true`",
+          "It returns the matching element"
+        ],
+        "correct": 2,
+        "why": "`anyMatch`, `allMatch` and `noneMatch` short-circuit: once the answer is known, they stop and return a boolean."
+      },
+      {
+        "q": "What does `reduce` need to combine elements?",
+        "options": [
+          "A key and a value",
+          "An identity and an accumulator",
+          "A predicate and a maximum size limit",
+          "A source and a collector"
+        ],
+        "correct": 1,
+        "why": "`reduce` starts from an identity value and uses an accumulator to combine each element into the result."
+      }
+    ],
     "context": [
       {
         "term": "`Optional`",
@@ -132,6 +303,63 @@
       "q": "`toMap(User::country, User::name)` runs on two users from 'PT'. What happens?",
       "a": "`IllegalStateException` for the duplicate key — pass a merge function such as `(a, b) -> a`."
     },
+    "checks": [
+      {
+        "q": "In the example, what type does `groupingBy(Result::errorType, Collectors.counting())` produce?",
+        "options": [
+          "`Map<String, Long>`",
+          "`Map<String, List<Result>>`",
+          "`List<Long>`",
+          "`Map<Boolean, List<Result>>`"
+        ],
+        "correct": 0,
+        "why": "Adding `counting()` turns each group into a count, so you get error type mapped to a `Long`."
+      },
+      {
+        "q": "What does `names.stream().collect(Collectors.joining(\",\"))` return for [\"a\", \"b\", \"c\"]?",
+        "options": [
+          "`[a, b, c]`",
+          "`a, b, c`",
+          "`abc`",
+          "`a,b,c`"
+        ],
+        "correct": 3,
+        "why": "`joining(\",\")` puts a comma between elements with no spaces, giving one string `a,b,c`."
+      },
+      {
+        "q": "You use `toMap` and two elements have the same key. No merge function is given. What happens?",
+        "options": [
+          "The last value wins",
+          "The first value wins",
+          "It throws `IllegalStateException`",
+          "Both values go into a list"
+        ],
+        "correct": 2,
+        "why": "`toMap` throws `IllegalStateException` on duplicate keys unless you pass a merge function."
+      },
+      {
+        "q": "You want passed and failed tests in two lists. Which collector fits?",
+        "options": [
+          "`joining`",
+          "`partitioningBy`",
+          "`toSet`",
+          "`counting`"
+        ],
+        "correct": 1,
+        "why": "`partitioningBy(predicate)` splits elements into a `Map<Boolean, List<V>>` with `true` and `false` lists."
+      },
+      {
+        "q": "What does `groupingBy(classifier)` without a second argument produce?",
+        "options": [
+          "A map from each key to how many elements it has",
+          "A single joined string",
+          "A map of keys to lists of elements",
+          "A sorted list"
+        ],
+        "correct": 2,
+        "why": "Plain `groupingBy` builds a `Map<K, List<V>>`. Add `counting()` if you want counts instead."
+      }
+    ],
     "context": [
       {
         "term": "`Map`",
@@ -160,6 +388,63 @@
       "q": "You have a `List<List<String>>` of tags per test. How do you get one flat stream of all tags?",
       "a": "`flatMap(List::stream)` — it turns each inner list into a stream and joins them into one."
     },
+    "checks": [
+      {
+        "q": "A pipeline adds items to the same list it is streaming. What usually happens?",
+        "options": [
+          "`ConcurrentModificationException`",
+          "The new items are skipped silently",
+          "The stream restarts",
+          "Nothing, it works fine"
+        ],
+        "correct": 0,
+        "why": "Modifying the source collection inside a pipeline typically throws `ConcurrentModificationException`."
+      },
+      {
+        "q": "You have a `List<List<String>>` of names per page. Which operation turns it into one stream of names?",
+        "options": [
+          "`map`",
+          "`peek`",
+          "`distinct`",
+          "`flatMap`"
+        ],
+        "correct": 3,
+        "why": "`flatMap` flattens nested collections, turning `List<List<T>>` into a `Stream<T>`."
+      },
+      {
+        "q": "A `parallelStream()` adds results to an `ArrayList` declared outside the stream. What is the risk?",
+        "options": [
+          "It will always be faster",
+          "Wrong results or exceptions",
+          "The list becomes read-only",
+          "It falls back to a normal stream"
+        ],
+        "correct": 1,
+        "why": "Threads changing shared mutable state can lose items or throw. Use `collect` to gather results instead."
+      },
+      {
+        "q": "Why are parallel streams rarely useful in test code?",
+        "options": [
+          "Tests can't use streams",
+          "Parallel streams only work on arrays",
+          "Tests mostly wait on browsers and networks, not CPU",
+          "They are slower on every machine"
+        ],
+        "correct": 2,
+        "why": "Parallel streams help CPU-heavy work. Test code spends its time waiting, so they add thread overhead for little gain."
+      },
+      {
+        "q": "Where should you collect results instead of using side effects in `map` or `filter`?",
+        "options": [
+          "In `forEach` or `collect`",
+          "In `peek` only",
+          "In a static field",
+          "In the stream source"
+        ],
+        "correct": 0,
+        "why": "Side effects in `map` or `filter` may run fewer times or in any order. Use `forEach` or `collect` for results."
+      }
+    ],
     "context": [
       {
         "term": "`flatMap`",

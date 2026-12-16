@@ -43,6 +43,63 @@
       "q": "After `AddScoped<IOrderService, OrderService>()`, what does a constructor asking for `IOrderService` receive?",
       "a": "An `OrderService` instance, created by the container."
     },
+    "checks": [
+      {
+        "q": "`OrdersController` has a constructor that takes `IOrderService orders`. Who creates the `OrderService` it receives?",
+        "options": [
+          "The controller, using `new OrderService()`",
+          "The DI container",
+          "The Razor view that shows the orders",
+          "A static factory you have to write yourself"
+        ],
+        "correct": 1,
+        "why": "The built-in container builds `OrderService` from the registration and passes it into the constructor."
+      },
+      {
+        "q": "What does `builder.Services.AddScoped<IOrderService, OrderService>()` mean?",
+        "options": [
+          "Asking for `IOrderService` gives an `OrderService`",
+          "`OrderService` is created once at startup and reused everywhere",
+          "`IOrderService` is turned into a class",
+          "`OrderService` gets its own HTTP route"
+        ],
+        "correct": 0,
+        "why": "It maps the interface to the class, so anything that asks for `IOrderService` receives an `OrderService`."
+      },
+      {
+        "q": "Only one action, `Export`, needs `IReportBuilder`. How can you inject it into just that action?",
+        "options": [
+          "Add `@inject` above the method",
+          "Call `new ReportBuilder()` in the action",
+          "Mark the parameter `[FromBody]`",
+          "Mark the parameter `[FromServices]`"
+        ],
+        "correct": 3,
+        "why": "`[FromServices]` asks the container for that one action parameter. `@inject` is for Razor views."
+      },
+      {
+        "q": "A Razor view needs the `IClock` service. Which line gets it?",
+        "options": [
+          "`@model IClock`",
+          "`@using IClock as Clock`",
+          "`@inject IClock Clock`",
+          "`@service IClock`"
+        ],
+        "correct": 2,
+        "why": "`@inject` asks the container for a service inside a view and gives it a name to use."
+      },
+      {
+        "q": "Why register `IEmailSender` as an interface instead of injecting `SmtpEmailSender` directly?",
+        "options": [
+          "Interfaces make the emails send faster",
+          "Tests can swap in a fake sender",
+          "The container can't inject concrete classes",
+          "It turns the sender into a singleton"
+        ],
+        "correct": 1,
+        "why": "Code that depends on the interface can get a fake in tests and the real sender in production, without changes."
+      }
+    ],
     "context": [
       {
         "term": "Constructor injection",
@@ -71,6 +128,63 @@
       "q": "In one request, two classes inject the same scoped service. Same object or different?",
       "a": "The same object, because scoped means one per request. Transient would give two."
     },
+    "checks": [
+      {
+        "q": "A transient service is injected twice within the same request. How many instances are created?",
+        "options": [
+          "One instance, shared by both injections",
+          "One for the whole app",
+          "Two different instances",
+          "None until first used"
+        ],
+        "correct": 2,
+        "why": "Transient means a new instance every time it's requested, even within one request."
+      },
+      {
+        "q": "Which lifetime is right for `DbContext`?",
+        "options": [
+          "Scoped",
+          "Singleton",
+          "Transient",
+          "Static"
+        ],
+        "correct": 0,
+        "why": "Scoped gives one instance per HTTP request, so each request has its own unit of work. `AddDbContext` uses scoped by default."
+      },
+      {
+        "q": "A scoped service is injected into two classes during one request. What do they get?",
+        "options": [
+          "Two separate copies",
+          "A copy that resets after each call",
+          "Nothing, scoped can't be shared",
+          "The same instance"
+        ],
+        "correct": 3,
+        "why": "Scoped means one instance per request, so everything in that request shares it."
+      },
+      {
+        "q": "A singleton has `private int _count;` and does `_count++` on each request. What can go wrong?",
+        "options": [
+          "Each request gets its own `_count`",
+          "Requests at the same time can trip over each other",
+          "`_count` is reset after every request",
+          "The compiler blocks fields in singletons"
+        ],
+        "correct": 1,
+        "why": "Every request shares the singleton at once, so unprotected changes cause a race condition. Singletons must be thread-safe."
+      },
+      {
+        "q": "Which service is a good fit for singleton?",
+        "options": [
+          "A shared in-memory cache",
+          "A `DbContext`",
+          "A service holding the current user's cart",
+          "A per-request unit of work"
+        ],
+        "correct": 0,
+        "why": "Caches are shared, thread-safe services that live for the whole app. The others belong to one request or user."
+      }
+    ],
     "watchOut": "Every request uses a singleton at the same time. If it changes its own data without protection, requests trip over each other (a \"race condition\").",
     "context": [
       {
@@ -106,6 +220,63 @@
       "q": "A transient service injects a singleton. Is that a captive dependency?",
       "a": "No. Depending on a longer-lived service is fine. The problem is the reverse."
     },
+    "checks": [
+      {
+        "q": "What is a captive dependency?",
+        "options": [
+          "A service that is never disposed",
+          "A shorter-lived service held by a longer-lived one",
+          "A service with two implementations",
+          "A service registered twice by mistake in `Program.cs`"
+        ],
+        "correct": 1,
+        "why": "For example, a singleton holding a scoped `DbContext` keeps it far longer than intended."
+      },
+      {
+        "q": "`ReportCache` is a singleton and its constructor takes `ShopDbContext`. What happens in Development?",
+        "options": [
+          "It works with a new context per request",
+          "The context is silently made a singleton",
+          "Scope validation throws an error",
+          "The cache is made scoped automatically"
+        ],
+        "correct": 2,
+        "why": "Scope validation throws \"Cannot consume scoped service from singleton\". It only runs in Development by default."
+      },
+      {
+        "q": "Which dependency is allowed?",
+        "options": [
+          "Scoped service depends on a singleton",
+          "Singleton depends on a scoped service",
+          "Singleton depends on a transient that holds a `DbContext`",
+          "Singleton depends on a scoped `DbContext`"
+        ],
+        "correct": 0,
+        "why": "A service may depend on same-or-longer lifetimes. A singleton lives longer than a scoped service, so that direction is safe."
+      },
+      {
+        "q": "A singleton really needs a `DbContext` now and then. What's the right fix?",
+        "options": [
+          "Make `DbContext` a singleton",
+          "Store the `DbContext` in a static field",
+          "Inject `IServiceProvider` and cache the context",
+          "Create a scope with `IServiceScopeFactory`"
+        ],
+        "correct": 3,
+        "why": "Creating a scope gives a fresh `DbContext` that is disposed with the scope, instead of one held forever."
+      },
+      {
+        "q": "A captive `DbContext` is used by two requests at once. What kind of error might appear?",
+        "options": [
+          "\"A second operation was started on this context\"",
+          "\"Cannot find route\"",
+          "\"Model state is invalid\"",
+          "\"Anti-forgery token missing\""
+        ],
+        "correct": 0,
+        "why": "`DbContext` isn't thread-safe, so concurrent requests sharing one fail with that error."
+      }
+    ],
     "watchOut": "Scope validation only runs in Development by default, so in production the bug can slip through silently.",
     "context": [
       {
@@ -136,6 +307,63 @@
       "q": "`EmailNotifier` then `SmsNotifier` are registered as `INotifier`. What does a constructor asking for `INotifier` get?",
       "a": "`SmsNotifier`, because the last registration wins. Ask for `IEnumerable<INotifier>` to get both."
     },
+    "checks": [
+      {
+        "q": "`EmailNotifier` then `SmsNotifier` are both registered for `INotifier`. A constructor asks for one `INotifier`. What does it get?",
+        "options": [
+          "`EmailNotifier`",
+          "An error for duplicate registrations",
+          "Whichever loads fastest",
+          "`SmsNotifier`"
+        ],
+        "correct": 3,
+        "why": "When several are registered, asking for one gets the last one registered."
+      },
+      {
+        "q": "With both notifiers registered, how do you get both of them in a constructor?",
+        "options": [
+          "Ask for `INotifier[]` with `[FromServices]`",
+          "Ask for `IEnumerable<INotifier>`",
+          "Ask for `INotifier` twice",
+          "Ask for `List<INotifier>` with `[FromKeyedServices]`"
+        ],
+        "correct": 1,
+        "why": "Injecting `IEnumerable<T>` gives every registered implementation, which suits plugin-style pipelines."
+      },
+      {
+        "q": "How does `CheckoutService` choose the Stripe gateway in .NET 8+?",
+        "options": [
+          "`[FromKeyedServices(\"stripe\")]` on the parameter",
+          "Naming the parameter `stripe`",
+          "`[FromServices(\"stripe\")]`",
+          "Registering Stripe last of all"
+        ],
+        "correct": 0,
+        "why": "Keyed services are registered with a key and picked with `[FromKeyedServices(key)]`."
+      },
+      {
+        "q": "A library calls `TryAddScoped<IClock, LibClock>()`, but your app already registered `IClock`. What happens?",
+        "options": [
+          "`LibClock` replaces your registration",
+          "An exception is thrown",
+          "Nothing; your registration stays",
+          "Both are used in turn"
+        ],
+        "correct": 2,
+        "why": "`TryAdd` only registers when nothing is registered yet, so a library default doesn't overwrite yours."
+      },
+      {
+        "q": "Why would a library use `TryAdd` instead of `Add` for its defaults?",
+        "options": [
+          "`TryAdd` makes every default service thread-safe",
+          "`TryAdd` registers them as singletons",
+          "`TryAdd` skips scope validation",
+          "So the app's own choice isn't overwritten"
+        ],
+        "correct": 3,
+        "why": "`TryAdd` respects a registration the app already made, so library defaults only fill gaps."
+      }
+    ],
     "context": [
       {
         "term": "Plugin-style pipeline",
@@ -164,6 +392,63 @@
       "q": "A singleton stores the current user's ID in a field. What goes wrong under load?",
       "a": "All requests share one object, so users overwrite each other's ID and see the wrong data."
     },
+    "checks": [
+      {
+        "q": "A singleton stores `_currentUserId` in a field during each request. What's the danger?",
+        "options": [
+          "The field resets after each request",
+          "One user's data leaks into another's request",
+          "The singleton is recreated each time",
+          "Nothing, fields are per request"
+        ],
+        "correct": 1,
+        "why": "Everyone shares one singleton, so a per-user field gets overwritten and read by other users' requests."
+      },
+      {
+        "q": "A class takes `IServiceProvider` and calls `GetService<T>()` all over. What's the main problem?",
+        "options": [
+          "`GetService` is much slower than creating objects with `new`",
+          "It only works for singletons",
+          "It hides what the class really depends on",
+          "It disposes services too early"
+        ],
+        "correct": 2,
+        "why": "This service locator style hides the dependencies and makes testing harder. Ask for them in the constructor."
+      },
+      {
+        "q": "Code does `new HttpClient()` for every call under heavy load. What risk does the section name?",
+        "options": [
+          "Running out of sockets",
+          "Requests sent twice",
+          "Responses cached forever",
+          "Headers being lost"
+        ],
+        "correct": 0,
+        "why": "Creating clients by hand can exhaust sockets under load. `IHttpClientFactory` manages them for you."
+      },
+      {
+        "q": "A disposable transient is resolved from the root provider. When is it disposed?",
+        "options": [
+          "At the end of the request that resolved it",
+          "Right after it's used",
+          "Never, it leaks forever",
+          "Only when the app shuts down"
+        ],
+        "correct": 3,
+        "why": "The root provider tracks it until it's disposed itself, at shutdown, so it lives far longer than intended."
+      },
+      {
+        "q": "Which change fixes the service locator trap?",
+        "options": [
+          "Cache `IServiceProvider` in a static field",
+          "Ask for each dependency in the constructor",
+          "Register the class as a singleton",
+          "Call `GetRequiredService` instead"
+        ],
+        "correct": 1,
+        "why": "Constructor injection makes the dependencies visible and easy to fake. `GetRequiredService` is still a service locator."
+      }
+    ],
     "watchOut": "Calling `GetService` all over the place hides what a class really needs. Ask for dependencies in the constructor instead.",
     "context": [
       {

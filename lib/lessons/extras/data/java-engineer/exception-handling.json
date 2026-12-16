@@ -43,6 +43,63 @@
       "q": "`GET /orders/7` and order 7 doesn't exist. What does the client receive?",
       "a": "`404 Not Found` with a body like `{\"error\": \"...\"}` from the `notFound` handler."
     },
+    "checks": [
+      {
+        "q": "With the lesson's `OrderController`, a client requests `/orders/99`, which doesn't exist. What comes back?",
+        "options": [
+          "`500` with a stack trace",
+          "`200` with an empty body",
+          "`404` with `{\"error\": ...}`",
+          "`400` with the order ID"
+        ],
+        "correct": 2,
+        "why": "`orElseThrow` throws `OrderNotFoundException`, the `notFound` handler catches it, and `@ResponseStatus(HttpStatus.NOT_FOUND)` sets 404."
+      },
+      {
+        "q": "You delete `@ResponseStatus(HttpStatus.NOT_FOUND)` from the `notFound` handler. What status does the error response get?",
+        "options": [
+          "`200`",
+          "`404`",
+          "`500`",
+          "`204`"
+        ],
+        "correct": 0,
+        "why": "Without `@ResponseStatus` or a `ResponseEntity`, the handler's return value goes out as a normal 200, so clients think it worked."
+      },
+      {
+        "q": "The `notFound` handler sits inside `OrderController`. `CustomerController` throws `OrderNotFoundException`. Does that handler run?",
+        "options": [
+          "Yes, handlers apply to the whole app",
+          "Yes, if both are in one package",
+          "Only if `CustomerController` extends it",
+          "No, it only covers `OrderController`"
+        ],
+        "correct": 3,
+        "why": "An `@ExceptionHandler` placed inside a controller only applies to that controller's handler methods."
+      },
+      {
+        "q": "A handler is set for `OrderNotFoundException`. The code throws `ArchivedOrderException`, which extends `OrderNotFoundException`. Does the handler run?",
+        "options": [
+          "No, the type must match exactly",
+          "Yes, it also catches subclasses",
+          "Only if it is marked `@ResponseStatus`",
+          "No, Spring returns a `500`"
+        ],
+        "correct": 1,
+        "why": "An `@ExceptionHandler` runs for the exception type it names or any subclass of it."
+      },
+      {
+        "q": "What happens to the value an `@ExceptionHandler` method returns?",
+        "options": [
+          "It is only written to the server log, never sent",
+          "It is thrown again to the caller",
+          "It becomes the response the client gets",
+          "It is ignored unless it is a `String`"
+        ],
+        "correct": 2,
+        "why": "Whatever the handler returns becomes the response, replacing Spring's default 500 error."
+      }
+    ],
     "watchOut": "Forget `@ResponseStatus` (or a `ResponseEntity`) and the error goes out as `200`, so clients treat it as success.",
     "context": [
       {
@@ -78,6 +135,63 @@
       "q": "An `OrderNotFoundException` is thrown. Both its handler and the `Exception` handler match. Which runs?",
       "a": "The `OrderNotFoundException` handler — it's the more specific type, so it beats the catch-all."
     },
+    "checks": [
+      {
+        "q": "What does `@RestControllerAdvice` add on top of `@ControllerAdvice`?",
+        "options": [
+          "It also covers non-REST controllers and their HTML views",
+          "`@ResponseBody`, so return values are written as JSON",
+          "Automatic logging of every exception",
+          "It catches checked exceptions too"
+        ],
+        "correct": 1,
+        "why": "`@RestControllerAdvice` is `@ControllerAdvice` plus `@ResponseBody`, so each handler's return value becomes the JSON body."
+      },
+      {
+        "q": "`OrderNotFoundException` is thrown. Both `notFound(OrderNotFoundException)` and `unexpected(Exception)` could match. Which runs?",
+        "options": [
+          "`unexpected`, since it is the catch-all",
+          "Both, one after the other",
+          "Whichever is written first",
+          "`notFound`, the most specific match"
+        ],
+        "correct": 3,
+        "why": "When several handlers match, Spring picks the most specific exception type. `Exception` is only the last resort."
+      },
+      {
+        "q": "With the lesson's `GlobalExceptionHandler`, a controller throws a `NullPointerException`. What does the client get?",
+        "options": [
+          "`500` with `\"Something went wrong\"`",
+          "`400` with the field errors",
+          "`500` with the full stack trace",
+          "`200` with an empty body"
+        ],
+        "correct": 0,
+        "why": "No specific handler matches, so the `Exception` catch-all logs the error and returns a 500 with a safe generic message."
+      },
+      {
+        "q": "A request body fails validation on `email` and `name`. Using `GlobalExceptionHandler`, what status comes back?",
+        "options": [
+          "`404`",
+          "`500`",
+          "`400`",
+          "`200`"
+        ],
+        "correct": 2,
+        "why": "Failed validation throws `MethodArgumentNotValidException`. The `invalid` handler returns `badRequest()`, which is 400, listing each field."
+      },
+      {
+        "q": "Why put handlers in a `@RestControllerAdvice` class instead of copying them into each controller?",
+        "options": [
+          "Handlers inside controllers don't compile",
+          "Every controller then returns the same error format",
+          "It makes exceptions get thrown less often across the whole app",
+          "It lets Spring skip the catch-all handler"
+        ],
+        "correct": 1,
+        "why": "One advice class applies to all controllers, so the whole API shares one consistent error format."
+      }
+    ],
     "context": [
       {
         "term": "`@RestControllerAdvice`",
@@ -112,6 +226,63 @@
       "q": "Sign-up finds the email is already registered. What's the quickest way to return `409 Conflict`?",
       "a": "`throw new ResponseStatusException(HttpStatus.CONFLICT, \"Email already registered\")` — no custom class needed."
     },
+    "checks": [
+      {
+        "q": "`OrderNotFoundException` has `@ResponseStatus(HttpStatus.NOT_FOUND)` on its class, and no handler catches it. What status does the client get?",
+        "options": [
+          "`404`",
+          "`500`",
+          "`200`",
+          "`409`"
+        ],
+        "correct": 0,
+        "why": "`@ResponseStatus` on the exception class tells Spring which status to use when nothing else handles it."
+      },
+      {
+        "q": "You need a quick `409` for a duplicate email, without writing a new exception class. What do you do?",
+        "options": [
+          "Return `null` from the controller",
+          "Throw a `ResponseStatusException` with `HttpStatus.CONFLICT`",
+          "Add `@ResponseStatus(HttpStatus.CONFLICT)` to `RuntimeException`",
+          "Throw a plain `Exception` whose message is the text 409"
+        ],
+        "correct": 1,
+        "why": "`ResponseStatusException` carries a status and a message, so it suits a one-off error with no custom class."
+      },
+      {
+        "q": "A handler returns `ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, \"Order 7 not found\")`. Which body field holds `Order 7 not found`?",
+        "options": [
+          "`title`",
+          "`type`",
+          "`status`",
+          "`detail`"
+        ],
+        "correct": 3,
+        "why": "The message goes in `detail`. `title` is the status name (`Not Found`) and `status` is the number 404."
+      },
+      {
+        "q": "What is `ProblemDetail` in Spring 6 / Boot 3?",
+        "options": [
+          "A logger for unhandled errors",
+          "A standard error body (RFC 9457) that clients can read",
+          "An exception you throw for 404s",
+          "A way to turn off error responses"
+        ],
+        "correct": 1,
+        "why": "`ProblemDetail` is a standard error body format, so clients and tools already know how to read it."
+      },
+      {
+        "q": "You want Spring's own built-in errors to use the `ProblemDetail` format too. What do you set?",
+        "options": [
+          "`server.error.format=rfc`",
+          "`@ResponseStatus` on every controller",
+          "`spring.mvc.problemdetails.enabled=true`",
+          "`spring.main.problemdetail=on`"
+        ],
+        "correct": 2,
+        "why": "Setting `spring.mvc.problemdetails.enabled=true` makes Spring's own errors use `ProblemDetail`."
+      }
+    ],
     "context": [
       {
         "term": "`409 Conflict`",
@@ -140,6 +311,63 @@
       "q": "Why shouldn't the catch-all handler return `ex.getMessage()` to the client?",
       "a": "The message can reveal internal details, like table names or SQL; log it and send a generic message."
     },
+    "checks": [
+      {
+        "q": "A catch-all handler answers every error with status `200` and an error message. What is the main danger?",
+        "options": [
+          "Clients and monitoring treat failures as success",
+          "The app uses far more memory than it did before the change",
+          "Spring refuses to start",
+          "Errors are logged twice"
+        ],
+        "correct": 0,
+        "why": "With 200, clients think the call worked and monitoring that counts 5xx responses never raises an alert."
+      },
+      {
+        "q": "A handler sends `ex.getMessage()` from a database error straight to the client. What is the risk?",
+        "options": [
+          "The response becomes too large",
+          "The client gets the wrong status code",
+          "It can leak table names or SQL to attackers",
+          "The database connection stays open after the request ends"
+        ],
+        "correct": 2,
+        "why": "Internal messages can reveal table names, SQL or file paths. Log them, and send the client a generic message."
+      },
+      {
+        "q": "What is the safe way to handle an unexpected error?",
+        "options": [
+          "Return the stack trace so clients can debug",
+          "Return `200` so the client keeps working",
+          "Ignore it and return an empty body",
+          "Log the details and return a generic `500` message"
+        ],
+        "correct": 3,
+        "why": "Logging keeps the details for you, while a generic message tells the client something failed without leaking internals."
+      },
+      {
+        "q": "A handler lives only in `OrderController`. `ProductController` throws the same exception. What does that client get?",
+        "options": [
+          "The same response as `OrderController` gives",
+          "The default `500` error",
+          "A `404`, because the exception says not found",
+          "A `200` with an empty body"
+        ],
+        "correct": 1,
+        "why": "A controller's own handler doesn't cover other controllers, so their errors fall back to the default 500."
+      },
+      {
+        "q": "How do you make that handler cover `ProductController` too?",
+        "options": [
+          "Copy the method into every controller",
+          "Make the handler method `static`",
+          "Move it into a `@RestControllerAdvice` class",
+          "Make `ProductController` extend `OrderController`"
+        ],
+        "correct": 2,
+        "why": "Handlers in a `@RestControllerAdvice` class apply to every controller. Copying works but spreads the same code everywhere."
+      }
+    ],
     "watchOut": "An error answered with `200` looks like success to dashboards and alerts, so outages go unnoticed.",
     "context": [
       {

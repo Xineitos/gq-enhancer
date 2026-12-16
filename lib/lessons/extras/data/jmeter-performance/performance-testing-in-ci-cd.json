@@ -40,6 +40,63 @@
       "q": "Name a way to turn \"p95 under 1,500 ms\" into a build that passes or fails.",
       "a": "Taurus passfail rules, the JMeter Maven analysis plugin, or a small script that reads statistics.json and fails on a breach."
     },
+    "checks": [
+      {
+        "q": "Which split of performance tests does the lesson recommend for a pipeline?",
+        "options": [
+          "Full load test on every build, smoke test monthly",
+          "Smoke test on every build, full load test nightly or before release",
+          "No tests in CI, only before release",
+          "Full load test on every pull request comment, smoke test before release"
+        ],
+        "correct": 1,
+        "why": "CI needs fast, cheap feedback, so every build gets a short smoke test. The full test needs time and a production-like environment."
+      },
+      {
+        "q": "Why not run the full 1-hour load test on every build?",
+        "options": [
+          "JMeter cannot run in CI at all",
+          "Full tests rarely find problems that a 2-minute smoke test would miss in CI",
+          "CI needs fast, cheap feedback; full tests need time and a realistic environment",
+          "Git cannot store large test plans"
+        ],
+        "correct": 2,
+        "why": "A 1-hour test on every push would slow developers down and cost a lot, and CI runners are rarely production-like."
+      },
+      {
+        "q": "Which files should you keep in Git?",
+        "options": [
+          "The .jmx, CSV data and properties",
+          "Only the HTML reports",
+          "Only the JTL results from every run",
+          "The JMeter installation folder"
+        ],
+        "correct": 0,
+        "why": "Versioning the plan, its data and its properties lets any pipeline run the same test."
+      },
+      {
+        "q": "What is the command for Taurus?",
+        "options": [
+          "`taurus-run`",
+          "`jmeter -t`",
+          "`mvn taurus`",
+          "`bzt`"
+        ],
+        "correct": 3,
+        "why": "Taurus is run with `bzt`. It can run JMeter plans and apply passfail rules to the results."
+      },
+      {
+        "q": "Your team uses Jenkins and wants trend graphs of results across builds. What does the lesson name?",
+        "options": [
+          "The Backend Listener",
+          "The Performance Plugin",
+          "The Plugins Manager",
+          "The Cache Manager plugin"
+        ],
+        "correct": 1,
+        "why": "Jenkins has the Performance Plugin for trend graphs over builds."
+      }
+    ],
     "context": [
       {
         "term": "Pass/fail gate",
@@ -70,6 +127,63 @@
       "q": "Which step makes the build fail when an NFR is missed, and how?",
       "a": "\"Gate on NFRs\": the Groovy script exits with code 1 when a limit is broken, and a non-zero exit fails the job."
     },
+    "checks": [
+      {
+        "q": "When does the `perf-smoke` workflow run?",
+        "options": [
+          "Once a night",
+          "Only when a release is tagged",
+          "On every push",
+          "Only when started by hand"
+        ],
+        "correct": 2,
+        "why": "`on: [push]` triggers the workflow on every push to the repository."
+      },
+      {
+        "q": "What load does the workflow's test apply?",
+        "options": [
+          "10 users for 120 seconds",
+          "120 users for 10 seconds",
+          "10 users for 120 minutes",
+          "50 users for 5 minutes"
+        ],
+        "correct": 0,
+        "why": "`-Jusers=10 -Jduration=120` sets 10 users and a duration of 120 seconds, the 2-minute smoke test."
+      },
+      {
+        "q": "Why does the upload step have `if: always()`?",
+        "options": [
+          "To upload the report twice",
+          "To skip the upload on success",
+          "To make the whole job run faster on the runner",
+          "To save the report even when the gate fails"
+        ],
+        "correct": 3,
+        "why": "Without it, a failed gate would stop the job before the upload. A failing build is exactly when you need the report."
+      },
+      {
+        "q": "How does the runner run gate.groovy with no separate Groovy install?",
+        "options": [
+          "GitHub runners include Groovy",
+          "It uses the Groovy jars in JMeter's lib folder",
+          "The script is converted to Java first by the runner",
+          "Taurus installs Groovy on the fly"
+        ],
+        "correct": 1,
+        "why": "`java -cp \"apache-jmeter-5.6.3/lib/*\" groovy.ui.GroovyMain` uses the Groovy jars that ship with JMeter."
+      },
+      {
+        "q": "Which file does the gate step read?",
+        "options": [
+          "`out.jtl`",
+          "`api.jmx`",
+          "`report/statistics.json`",
+          "`report/content/statistics.html`"
+        ],
+        "correct": 2,
+        "why": "The gate reads statistics.json, which the HTML report writes with per-transaction numbers."
+      }
+    ],
     "context": [
       {
         "term": "Workflow, job, step",
@@ -93,6 +207,63 @@
       "q": "Total `errorPct` is 0.8 and Search's `pct2ResTime` is 1,620. Does the gate pass?",
       "a": "No. 0.8% errors is fine, but Search's p95 is over 1,500 ms, so it prints FAIL and exits with code 1."
     },
+    "checks": [
+      {
+        "q": "Total error rate is 0.8% and every transaction's p95 is under 1,500 ms. What does the gate print?",
+        "options": [
+          "`All NFRs passed`",
+          "`FAIL: Error rate 0.8% > 1%`",
+          "Nothing, and it exits with 1",
+          "`FAIL` for every transaction"
+        ],
+        "correct": 0,
+        "why": "0.8% is not over 1% and no p95 is over 1,500 ms, so the failures list stays empty."
+      },
+      {
+        "q": "Checkout's p95 is 1,620 ms and the error rate is 0.5%. What happens?",
+        "options": [
+          "The gate passes, as errors are low",
+          "The gate prints a warning for Checkout but still passes",
+          "Only the error rate is checked",
+          "It prints a FAIL for Checkout and exits with 1"
+        ],
+        "correct": 3,
+        "why": "1,620 is over 1,500, so a failure is added. Any failure makes the script print it and call `System.exit(1)`."
+      },
+      {
+        "q": "In statistics.json, what is `pct2ResTime` by default?",
+        "options": [
+          "The 90th percentile",
+          "The 95th percentile",
+          "The 99th percentile",
+          "The average response time"
+        ],
+        "correct": 1,
+        "why": "By default pct1 is the 90th, pct2 the 95th and pct3 the 99th percentile."
+      },
+      {
+        "q": "Why does the script call `System.exit(1)` when there are failures?",
+        "options": [
+          "To restart the test",
+          "To delete the report",
+          "A non-zero exit code fails the pipeline step",
+          "To print the failures to the screen in red"
+        ],
+        "correct": 2,
+        "why": "CI treats a non-zero exit code as a failed step, so the build fails when an NFR is broken."
+      },
+      {
+        "q": "The Total error rate is exactly 1.0%. Does the gate fail on it?",
+        "options": [
+          "No, the check is over 1.0",
+          "Yes, 1% is the limit",
+          "Yes, any error fails it",
+          "Only if a p95 is also high"
+        ],
+        "correct": 0,
+        "why": "The check is `errorPct > 1.0`, and 1.0 is not greater than 1.0, so this line adds no failure."
+      }
+    ],
     "context": [
       {
         "term": "statistics.json",
@@ -116,6 +287,63 @@
       "q": "Why lower the threshold on purpose until the build fails?",
       "a": "To prove the gate works. A gate that has never failed might not be wired up correctly."
     },
+    "checks": [
+      {
+        "q": "How does the lab handle login for the main group?",
+        "options": [
+          "Each request logs in again",
+          "Log in in a setUp group and save the token as a property",
+          "Hard-code a token copied from Postman into every request",
+          "Log in in a tearDown group"
+        ],
+        "correct": 1,
+        "why": "Logging in once in setUp and sharing the token through a property avoids a login per request."
+      },
+      {
+        "q": "Which order of calls does the main group make?",
+        "options": [
+          "DELETE, PUT, GET by id, POST, GET list",
+          "POST, DELETE, GET list, PUT, GET by id",
+          "GET list, POST, GET by id, PUT, DELETE",
+          "PUT, POST, GET list, DELETE, GET by id"
+        ],
+        "correct": 2,
+        "why": "The CRUD chain lists, creates, reads the new item, updates it, then deletes it, so data stays clean."
+      },
+      {
+        "q": "Why does the lab break the gate on purpose by lowering the threshold?",
+        "options": [
+          "To make the build faster",
+          "To skip the gate in all future runs of the pipeline",
+          "To reset the trend graph",
+          "To prove the gate really fails builds"
+        ],
+        "correct": 3,
+        "why": "A gate that never fails might be broken. Forcing a failure shows it actually stops the build."
+      },
+      {
+        "q": "How are host, users and duration parameterized in the lab?",
+        "options": [
+          "With `__P()`",
+          "With `__Random()`",
+          "With `__UUID()`",
+          "With a CSV file"
+        ],
+        "correct": 0,
+        "why": "`__P()` reads properties, so the pipeline can pass values with `-J`."
+      },
+      {
+        "q": "What load does the lab run locally before setting up the pipeline?",
+        "options": [
+          "10 users for 2 minutes",
+          "50 users for 5 minutes",
+          "100 users for 1 hour",
+          "1 user for 1 loop"
+        ],
+        "correct": 1,
+        "why": "The lab runs 50 users for 5 minutes locally. The pipeline smoke test is smaller."
+      }
+    ],
     "context": [
       {
         "term": "json-server",
@@ -134,6 +362,63 @@
       "q": "A team runs the full 1-hour load test on every push. What would you change?",
       "a": "Run a short smoke test per build and move the full test to nightly or pre-release. CI needs fast, cheap feedback."
     },
+    "checks": [
+      {
+        "q": "Which answer best describes adding performance testing to CI/CD?",
+        "options": [
+          "Run the full load test by hand before each release and email the results",
+          "Version scripts, smoke-test each build, gate on NFRs, publish reports",
+          "Add View Results Tree to the build",
+          "Replace functional tests with load tests"
+        ],
+        "correct": 1,
+        "why": "Version the scripts, run a short smoke load every build, gate on errors and percentiles, publish the report and run full tests nightly."
+      },
+      {
+        "q": "Why keep CI performance tests short?",
+        "options": [
+          "Short tests are more accurate",
+          "JMeter cannot run long in Docker",
+          "CI needs fast, cheap feedback",
+          "Long tests break the HTML report"
+        ],
+        "correct": 2,
+        "why": "Developers need quick answers on each build. Full tests need a production-like environment and time."
+      },
+      {
+        "q": "Which of these is a way to run JMeter in a pipeline?",
+        "options": [
+          "jmeter-maven-plugin",
+          "Eclipse MAT",
+          "VisualVM",
+          "Lighthouse CI"
+        ],
+        "correct": 0,
+        "why": "JMeter runs in pipelines via plain CLI in Docker, jmeter-maven-plugin or Taurus. The others are analysis tools."
+      },
+      {
+        "q": "Every build passes the gate, but p95 has crept up over ten builds. What would show this?",
+        "options": [
+          "Lowering the number of users",
+          "Removing the gate",
+          "Running JMeter in GUI mode",
+          "Trending results over builds"
+        ],
+        "correct": 3,
+        "why": "A trend graph across builds shows slow drift that a single pass/fail gate cannot see."
+      },
+      {
+        "q": "What should the CI gate check?",
+        "options": [
+          "Only the average response time",
+          "Error rate and percentiles",
+          "The size of the .jmx file",
+          "The number of samplers"
+        ],
+        "correct": 1,
+        "why": "Gating on error rate and percentiles such as p95 matches how NFRs are written. Averages hide slow outliers."
+      }
+    ],
     "context": []
   }
 ]

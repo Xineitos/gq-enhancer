@@ -44,6 +44,63 @@
       "q": "`ReportBuilder` is a prototype bean, and two different services each inject it. How many copies are created?",
       "a": "Two — a prototype is created fresh for each injection."
     },
+    "checks": [
+      {
+        "q": "Which scope gives one instance for the whole web application, tied to its `ServletContext`?",
+        "options": [
+          "`session`",
+          "`request`",
+          "`application`",
+          "`prototype`"
+        ],
+        "correct": 2,
+        "why": "`application` scope means one instance per `ServletContext`. `session` is one per user session and `request` one per HTTP request."
+      },
+      {
+        "q": "`ReportBuilder` has `@Scope(\"prototype\")`. Two different services each inject it. How many `ReportBuilder` objects exist?",
+        "options": [
+          "One, shared by both services",
+          "Two, one for each injection",
+          "None until a method is called",
+          "One per HTTP request made"
+        ],
+        "correct": 1,
+        "why": "A prototype bean is created fresh every time it is requested, and each injection is a request. So each service gets its own copy."
+      },
+      {
+        "q": "You need a shopping cart that belongs to one logged-in user and lasts across all their requests. Which scope fits?",
+        "options": [
+          "`session`",
+          "`singleton`",
+          "`request`",
+          "`prototype`"
+        ],
+        "correct": 0,
+        "why": "`session` scope keeps one instance per HTTP session, so each user has their own cart. `request` would lose the cart after every request."
+      },
+      {
+        "q": "`PriceService` has only `@Service` on it. Two controllers inject it. What do they receive?",
+        "options": [
+          "Two separate copies",
+          "A new copy on every method call",
+          "One copy per user session",
+          "The very same instance"
+        ],
+        "correct": 3,
+        "why": "With no `@Scope`, a bean is a `singleton`: one instance per container, shared everywhere it is injected."
+      },
+      {
+        "q": "You want an object that holds data for a single HTTP call and is thrown away once the response is sent. Which scope?",
+        "options": [
+          "`application`",
+          "`singleton`",
+          "`request`",
+          "`session`"
+        ],
+        "correct": 2,
+        "why": "`request` scope creates one instance per HTTP request. `session` would keep it for the user's whole session."
+      }
+    ],
     "context": [
       {
         "term": "Spring container",
@@ -78,6 +135,63 @@
       "q": "How do you fix `CheckoutService` without changing its scope?",
       "a": "Drop the `currentUser` field and use `user` only as a parameter or local variable inside `checkout`."
     },
+    "checks": [
+      {
+        "q": "In `CheckoutService`, why is the `currentUser` field a bug?",
+        "options": [
+          "Fields in a `@Service` are not allowed",
+          "One shared instance serves every request at once",
+          "Spring resets fields after every request",
+          "A `String` field cannot be changed"
+        ],
+        "correct": 1,
+        "why": "The singleton is shared by all threads. While one user checks out, another thread can overwrite `currentUser` with someone else's name."
+      },
+      {
+        "q": "You test checkout on your own and it always works. Why can the `currentUser` bug still be there?",
+        "options": [
+          "It only appears when two users check out at the same time",
+          "Spring hides it while you run in test mode",
+          "It only appears after the app restarts",
+          "It only appears with a prototype bean"
+        ],
+        "correct": 0,
+        "why": "With one user there is nobody to overwrite the field. The bug shows up only when requests run at the same moment."
+      },
+      {
+        "q": "Which fix keeps `CheckoutService` a safe singleton?",
+        "options": [
+          "Make `currentUser` a `static` field instead",
+          "Set `currentUser` back to `null` at the end of `checkout`",
+          "Keep the user in a local variable inside `checkout`",
+          "Give the field a default value in the constructor"
+        ],
+        "correct": 2,
+        "why": "Each call gets its own local variables, so no thread can see another's user. A `static` field is still shared, and resetting it does not stop overlap."
+      },
+      {
+        "q": "Which field is safe to keep in a singleton service?",
+        "options": [
+          "`private String currentOrderId;`",
+          "`private List<Item> cartItems = new ArrayList<>();`",
+          "`private Long lastUserId;`",
+          "`private final OrderRepository repo;`"
+        ],
+        "correct": 3,
+        "why": "A `final` dependency never changes and holds no per-request data. The other fields store data that differs per user or request."
+      },
+      {
+        "q": "A singleton service needs to remember each user's choices between their requests. Where should that data live?",
+        "options": [
+          "In a field of the singleton",
+          "In a `static` field",
+          "In a session-scoped bean",
+          "In a local variable"
+        ],
+        "correct": 2,
+        "why": "A session-scoped bean gives each user their own copy that lasts across requests. A local variable is lost when the method ends."
+      }
+    ],
     "watchOut": "The bug never shows when you test alone — only when two users check out at the same moment.",
     "context": [
       {
@@ -108,6 +222,63 @@
       "q": "Put these in order: `@PostConstruct` runs, the constructor runs, dependencies are injected.",
       "a": "Constructor, then injection, then `@PostConstruct` — so every dependency is ready when it runs."
     },
+    "checks": [
+      {
+        "q": "In what order does Spring prepare a bean?",
+        "options": [
+          "Create it, inject dependencies, then call `@PostConstruct`",
+          "Call `@PostConstruct`, then create it, then inject",
+          "Create it, call `@PostConstruct`, then inject dependencies",
+          "Inject dependencies, then create it, then call `@PostConstruct`"
+        ],
+        "correct": 0,
+        "why": "Spring builds the object, fills in its dependencies, and only then calls `@PostConstruct`, so that method can safely use them."
+      },
+      {
+        "q": "`CacheWarmer.warmUp()` calls `repo.findTopSellers()`. Why is `@PostConstruct` a good place for this?",
+        "options": [
+          "It runs before the constructor",
+          "It runs once per HTTP request",
+          "It runs after `repo` has been injected",
+          "It runs only when the app shuts down"
+        ],
+        "correct": 2,
+        "why": "`@PostConstruct` runs after injection and before the bean is used, so `repo` is ready to call."
+      },
+      {
+        "q": "A prototype bean opens a file and has a `@PreDestroy` method that closes it. What happens on shutdown?",
+        "options": [
+          "Spring closes it with `@PreDestroy`",
+          "Spring closes it after a short delay",
+          "Spring throws an error on shutdown",
+          "`@PreDestroy` is never called, so the file stays open"
+        ],
+        "correct": 3,
+        "why": "Spring stops tracking a prototype once it hands it out, so it never calls its `@PreDestroy`. You must clean it up yourself."
+      },
+      {
+        "q": "A `@Bean` method creates a pool class you cannot edit. How do you make Spring call its `close()` method on shutdown?",
+        "options": [
+          "Add `@PreDestroy` to the pool's source code",
+          "Use `@Bean(destroyMethod = \"close\")`",
+          "Use `@Scope(\"prototype\")` on the `@Bean` method",
+          "Call `close()` from the `@Bean` method"
+        ],
+        "correct": 1,
+        "why": "`@Bean` can name a `destroyMethod` for code you cannot annotate. Calling `close()` inside the `@Bean` method would close the pool before anyone uses it."
+      },
+      {
+        "q": "In a Spring Boot 3 project, which package do `@PostConstruct` and `@PreDestroy` come from?",
+        "options": [
+          "`javax.annotation`",
+          "`jakarta.annotation`",
+          "`org.springframework.beans`",
+          "`java.lang.annotation`"
+        ],
+        "correct": 1,
+        "why": "Boot 3 uses `jakarta.annotation`. `javax.annotation` is the Boot 2 package, so old imports will not compile."
+      }
+    ],
     "watchOut": "A prototype bean that opens files or connections must be cleaned up by you — its `@PreDestroy` is never called.",
     "context": [
       {
@@ -143,6 +314,63 @@
       "q": "A singleton injects the prototype `ReportBuilder` directly, as a field. How many `ReportBuilder`s does it ever use?",
       "a": "One — injection happens only once, when the singleton is created."
     },
+    "checks": [
+      {
+        "q": "A prototype `ReportBuilder` is injected into a field of singleton `ReportService`. `build()` is called three times. How many builders are used?",
+        "options": [
+          "Three, one per call",
+          "One, reused every time",
+          "Two, then it is reused",
+          "None, the injection fails"
+        ],
+        "correct": 1,
+        "why": "Injection happens only once, when the singleton is created. The singleton then keeps that single prototype instance forever."
+      },
+      {
+        "q": "In the `ReportService` example, what does each `builders.getObject()` call give you?",
+        "options": [
+          "The same builder as last time",
+          "The `ObjectProvider` itself",
+          "A new `ReportBuilder` instance",
+          "A `null` until one is injected"
+        ],
+        "correct": 2,
+        "why": "`ObjectProvider<T>` asks Spring for the bean each time. Because `ReportBuilder` is a prototype, every call returns a fresh copy."
+      },
+      {
+        "q": "A teammate writes `this.builder = builders.getObject();` in the constructor and uses `builder` in every call. What is the result?",
+        "options": [
+          "The same builder is reused on every call",
+          "A fresh builder is made on every call",
+          "It fails to compile",
+          "Spring injects a scoped proxy instead"
+        ],
+        "correct": 0,
+        "why": "`getObject()` was called once, so only one builder exists. Store the `ObjectProvider` and call `getObject()` each time you need a new one."
+      },
+      {
+        "q": "A constructor calls `repo.findAll()`, but `repo` is a field filled with `@Autowired`. What happens when Spring creates the bean?",
+        "options": [
+          "It works, Spring fills fields first",
+          "Spring delays the constructor until ready",
+          "It returns an empty list",
+          "It fails with a `NullPointerException`"
+        ],
+        "correct": 3,
+        "why": "Spring only fills injected fields after the constructor finishes. During the constructor `repo` is still `null`."
+      },
+      {
+        "q": "Setup code needs field-injected dependencies. Where should it go?",
+        "options": [
+          "In the constructor",
+          "In a `static` block",
+          "In a `@PostConstruct` method",
+          "In a `@PreDestroy` method"
+        ],
+        "correct": 2,
+        "why": "`@PostConstruct` runs after all injection is done. The constructor and `static` blocks run before the fields are filled."
+      }
+    ],
     "watchOut": "Store the `ObjectProvider`, not the bean, and call `getObject()` each time you need a fresh copy.",
     "context": [
       {

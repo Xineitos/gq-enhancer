@@ -27,6 +27,63 @@
       "q": "Why does `def user = \"${username}\"` inside a cached Groovy script cause trouble?",
       "a": "JMeter pastes the value in before compiling, so each value creates a new script text. Caching stops working, and odd values can inject code."
     },
+    "checks": [
+      {
+        "q": "Why does BeanShell become a bottleneck under load?",
+        "options": [
+          "It is interpreted on every call",
+          "It can only run in GUI mode",
+          "It sends each request twice",
+          "It cannot read JMeter variables"
+        ],
+        "correct": 0,
+        "why": "BeanShell re-reads the script every time it runs. JSR223 Groovy compiles once and reuses the cached result."
+      },
+      {
+        "q": "Which option should you tick on a JSR223 element that uses Groovy?",
+        "options": [
+          "Retrieve all embedded resources",
+          "Interpret condition as variable expression",
+          "Cache compiled script",
+          "Recycle on EOF"
+        ],
+        "correct": 2,
+        "why": "\"Cache compiled script\" makes Groovy compile the script once and reuse it, which is what makes it fast."
+      },
+      {
+        "q": "A JSR223 script contains `def id = \"${orderId}\"`. What should it say instead?",
+        "options": [
+          "`def id = \"$orderId\"`",
+          "`def id = props.get(\"${orderId}\")`",
+          "`def id = ${orderId}` with no quotes",
+          "`def id = vars.get(\"orderId\")`"
+        ],
+        "correct": 3,
+        "why": "Read values with `vars.get` (or the Parameters field). Pasting `${orderId}` puts each new value into the script text itself."
+      },
+      {
+        "q": "`${var}` inside a script works for 1 user. Why does it push CPU up under load?",
+        "options": [
+          "Each new value makes a new script to compile",
+          "Groovy cannot cache any script that uses strings",
+          "JMeter logs every value it swaps in",
+          "Variables are copied to every thread"
+        ],
+        "correct": 0,
+        "why": "JMeter swaps the value into the text before Groovy compiles it. A new value means a new script, so the cache stops helping."
+      },
+      {
+        "q": "Besides CPU, what other risk comes from pasting `${var}` into a script?",
+        "options": [
+          "The variable is shared with every other thread",
+          "A value with quotes or code becomes part of the script",
+          "The script can no longer write anything to jmeter.log",
+          "The sampler stops sending its request body"
+        ],
+        "correct": 1,
+        "why": "The value is pasted into the code before it runs, so quotes or code inside it change the script itself."
+      }
+    ],
     "watchOut": "`${var}` inside a script looks harmless and works fine for 1 user. The cost only shows up under load.",
     "context": [
       {
@@ -57,6 +114,63 @@
       "q": "A setUp Thread Group saves a token with `vars.put`. Can the main Thread Group read it with `vars.get`?",
       "a": "No. Variables belong to one thread. Share it with `props.put` and read it with `props.get`."
     },
+    "checks": [
+      {
+        "q": "You need to store a value that belongs to one virtual user only. Which object do you use?",
+        "options": [
+          "`props`",
+          "`vars`",
+          "`log`",
+          "`ctx`"
+        ],
+        "correct": 1,
+        "why": "`vars` are per thread, which means per user. `props` are shared by every thread."
+      },
+      {
+        "q": "A token created in the setUp Thread Group must be read by the main Thread Group. Which object carries it?",
+        "options": [
+          "`props`",
+          "`vars`",
+          "`prev`",
+          "`sampler`"
+        ],
+        "correct": 0,
+        "why": "Properties are shared by all threads, so they can pass data between thread groups. Variables stay inside one thread."
+      },
+      {
+        "q": "Each user stores its own session ID in `props`. What goes wrong?",
+        "options": [
+          "`props` cannot hold text values",
+          "The session IDs are encrypted",
+          "Other users overwrite it mid-test",
+          "Nothing, `props` are per user"
+        ],
+        "correct": 2,
+        "why": "`props` is shared by everyone, so the last user to write wins and the others send the wrong session ID."
+      },
+      {
+        "q": "In a JSR223 PreProcessor you want to change the URL of the request about to be sent. Which object do you use?",
+        "options": [
+          "`prev`",
+          "`AssertionResult`",
+          "`log`",
+          "`sampler`"
+        ],
+        "correct": 3,
+        "why": "In pre-processors, `sampler` is the current request, so you can change its URL, headers or body before it goes out."
+      },
+      {
+        "q": "How does a JSR223 Assertion mark the response as failed?",
+        "options": [
+          "`prev.setFailure(true)`",
+          "`AssertionResult.setFailure(true)`",
+          "`vars.put(\"failed\", \"true\")`",
+          "`log.error(\"failed\")`"
+        ],
+        "correct": 1,
+        "why": "In a JSR223 Assertion, `AssertionResult.setFailure(true)` fails it, and `setFailureMessage` explains why. Logging alone fails nothing."
+      }
+    ],
     "watchOut": "`props` is shared by everyone. Store a per-user value there and other users overwrite it mid-test.",
     "context": [
       {
@@ -87,6 +201,63 @@
       "q": "What values can `qty` take from `new Random().nextInt(5) + 1`?",
       "a": "1, 2, 3, 4 or 5. `nextInt(5)` gives 0 to 4, and adding 1 shifts it."
     },
+    "checks": [
+      {
+        "q": "In the script, which values can `new Random().nextInt(5) + 1` give for `qty`?",
+        "options": [
+          "0 to 4",
+          "0 to 5",
+          "1 to 5",
+          "1 to 6"
+        ],
+        "correct": 2,
+        "why": "`nextInt(5)` gives 0 to 4. Adding 1 shifts it to 1 to 5, so the quantity is never zero."
+      },
+      {
+        "q": "What does `JsonOutput.toJson(body)` do?",
+        "options": [
+          "Sends the body to the server",
+          "Parses a JSON response into a map",
+          "Checks the JSON for errors",
+          "Turns the Groovy map into JSON text"
+        ],
+        "correct": 3,
+        "why": "`JsonOutput.toJson` converts the map into a JSON string, which is then stored with `vars.put`."
+      },
+      {
+        "q": "How does the HTTP Request use the body built by the script?",
+        "options": [
+          "`${orderBody}` in the Body Data",
+          "`vars.get(\"orderBody\")` in the URL path",
+          "The script sends it on its own",
+          "`props.get(\"orderBody\")` in a header"
+        ],
+        "correct": 0,
+        "why": "The script saves the JSON with `vars.put(\"orderBody\", ...)`, and the request's Body Data refers to it as `${orderBody}`."
+      },
+      {
+        "q": "The test runs on 15 December 2026. What does `new Date().format(\"yyyy-MM-dd\")` give?",
+        "options": [
+          "`15-12-2026`",
+          "`2026-12-15`",
+          "`2026-15-12`",
+          "`12/15/2026`"
+        ],
+        "correct": 1,
+        "why": "The pattern `yyyy-MM-dd` gives a four-digit year, then month, then day, joined by dashes."
+      },
+      {
+        "q": "Why is this code in a JSR223 PreProcessor rather than a PostProcessor?",
+        "options": [
+          "PostProcessors cannot use `vars.put`",
+          "PreProcessors run faster than PostProcessors",
+          "PostProcessors cannot import Groovy classes such as JsonOutput",
+          "The body must be ready before the request is sent"
+        ],
+        "correct": 3,
+        "why": "Pre-processors run before their sampler, so `${orderBody}` already holds fresh JSON when the request goes out."
+      }
+    ],
     "context": [
       {
         "term": "`JsonOutput.toJson`",
@@ -110,6 +281,63 @@
       "q": "The response is `{\"status\":\"OK\"}` but took 2,400 ms. Does the sample pass?",
       "a": "No. The status check passes, but `prev.getTime() > 2000` fails it with \"Too slow: 2400 ms\"."
     },
+    "checks": [
+      {
+        "q": "The response is `{\"status\":\"ERROR\"}` and took 500 ms. What does the assertion do?",
+        "options": [
+          "Passes, since it was fast",
+          "Fails with \"Status was ERROR\"",
+          "Fails with \"Too slow: 500 ms\"",
+          "Throws an error and stops the test"
+        ],
+        "correct": 1,
+        "why": "The status is not OK, so the first `if` fails the assertion. 500 ms is under the 2,000 ms limit, so the second check passes."
+      },
+      {
+        "q": "The status is OK but the response took 2,500 ms. What happens?",
+        "options": [
+          "It fails with \"Too slow: 2500 ms\"",
+          "It passes, since the status is OK",
+          "It fails with \"Status was OK\"",
+          "It passes, because time is not checked"
+        ],
+        "correct": 0,
+        "why": "`prev.getTime()` is 2,500, which is over 2,000, so the second check fails the assertion with that message."
+      },
+      {
+        "q": "What is `JsonSlurper` used for in this script?",
+        "options": [
+          "Building a new JSON request body to send to the server",
+          "Saving the response to a file",
+          "Turning the response text into an object you can read",
+          "Timing how long the response took"
+        ],
+        "correct": 2,
+        "why": "`parseText` turns the JSON text into an object, so the script can read fields such as `json.status`."
+      },
+      {
+        "q": "The status is OK and the response took exactly 2,000 ms. What does the assertion do?",
+        "options": [
+          "Fails with \"Too slow: 2000 ms\"",
+          "Fails with \"Status was OK\"",
+          "Throws an error",
+          "Passes"
+        ],
+        "correct": 3,
+        "why": "The check is `> 2000`, and 2,000 is not greater than 2,000, so neither `if` fires."
+      },
+      {
+        "q": "The status is ERROR and the response took 3,000 ms. Which failure message is left at the end?",
+        "options": [
+          "\"Status was ERROR\"",
+          "Both messages joined together",
+          "\"Too slow: 3000 ms\"",
+          "No message, only the failure flag"
+        ],
+        "correct": 2,
+        "why": "Both checks fail, and each calls `setFailureMessage`. The second call replaces the first, so the time message is what remains."
+      }
+    ],
     "context": [
       {
         "term": "`JsonSlurper`",
@@ -128,6 +356,63 @@
       "q": "`pickedProduct` is p11. What path does this request call?",
       "a": "`/api/orders/p11`, because `setPath` joins the fixed text with the variable's value."
     },
+    "checks": [
+      {
+        "q": "In a JSR223 PreProcessor, what is `sampler`?",
+        "options": [
+          "The result of the last request",
+          "The request about to be sent",
+          "The whole Thread Group",
+          "The response that just arrived"
+        ],
+        "correct": 1,
+        "why": "Pre-processors run before their sampler, so `sampler` is the request you can still change."
+      },
+      {
+        "q": "The property `adminToken` is `abc123`. Which header does the script add?",
+        "options": [
+          "`Authorization: abc123`",
+          "`Bearer: abc123`",
+          "`Authorization: Bearer abc123`",
+          "`Authorization: Bearer adminToken`"
+        ],
+        "correct": 2,
+        "why": "The header name is `Authorization`, and its value is the text `Bearer ` plus the property's value."
+      },
+      {
+        "q": "`pickedProduct` is 42. Which path does the request use after the script runs?",
+        "options": [
+          "`/api/orders/42`",
+          "`/api/orders/pickedProduct`",
+          "`/api/orders/`",
+          "`/api/products/42`"
+        ],
+        "correct": 0,
+        "why": "`setPath` joins `/api/orders/` with the value of `vars.get(\"pickedProduct\")`, which is 42."
+      },
+      {
+        "q": "Why does the script read the token from `props` rather than `vars`?",
+        "options": [
+          "`vars` cannot hold tokens longer than 20 characters",
+          "`props` are read faster than `vars` by Groovy",
+          "`vars` are cleared before every request",
+          "The token is shared by all threads"
+        ],
+        "correct": 3,
+        "why": "The admin token is set once, for example in a setUp group, and shared. Properties are what all threads can read."
+      },
+      {
+        "q": "What would you have to change to send the request to `/api/orders/7` instead of the picked product?",
+        "options": [
+          "Add a header with the value 7",
+          "Set `pickedProduct` to 7 before the script runs",
+          "Change `props.get` to `vars.get`",
+          "Move the whole script into a JSR223 PostProcessor instead"
+        ],
+        "correct": 1,
+        "why": "The path is built from `pickedProduct`, so setting that variable to 7 makes the script build `/api/orders/7`."
+      }
+    ],
     "context": [
       {
         "term": "HTTP header",
@@ -153,6 +438,63 @@
       "q": "User 3's request fails. Which file is written, and what goes in it?",
       "a": "`errors_3.log` gets the time, label, response code and the first 500 characters of the response."
     },
+    "checks": [
+      {
+        "q": "When does the JSR223 Listener script write to a file?",
+        "options": [
+          "After every sample",
+          "Only when the sample failed",
+          "Only at the end of the test",
+          "Only when the response is over 500 characters"
+        ],
+        "correct": 1,
+        "why": "The `if (!prev.isSuccessful())` check means it writes only for failed samples."
+      },
+      {
+        "q": "Why does the script write one file per thread?",
+        "options": [
+          "So users do not write over each other",
+          "Because Groovy can only open one file per thread",
+          "So each file stays under 500 characters",
+          "Because jmeter.log is full"
+        ],
+        "correct": 0,
+        "why": "Separate files per thread stop users from writing into the same file at once and mixing up each other's errors."
+      },
+      {
+        "q": "What does `.take(500)` do to the response body?",
+        "options": [
+          "Waits 500 ms before reading it",
+          "Skips the first 500 characters",
+          "Keeps only the first 500 characters",
+          "Keeps only bodies under 500 bytes"
+        ],
+        "correct": 2,
+        "why": "`take(500)` returns the first 500 characters, so each entry stays short and readable."
+      },
+      {
+        "q": "Thread number 7 gets a failed response. Which file does the script write to?",
+        "options": [
+          "`errors.log`",
+          "`jmeter.log`",
+          "`errors_ctx.log`",
+          "`errors_7.log`"
+        ],
+        "correct": 3,
+        "why": "The file name includes `ctx.getThreadNum()`, which is 7 for that thread."
+      },
+      {
+        "q": "What does `<<` do on the File in this script?",
+        "options": [
+          "Adds the text to the end of the file",
+          "Replaces the whole file with the text",
+          "Reads the file into a variable",
+          "Deletes the file before writing"
+        ],
+        "correct": 0,
+        "why": "On a File, `<<` appends text, so each failure is added after the previous ones."
+      }
+    ],
     "context": [
       {
         "term": "`<<` on a File",
@@ -176,6 +518,63 @@
       "q": "A Response Assertion could check for \"Order confirmed\". Should you write a Groovy assertion instead?",
       "a": "No. Use the GUI element when it does the job cleanly; script only logic it can't handle."
     },
+    "checks": [
+      {
+        "q": "How do you share data between thread groups?",
+        "options": [
+          "Save it with `vars.put` in one group",
+          "Save it as a property with `props.put`",
+          "Write it into the HTTP Request Defaults",
+          "Pass it in the response body"
+        ],
+        "correct": 1,
+        "why": "Properties, set with `props.put` or `__setProperty`, are shared by all threads. Variables cannot cross thread groups."
+      },
+      {
+        "q": "Which task is a good reason to write a script instead of using GUI elements?",
+        "options": [
+          "Adding a fixed 3-second think time",
+          "Setting the server name once for all requests",
+          "Building a JSON body with random and dated fields",
+          "Reading usernames from a CSV file"
+        ],
+        "correct": 2,
+        "why": "Script for logic the GUI cannot do cleanly, such as dynamic bodies. The others already have simple GUI elements."
+      },
+      {
+        "q": "An interviewer asks why JSR223 Groovy is faster than BeanShell. What do you say?",
+        "options": [
+          "Groovy is compiled and cached",
+          "Groovy runs on the server, not on JMeter",
+          "Groovy skips writing to jmeter.log",
+          "Groovy sends fewer requests"
+        ],
+        "correct": 0,
+        "why": "Groovy compiles once and reuses the cached script. BeanShell is interpreted on every call."
+      },
+      {
+        "q": "A candidate stores a value with `vars.put` in a setUp group, but the main group reads null. Why?",
+        "options": [
+          "`vars.put` only works inside a JSR223 Sampler, not a PreProcessor",
+          "The setUp group runs after the main group",
+          "The value was too long to store",
+          "Variables belong to one thread and cannot cross groups"
+        ],
+        "correct": 3,
+        "why": "Each thread has its own variables. To pass data between groups, use a property instead."
+      },
+      {
+        "q": "Besides speed, what other advantage of Groovy over BeanShell do interview answers mention?",
+        "options": [
+          "It needs no JMeter installation on the load machine at all",
+          "It records scripts on its own",
+          "It has modern, maintained Java-compatible syntax",
+          "It runs every script in GUI mode"
+        ],
+        "correct": 2,
+        "why": "Groovy is modern and actively maintained, and its syntax works with Java, while BeanShell is the old option."
+      }
+    ],
     "context": []
   }
 ]

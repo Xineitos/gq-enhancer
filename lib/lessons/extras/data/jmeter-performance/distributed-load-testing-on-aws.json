@@ -28,6 +28,63 @@
       "q": "The target TPS isn't reached, the server sits at 25% CPU, and JMeter's machine is at 90%. What next?",
       "a": "Scale out. The generator is the limit, not the server, so add more load generators."
     },
+    "checks": [
+      {
+        "q": "During a test, the JMeter machine's CPU sits at 90%. What does this tell you?",
+        "options": [
+          "The server under test is the bottleneck and needs more CPU",
+          "The generator is overloaded and you should scale out",
+          "The test is running at its most accurate",
+          "The ramp-up period is too long"
+        ],
+        "correct": 1,
+        "why": "JMeter CPU over 70 to 80% is a sign the generator is the limit, so its own slowness distorts the results."
+      },
+      {
+        "q": "The target TPS is never reached, yet the server's CPU and memory are nearly idle. What is the likely cause?",
+        "options": [
+          "The server is too powerful to test",
+          "The NFRs are set too high for this server to reach",
+          "The load generator cannot produce enough load",
+          "The database is caching everything"
+        ],
+        "correct": 2,
+        "why": "If the server has room to spare but the rate is missed, the generator is the bottleneck. Scale out to more machines."
+      },
+      {
+        "q": "Roughly how many threads can one tuned load generator handle?",
+        "options": [
+          "A few hundred to a couple of thousand",
+          "Exactly 100, whatever the script or think time",
+          "About 50, because of Java limits",
+          "Over 100,000 on any laptop"
+        ],
+        "correct": 0,
+        "why": "It depends on script weight, think time and response size, but a few hundred to a couple of thousand is typical."
+      },
+      {
+        "q": "The target is 5,000 users, and one laptop tops out at 800 threads. What should you do?",
+        "options": [
+          "Run all 5,000 threads on the laptop anyway and wait longer",
+          "Lower the target to 800 users",
+          "Add more think time to the laptop's users",
+          "Distribute the load across several workers"
+        ],
+        "correct": 3,
+        "why": "One machine cannot reach 5,000 users, so spread them across several generators."
+      },
+      {
+        "q": "GC logs from the JMeter machine show long pauses during the test. What does that mean?",
+        "options": [
+          "The server under test has a memory leak in its old generation",
+          "The generator is struggling and may distort results",
+          "The test is perfectly healthy",
+          "The network is too fast"
+        ],
+        "correct": 1,
+        "why": "JMeter's own GC pauses delay requests and add to measured times, a sign you need more or bigger generators."
+      }
+    ],
     "context": [
       {
         "term": "Network saturation",
@@ -47,6 +104,63 @@
       "q": "Four workers run a plan whose Thread Group is set to 250 threads. How many users hit the server?",
       "a": "1,000. Each worker runs the full 250 threads: `4 × 250`."
     },
+    "checks": [
+      {
+        "q": "You run 4 workers with the thread count set to 250. How many users hit the server?",
+        "options": [
+          "250",
+          "62",
+          "1,000",
+          "1,250"
+        ],
+        "correct": 2,
+        "why": "Each worker runs the full thread count: 4 × 250 = 1,000 users."
+      },
+      {
+        "q": "You want 600 users in total across 3 workers. What thread count do you set?",
+        "options": [
+          "200",
+          "600",
+          "1,800",
+          "3"
+        ],
+        "correct": 0,
+        "why": "The count is per worker, not shared out. 3 × 200 = 600. Setting 600 would send 1,800 users."
+      },
+      {
+        "q": "How does the controller send the test plan to the workers?",
+        "options": [
+          "Over SSH",
+          "Through S3",
+          "Through a shared Git repo",
+          "Over Java RMI"
+        ],
+        "correct": 3,
+        "why": "The controller and workers talk over Java RMI, which is why RMI ports must be open."
+      },
+      {
+        "q": "Where do the workers' results end up during the test?",
+        "options": [
+          "They stay on each worker until you copy them",
+          "They stream back to the controller",
+          "They are sent to CloudWatch only",
+          "They are written into the .jmx file"
+        ],
+        "correct": 1,
+        "why": "Results stream back to the controller, which writes them to the results file."
+      },
+      {
+        "q": "In older JMeter documents, what does the word \"slave\" refer to?",
+        "options": [
+          "The controller",
+          "The target server",
+          "A worker",
+          "A Thread Group"
+        ],
+        "correct": 2,
+        "why": "The controller was formerly called \"master\" and the workers were called \"slaves\"."
+      }
+    ],
     "watchOut": "The thread count isn't shared out between workers. It's per worker, so forget that and you send several times the planned load.",
     "context": [
       {
@@ -72,6 +186,63 @@
       "q": "You start a distributed run with `-Jusers=100`. Do the workers get that value?",
       "a": "No. `-J` only sets it on the controller. Use `-Gusers=100` to send it to the workers."
     },
+    "checks": [
+      {
+        "q": "Your plan reads users.csv. What must you do before a distributed run?",
+        "options": [
+          "Copy it to the same path on every worker",
+          "Nothing, the controller sends it with the plan",
+          "Put it in S3 and JMeter fetches it",
+          "Embed it in the .jmx file"
+        ],
+        "correct": 0,
+        "why": "CSV files are not sent to workers. Each worker needs its own copy at the same path, ideally with split data."
+      },
+      {
+        "q": "You pass `-Jusers=100` on the controller, but the workers still use the default. What should you use?",
+        "options": [
+          "`-Dusers=100`",
+          "`-Rusers=100`",
+          "`-Gusers=100`",
+          "`-Lusers=100`"
+        ],
+        "correct": 2,
+        "why": "`-G` sends properties to the workers. `-J` only sets them on the local machine, which is the controller."
+      },
+      {
+        "q": "Which port does the RMI registry use?",
+        "options": [
+          "8888",
+          "1099",
+          "443",
+          "50000"
+        ],
+        "correct": 1,
+        "why": "The RMI registry listens on 1099. You also set fixed ports with `server.rmi.localport` and `client.rmi.localport`."
+      },
+      {
+        "q": "Which controller option lists the worker machines to use?",
+        "options": [
+          "`-G`",
+          "`-n`",
+          "`-t`",
+          "`-R`"
+        ],
+        "correct": 3,
+        "why": "`-R ip1,ip2,ip3` tells the controller which workers to send the plan to."
+      },
+      {
+        "q": "When is `server.rmi.ssl.disable=true` acceptable?",
+        "options": [
+          "Inside a private network only",
+          "Whenever setting up SSL is slow",
+          "Always, SSL is never needed",
+          "Only on the public internet"
+        ],
+        "correct": 0,
+        "why": "Disabling RMI SSL is only acceptable inside a private network. Otherwise create and copy rmi_keystore.jks."
+      }
+    ],
     "watchOut": "CSV files aren't sent to the workers. Copy them to the same path on every worker before you start.",
     "context": [
       {
@@ -102,6 +273,63 @@
       "q": "Why build one AMI with JMeter installed instead of setting up each machine by hand?",
       "a": "Every generator then starts identical, with the same JMeter, Java and plugins, and no manual setup per machine."
     },
+    "checks": [
+      {
+        "q": "Which EC2 instance types does the lesson suggest for load generators?",
+        "options": [
+          "Memory-optimized, such as r6i or r7i",
+          "Storage-optimized, such as i4i",
+          "Compute-optimized, such as c6i or c7i",
+          "GPU instances, such as g5"
+        ],
+        "correct": 2,
+        "why": "Generators are mostly CPU-bound, so compute-optimized types such as c6i or c7i fit best."
+      },
+      {
+        "q": "You need 6 identical generators. What is the quickest way?",
+        "options": [
+          "Install JMeter by hand on each one",
+          "Build one AMI with JMeter, then launch copies",
+          "Copy the JMeter folder onto each one over SSH by hand",
+          "Use one instance and run 6 JMeter processes"
+        ],
+        "correct": 1,
+        "why": "An AMI is a saved machine image, so every copy starts with the same JMeter, Java and plugins."
+      },
+      {
+        "q": "Where should you keep scripts and results on AWS?",
+        "options": [
+          "In CloudWatch",
+          "In the security group",
+          "On the controller's local disk only",
+          "In S3"
+        ],
+        "correct": 3,
+        "why": "S3 is storage that outlives the instances, so scripts and results survive when generators are terminated."
+      },
+      {
+        "q": "How do you watch generator health during a test?",
+        "options": [
+          "With CloudWatch",
+          "With S3",
+          "With an Elastic IP",
+          "With a key pair"
+        ],
+        "correct": 0,
+        "why": "CloudWatch shows metrics such as CPU for each instance, so you can see if a generator is overloaded."
+      },
+      {
+        "q": "The test has finished. What should you do with the EC2 instances?",
+        "options": [
+          "Leave them running for next week",
+          "Stop or terminate them right away",
+          "Reboot them so their memory is cleared",
+          "Give them Elastic IPs"
+        ],
+        "correct": 1,
+        "why": "Running instances cost money. A test left running over a weekend can cost hundreds of dollars."
+      }
+    ],
     "context": [
       {
         "term": "EC2 and instance types",
@@ -136,6 +364,63 @@
       "q": "You have written approval to load staging. Is that enough before starting a cloud test?",
       "a": "No. Also tell the infrastructure and security teams, check the cloud provider's policies, and have a stop plan."
     },
+    "checks": [
+      {
+        "q": "A colleague wants to load test a partner's API with no written approval. What do you say?",
+        "options": [
+          "Go ahead with low load first",
+          "Go ahead at night when traffic is low",
+          "Do not test it until there is written approval",
+          "Go ahead if it is in the same cloud region as your generators"
+        ],
+        "correct": 2,
+        "why": "Only test systems you own or have written approval for. Low load or night-time does not change that."
+      },
+      {
+        "q": "Before a big cloud load test, who should you inform?",
+        "options": [
+          "The infrastructure and security teams",
+          "Only your manager",
+          "Nobody, since it is only a test",
+          "The end users"
+        ],
+        "correct": 0,
+        "why": "Infrastructure and security teams need to know, so the traffic is expected and they can help if something goes wrong."
+      },
+      {
+        "q": "You plan to generate heavy load from AWS. What else must you check?",
+        "options": [
+          "The JMeter licence terms",
+          "The weather in the AWS region",
+          "Your laptop's battery level",
+          "The cloud provider's policies"
+        ],
+        "correct": 3,
+        "why": "Cloud providers have rules about load and security testing, so check them before you start."
+      },
+      {
+        "q": "Midway through a test, a shared database starts failing for other teams. What should you already have?",
+        "options": [
+          "A bigger instance type",
+          "A stop plan",
+          "A second load test ready",
+          "An Elastic IP"
+        ],
+        "correct": 1,
+        "why": "A stop plan says how to halt the load quickly and who to tell, so a test never becomes an outage."
+      },
+      {
+        "q": "Which set of steps follows the rules of engagement?",
+        "options": [
+          "Test anything that is public, tell nobody, and stop when it is done",
+          "Get approval, inform teams, check policies, have a stop plan",
+          "Test at night, use spot instances, keep costs low",
+          "Ask the developers, then run the biggest load possible"
+        ],
+        "correct": 1,
+        "why": "These four steps make sure the test is allowed, expected and safe to stop."
+      }
+    ],
     "context": [
       {
         "term": "Stop plan",
@@ -155,6 +440,63 @@
       "q": "A worker's hostname is w1. Which file does its CSV Data Set Config read?",
       "a": "`users_w1.csv`. The script stores that name in the `dataFile` property, which the config reads with `${__P(dataFile)}`."
     },
+    "checks": [
+      {
+        "q": "A worker's hostname is `w1`. Which data file does the setUp script choose for it?",
+        "options": [
+          "`users.csv`",
+          "`users_${host}.csv`",
+          "`w1.csv`",
+          "`users_w1.csv`"
+        ],
+        "correct": 3,
+        "why": "The script builds `users_` plus the hostname plus `.csv`, so worker w1 uses users_w1.csv."
+      },
+      {
+        "q": "Why does the script call `.toString()` on the file name?",
+        "options": [
+          "`__P` ignores Groovy GStrings",
+          "File names must be upper case",
+          "It removes the hostname",
+          "It makes the CSV load faster"
+        ],
+        "correct": 0,
+        "why": "A string with `${...}` is a Groovy GString. `getProperty` and `__P` ignore GStrings, so it must be a plain String."
+      },
+      {
+        "q": "What goes in the CSV Data Set Config's file name field?",
+        "options": [
+          "`users.csv`",
+          "`${dataFile}`",
+          "`${__P(dataFile)}`",
+          "`props.get(dataFile)`"
+        ],
+        "correct": 2,
+        "why": "The file name was stored as a property, and `__P` reads properties, so the field is `${__P(dataFile)}`."
+      },
+      {
+        "q": "Why should tagging every label with the worker name be used for debug runs only?",
+        "options": [
+          "It hides the errors from the HTML report",
+          "It multiplies the rows in the report",
+          "It slows the server down",
+          "It deletes the CSV files"
+        ],
+        "correct": 1,
+        "why": "Each transaction appears once per worker, so a 3-worker run has three rows per step, which clutters the report."
+      },
+      {
+        "q": "Why give each worker its own data file?",
+        "options": [
+          "So the files are smaller and faster to copy",
+          "So JMeter can skip reading CSVs",
+          "So workers do not reuse the same users",
+          "So the controller can read them"
+        ],
+        "correct": 2,
+        "why": "If every worker read the same file, several users would log in with the same accounts at once."
+      }
+    ],
     "context": [
       {
         "term": "Hostname",
@@ -173,6 +515,63 @@
       "q": "Two workers each run with `-Gusers=100`. How many users should the report show?",
       "a": "200. Each worker runs the full 100 users: `2 × 100`."
     },
+    "checks": [
+      {
+        "q": "The lab runs 2 workers with `-Gusers=100`. How many users should the report show?",
+        "options": [
+          "100",
+          "50",
+          "102",
+          "200"
+        ],
+        "correct": 3,
+        "why": "Each worker runs the full thread count: 2 × 100 = 200 users in total."
+      },
+      {
+        "q": "The controller's `client.rmi.localport` is 50001. Which ports may it open?",
+        "options": [
+          "50001 to 50003",
+          "Only 50001",
+          "50000 to 50001",
+          "1099 only"
+        ],
+        "correct": 0,
+        "why": "The controller opens up to three ports starting at its `client.rmi.localport`, so 50001 to 50003."
+      },
+      {
+        "q": "From where should SSH be allowed in the lab's security group?",
+        "options": [
+          "From anywhere",
+          "From your IP only",
+          "From the workers only",
+          "From the target app only"
+        ],
+        "correct": 1,
+        "why": "SSH is opened only to your own IP. RMI ports are opened only between members of the group."
+      },
+      {
+        "q": "Which machines does the lab launch?",
+        "options": [
+          "Three t3.medium instances",
+          "Two c6i.large controllers and one t3.medium worker",
+          "One t3.medium controller and two c6i.large workers",
+          "One c6i.large running everything"
+        ],
+        "correct": 2,
+        "why": "The light controller runs on a t3.medium, while the two workers that generate load use compute-optimized c6i.large."
+      },
+      {
+        "q": "What is the last step of the lab?",
+        "options": [
+          "Stop the instances and keep them for later",
+          "Terminate everything and note the cost and time",
+          "Take a snapshot of every disk",
+          "Upgrade every instance to a larger type for the next run"
+        ],
+        "correct": 1,
+        "why": "Terminating everything avoids ongoing charges, and noting cost and time helps plan the next test."
+      }
+    ],
     "context": [
       {
         "term": "SSH",
@@ -196,6 +595,63 @@
       "q": "Three workers all read the same users.csv with the same 1,000 accounts. What goes wrong?",
       "a": "Duplicate test data: users on different workers log in with the same accounts at once. Split the data per worker."
     },
+    "checks": [
+      {
+        "q": "How do you run 5,000 users with JMeter?",
+        "options": [
+          "Raise the heap on one laptop until it works",
+          "Run the GUI on a bigger machine",
+          "Tune the script, run in CLI, spread across cloud workers",
+          "Run 5,000 separate JMeter installs side by side on one server"
+        ],
+        "correct": 2,
+        "why": "Tune and run in CLI, then spread users across several workers near the target, with split data and generator monitoring."
+      },
+      {
+        "q": "Some workers fail at once with file-not-found errors. What is the likely cause?",
+        "options": [
+          "The CSV files are missing on those workers",
+          "The RMI port is closed",
+          "The JMeter heap on those workers is too small",
+          "The JMeter version on those workers is too new"
+        ],
+        "correct": 0,
+        "why": "CSV files are not sent with the plan. A worker without its copy at the right path cannot read the data."
+      },
+      {
+        "q": "Why use the compact CSV result format in distributed runs?",
+        "options": [
+          "It adds more detail per request",
+          "It encrypts the results",
+          "It keeps the stream of results to the controller small",
+          "It lets workers skip loading the test plan from the controller"
+        ],
+        "correct": 2,
+        "why": "Every worker streams results to the controller. Smaller records stop the controller from becoming overloaded."
+      },
+      {
+        "q": "Which of these keeps cloud tests cheap?",
+        "options": [
+          "Leaving instances on between tests",
+          "Using the largest instances available",
+          "Running every test twice on the largest instances to be sure",
+          "Spot instances where safe and billing alarms"
+        ],
+        "correct": 3,
+        "why": "Spot instances, prebuilt images, starting only for the test window, terminating promptly and billing alarms keep costs down."
+      },
+      {
+        "q": "Hand-built workers show odd errors, and one turns out to run an older JMeter. What prevents this?",
+        "options": [
+          "Building every worker from one identical image",
+          "Disabling RMI SSL",
+          "Using more workers",
+          "Running the controller in GUI mode so you can see each worker"
+        ],
+        "correct": 0,
+        "why": "Version mismatches cause errors in distributed mode. Identical images give every machine the same JMeter, Java and plugins."
+      }
+    ],
     "context": [
       {
         "term": "Spot instance",

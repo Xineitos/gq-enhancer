@@ -34,6 +34,63 @@
       "q": "Can you write an error boundary as a function component with hooks?",
       "a": "No. Error boundaries must be class components; React has no hook that does the same job."
     },
+    "checks": [
+      {
+        "q": "What does an error boundary do when a child throws while rendering?",
+        "options": [
+          "It shows a fallback UI instead of crashing the app",
+          "It reloads the whole page so the error goes away",
+          "It retries rendering the child until the error stops",
+          "It hides the error and shows the child's last output"
+        ],
+        "correct": 0,
+        "why": "An error boundary catches render errors from its children and renders a fallback UI, so the rest of the app keeps working."
+      },
+      {
+        "q": "You want to write an error boundary with hooks, like `useErrorBoundary()` from React. What's the problem?",
+        "options": [
+          "Hooks can only catch errors in production builds",
+          "Nothing, React ships a built-in hook for this",
+          "Error boundaries must be class components",
+          "Hooks catch errors but can't show a fallback"
+        ],
+        "correct": 2,
+        "why": "React has no hook equivalent. An error boundary must be a class component with the right lifecycle methods."
+      },
+      {
+        "q": "Which of these errors would an error boundary catch?",
+        "options": [
+          "An error thrown inside a button's `onClick` handler",
+          "An error thrown inside a `setTimeout` callback",
+          "An error from a rejected Promise in a fetch call",
+          "An error thrown while a child component renders"
+        ],
+        "correct": 3,
+        "why": "Boundaries catch errors during rendering, lifecycle methods and constructors of children. Event handlers and async code are not caught."
+      },
+      {
+        "q": "In the example `ErrorBoundary`, what does `render()` return when there's no error?",
+        "options": [
+          "`null`",
+          "`this.props.children`",
+          "The `<h1>` fallback message",
+          "`this.state`"
+        ],
+        "correct": 1,
+        "why": "With `hasError` false, the boundary just renders its children as normal. The fallback only shows after an error."
+      },
+      {
+        "q": "A chart widget crashes on bad data and the whole page goes blank. What's the best fix from this lesson?",
+        "options": [
+          "Move the chart into the root `App` component",
+          "Wrap the whole app in a single `try/catch`",
+          "Turn the chart into a class component",
+          "Wrap the chart in an error boundary"
+        ],
+        "correct": 3,
+        "why": "A boundary around the widget isolates the crash to that part of the page and shows a fallback, while the rest keeps working."
+      }
+    ],
     "context": [
       {
         "term": "Class component",
@@ -63,6 +120,63 @@
       "q": "You want to send every caught error to a logging service. Which method do you put that call in, and why?",
       "a": "`componentDidCatch`. It's meant for side effects like logging; `getDerivedStateFromError` runs during rendering and should only return state."
     },
+    "checks": [
+      {
+        "q": "What should `getDerivedStateFromError` do?",
+        "options": [
+          "Send the error to a logging service",
+          "Return new state so the fallback renders",
+          "Call `setState` after a short delay",
+          "Re-throw the error to the parent"
+        ],
+        "correct": 1,
+        "why": "It runs during the render phase and should only return new state, like `{ hasError: true }`, to trigger the fallback."
+      },
+      {
+        "q": "Where should you send an error to a monitoring service like Sentry?",
+        "options": [
+          "In `componentDidCatch`",
+          "In `getDerivedStateFromError`",
+          "In the boundary's `render()` method",
+          "In the boundary's `constructor`"
+        ],
+        "correct": 0,
+        "why": "`componentDidCatch` runs after the page updates and is meant for side effects like logging."
+      },
+      {
+        "q": "A developer calls `fetch('/log', ...)` inside `getDerivedStateFromError`. What's wrong?",
+        "options": [
+          "Nothing, that's the right place for logging",
+          "`fetch` doesn't work inside any class component",
+          "It's a side effect in a method that runs during rendering",
+          "Static methods can't receive the error object"
+        ],
+        "correct": 2,
+        "why": "`getDerivedStateFromError` runs in the render phase and should only return state. Side effects belong in `componentDidCatch`."
+      },
+      {
+        "q": "Can one error boundary define both `getDerivedStateFromError` and `componentDidCatch`?",
+        "options": [
+          "No, React throws if you define both of them",
+          "Only if one of them is made non-static",
+          "Only in development mode, not in production",
+          "Yes, it's common to use both together"
+        ],
+        "correct": 3,
+        "why": "Both can live on the same boundary: one returns state for the fallback, the other handles logging."
+      },
+      {
+        "q": "`componentDidCatch(error, { componentStack })` What is `componentStack` useful for?",
+        "options": [
+          "Showing which components led to the error, for logs",
+          "Resetting the boundary back to its normal state",
+          "Choosing which fallback UI to render",
+          "Listing every component in the whole app"
+        ],
+        "correct": 0,
+        "why": "The component stack shows the chain of components where the error happened, which is useful to log and debug."
+      }
+    ],
     "watchOut": "Don't log or call APIs from `getDerivedStateFromError`. It runs during rendering and should only return new state.",
     "context": [
       {
@@ -94,6 +208,63 @@
       "q": "A button's `onClick` throws. Will the surrounding error boundary show its fallback?",
       "a": "No. Errors in event handlers skip boundaries. Wrap the handler's code in `try/catch` and show your own message."
     },
+    "checks": [
+      {
+        "q": "A button's `onClick` handler throws an error inside an error boundary. What happens?",
+        "options": [
+          "The boundary shows its fallback UI",
+          "The boundary retries the click",
+          "The boundary doesn't catch it; it lands in the console",
+          "React unmounts the whole app"
+        ],
+        "correct": 2,
+        "why": "Boundaries don't catch errors in event handlers. No fallback appears, so you need `try/catch` in the handler."
+      },
+      {
+        "q": "How should you handle an error that can happen in an event handler?",
+        "options": [
+          "Wrap the button in a second error boundary",
+          "Use `try/catch`, store the error in state, show a message",
+          "Move the code into `getDerivedStateFromError`",
+          "Throw it again from `render()` later on"
+        ],
+        "correct": 1,
+        "why": "Event handler errors skip boundaries, so catch them yourself and put the error in state to show a message."
+      },
+      {
+        "q": "Inside a `useEffect`, a `setTimeout` callback throws after one second. Does the nearest boundary catch it?",
+        "options": [
+          "No, async errors skip the boundary",
+          "Yes, because effects are lifecycle code",
+          "Yes, but only after the timeout ends",
+          "Only if the boundary is the direct parent"
+        ],
+        "correct": 0,
+        "why": "The callback runs later, outside React's rendering, so the boundary never sees it. The error lands in the console."
+      },
+      {
+        "q": "The `render()` of an `ErrorBoundary` itself throws. Who catches it?",
+        "options": [
+          "That same boundary, showing its own fallback",
+          "Nobody, boundaries never throw",
+          "The browser, which reloads the page",
+          "A boundary placed around it, if there is one"
+        ],
+        "correct": 3,
+        "why": "A boundary can't catch its own errors, only errors from components inside it. Put another boundary around it if needed."
+      },
+      {
+        "q": "Which error does a boundary NOT catch?",
+        "options": [
+          "A child throwing in its constructor",
+          "A child throwing during render",
+          "An error during server-side rendering",
+          "A child throwing in a lifecycle method"
+        ],
+        "correct": 2,
+        "why": "Server-side rendering errors are on the lesson's list of things boundaries don't catch. The other three are caught."
+      }
+    ],
     "watchOut": "A boundary can't catch its own errors — only errors from components inside it. Put another boundary around it if needed.",
     "context": [
       {

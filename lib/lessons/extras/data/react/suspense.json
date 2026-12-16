@@ -44,6 +44,63 @@
       "q": "`const HeavyChart = lazy(() => import('./HeavyChart'))` runs when the file loads. Is `HeavyChart`'s code downloaded then?",
       "a": "No. `lazy` only runs the import the first time `<HeavyChart />` is actually shown."
     },
+    "checks": [
+      {
+        "q": "`const HeavyChart = lazy(() => import('./HeavyChart'));` When is the chart's code downloaded?",
+        "options": [
+          "When the app first loads, with everything else",
+          "The first time `HeavyChart` is rendered",
+          "When the `lazy` line runs at startup",
+          "Only after the user clicks on the chart"
+        ],
+        "correct": 1,
+        "why": "`React.lazy` loads the component only when it's first rendered, so code for screens never shown is never downloaded."
+      },
+      {
+        "q": "What must you pass to `React.lazy()`?",
+        "options": [
+          "The component itself",
+          "A file path string like `'./Chart'`",
+          "A function that calls `import()`",
+          "A Promise that has already resolved"
+        ],
+        "correct": 2,
+        "why": "`lazy` takes a function that calls `import()`. That call returns a Promise for the module."
+      },
+      {
+        "q": "`./Chart.js` only has `export function Chart() {...}`. You write `lazy(() => import('./Chart'))`. What happens when it renders?",
+        "options": [
+          "React throws 'Element type is invalid'",
+          "It works, React finds the named export",
+          "It renders nothing without any error",
+          "It renders the fallback forever, silently"
+        ],
+        "correct": 0,
+        "why": "`lazy` needs a default export that is a component. With only a named export, React throws 'Element type is invalid'."
+      },
+      {
+        "q": "How do you lazy-load a component that is only a named export `Chart`?",
+        "options": [
+          "`lazy(() => import('./Chart').Chart)`",
+          "`lazy(import('./Chart').Chart)`",
+          "`lazy(() => import { Chart } from './Chart')`",
+          "`lazy(() => import('./Chart').then(m => ({ default: m.Chart })))`"
+        ],
+        "correct": 3,
+        "why": "Map the named export onto `default` so `lazy` gets the shape it expects."
+      },
+      {
+        "q": "Most users never open the admin dashboard. Why lazy-load it?",
+        "options": [
+          "So it renders faster once it's opened",
+          "So other users never download its code",
+          "So it can be used without any `Suspense` around it",
+          "So its state is kept between visits"
+        ],
+        "correct": 1,
+        "why": "Lazy loading keeps the dashboard's code out of the first download. Only users who open it fetch it."
+      }
+    ],
     "watchOut": "`lazy` needs a default export. A file with only `export function HeavyChart` fails with 'Element type is invalid' unless you map it.",
     "context": [
       {
@@ -74,6 +131,63 @@
       "q": "One `Suspense` wraps `LazyHeader` and `LazyContent`. The header loads first. What's on screen?",
       "a": "Still the fallback. It stays until every lazy component inside that `Suspense` has loaded."
     },
+    "checks": [
+      {
+        "q": "When does `<Suspense fallback={<Spinner />}>` show the `Spinner`?",
+        "options": [
+          "Whenever any child re-renders",
+          "Only when a child throws an error",
+          "On every render, before the children",
+          "While a lazy child's code is still loading"
+        ],
+        "correct": 3,
+        "why": "The fallback shows while the lazy component's Promise is pending, then React swaps in the real component."
+      },
+      {
+        "q": "`<Suspense fallback={<Spinner />}><LazyHeader /><LazyContent /></Suspense>` Header loads first. What shows?",
+        "options": [
+          "The `Spinner`, until both have loaded",
+          "The header, plus a spinner for the content",
+          "The header alone, then the content",
+          "Nothing until both load, then a spinner"
+        ],
+        "correct": 0,
+        "why": "One boundary covers all its children. The fallback stays until every lazy child inside it has loaded."
+      },
+      {
+        "q": "`function App() { return <LazyPage />; }` has no `Suspense` anywhere (React 18 `createRoot`). What does the user see while it loads?",
+        "options": [
+          "A default spinner provided by React",
+          "An 'Element type is invalid' error",
+          "A blank app until the code arrives",
+          "The page with empty placeholders"
+        ],
+        "correct": 2,
+        "why": "Without a `Suspense` above it there's no fallback, so current React shows nothing until the code arrives."
+      },
+      {
+        "q": "Where must `Suspense` be placed for a lazy component?",
+        "options": [
+          "Inside the lazy component's own file",
+          "Anywhere above it in the tree",
+          "As a sibling right next to it",
+          "Only at the very root of the app"
+        ],
+        "correct": 1,
+        "why": "`Suspense` must be an ancestor of the lazy component, at any level above it."
+      },
+      {
+        "q": "What can you pass as a `fallback`?",
+        "options": [
+          "Only a plain string of loading text",
+          "Only a built-in React spinner",
+          "Only the `null` value",
+          "Any React element, like a skeleton"
+        ],
+        "correct": 3,
+        "why": "The fallback can be any React element, from simple text to a full skeleton UI."
+      }
+    ],
     "watchOut": "With no `Suspense` above a lazy component there's nothing to show while it loads — current React leaves the whole app blank until the code arrives.",
     "context": [
       {
@@ -94,6 +208,63 @@
       "q": "`LazyChart` sits inside the inner boundary. While it loads, which fallback shows — `AppSkeleton` or `ChartSkeleton`?",
       "a": "`ChartSkeleton`. The nearest boundary handles the wait, so the rest of the page stays visible."
     },
+    "checks": [
+      {
+        "q": "In the nested example, `LazyChart` is loading. Which fallback shows?",
+        "options": [
+          "`ChartSkeleton`",
+          "`AppSkeleton`",
+          "Both skeletons at once",
+          "No fallback at all"
+        ],
+        "correct": 0,
+        "why": "A lazy component uses the nearest `Suspense` above it, which is the inner boundary with `ChartSkeleton`."
+      },
+      {
+        "q": "While `LazyChart` loads inside its inner boundary, what happens to `StaticSidebar`?",
+        "options": [
+          "It's hidden behind `AppSkeleton`",
+          "It waits for the chart to finish",
+          "It shows normally",
+          "It's replaced by `ChartSkeleton`"
+        ],
+        "correct": 2,
+        "why": "Only the inner boundary's subtree shows its fallback. `StaticSidebar` is outside it, so it renders as usual."
+      },
+      {
+        "q": "How does a lazy component pick which fallback to use?",
+        "options": [
+          "It uses the outermost `Suspense`",
+          "It uses whichever boundary loaded first",
+          "It uses all boundaries above it together",
+          "It uses the nearest `Suspense` above it"
+        ],
+        "correct": 3,
+        "why": "Each lazy component walks up the tree and uses the closest `Suspense` ancestor."
+      },
+      {
+        "q": "A page has a lazy map and a lazy editor. You want each to show its own loader while the rest of the page stays visible. What do you do?",
+        "options": [
+          "Put one `Suspense` around the whole page",
+          "Wrap each in its own `Suspense` boundary",
+          "Remove `Suspense` and use `useState`",
+          "Load both with one `lazy` call"
+        ],
+        "correct": 1,
+        "why": "Separate boundaries give finer control: each area shows its own fallback while everything else stays on screen."
+      },
+      {
+        "q": "In the nested example, a lazy component inside `Layout` but outside the inner boundary is loading. Which fallback shows?",
+        "options": [
+          "`ChartSkeleton`",
+          "`AppSkeleton`",
+          "None, it shows nothing",
+          "An error message"
+        ],
+        "correct": 1,
+        "why": "Outside the inner boundary, its nearest `Suspense` ancestor is the outer one, so `AppSkeleton` shows."
+      }
+    ],
     "context": [
       {
         "term": "Granularity",
@@ -113,6 +284,63 @@
       "q": "A component fetches users in `useEffect` and stores them with `setUsers`. Will a surrounding `Suspense` show its fallback?",
       "a": "No. The fetch runs in an effect after rendering, so Suspense never sees it. Show your own loading message."
     },
+    "checks": [
+      {
+        "q": "A component fetches data in `useEffect`, then sets state. Will a `Suspense` above it show its fallback while waiting?",
+        "options": [
+          "Yes, Suspense waits for all fetches",
+          "Yes, but only on the first load",
+          "No, you must track loading in your own state",
+          "No, it throws an error instead"
+        ],
+        "correct": 2,
+        "why": "Fetching in an effect is a side effect, not render-phase waiting, so Suspense never sees it."
+      },
+      {
+        "q": "Which of these CAN trigger a `Suspense` fallback?",
+        "options": [
+          "A `fetch()` inside a click handler",
+          "A lazy component that hasn't loaded yet",
+          "A `setState` call after a timeout",
+          "A `fetch()` inside `useEffect`"
+        ],
+        "correct": 1,
+        "why": "Suspense reacts to waiting during render, like a lazy component or a Suspense-aware library."
+      },
+      {
+        "q": "You want Suspense to show a fallback while data loads. Which approach works?",
+        "options": [
+          "`fetch()` in `useEffect` plus `setData`",
+          "`fetch()` inside an `onClick` handler",
+          "A `useState` flag set to `true`",
+          "A Suspense-aware tool like `useSuspenseQuery`"
+        ],
+        "correct": 3,
+        "why": "Suspense-aware libraries, or React 19's `use()` reading a Promise, suspend during render, so the fallback shows."
+      },
+      {
+        "q": "Why doesn't Suspense react to a `fetch()` in an event handler?",
+        "options": [
+          "It isn't async work happening during render",
+          "Event handlers can't use `fetch()`",
+          "Suspense only works with images",
+          "Handlers always run before Suspense mounts"
+        ],
+        "correct": 0,
+        "why": "Suspense only activates for async work triggered during the render phase. Handlers are side effects."
+      },
+      {
+        "q": "A list loads with `useEffect` + `fetch`. What's the right way to show 'Loading...' while it waits?",
+        "options": [
+          "Wrap the list in `Suspense`",
+          "Use `React.lazy` on the list",
+          "Keep a `loading` state with `useState`",
+          "Throw an error until the data has arrived"
+        ],
+        "correct": 2,
+        "why": "For fetching in an effect, manage your own loading state with `useState` and render 'Loading...' from it."
+      }
+    ],
     "context": [
       {
         "term": "Render phase vs side effects",

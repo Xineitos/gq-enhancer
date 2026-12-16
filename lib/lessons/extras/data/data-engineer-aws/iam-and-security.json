@@ -40,6 +40,63 @@
       "q": "A Lambda function needs to write to S3. Should it use an IAM user's access keys or a role?",
       "a": "A role — the service takes it on and gets temporary credentials, so no permanent keys sit in code."
     },
+    "checks": [
+      {
+        "q": "A Glue job needs to read from S3. What is the recommended way to give it permission?",
+        "options": [
+          "Paste an IAM user's access keys into the script",
+          "Give the job an IAM role with the right policy",
+          "Store the root account password in an environment file",
+          "Add the job to an IAM group"
+        ],
+        "correct": 1,
+        "why": "AWS services should always use roles. A role gives temporary credentials that expire on their own, unlike access keys stored in code."
+      },
+      {
+        "q": "What is the main difference between an IAM user and an IAM role?",
+        "options": [
+          "Users are for services, roles are for people",
+          "Roles can't have policies attached to them",
+          "A role gives only temporary credentials",
+          "Users can only belong to one AWS account per region"
+        ],
+        "correct": 2,
+        "why": "A user is a long-term identity with a password or access keys. A role has no permanent credentials: whoever assumes it gets short-lived ones."
+      },
+      {
+        "q": "Ten analysts all need the same read-only permissions. What is the simplest way to manage them?",
+        "options": [
+          "Put them in a group and attach the policy once",
+          "Create one shared user for all ten analysts",
+          "Give each analyst their own copy of an access key",
+          "Attach the policy to the S3 bucket for each analyst"
+        ],
+        "correct": 0,
+        "why": "A group holds users so their permissions can be managed together. Attach the policy to the group and every member gets it."
+      },
+      {
+        "q": "A developer commits a script containing access keys to Git. Why is this dangerous?",
+        "options": [
+          "Git can't store files that contain keys",
+          "The keys stop working once they are committed",
+          "AWS blocks the account until the keys are rotated",
+          "Anyone with the repo can use them until deleted"
+        ],
+        "correct": 3,
+        "why": "Access keys in code end up in Git and logs and keep working until someone deletes them. A role's credentials expire on their own."
+      },
+      {
+        "q": "Where do IAM permissions actually come from?",
+        "options": [
+          "The name given to the user or role",
+          "The AWS region the request is sent to",
+          "The order in which the services were first created in the account",
+          "JSON policies attached to identities or resources"
+        ],
+        "correct": 3,
+        "why": "Permissions are defined in JSON policies, attached either to identities (users, groups, roles) or to resources like buckets."
+      }
+    ],
     "watchOut": "Access keys pasted into a script end up in Git and logs, and keep working until someone deletes them. Give the service a role instead.",
     "context": [
       {
@@ -75,6 +132,63 @@
       "q": "A role's policy allows `s3:GetObject` on a bucket, but the bucket policy explicitly denies that role. Can it read?",
       "a": "No — an explicit `Deny` beats any `Allow`, wherever it's written."
     },
+    "checks": [
+      {
+        "q": "A role has an `Allow` for `s3:GetObject` on a bucket, and an SCP has a `Deny` for the same action. Can the role read the object?",
+        "options": [
+          "Yes, because `Allow` is more specific",
+          "Yes, if the `Allow` was added later",
+          "No, an explicit `Deny` always wins",
+          "Only if the bucket is in the same account"
+        ],
+        "correct": 2,
+        "why": "In IAM evaluation an explicit `Deny` overrides any `Allow`, wherever the two come from."
+      },
+      {
+        "q": "A new role has no policies attached. What can it do?",
+        "options": [
+          "Nothing; everything is denied by default",
+          "Read anything in the account, but never write",
+          "Everything in its own account",
+          "Only list S3 buckets"
+        ],
+        "correct": 0,
+        "why": "Everything is denied by default. Access only opens up when a policy grants an explicit `Allow`."
+      },
+      {
+        "q": "Using the lesson's policy, the role tries `s3:PutObject` on `acme-raw/orders/x.csv`. What happens?",
+        "options": [
+          "Allowed, since it can read that bucket",
+          "Allowed, because `ListBucket` covers it",
+          "Allowed, since `Version` permits writes",
+          "Denied, `PutObject` is only on `acme-curated`"
+        ],
+        "correct": 3,
+        "why": "The policy allows `PutObject` only on `acme-curated/orders/*`. Nothing allows writing to `acme-raw`, so the default deny applies."
+      },
+      {
+        "q": "A role has the right permissions, but a Glue job still can't assume it. What is most likely missing?",
+        "options": [
+          "A resource-based bucket policy",
+          "A trust policy allowing Glue to assume the role",
+          "An IAM group that contains the role",
+          "An access key for the role"
+        ],
+        "correct": 1,
+        "why": "A role's trust policy says who may assume it. Without one that names Glue, the permissions are never used."
+      },
+      {
+        "q": "A partner in another AWS account needs to read one of your buckets. Which kind of policy can grant that?",
+        "options": [
+          "A trust policy on your Glue job role",
+          "An identity-based policy on your own user",
+          "An S3 bucket policy, which is resource-based",
+          "A `Condition` in your own role's policy"
+        ],
+        "correct": 2,
+        "why": "Resource-based policies, such as S3 bucket policies, attach to the resource and can grant access to identities in other accounts."
+      }
+    ],
     "watchOut": "A role also needs a trust policy saying who may assume it — permissions alone aren't enough.",
     "context": [
       {
@@ -111,6 +225,63 @@
       "q": "Why give each pipeline its own role instead of one shared role?",
       "a": "If one job is hacked or buggy, it can only reach that pipeline's data, not everything."
     },
+    "checks": [
+      {
+        "q": "A pipeline only reads `acme-raw/orders/`. Which permission follows least privilege?",
+        "options": [
+          "`s3:*` on `arn:aws:s3:::acme-raw/orders/*`",
+          "`s3:GetObject` on `arn:aws:s3:::acme-raw/orders/*`",
+          "`s3:GetObject` on `*`",
+          "`s3:*` on `arn:aws:s3:::acme-raw/*`"
+        ],
+        "correct": 1,
+        "why": "Least privilege means only the actions and resources the job needs: read (`GetObject`) on that one prefix, nothing more."
+      },
+      {
+        "q": "Which `Resource` should `s3:ListBucket` use for the `acme-raw` bucket?",
+        "options": [
+          "`arn:aws:s3:::acme-raw`",
+          "`arn:aws:s3:::acme-raw/*`",
+          "`arn:aws:s3:::*/acme-raw`",
+          "`acme-raw/orders/*`"
+        ],
+        "correct": 0,
+        "why": "`ListBucket` is a bucket-level action, so it uses the bucket ARN. Object actions like `GetObject` use `bucket/key` ARNs."
+      },
+      {
+        "q": "Three pipelines share one role with broad S3 access. One pipeline's code is compromised. What's the risk?",
+        "options": [
+          "Only that pipeline's own files are exposed",
+          "No real risk, since roles only ever use temporary credentials",
+          "The role is automatically disabled by AWS",
+          "The attacker can reach everything all three pipelines can"
+        ],
+        "correct": 3,
+        "why": "Using separate roles per pipeline limits the damage. With one shared broad role, a compromised job can touch everything."
+      },
+      {
+        "q": "You suspect a role has permissions it never uses. Which tools help you find and trim them?",
+        "options": [
+          "IAM Access Analyzer and last-accessed data",
+          "CloudFront and Route 53",
+          "S3 lifecycle rules",
+          "Secrets Manager and Parameter Store"
+        ],
+        "correct": 0,
+        "why": "IAM Access Analyzer and last-accessed data show which permissions are actually used, so you can remove the rest."
+      },
+      {
+        "q": "What does `s3:GetObject` use as its `Resource`?",
+        "options": [
+          "The bucket ARN with no path",
+          "The AWS account ID",
+          "A `bucket/key` object ARN",
+          "The IAM role's ARN"
+        ],
+        "correct": 2,
+        "why": "Object actions such as `GetObject` apply to objects, so they use `bucket/key` ARNs like `arn:aws:s3:::acme-raw/orders/*`."
+      }
+    ],
     "context": [
       {
         "term": "Least privilege",
@@ -140,6 +311,63 @@
       "q": "What does the example bucket policy do to a plain-HTTP request?",
       "a": "Denies it — `aws:SecureTransport` is `false` without TLS, and the `Deny` covers everyone and every action."
     },
+    "checks": [
+      {
+        "q": "A bucket uses SSE-KMS. A role has `s3:GetObject` on it but reads still fail. What is most likely missing?",
+        "options": [
+          "`s3:ListBucket` on the objects",
+          "`kms:Decrypt` on the key",
+          "A VPC endpoint",
+          "An SSE-S3 setting"
+        ],
+        "correct": 1,
+        "why": "With SSE-KMS, reading also needs `kms:Decrypt` on the key. Bucket read access alone isn't enough."
+      },
+      {
+        "q": "Why might a team choose SSE-KMS over the default SSE-S3?",
+        "options": [
+          "SSE-KMS is the only option that encrypts data",
+          "SSE-S3 doesn't work on new buckets",
+          "They control the key and get an audit trail of its use",
+          "SSE-KMS makes reads faster"
+        ],
+        "correct": 2,
+        "why": "SSE-KMS uses a key you control and logs every use of it in CloudTrail. SSE-S3 also encrypts data, but AWS manages the key."
+      },
+      {
+        "q": "In the lesson's bucket policy, which request is denied?",
+        "options": [
+          "Any request from outside the account",
+          "Any request that isn't encrypted at rest",
+          "Any request without `kms:Decrypt`",
+          "Any request not sent over HTTPS"
+        ],
+        "correct": 3,
+        "why": "The `Deny` applies when `aws:SecureTransport` is `false`, meaning the request didn't use TLS/HTTPS. It enforces encryption in transit."
+      },
+      {
+        "q": "A pipeline needs a database password. Where should it be kept?",
+        "options": [
+          "In Secrets Manager or Parameter Store",
+          "In a `.env` file committed to Git",
+          "Hard-coded in the job script",
+          "In the Docker image"
+        ],
+        "correct": 0,
+        "why": "Secrets Manager or Parameter Store keep credentials out of code. Env files, scripts and images get copied around where others can read them."
+      },
+      {
+        "q": "You upload a new object to S3 without setting any encryption options. What happens?",
+        "options": [
+          "It is encrypted by default with SSE-S3",
+          "It is stored unencrypted",
+          "The upload fails until you choose an encryption type",
+          "It is encrypted with your own KMS key"
+        ],
+        "correct": 0,
+        "why": "S3 encrypts new objects by default with SSE-S3. Using a KMS key you control requires choosing SSE-KMS."
+      }
+    ],
     "watchOut": "With SSE-KMS, read access to the bucket isn't enough — the role also needs `kms:Decrypt` on the key.",
     "context": [
       {
@@ -176,6 +404,63 @@
       "q": "A role can list a KMS-encrypted bucket's files but every download fails. What's the likely missing permission?",
       "a": "`kms:Decrypt` on the bucket's KMS key — listing doesn't need it, reading does."
     },
+    "checks": [
+      {
+        "q": "You want traffic from your pipeline to S3 to stay off the public internet. What should you use?",
+        "options": [
+          "A VPC endpoint",
+          "CloudTrail",
+          "Lake Formation",
+          "SSE-KMS"
+        ],
+        "correct": 0,
+        "why": "VPC endpoints let services reach S3 and other AWS services without crossing the public internet."
+      },
+      {
+        "q": "A policy grants `s3:ListBucket` on `arn:aws:s3:::acme-raw/*`. Can the role list the bucket?",
+        "options": [
+          "Yes, `/*` covers the bucket too",
+          "Yes, but only the top-level folder",
+          "No, it must use the bucket ARN without `/*`",
+          "No, `ListBucket` also needs a `Condition` block to work"
+        ],
+        "correct": 2,
+        "why": "`ListBucket` is a bucket-level action. Granting it on `bucket/*` grants nothing; it must use `arn:aws:s3:::acme-raw`."
+      },
+      {
+        "q": "Analysts should see a table but not its `salary` column. Which service manages that fine-grained access?",
+        "options": [
+          "CloudTrail",
+          "VPC endpoints",
+          "Secrets Manager",
+          "Lake Formation"
+        ],
+        "correct": 3,
+        "why": "Lake Formation gives fine-grained table and column permissions on the data lake. CloudTrail only records activity."
+      },
+      {
+        "q": "An auditor asks who deleted a file last Tuesday. Which service records that?",
+        "options": [
+          "IAM Access Analyzer",
+          "CloudTrail",
+          "Parameter Store",
+          "Lake Formation"
+        ],
+        "correct": 1,
+        "why": "CloudTrail records API activity, so it shows who did what and when. Enable it for auditing."
+      },
+      {
+        "q": "A role can list objects in a KMS-encrypted bucket but gets AccessDenied when reading them. What is the likely cause?",
+        "options": [
+          "The bucket is in another region",
+          "The role is missing `kms:Decrypt` on the key",
+          "The `ListBucket` ARN is wrong",
+          "The objects are too large to read"
+        ],
+        "correct": 1,
+        "why": "Listing works with S3 permissions alone, but reading SSE-KMS objects also needs `kms:Decrypt`. A wrong `ListBucket` ARN would stop listing, not reading."
+      }
+    ],
     "watchOut": "`s3:ListBucket` on `arn:aws:s3:::bucket/*` grants nothing — it must use the bucket ARN without `/*`.",
     "context": [
       {

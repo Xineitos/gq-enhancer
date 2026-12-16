@@ -38,6 +38,63 @@
       "q": "Three orders have a `NULL` `customer_id`. Do they appear in an `INNER JOIN` to `customers`?",
       "a": "No — they have no matching customer, so `INNER JOIN` drops them without any warning."
     },
+    "checks": [
+      {
+        "q": "`orders` has 100 rows. 5 orders have a `customer_id` that isn't in `customers`. Each customer appears once. How many rows does the lesson's `INNER JOIN` return?",
+        "options": [
+          "100",
+          "95",
+          "105",
+          "5"
+        ],
+        "correct": 1,
+        "why": "`INNER JOIN` keeps only rows with a match in both tables, so the 5 orders with no matching customer disappear."
+      },
+      {
+        "q": "What does `INNER JOIN` return?",
+        "options": [
+          "Every row from the first table",
+          "Every row from both tables",
+          "Only rows that have a match in both tables",
+          "Only the rows that have no match in either table"
+        ],
+        "correct": 2,
+        "why": "An `INNER JOIN` returns only rows where the join condition matches on both sides. Unmatched rows from either table are dropped."
+      },
+      {
+        "q": "After an `INNER JOIN`, your report has fewer orders than the source table, but no error appeared. What should you do?",
+        "options": [
+          "Nothing, SQL would have warned you",
+          "Switch to `CROSS JOIN` to get the rows back",
+          "Add `DISTINCT` to the query",
+          "Compare row counts before and after"
+        ],
+        "correct": 3,
+        "why": "Losing rows in an `INNER JOIN` raises no error. Comparing row counts reveals orders whose customer is missing, a data quality problem."
+      },
+      {
+        "q": "In `FROM orders o INNER JOIN customers c`, what are `o` and `c`?",
+        "options": [
+          "Table aliases, short names for the tables",
+          "Column names used for the join",
+          "Temporary tables created by the join",
+          "Filters that limit which rows are joined"
+        ],
+        "correct": 0,
+        "why": "`o` and `c` are table aliases. They let you write `o.amount` and `c.name` instead of the full table names."
+      },
+      {
+        "q": "Why can an `INNER JOIN` hide data quality problems?",
+        "options": [
+          "It changes `NULL` values to zero",
+          "It sorts rows in a random order",
+          "Orders with a missing customer silently drop out",
+          "It removes duplicate customers without telling you"
+        ],
+        "correct": 2,
+        "why": "Rows without a match vanish without any warning, so broken references, like orders whose customer is missing, go unnoticed."
+      }
+    ],
     "watchOut": "Fewer rows after an `INNER JOIN` doesn't raise an error — compare row counts before and after, or you'll never notice.",
     "context": [
       {
@@ -63,6 +120,63 @@
       "q": "In the snapshot query, which rows are labelled `'removed'`?",
       "a": "Rows that are only in `yesterday` — they have no match in `today`, so `t.id` is `NULL`."
     },
+    "checks": [
+      {
+        "q": "You want every customer listed, with their orders if they have any. Which join fits?",
+        "options": [
+          "`customers INNER JOIN orders`",
+          "`customers LEFT JOIN orders`",
+          "`customers CROSS JOIN orders`",
+          "`orders LEFT JOIN customers`"
+        ],
+        "correct": 1,
+        "why": "`LEFT JOIN` keeps every row of the left table, `customers`, and fills the order columns with `NULL` when there's no match."
+      },
+      {
+        "q": "Which query finds customers who have never ordered?",
+        "options": [
+          "`INNER JOIN orders ... WHERE o.order_id IS NULL`",
+          "`LEFT JOIN orders ... WHERE o.order_id IS NOT NULL`",
+          "`LEFT JOIN orders ... WHERE o.order_id IS NULL`",
+          "`CROSS JOIN orders ... WHERE o.order_id IS NULL`"
+        ],
+        "correct": 2,
+        "why": "`LEFT JOIN` keeps customers with no orders and gives them `NULL` order columns. `WHERE o.order_id IS NULL` keeps only those: an anti-join."
+      },
+      {
+        "q": "A customer has no orders. After `customers LEFT JOIN orders`, what is in that row's `o.order_id`?",
+        "options": [
+          "`NULL`",
+          "`0`",
+          "An empty string",
+          "The row is not returned"
+        ],
+        "correct": 0,
+        "why": "`LEFT JOIN` keeps the customer and fills every column from the right table with `NULL` where nothing matched."
+      },
+      {
+        "q": "You compare today's and yesterday's snapshots and need rows that exist in only one of them. Which join keeps both kinds?",
+        "options": [
+          "`LEFT JOIN`",
+          "`INNER JOIN`",
+          "`RIGHT JOIN`",
+          "`FULL OUTER JOIN`"
+        ],
+        "correct": 3,
+        "why": "`FULL OUTER JOIN` keeps unmatched rows from both sides, so you see rows added today and rows removed since yesterday."
+      },
+      {
+        "q": "In the snapshot query, an id is in `yesterday` but not in `today`. What is its `change` value?",
+        "options": [
+          "`added`",
+          "`removed`",
+          "`both`",
+          "`NULL`"
+        ],
+        "correct": 1,
+        "why": "With no match in `today`, `t.id` is `NULL`, so the `CASE` returns `removed`. `COALESCE(t.id, y.id)` still shows the id from `yesterday`."
+      }
+    ],
     "context": [
       {
         "term": "Left and right table",
@@ -92,6 +206,63 @@
       "q": "3 stores `CROSS JOIN` 7 dates — how many rows?",
       "a": "21 — every store paired with every date (3 × 7)."
     },
+    "checks": [
+      {
+        "q": "`stores` has 20 rows and `dim_date` has 7 rows. How many rows does `stores CROSS JOIN dim_date` return?",
+        "options": [
+          "27",
+          "20",
+          "140",
+          "7"
+        ],
+        "correct": 2,
+        "why": "A `CROSS JOIN` pairs every row with every other row: 20 × 7 = 140."
+      },
+      {
+        "q": "What is a good, deliberate use of `CROSS JOIN`?",
+        "options": [
+          "Making every store × date pair for a calendar",
+          "Finding customers who have never ordered",
+          "Matching orders to their customer",
+          "Removing duplicate rows from one big table"
+        ],
+        "correct": 0,
+        "why": "`CROSS JOIN` generates every combination, such as every store for every day, so days with no sales can still appear with zero."
+      },
+      {
+        "q": "You need each employee's name next to their manager's name, both stored in `employees`. What do you use?",
+        "options": [
+          "A `CROSS JOIN` of `employees`",
+          "A `FULL OUTER JOIN` to `managers`",
+          "A `GROUP BY` on `manager_id`",
+          "A self-join with two aliases"
+        ],
+        "correct": 3,
+        "why": "A self-join joins `employees` to itself, using one alias for the employee and another for the manager."
+      },
+      {
+        "q": "In the self-join, you change `LEFT JOIN` to `INNER JOIN`. What happens to the CEO, who has no manager?",
+        "options": [
+          "They are dropped from the result",
+          "They appear with manager `NULL`",
+          "They appear as their own manager",
+          "The query fails"
+        ],
+        "correct": 0,
+        "why": "`INNER JOIN` keeps only matched rows. The CEO's `manager_id` matches nobody, so they disappear. `LEFT JOIN` keeps them with a `NULL` manager."
+      },
+      {
+        "q": "An accidental `CROSS JOIN` sneaks into a query that sums sales. What happens to the totals?",
+        "options": [
+          "They stay correct, but the query runs more slowly",
+          "They come out multiplied and too big",
+          "They come out as zero",
+          "They are rounded down"
+        ],
+        "correct": 1,
+        "why": "Every row is paired with every row of the other table, so each sale is counted many times and every `SUM` is multiplied."
+      }
+    ],
     "watchOut": "In the self-join, `LEFT JOIN` keeps the top boss (who has no manager); an `INNER JOIN` would drop them.",
     "context": [
       {
@@ -122,6 +293,63 @@
       "q": "An order for £100 joins to a table with 3 rows for its customer. What does `SUM(amount)` show for it?",
       "a": "£300 — the order appears three times, so it's counted three times."
     },
+    "checks": [
+      {
+        "q": "One order joins to a `customer_addresses` table that has 3 rows for its customer. The order's amount is 50. What does `SUM(o.amount)` count for it?",
+        "options": [
+          "50",
+          "100",
+          "150",
+          "53"
+        ],
+        "correct": 2,
+        "why": "The join key isn't unique on the right, so the order appears three times. `SUM` then adds 50 three times."
+      },
+      {
+        "q": "What does `WHERE o.status = 'PAID'` do to a `customers LEFT JOIN orders` query?",
+        "options": [
+          "Keeps all customers, with `NULL` for unpaid orders",
+          "Nothing, filters in `WHERE` never affect a `LEFT JOIN`",
+          "Turns it into a `CROSS JOIN`",
+          "Drops customers with no paid orders, like an `INNER JOIN`"
+        ],
+        "correct": 3,
+        "why": "Customers without orders have `o.status` = `NULL`, which fails the `WHERE`. The filter removes them, so the `LEFT JOIN` acts like an `INNER JOIN`."
+      },
+      {
+        "q": "You want every customer, plus only their paid orders. Where should `o.status = 'PAID'` go?",
+        "options": [
+          "In the `ON` clause, with the join condition",
+          "In a `WHERE` clause after the join",
+          "In a `HAVING` clause after `GROUP BY`",
+          "In the `SELECT` list"
+        ],
+        "correct": 0,
+        "why": "In the `ON` clause the filter only limits which orders match. Customers with no paid orders are still kept, with `NULL` order columns."
+      },
+      {
+        "q": "A join compares a string `customer_id` with an integer `customer_id` on huge tables. Why is it slow?",
+        "options": [
+          "Strings can't be joined at all",
+          "The database must convert every row before comparing",
+          "It turns into a `CROSS JOIN`",
+          "Integers are always slower to compare"
+        ],
+        "correct": 1,
+        "why": "Mismatched data types force a conversion on every row before the comparison. Join on columns of the same type."
+      },
+      {
+        "q": "In Redshift, two large tables are joined often. What helps keep matching rows on the same node?",
+        "options": [
+          "Adding `DISTINCT` to the query",
+          "Using a `RIGHT JOIN` instead",
+          "Choosing the right distribution keys",
+          "Sorting the final result by the join key column"
+        ],
+        "correct": 2,
+        "why": "Distribution keys place joined rows on the same node. Without them, data is shuffled across the cluster for every join."
+      }
+    ],
     "watchOut": "To filter the right table but keep left rows that had no match, put the condition in `ON`, not `WHERE`.",
     "context": [
       {
@@ -158,6 +386,63 @@
       "q": "Both tables have a row with a `NULL` key. Does an `INNER JOIN` on that key match them?",
       "a": "No — `NULL = NULL` is unknown, not true, so those rows never join."
     },
+    "checks": [
+      {
+        "q": "Both tables have a row whose join key is `NULL`. Do those two rows match in an `INNER JOIN`?",
+        "options": [
+          "Yes, `NULL` equals `NULL`",
+          "Yes, but only in a `LEFT JOIN`",
+          "Only if both columns are the same type",
+          "No, `NULL` never equals `NULL`"
+        ],
+        "correct": 3,
+        "why": "`NULL` means unknown, so `NULL = NULL` is never true. Rows with a `NULL` join key never match, even each other."
+      },
+      {
+        "q": "`SELECT * FROM orders o JOIN customers c;` runs with no `ON` condition in a database that allows it. What do you get?",
+        "options": [
+          "Only matching rows",
+          "An accidental cross join of every pairing",
+          "Only the `orders` rows",
+          "Exactly one row per order"
+        ],
+        "correct": 1,
+        "why": "Forgetting the join condition pairs every order with every customer, an accidental cross join that can be huge."
+      },
+      {
+        "q": "A join on `product_id` repeats some keys on the right side, then you `SUM(amount)`. What's the risk?",
+        "options": [
+          "Double counting",
+          "Missing `NULL` values",
+          "A syntax error",
+          "Rows are sorted wrongly"
+        ],
+        "correct": 0,
+        "why": "A repeated key makes rows multiply, so summing afterwards counts some amounts more than once. Check the key is unique first."
+      },
+      {
+        "q": "What simple habit catches most join mistakes early?",
+        "options": [
+          "Always using `RIGHT JOIN`",
+          "Always adding `DISTINCT`",
+          "Checking row counts before and after the join",
+          "Avoiding table aliases in every query you write"
+        ],
+        "correct": 2,
+        "why": "Comparing row counts before and after shows if rows were lost (unmatched keys) or multiplied (non-unique keys or a cross join)."
+      },
+      {
+        "q": "One table stores `customer_id` as text like `'0042'`, the other as the integer `42`. What can go wrong when you join them?",
+        "options": [
+          "Nothing, SQL always matches them correctly",
+          "The join turns into a `FULL OUTER JOIN`",
+          "All the `NULL` keys start to match",
+          "It's slow, or rows match wrongly"
+        ],
+        "correct": 3,
+        "why": "Joining a string key to an integer key forces a slow conversion or gives wrong matches, for example when leading zeros differ."
+      }
+    ],
     "watchOut": "Joining on a key that repeats and then summing counts things twice — check the key is unique first.",
     "context": [
       {

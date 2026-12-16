@@ -37,6 +37,63 @@
       "q": "Is `from o in orders where o.Total > 100m select o` faster than `orders.Where(o => o.Total > 100m)`?",
       "a": "No. The compiler turns the query syntax into the same method call."
     },
+    "checks": [
+      {
+        "q": "What does the compiler do with a query-syntax query like `from o in orders where ... select ...`?",
+        "options": [
+          "Sends it straight to SQL Server as text",
+          "Turns it into method calls like `Where` and `Select`",
+          "Runs it more slowly than method syntax",
+          "Keeps it as a string and parses it at runtime"
+        ],
+        "correct": 1,
+        "why": "Query syntax is translated into the same method calls, so both styles give the same result."
+      },
+      {
+        "q": "Which line is the method-syntax version of `where o.Total > 100m`?",
+        "options": [
+          "`.Select(o => o.Total > 100m)`",
+          "`.OrderBy(o => o.Total > 100m)`",
+          "`.Where(o => o.Total > 100m)`",
+          "`.Any(o => o.Total > 100m)`"
+        ],
+        "correct": 2,
+        "why": "`where` maps to `Where`. `Select` would turn each order into a `bool` instead of filtering."
+      },
+      {
+        "q": "Which syntax does the section say is most common?",
+        "options": [
+          "Method syntax",
+          "Query syntax",
+          "Raw SQL strings",
+          "Plain `for` loops"
+        ],
+        "correct": 0,
+        "why": "Chaining methods with lambdas is the most common LINQ style. Query syntax can be clearer for joins and grouping."
+      },
+      {
+        "q": "What does `.Select(o => new { o.Id, o.Total })` produce?",
+        "options": [
+          "A filtered list of whole `Order` objects",
+          "A single anonymous object with totals",
+          "A list of `bool` values",
+          "Objects with just `Id` and `Total`"
+        ],
+        "correct": 3,
+        "why": "`Select` projects each order into a new anonymous object holding only `Id` and `Total`."
+      },
+      {
+        "q": "When might query syntax be the clearer choice?",
+        "options": [
+          "For joins and grouping",
+          "For calling `ToList()`",
+          "For a single `Where`",
+          "For async database calls"
+        ],
+        "correct": 0,
+        "why": "Query syntax reads like SQL, which can make joins and groupings easier to follow."
+      }
+    ],
     "context": [
       {
         "term": "Extension method",
@@ -66,6 +123,63 @@
       "q": "You need every order line across all orders as one flat list. `Select` or `SelectMany`?",
       "a": "`SelectMany`. `Select` would give a list of lists; `SelectMany` flattens them into one."
     },
+    "checks": [
+      {
+        "q": "`orders.FirstOrDefault(o => o.Id == 42)` finds no order. What is returned?",
+        "options": [
+          "`null`",
+          "An empty `Order`",
+          "It throws an exception",
+          "The first order in the list"
+        ],
+        "correct": 0,
+        "why": "`FirstOrDefault` returns the default when nothing matches, which is `null` for a class like `Order`."
+      },
+      {
+        "q": "Two orders belong to customer \"Ana\". What does `orders.Single(o => o.Customer == \"Ana\")` do?",
+        "options": [
+          "Returns the first match",
+          "Returns the last match",
+          "Returns `null`",
+          "Throws an exception"
+        ],
+        "correct": 3,
+        "why": "`Single` expects exactly one match and throws when there are zero or several. Use `First` if several are fine."
+      },
+      {
+        "q": "Each order has a list `Lines`. Which call gives one flat list of all lines?",
+        "options": [
+          "`orders.Select(o => o.Lines)`",
+          "`orders.GroupBy(o => o.Lines)`",
+          "`orders.SelectMany(o => o.Lines)`",
+          "`orders.Distinct(o => o.Lines)`"
+        ],
+        "correct": 2,
+        "why": "`SelectMany` flattens. `Select` would give a list of lists, one per order."
+      },
+      {
+        "q": "You want to know if any order has status \"REFUNDED\". Which is the most direct?",
+        "options": [
+          "`orders.Count(o => o.Status == \"REFUNDED\") == 1`",
+          "`orders.Any(o => o.Status == \"REFUNDED\")`",
+          "`orders.Single(o => o.Status == \"REFUNDED\")`",
+          "`orders.Where(o => o.Status == \"REFUNDED\")`"
+        ],
+        "correct": 1,
+        "why": "`Any` answers yes or no. `Where` returns matches, not a `bool`, and `Single` throws on zero or several."
+      },
+      {
+        "q": "You show page 3 of results, 20 items per page. Which chain fits?",
+        "options": [
+          "`.Take(20).Skip(40)`",
+          "`.Skip(60).Take(20)`",
+          "`.Skip(3).Take(20)`",
+          "`.Skip(40).Take(20)`"
+        ],
+        "correct": 3,
+        "why": "Pages 1 and 2 hold 40 items, so skip 40 then take 20. Take-then-skip would return nothing."
+      }
+    ],
     "watchOut": "`Single` throws if there are zero or several matches. Use `First` if more than one match is fine.",
     "context": [
       {
@@ -101,6 +215,63 @@
       "q": "`var big = list.Where(n => n > 1);` then `list.Add(9);`. Does looping over `big` include `9`?",
       "a": "Yes. `Where` is deferred, so it reads the list when looped over, after `9` was added."
     },
+    "checks": [
+      {
+        "q": "`var evens = numbers.Where(n => n % 2 == 0);` What has run after this line?",
+        "options": [
+          "The filter, over every number",
+          "Only the first match",
+          "Nothing yet",
+          "A copy of the list"
+        ],
+        "correct": 2,
+        "why": "`Where` is deferred. It only describes the query until something enumerates it."
+      },
+      {
+        "q": "`numbers` is `{1, 2, 3}`. You build `evens` with `Where`, then `numbers.Add(4)`, then print `evens`. What prints?",
+        "options": [
+          "`2`",
+          "`2,4`",
+          "`4`",
+          "Nothing"
+        ],
+        "correct": 1,
+        "why": "The query runs when printed, against the list as it is then, so it sees the added 4."
+      },
+      {
+        "q": "`numbers` is `{1, 2, 3, 4}`. `var snapshot = numbers.Where(n => n > 1).ToList(); numbers.Add(5);` What is `snapshot.Count`?",
+        "options": [
+          "3",
+          "4",
+          "5",
+          "1"
+        ],
+        "correct": 0,
+        "why": "`ToList()` runs right away and builds the list {2, 3, 4}. Adding 5 later doesn't change it."
+      },
+      {
+        "q": "Which of these runs the query immediately?",
+        "options": [
+          "`OrderBy`",
+          "`Select`",
+          "`Take`",
+          "`Count`"
+        ],
+        "correct": 3,
+        "why": "`Count` has to produce a number, so it runs now. `OrderBy`, `Select` and `Take` are deferred."
+      },
+      {
+        "q": "You want a list that won't change when the source does. What should you call?",
+        "options": [
+          "`AsEnumerable()`",
+          "`ToList()`",
+          "`Where(x => true)`",
+          "`OrderBy(x => x)`"
+        ],
+        "correct": 1,
+        "why": "`ToList()` materialises a fixed snapshot. The others are deferred and read the latest data."
+      }
+    ],
     "watchOut": "Call `ToList()` when you want a fixed snapshot; a deferred query always reads the latest data.",
     "context": [
       {
@@ -126,6 +297,63 @@
       "q": "`pending.Any()`, `pending.Count()`, then `foreach (var o in pending)` on an EF query. How many SQL queries?",
       "a": "Three. Each one runs the deferred query again."
     },
+    "checks": [
+      {
+        "q": "A deferred EF query `pending` is used with `.Any()`, `.Count()` and a `foreach`. How many SQL queries run?",
+        "options": [
+          "One",
+          "Two",
+          "Three",
+          "None"
+        ],
+        "correct": 2,
+        "why": "Each enumeration re-runs the query, so each of the three uses sends its own SQL query."
+      },
+      {
+        "q": "What's the fix for using `pending` several times?",
+        "options": [
+          "Call `ToList()` once and use the list",
+          "Call `AsEnumerable()` before each use",
+          "Wrap each use in a `try/catch`",
+          "Use `IQueryable` instead of `IEnumerable`"
+        ],
+        "correct": 0,
+        "why": "Materialising once runs one query. Then `Any`, `Count` and the loop work on data in memory."
+      },
+      {
+        "q": "`var data = GetItems();` returns `IEnumerable<int>`. Can you tell from the type if it's stored data or a live query?",
+        "options": [
+          "Yes, `IEnumerable` is always stored data",
+          "Yes, `IEnumerable` is always a live query",
+          "Yes, if it has a `Count` property",
+          "No, the type doesn't show it"
+        ],
+        "correct": 3,
+        "why": "An `IEnumerable` can be a list or a deferred query. Call `ToList()` before using it more than once."
+      },
+      {
+        "q": "A deferred in-memory query does a slow calculation per item. You loop over it twice. What happens?",
+        "options": [
+          "The calculation runs once and is cached",
+          "The calculation runs again on the second loop",
+          "The second loop is skipped",
+          "An analyzer error stops the build"
+        ],
+        "correct": 1,
+        "why": "Deferred queries keep no results, so every enumeration repeats the work. Analyzers only warn about it."
+      },
+      {
+        "q": "What warning do analyzers give for this pattern?",
+        "options": [
+          "\"Possible multiple enumeration\"",
+          "\"Query not awaited\"",
+          "\"Unreachable code\"",
+          "\"Captive dependency\""
+        ],
+        "correct": 0,
+        "why": "Analyzers flag \"possible multiple enumeration\" when the same `IEnumerable` is enumerated more than once."
+      }
+    ],
     "watchOut": "An `IEnumerable` variable doesn't show whether it's stored data or a live query. Call `ToList()` before using it more than once.",
     "context": [
       {
@@ -156,6 +384,63 @@
       "q": "Why is `db.Orders.ToList().Where(...).Take(10)` slow?",
       "a": "`ToList()` downloads the whole `Orders` table first. The filter and `Take` then run in memory."
     },
+    "checks": [
+      {
+        "q": "Where does the filter run in `db.Orders.Where(o => o.Total > 100m).Take(10).ToListAsync()`?",
+        "options": [
+          "In your app, after downloading all orders",
+          "In the database, as SQL",
+          "In the browser",
+          "Half in SQL, half in memory"
+        ],
+        "correct": 1,
+        "why": "On `IQueryable` the filter and `Take` are translated to SQL, so only 10 rows come back."
+      },
+      {
+        "q": "What does `db.Orders.ToList().Where(o => o.Total > 100m).Take(10)` do?",
+        "options": [
+          "Sends one SQL query with `WHERE` and `TOP 10`",
+          "Throws because `ToList` can't be chained",
+          "Downloads every order, then filters in memory",
+          "Downloads only 10 orders"
+        ],
+        "correct": 2,
+        "why": "`ToList()` runs first and fetches the whole table. `Where` and `Take` then run as C# on that list."
+      },
+      {
+        "q": "What does `IQueryable<T>` keep, so EF Core can turn it into SQL?",
+        "options": [
+          "A compiled C# delegate",
+          "A list of rows",
+          "A raw SQL string",
+          "An expression tree"
+        ],
+        "correct": 3,
+        "why": "An expression tree describes the query as data, which the provider translates into SQL."
+      },
+      {
+        "q": "How does an `IEnumerable<T>` query run your lambdas?",
+        "options": [
+          "As C# code in memory",
+          "As SQL in the database",
+          "As JavaScript in the browser",
+          "As a stored procedure"
+        ],
+        "correct": 0,
+        "why": "`IEnumerable<T>` executes the lambdas as normal C# over data already in memory."
+      },
+      {
+        "q": "You add optional filters to an EF query step by step. When should you call `ToListAsync()`?",
+        "options": [
+          "Before the first filter",
+          "After each filter is added",
+          "Once, after the last filter",
+          "Never; EF runs it automatically"
+        ],
+        "correct": 2,
+        "why": "Keep composing on `IQueryable` until the query is complete, then run it once so everything goes to SQL."
+      }
+    ],
     "watchOut": "Keep building the query on `IQueryable` until it's complete, then call `ToList()` once at the end.",
     "context": [
       {
@@ -186,6 +471,63 @@
       "q": "`int min = 10; var q = nums.Where(n => n > min); min = 100;` Which `min` does `q.ToList()` use?",
       "a": "`100`. The lambda holds on to the variable itself and reads it when the query actually runs."
     },
+    "checks": [
+      {
+        "q": "`minimum = 10; var query = numbers.Where(n => n > minimum); minimum = 100; query.ToList();` Which value is used?",
+        "options": [
+          "10",
+          "100",
+          "Both, one after the other",
+          "It fails to compile"
+        ],
+        "correct": 1,
+        "why": "The lambda reads `minimum` when the query runs, not when it's written, and by then it's 100."
+      },
+      {
+        "q": "`new List<int>().First()` is called. What happens?",
+        "options": [
+          "Returns 0",
+          "Returns `null`",
+          "Returns -1",
+          "Throws `InvalidOperationException`"
+        ],
+        "correct": 3,
+        "why": "`First` throws on an empty sequence. `FirstOrDefault` would return the default, 0 for `int`."
+      },
+      {
+        "q": "`var c = customers.FirstOrDefault(x => x.Name == \"Zed\"); Console.WriteLine(c.Email);` No match. What happens?",
+        "options": [
+          "`NullReferenceException`",
+          "An empty line prints",
+          "`InvalidOperationException`",
+          "\"Zed\" prints"
+        ],
+        "correct": 0,
+        "why": "`FirstOrDefault` returns `null` for objects, and reading `.Email` on `null` throws. Check for `null` first."
+      },
+      {
+        "q": "Inside an EF Core query you call your own C# method `IsVip(o)` in `Where`, and EF can't translate it. When does it fail?",
+        "options": [
+          "At compile time",
+          "Never, EF ignores it",
+          "At runtime, when the query runs",
+          "Only in Release builds"
+        ],
+        "correct": 2,
+        "why": "The code compiles, but EF Core throws at runtime when it can't turn the method into SQL."
+      },
+      {
+        "q": "You built a deferred query, then removed items from its source list. What will the query return?",
+        "options": [
+          "The original items, as when it was written",
+          "An error, because the list changed",
+          "Results based on the list as it is now",
+          "An empty result every time"
+        ],
+        "correct": 2,
+        "why": "A deferred query reads the source when it runs, so later changes to the list show up."
+      }
+    ],
     "watchOut": "`FirstOrDefault` on an empty list of objects returns `null`. Check for `null` before using the result.",
     "context": [
       {

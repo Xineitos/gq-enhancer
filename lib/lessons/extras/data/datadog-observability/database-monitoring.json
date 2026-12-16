@@ -38,6 +38,63 @@
       "q": "A query returns 10 rows but examines 100,000. What does that suggest?",
       "a": "It's reading far more than it needs: a sign of a missing index or a poorly filtered query."
     },
+    "checks": [
+      {
+        "q": "You already have the basic Postgres integration. You now want explain plans for slow queries. What do you add?",
+        "options": [
+          "More dashboards for connection counts",
+          "Database Monitoring (DBM)",
+          "A second Postgres integration on a different port",
+          "Log collection for the database server"
+        ],
+        "correct": 1,
+        "why": "The basic integration gives health metrics like connections and cache hit rate. DBM adds query samples, explain plans, wait events and sessions."
+      },
+      {
+        "q": "How does the Agent get query data from Postgres for DBM?",
+        "options": [
+          "It reads views like `pg_stat_statements` as a read-only `datadog` user",
+          "It logs in as the Postgres superuser and copies every table into Datadog",
+          "It copies the database files to Datadog",
+          "It reads the app's log files only"
+        ],
+        "correct": 0,
+        "why": "The Agent connects as a read-only `datadog` user and reads system views such as `pg_stat_statements` and `pg_stat_activity`."
+      },
+      {
+        "q": "You want to jump from a slow trace to the exact SQL it ran. Which tracer setting links them?",
+        "options": [
+          "`DD_ENV=prod`",
+          "`DD_PROFILING_ENABLED=true`",
+          "`DD_LOGS_INJECTION=true`",
+          "`DD_DBM_PROPAGATION_MODE=full`"
+        ],
+        "correct": 3,
+        "why": "With `DD_DBM_PROPAGATION_MODE=full`, each SQL query carries the trace ID, so traces and queries link both ways."
+      },
+      {
+        "q": "Propagation mode is `full`, but Spring Data JPA queries on Postgres still don't link to traces. What's missing?",
+        "options": [
+          "`dbm: false` in the Postgres check",
+          "A restart of the Postgres server",
+          "`DD_DBM_TRACE_PREPARED_STATEMENTS=true` on the tracer",
+          "A bigger connection pool size in the Spring Data JPA settings"
+        ],
+        "correct": 2,
+        "why": "Spring Data JPA uses prepared statements. On Postgres the Java tracer also needs `DD_DBM_TRACE_PREPARED_STATEMENTS=true` to link them."
+      },
+      {
+        "q": "Query A takes 2 s and runs 10 times a day. Query B takes 5 ms and runs 1 million times a day. Which costs more total time?",
+        "options": [
+          "Query A, because each call is slower",
+          "They cost exactly the same",
+          "Query B",
+          "You can't tell without explain plans"
+        ],
+        "correct": 2,
+        "why": "B adds up to about 5,000 seconds a day; A only 20. That's why you sort queries by total time, not just per-call time."
+      }
+    ],
     "context": [
       {
         "term": "Database health metrics",
@@ -72,6 +129,63 @@
       "q": "Postgres health metrics arrive but there are no query samples. Which line is probably missing?",
       "a": "`dbm: true`. Without it you only get the basic integration's metrics."
     },
+    "checks": [
+      {
+        "q": "What does `dbm: true` do in the Postgres check?",
+        "options": [
+          "Turns on Database Monitoring for that instance",
+          "Deletes the database's slow queries",
+          "Makes the `datadog` user a superuser so it can read every table",
+          "Switches the check to MySQL mode"
+        ],
+        "correct": 0,
+        "why": "`dbm: true` turns on Database Monitoring for that instance, adding query-level data on top of health metrics."
+      },
+      {
+        "q": "Where does this Postgres check config live on Linux?",
+        "options": [
+          "`/etc/datadog-agent/datadog.yaml`",
+          "`/etc/postgresql/datadog.conf`",
+          "`/var/lib/postgresql/conf.yaml`",
+          "`/etc/datadog-agent/conf.d/postgres.d/conf.yaml`"
+        ],
+        "correct": 3,
+        "why": "Like every integration, the Postgres check has its own file at `conf.d/postgres.d/conf.yaml`."
+      },
+      {
+        "q": "Spot the mistake: the Postgres check has `port: 3306`.",
+        "options": [
+          "Ports must be written in quotes",
+          "Postgres listens on 5432 in this setup, not 3306",
+          "The port line must always come before the `host` line in the list",
+          "Port numbers are not allowed in checks"
+        ],
+        "correct": 1,
+        "why": "The lesson's config uses Postgres's port 5432. 3306 is a different port, so the check would not reach Postgres."
+      },
+      {
+        "q": "Which user does the check log in as, according to `username: datadog`?",
+        "options": [
+          "The Linux root user",
+          "Your personal admin login",
+          "A read-only `datadog` user made for the Agent",
+          "The app's own database user, shared with the Agent"
+        ],
+        "correct": 2,
+        "why": "The Agent connects as a dedicated read-only `datadog` user, created with the SQL from Datadog's setup page."
+      },
+      {
+        "q": "What do `tags: [env:lab, service:orders-db]` add?",
+        "options": [
+          "Tags so you can filter this database's data",
+          "Two new databases to monitor",
+          "Two Postgres users",
+          "Limits on which queries the Agent is allowed to collect"
+        ],
+        "correct": 0,
+        "why": "The tags label everything this check sends, so you can filter by `env:lab` or `service:orders-db`."
+      }
+    ],
     "context": [
       {
         "term": "`instances` list",
@@ -95,6 +209,63 @@
       "q": "The explain plan for your bad `LIKE` query shows a sequential scan over 100,000 rows. What does that tell you?",
       "a": "The database reads every row to find matches, because there's no index it can use."
     },
+    "checks": [
+      {
+        "q": "How do you turn on `pg_stat_statements` for the lab?",
+        "options": [
+          "Run `GRANT pg_monitor TO datadog`, then restart the Datadog Agent on the VM",
+          "Set `shared_preload_libraries` in `postgresql.conf` and restart Postgres",
+          "Add `dbm: true` to `datadog.yaml`",
+          "Restart the Datadog Agent only"
+        ],
+        "correct": 1,
+        "why": "`pg_stat_statements` must be loaded through `shared_preload_libraries`, and Postgres only loads it after a restart."
+      },
+      {
+        "q": "Where do you get the exact SQL to create the `datadog` user and its grants?",
+        "options": [
+          "From the Agent's flare output",
+          "You write it yourself from memory",
+          "From the Postgres error log",
+          "From Datadog's Postgres DBM setup page"
+        ],
+        "correct": 3,
+        "why": "Datadog's setup page gives the exact SQL, including `CREATE USER datadog`, `GRANT pg_monitor TO datadog` and an explain-plan function."
+      },
+      {
+        "q": "You add a normal B-tree index for `LIKE '%x%'`, but the query stays slow. Why?",
+        "options": [
+          "The Agent must restart before indexes work",
+          "B-tree indexes only help numbers",
+          "A pattern starting with `%` can't use a B-tree; it needs a trigram GIN index",
+          "Postgres ignores every kind of index on any query that uses `LIKE`, whatever the pattern"
+        ],
+        "correct": 2,
+        "why": "A leading `%` stops a B-tree index from being used. A GIN index with `gin_trgm_ops`, after `CREATE EXTENSION pg_trgm`, can serve it."
+      },
+      {
+        "q": "The explain plan for the bad query shows a sequential scan. What does that mean?",
+        "options": [
+          "Postgres reads every row in the table",
+          "Postgres found and used the best matching index",
+          "The query was cached",
+          "The query ran on a replica"
+        ],
+        "correct": 0,
+        "why": "A sequential scan reads all rows, here 100,000 of them. Adding an index that can serve the query removes that."
+      },
+      {
+        "q": "You add the trigram index but search for a 2-letter pattern. What should you expect?",
+        "options": [
+          "The fastest search possible",
+          "An error from Postgres",
+          "The index deletes short patterns",
+          "Little help from the index"
+        ],
+        "correct": 3,
+        "why": "Trigrams are 3-letter chunks, so a 1- or 2-letter pattern gets little help. Search for at least 3 characters."
+      }
+    ],
     "context": [
       {
         "term": "`pg_stat_statements`",

@@ -39,6 +39,63 @@
       "q": "VNet A uses `10.0.0.0/16` and VNet B uses `10.0.0.0/16`. Can you peer them?",
       "a": "No — their address ranges overlap, which blocks peering."
     },
+    "checks": [
+      {
+        "q": "A VNet uses 10.0.0.0/16. Which subnet range fits inside it?",
+        "options": [
+          "192.168.1.0/24",
+          "10.0.1.0/24",
+          "10.1.0.0/24",
+          "172.16.0.0/24"
+        ],
+        "correct": 1,
+        "why": "10.0.0.0/16 covers 10.0.0.0 to 10.0.255.255, so 10.0.1.0/24 sits inside it. The others are outside."
+      },
+      {
+        "q": "Two VNets both use 10.0.0.0/16. You try to peer them. What happens?",
+        "options": [
+          "Peering is blocked because the ranges overlap",
+          "Peering works and Azure quietly renumbers one of the ranges",
+          "Peering works but only for one subnet",
+          "Peering works over the public internet"
+        ],
+        "correct": 0,
+        "why": "Address ranges must not overlap to peer or connect on-premises networks."
+      },
+      {
+        "q": "What does VNet peering do?",
+        "options": [
+          "Splits one VNet into subnets",
+          "Gives each VNet its own public IP address for sharing",
+          "Connects two VNets over Microsoft's backbone",
+          "Turns off public access to storage"
+        ],
+        "correct": 2,
+        "why": "Peering connects two VNets so they can talk over Microsoft's backbone network."
+      },
+      {
+        "q": "Two VMs sit in different subnets of the same VNet. How can they talk?",
+        "options": [
+          "Only through the public internet",
+          "Only after peering the subnets",
+          "Only with a private endpoint",
+          "Privately, as they share a VNet"
+        ],
+        "correct": 3,
+        "why": "Resources in the same VNet can talk to each other privately without peering."
+      },
+      {
+        "q": "In `--subnet-prefixes 10.0.1.0/24`, what is being set?",
+        "options": [
+          "The VNet's whole address space",
+          "The subnet's address range",
+          "The private endpoint's IP",
+          "The DNS zone name"
+        ],
+        "correct": 1,
+        "why": "`--subnet-prefixes` sets the subnet's range; `--address-prefixes` sets the whole VNet's space."
+      }
+    ],
     "context": [
       {
         "term": "VNet and peering",
@@ -73,6 +130,63 @@
       "q": "With a service endpoint in place, does the storage account get a private IP?",
       "a": "No — it keeps its public IP. Traffic just travels Microsoft's network and is recognised as coming from your subnet."
     },
+    "checks": [
+      {
+        "q": "What does a service endpoint let a storage account's firewall do?",
+        "options": [
+          "Allow only traffic from a chosen subnet",
+          "Give the account a private IP",
+          "Turn off the account's public access fully",
+          "Resolve names to private IPs"
+        ],
+        "correct": 0,
+        "why": "A service endpoint extends the subnet's identity, so the service firewall can allow \"only this subnet\"."
+      },
+      {
+        "q": "With a service endpoint, can you switch off the storage account's public access completely?",
+        "options": [
+          "Yes, the endpoint replaces it",
+          "Yes, after adding a DNS zone",
+          "Only for the blob service, not for dfs or file",
+          "No; it still uses its public endpoint"
+        ],
+        "correct": 3,
+        "why": "The service keeps its public IP and endpoint, so public access can't be switched off entirely."
+      },
+      {
+        "q": "A storage firewall allows one subnet via a service endpoint. A VM in a peered VNet tries to connect. What happens?",
+        "options": [
+          "It is allowed through the peering",
+          "It is refused",
+          "It is allowed if it uses HTTPS",
+          "It is redirected to a private endpoint"
+        ],
+        "correct": 1,
+        "why": "The rule only matches traffic from that VNet's subnet. Peered VNets and on-premises aren't covered."
+      },
+      {
+        "q": "How does traffic travel when a service endpoint is used?",
+        "options": [
+          "Over the public internet",
+          "Over a VPN tunnel",
+          "Over the Azure backbone",
+          "Through a private IP in your subnet"
+        ],
+        "correct": 2,
+        "why": "Traffic from the subnet travels over the Azure backbone, though the service still uses its public endpoint."
+      },
+      {
+        "q": "On-premises servers must reach storage privately over ExpressRoute. Is a service endpoint enough?",
+        "options": [
+          "Yes, it covers on-premises",
+          "Yes, if peering is set up",
+          "No; use a private endpoint",
+          "No; use a public IP rule"
+        ],
+        "correct": 2,
+        "why": "Service endpoint rules don't cover on-premises traffic. Private endpoints work from on-premises over VPN or ExpressRoute."
+      }
+    ],
     "watchOut": "The firewall rule only matches traffic from that VNet's subnet — peered VNets and on-premises machines aren't covered, so they're refused.",
     "context": [
       {
@@ -103,6 +217,63 @@
       "q": "Which reaches a resource from on-premises over VPN: a service endpoint or a private endpoint?",
       "a": "A private endpoint — it works from peered VNets and on-premises; a service endpoint only covers its own VNet."
     },
+    "checks": [
+      {
+        "q": "What does a private endpoint put in your subnet?",
+        "options": [
+          "A copy of the storage account",
+          "A NIC with a private IP for one resource",
+          "A firewall rule on the service's public endpoint",
+          "A public IP for the resource"
+        ],
+        "correct": 1,
+        "why": "A private endpoint is a network interface with a private IP that sits in front of one specific resource."
+      },
+      {
+        "q": "You use ADLS Gen2 through both blob and dfs APIs. How many private endpoints do you need for this account?",
+        "options": [
+          "One for blob, one for dfs",
+          "One covers both",
+          "One per container",
+          "None if peering exists"
+        ],
+        "correct": 0,
+        "why": "Each sub-resource (blob, dfs, file, sql) needs its own private endpoint."
+      },
+      {
+        "q": "In the lesson's command, what does `--group-id blob` choose?",
+        "options": [
+          "The resource group",
+          "The subnet to use",
+          "The DNS zone",
+          "The sub-resource the endpoint serves"
+        ],
+        "correct": 3,
+        "why": "`--group-id` picks the sub-resource, here the blob service of the storage account."
+      },
+      {
+        "q": "After a private endpoint is set up, what can you do with public network access?",
+        "options": [
+          "Nothing, it must stay on",
+          "Only restrict it by IP",
+          "Disable it completely",
+          "Move it to a service endpoint"
+        ],
+        "correct": 2,
+        "why": "Traffic stays on private IPs, so you can disable public network access completely."
+      },
+      {
+        "q": "Can an on-premises server reach a private endpoint?",
+        "options": [
+          "No, only the same subnet can",
+          "Yes, over VPN or ExpressRoute",
+          "Only if public access is on",
+          "Only through a service endpoint on the subnet"
+        ],
+        "correct": 1,
+        "why": "Private endpoints work from peered VNets and from on-premises over VPN or ExpressRoute."
+      }
+    ],
     "context": [
       {
         "term": "Private endpoint",
@@ -137,6 +308,63 @@
       "q": "`nslookup` from inside the VNet returns a public IP. What's wrong?",
       "a": "The Private DNS zone isn't linked to the VNet, so the name still points to the public address."
     },
+    "checks": [
+      {
+        "q": "Which name should an app use to reach a lake with a private endpoint?",
+        "options": [
+          "`lakeprod.blob.core.windows.net`",
+          "The private IP `10.0.1.4`",
+          "`privatelink.lakeprod.local`",
+          "The VNet name `vnet-data`"
+        ],
+        "correct": 0,
+        "why": "Clients keep using the normal name. DNS makes it resolve to the private IP."
+      },
+      {
+        "q": "From a VM in the VNet, `nslookup lakeprod.blob.core.windows.net` returns a public IP. What's the likely cause?",
+        "options": [
+          "The private endpoint is in the wrong region",
+          "The storage account is deleted",
+          "Public access is already disabled",
+          "The Private DNS zone isn't linked to the VNet"
+        ],
+        "correct": 3,
+        "why": "A public IP here means the `privatelink` Private DNS zone isn't linked, so the name doesn't resolve privately."
+      },
+      {
+        "q": "DNS returns the public IP, and public access is disabled. What happens to connections?",
+        "options": [
+          "They fail",
+          "They use the private endpoint anyway",
+          "They go through the peered VNet",
+          "They work but run slower"
+        ],
+        "correct": 0,
+        "why": "The client connects to the public endpoint, which refuses traffic once public access is off."
+      },
+      {
+        "q": "A teammate puts `10.0.1.4` in the connection string to skip DNS. Why does this fail?",
+        "options": [
+          "Private IPs can't be used by apps",
+          "The IP changes every hour",
+          "The TLS certificate is for the name, not the IP",
+          "Connection strings can't hold numeric IP addresses at all"
+        ],
+        "correct": 2,
+        "why": "Secure connections check the certificate against the name. Fix DNS rather than using the IP."
+      },
+      {
+        "q": "Which Private DNS zone serves a storage account's blob private endpoint?",
+        "options": [
+          "`blob.core.windows.net`",
+          "`privatelink.blob.core.windows.net`",
+          "`privatelink.vnet-data.local`",
+          "`private.storage.azure.com`"
+        ],
+        "correct": 1,
+        "why": "Blob private endpoints use the `privatelink.blob.core.windows.net` zone, linked to your VNet."
+      }
+    ],
     "watchOut": "Don't point connection strings at the private IP — the TLS certificate is issued for the name, so secure connections fail. Fix DNS instead.",
     "context": [
       {
@@ -166,6 +394,63 @@
       "q": "Only a `blob` private endpoint exists. A Spark job uses the ADLS Gen2 (`dfs`) address. Where does its traffic go?",
       "a": "Over the public endpoint — `dfs` has no private endpoint of its own, so it fails once public access is off."
     },
+    "checks": [
+      {
+        "q": "You're moving a lake to private endpoints. What should you do last?",
+        "options": [
+          "Create the private endpoints",
+          "Link the Private DNS zone",
+          "Test name resolution with `nslookup`",
+          "Disable public access"
+        ],
+        "correct": 3,
+        "why": "Switching off public access first breaks every pipeline until DNS works. Do it last."
+      },
+      {
+        "q": "Only a blob private endpoint exists, and public access is off. ADLS Gen2 (dfs) calls start failing. Why?",
+        "options": [
+          "dfs calls still go to the public endpoint",
+          "Blob and dfs can't share one storage account at all",
+          "The blob endpoint blocks dfs traffic",
+          "dfs needs a service endpoint instead"
+        ],
+        "correct": 0,
+        "why": "Without a dfs private endpoint, dfs calls go public and fail once public access is off."
+      },
+      {
+        "q": "Data Factory must reach a storage account with public access disabled. What does it need?",
+        "options": [
+          "Owner role on the storage account",
+          "A public IP rule on the account",
+          "A managed VNet with managed private endpoints",
+          "A service endpoint on its own subnet"
+        ],
+        "correct": 2,
+        "why": "Data Factory needs a managed virtual network with managed private endpoints, or a self-hosted integration runtime inside the VNet."
+      },
+      {
+        "q": "Besides managed private endpoints, how else can Data Factory reach private resources?",
+        "options": [
+          "A self-hosted integration runtime in the VNet",
+          "A blob trigger",
+          "Turning off DNS",
+          "Peering the factory's VNet with the internet"
+        ],
+        "correct": 0,
+        "why": "A self-hosted integration runtime installed inside the VNet can reach private resources."
+      },
+      {
+        "q": "Your VNet and the on-premises network both use 10.0.0.0/16. What problem does this cause?",
+        "options": [
+          "DNS stops resolving names",
+          "Private endpoints are deleted",
+          "You can't connect the networks",
+          "Public access turns back on for every resource"
+        ],
+        "correct": 2,
+        "why": "Overlapping address spaces block peering and connecting to on-premises networks."
+      }
+    ],
     "watchOut": "Switching off public access first breaks every pipeline until DNS is fixed — do it last.",
     "context": [
       {

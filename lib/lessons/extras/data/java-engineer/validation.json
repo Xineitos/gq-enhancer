@@ -38,6 +38,63 @@
       "q": "Which of `@NotNull`, `@NotEmpty` and `@NotBlank` accept a name of `\"   \"` (three spaces)?",
       "a": "`@NotNull` and `@NotEmpty` — only `@NotBlank` rejects text that is nothing but spaces."
     },
+    "checks": [
+      {
+        "q": "A field is `@NotNull String name`, and the request sends `\"name\": \"\"`. Does it pass validation?",
+        "options": [
+          "No, an empty name is rejected",
+          "Yes, because `\"\"` isn't `null`",
+          "Only on Spring Boot 2",
+          "No, Spring turns it into `null` first"
+        ],
+        "correct": 1,
+        "why": "`@NotNull` only rejects `null`. For required text use `@NotBlank`, which also rejects `\"\"` and `\"   \"`."
+      },
+      {
+        "q": "Which annotation rejects `null`, `\"\"` and `\"   \"` all at once?",
+        "options": [
+          "`@NotNull`",
+          "`@NotEmpty`",
+          "`@Size(min = 0)`",
+          "`@NotBlank`"
+        ],
+        "correct": 3,
+        "why": "`@NotBlank` also rejects whitespace-only text. `@NotEmpty` would let `\"   \"` through."
+      },
+      {
+        "q": "The request class has `@Min(18) @Max(120) int age`. A request arrives with `age` 15. What happens?",
+        "options": [
+          "It fails the `@Min(18)` check",
+          "It passes, as `@Min` only applies to text",
+          "Age is raised to 18 automatically",
+          "It passes, as only `@Max` is checked"
+        ],
+        "correct": 0,
+        "why": "`@Min` and `@Max` check numeric values. 15 is below the minimum of 18."
+      },
+      {
+        "q": "A password must be 8 to 64 characters long. Which annotation expresses that?",
+        "options": [
+          "`@Min(8) @Max(64)`",
+          "`@Positive @Max(64)`",
+          "`@Size(min = 8, max = 64)`",
+          "`@Pattern(8, 64)`"
+        ],
+        "correct": 2,
+        "why": "`@Size` checks the length of strings and collections. `@Min`/`@Max` check the value of a number."
+      },
+      {
+        "q": "In a Spring Boot 3 project, which package do these constraint annotations come from?",
+        "options": [
+          "`javax.validation.constraints`",
+          "`jakarta.validation.constraints`",
+          "`org.springframework.validation`",
+          "`java.lang.annotation`"
+        ],
+        "correct": 1,
+        "why": "Spring Boot 3 uses Jakarta Validation. The `javax.validation` package was used in Boot 2."
+      }
+    ],
     "watchOut": "Use `@NotBlank` for required text — `@NotNull` happily accepts an empty name like `\"\"`.",
     "context": [
       {
@@ -73,6 +130,63 @@
       "q": "A request with a blank `name` reaches `signUp`. Does `service.register` run?",
       "a": "No — the check fails first, so the method is never called and the caller gets a 400."
     },
+    "checks": [
+      {
+        "q": "`signUp(@RequestBody SignUpRequest req)` has no `@Valid`, and a request arrives with a blank name. What happens?",
+        "options": [
+          "Spring returns `400 Bad Request`",
+          "Spring throws `MethodArgumentNotValidException`",
+          "The method runs with the blank name",
+          "The app fails to start"
+        ],
+        "correct": 2,
+        "why": "The rule annotations do nothing on their own. Without `@Valid`, nobody checks them, so bad data goes straight through."
+      },
+      {
+        "q": "With `@Valid @RequestBody SignUpRequest req`, a request has an invalid email. What happens?",
+        "options": [
+          "The client gets 400 and `signUp` never runs",
+          "`signUp` runs, and `req.email()` is `null`",
+          "`signUp` runs, then the save fails",
+          "The client gets 200 with an error message"
+        ],
+        "correct": 0,
+        "why": "Spring validates before calling the method. A failure throws an exception that becomes a 400 by default."
+      },
+      {
+        "q": "Which exception does Spring throw when a `@Valid @RequestBody` object fails validation?",
+        "options": [
+          "`ConstraintViolationException`",
+          "`HandlerMethodValidationException`",
+          "`IllegalArgumentException`",
+          "`MethodArgumentNotValidException`"
+        ],
+        "correct": 3,
+        "why": "A failed `@Valid` request body throws `MethodArgumentNotValidException`, which Spring turns into a 400."
+      },
+      {
+        "q": "`OrderRequest` has `@NotEmpty List<OrderLine> lines` (no `@Valid` inside). One line breaks its own `@Min(1)` rule. What happens?",
+        "options": [
+          "The request fails with a 400",
+          "The bad line passes, as its rules are skipped",
+          "Only that line is removed from the list",
+          "The app fails to start"
+        ],
+        "correct": 1,
+        "why": "Without `@Valid` on the element type, validation doesn't go into each line. Write `List<@Valid OrderLine>`."
+      },
+      {
+        "q": "Which annotation can you use instead of `@Valid` on a `@RequestBody` parameter to trigger validation?",
+        "options": [
+          "`@NotNull`",
+          "`@Constraint`",
+          "`@Validated`",
+          "`@ResponseBody`"
+        ],
+        "correct": 2,
+        "why": "`@Valid` or `@Validated` on the parameter makes Spring check the object before the method runs."
+      }
+    ],
     "watchOut": "Leave out the `@Valid` in `List<@Valid OrderLine>` and each line's own rules are silently skipped.",
     "context": [
       {
@@ -98,6 +212,63 @@
       "q": "`GET /products?pageSize=500` hits the `@Validated` controller shown. Does `list` run, and what does the client get without a handler?",
       "a": "`list` never runs: `500` breaks `@Max(100)`, so `ConstraintViolationException` is thrown — a 500 unless you map it to 400."
     },
+    "checks": [
+      {
+        "q": "The controller has `@Validated` on the class. `GET /products?pageSize=500` breaks `@Max(100)`. What status does the client get by default?",
+        "options": [
+          "`400 Bad Request`",
+          "`500 Internal Server Error`",
+          "`200 OK` with an empty list",
+          "`404 Not Found`"
+        ],
+        "correct": 1,
+        "why": "In the `@Validated` style a violation throws `ConstraintViolationException`, which is a 500 unless you map it to 400."
+      },
+      {
+        "q": "On Spring Boot 3.2 with no `@Validated` on the class, `pageSize=500` breaks `@Max(100)`. What happens?",
+        "options": [
+          "Nothing, the rule is ignored without `@Validated`",
+          "A `ConstraintViolationException` and a 500",
+          "`pageSize` is capped at 100",
+          "A `HandlerMethodValidationException` and a 400"
+        ],
+        "correct": 3,
+        "why": "Since Spring 6.1 (Boot 3.2), Spring MVC checks parameter rules itself and replies 400 by default."
+      },
+      {
+        "q": "Where do you put the rules for a `@RequestParam int pageSize`?",
+        "options": [
+          "Directly on the parameter, like `@Min(1) @Max(100)`",
+          "On a separate request class that's marked with `@Valid`",
+          "In `application.properties`",
+          "On the controller class only"
+        ],
+        "correct": 0,
+        "why": "For simple parameters like `@RequestParam` and `@PathVariable`, the constraints go right on the parameter."
+      },
+      {
+        "q": "On Boot 3.2, a teammate adds `@Validated` to the controller class \"to be safe\". What changes for bad parameters?",
+        "options": [
+          "Nothing, both styles behave the same",
+          "The rules are now checked twice",
+          "It switches to the older style and its 500",
+          "Validation stops working completely"
+        ],
+        "correct": 2,
+        "why": "`@Validated` on the class switches the controller to the proxy style, so violations throw `ConstraintViolationException`, a 500."
+      },
+      {
+        "q": "`GET /products?pageSize=500` breaks the `@Max(100)` rule. Does the `list()` method run?",
+        "options": [
+          "Yes, with `pageSize` capped at 100",
+          "No, it never runs",
+          "Yes, with `pageSize` still 500",
+          "Yes, but it returns an empty list"
+        ],
+        "correct": 1,
+        "why": "Validation happens before the method is called, so a broken rule stops the call in both styles."
+      }
+    ],
     "watchOut": "Don't mix the two styles — adding `@Validated` to the class switches the controller back to the older style, and its 500.",
     "context": [
       {
@@ -128,6 +299,63 @@
       "q": "Why does `@ValidDateRange` go on the `Booking` class instead of its `end` field?",
       "a": "The rule compares two fields. A class-level check receives the whole object, so it can see both `start` and `end`."
     },
+    "checks": [
+      {
+        "q": "What two pieces make up a custom validation rule?",
+        "options": [
+          "A `@Bean` method and a `@Configuration` class",
+          "A `@Valid` annotation and a `@Service` class",
+          "A `@Constraint` annotation and a `ConstraintValidator`",
+          "A regex in `@Pattern` plus a controller method that checks it"
+        ],
+        "correct": 2,
+        "why": "The annotation is what you put on the field or class, and the `ConstraintValidator` class does the actual check."
+      },
+      {
+        "q": "Your rule is \"the end date must be after the start date\". Where does the custom annotation go?",
+        "options": [
+          "On the class, since it compares two fields",
+          "On the `end` field only, as it's the one that can be wrong",
+          "On the controller method",
+          "On the `start` field only"
+        ],
+        "correct": 0,
+        "why": "A rule that compares fields goes on the class, so the validator gets the whole object."
+      },
+      {
+        "q": "What does it mean when `isValid(...)` in your `ConstraintValidator` returns `false`?",
+        "options": [
+          "The rule is skipped for this object",
+          "The object is fixed automatically",
+          "Spring quietly retries the check a bit later",
+          "It fails, using the annotation's message"
+        ],
+        "correct": 3,
+        "why": "`false` means the rule is broken, so validation fails and reports the annotation's `message`, like \"end must be after start\"."
+      },
+      {
+        "q": "In `@Constraint(validatedBy = DateRangeValidator.class)`, what does `validatedBy` do?",
+        "options": [
+          "It names the field to check",
+          "It links the annotation to the class that checks it",
+          "It sets the error message",
+          "It decides at which point in the request the check runs"
+        ],
+        "correct": 1,
+        "why": "`validatedBy` tells Bean Validation which `ConstraintValidator` class runs the check for this annotation."
+      },
+      {
+        "q": "A custom rule only checks that `countryCode` is a known code. Where do you put its annotation?",
+        "options": [
+          "On the class, like the date-range rule",
+          "On the controller class",
+          "On the `countryCode` field",
+          "On the `isValid` method"
+        ],
+        "correct": 2,
+        "why": "A rule about one field goes on that field. Class-level is for rules that compare fields."
+      }
+    ],
     "context": [
       {
         "term": "`ConstraintValidator`",
@@ -156,6 +384,63 @@
       "q": "A field has only `@Email`, and the request leaves it out. Does validation pass?",
       "a": "Yes — `@Email` treats a missing value (`null`) as fine. Add `@NotBlank` if the email is required."
     },
+    "checks": [
+      {
+        "q": "A field is `@Size(min = 8) String password`, and the JSON has no `password` at all. What happens?",
+        "options": [
+          "It fails, as `null` is shorter than 8",
+          "It passes, as `@Size` treats `null` as valid",
+          "It throws a `NullPointerException`",
+          "It fails with \"password is required\""
+        ],
+        "correct": 1,
+        "why": "`@Size` and `@Email` skip `null` values. Add `@NotNull` or `@NotBlank` when the field is required."
+      },
+      {
+        "q": "The `email` field is required and must look like an email. Which annotations do that?",
+        "options": [
+          "`@Email` alone",
+          "`@NotNull` alone",
+          "`@Size(min = 1)` alone",
+          "`@NotBlank @Email`"
+        ],
+        "correct": 3,
+        "why": "`@Email` lets `null` through, so it needs a partner. `@NotBlank` makes the field required."
+      },
+      {
+        "q": "A request class has `@NotNull int age`, and the JSON leaves out `age`. What happens?",
+        "options": [
+          "It passes, and `age` is `0`",
+          "It fails, as `age` is `null`",
+          "It throws `NullPointerException`",
+          "Spring rejects the JSON as unreadable"
+        ],
+        "correct": 0,
+        "why": "An `int` can never be `null`. A missing number becomes `0`, so `@NotNull` has nothing to catch."
+      },
+      {
+        "q": "You need to detect when `age` is missing from the JSON. What should the field be?",
+        "options": [
+          "`@NotNull int age`",
+          "`@Min(0) int age`",
+          "`@NotNull Integer age`",
+          "`@NotBlank int age`"
+        ],
+        "correct": 2,
+        "why": "An `Integer` can be `null` when the value is missing, so `@NotNull` can reject it."
+      },
+      {
+        "q": "A Spring Boot 3 app uses `@Valid` correctly, but no rule is ever checked. It only has the web starter. What's missing?",
+        "options": [
+          "`@Validated` on every request class",
+          "`spring-boot-starter-validation`",
+          "A custom `ConstraintValidator`",
+          "`@EnableValidation` on the main class"
+        ],
+        "correct": 1,
+        "why": "Since Spring Boot 2.3 the web starter no longer includes validation. Without a validator, `@Valid` checks nothing."
+      }
+    ],
     "watchOut": "A number missing from the JSON becomes `0` in an `int` field — no error, just a wrong value that `@NotNull` can't catch.",
     "context": [
       {

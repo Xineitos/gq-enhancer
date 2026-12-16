@@ -44,6 +44,63 @@
       "q": "In the evil-page example, why does the server accept the forged change-email request?",
       "a": "The browser adds the victim's login cookie automatically, so it looks like a genuine request from them."
     },
+    "checks": [
+      {
+        "q": "Why does a hidden form on `evil.example.com` posting to your site look like a real user request?",
+        "options": [
+          "The attacker has already stolen the user's password somehow",
+          "The browser attaches your site's cookie automatically",
+          "Your server trusts every request from any site",
+          "The form copies the user's login token from the page"
+        ],
+        "correct": 1,
+        "why": "Browsers send a site's cookies with every request to it, even ones started by another site."
+      },
+      {
+        "q": "Which kind of request is CSRF aimed at?",
+        "options": [
+          "Requests for images and CSS files",
+          "Requests that only read data",
+          "Requests that change data",
+          "Requests sent by search engines"
+        ],
+        "correct": 2,
+        "why": "CSRF tricks the browser into doing something on the user's behalf, like changing an email, so state-changing requests are the target."
+      },
+      {
+        "q": "`GET /account/delete` deletes the account. What makes this dangerous?",
+        "options": [
+          "Another site can trigger it with a simple link or image",
+          "GET requests can't carry cookies, so it fails",
+          "Browsers cache GET responses forever, so it runs again and again",
+          "Search engines can't index the page"
+        ],
+        "correct": 0,
+        "why": "A GET can be fired by an `<img>` or link on any page, no form needed, and anti-forgery checks don't cover GET."
+      },
+      {
+        "q": "The user is logged in to your shop and opens the evil page. Without protection, what does your server see?",
+        "options": [
+          "An anonymous request with no cookie",
+          "A request blocked by the browser",
+          "A request flagged as coming from evil.example.com",
+          "A valid request from the logged-in user"
+        ],
+        "correct": 3,
+        "why": "The user's cookie goes along with the forged request, so the server can't tell it apart from a real one."
+      },
+      {
+        "q": "Which rule follows directly from how CSRF works?",
+        "options": [
+          "Always use HTTPS for images",
+          "Never change data in a GET request",
+          "Never use cookies for anything",
+          "Always log users out after each request"
+        ],
+        "correct": 1,
+        "why": "Safe methods like GET should only read data, so they can't be abused to change anything."
+      }
+    ],
     "watchOut": "A GET action that changes data can be set off by a simple link or image on another site — no form needed.",
     "context": [
       {
@@ -74,6 +131,63 @@
       "q": "A forged POST from another site carries the victim's cookies. Why does it still fail?",
       "a": "It's missing the matching form token — the attacker's page can't read your page to copy it — so the server answers 400."
     },
+    "checks": [
+      {
+        "q": "How do anti-forgery tokens stop a forged POST?",
+        "options": [
+          "The server checks a cookie token and a matching form token",
+          "The server compares the request's IP address with the login IP",
+          "The browser blocks cross-site forms",
+          "The server asks the user to confirm"
+        ],
+        "correct": 0,
+        "why": "Both tokens must be present and match. The attacker's site can't read your form to get its token."
+      },
+      {
+        "q": "A forged request arrives without the form token. What does the server return?",
+        "options": [
+          "200 OK",
+          "302 Redirect",
+          "401 Unauthorized",
+          "400 Bad Request"
+        ],
+        "correct": 3,
+        "why": "A missing or mismatched anti-forgery token fails validation with a 400."
+      },
+      {
+        "q": "How does the token get into a Razor form written as `<form method=\"post\">`?",
+        "options": [
+          "You must add the hidden field by hand to every form",
+          "The form tag helper adds it automatically",
+          "JavaScript copies it in on page load",
+          "The browser adds it from the cookie"
+        ],
+        "correct": 1,
+        "why": "The form tag helper emits a hidden `__RequestVerificationToken` field for POST forms."
+      },
+      {
+        "q": "You add `AutoValidateAntiforgeryTokenAttribute` globally. Does a `GET` action need a token?",
+        "options": [
+          "Yes, every action needs one",
+          "Only if it has `[HttpGet]`",
+          "No, it skips safe methods like GET",
+          "Only for users who are logged in at the time"
+        ],
+        "correct": 2,
+        "why": "The auto version validates unsafe methods only, so GET, HEAD and similar are skipped."
+      },
+      {
+        "q": "Why can't the attacker's page just copy the form token?",
+        "options": [
+          "It can't read your page's content",
+          "The token changes every second",
+          "The token is only in the URL",
+          "Tokens are encrypted in the form"
+        ],
+        "correct": 0,
+        "why": "Browsers stop one site reading another site's pages, so the attacker never sees the hidden token value."
+      }
+    ],
     "context": [
       {
         "term": "Token",
@@ -108,6 +222,63 @@
       "q": "Why is an API authenticated with a bearer token in the `Authorization` header much less exposed to CSRF?",
       "a": "Browsers add cookies automatically but never that header, so a forged request arrives with no login attached."
     },
+    "checks": [
+      {
+        "q": "A `fetch` POST needs anti-forgery protection. Where do you put the token by default?",
+        "options": [
+          "In the URL query string",
+          "In a header named `RequestVerificationToken`",
+          "In a new cookie that the JavaScript sets just before sending",
+          "In the `Authorization` header"
+        ],
+        "correct": 1,
+        "why": "For JavaScript requests, the token goes in a header, which by default is `RequestVerificationToken`."
+      },
+      {
+        "q": "A JavaScript POST fails with 400 because the token header is missing. What's the right fix?",
+        "options": [
+          "Turn off anti-forgery for that action",
+          "Switch the request to GET",
+          "Send the token in the header",
+          "Add `[AllowAnonymous]`"
+        ],
+        "correct": 2,
+        "why": "Disabling the check reopens the CSRF hole. Sending the header fixes it properly."
+      },
+      {
+        "q": "What does a `SameSite=Lax` auth cookie do?",
+        "options": [
+          "Stops it being sent on most cross-site requests",
+          "Encrypts the cookie's value",
+          "Makes the cookie expire on tab close",
+          "Lets JavaScript on any site read it"
+        ],
+        "correct": 0,
+        "why": "`SameSite` limits when the browser attaches cookies to cross-site requests, adding another layer against CSRF."
+      },
+      {
+        "q": "An API is called with a bearer token in the `Authorization` header, not a cookie. Why is CSRF less of a risk?",
+        "options": [
+          "Bearer tokens expire faster than cookies",
+          "APIs never accept POST requests",
+          "Bearer tokens are only ever sent over HTTPS connections",
+          "Browsers don't attach the header automatically"
+        ],
+        "correct": 3,
+        "why": "CSRF relies on the browser adding credentials on its own. It never adds a bearer header by itself."
+      },
+      {
+        "q": "In the section's script, where does `token` come from?",
+        "options": [
+          "The user's login cookie",
+          "`Antiforgery.GetAndStoreTokens(Context).RequestToken`",
+          "A random number made in JavaScript",
+          "The server's response to `/cart/add`"
+        ],
+        "correct": 1,
+        "why": "The view injects `IAntiforgery` and writes the request token into the page for the script to send."
+      }
+    ],
     "watchOut": "A JavaScript POST without the token header fails with 400 — the fix is to send the header, not to switch off the check.",
     "context": [
       {
@@ -138,6 +309,63 @@
       "q": "A logged-in cashier calls an action with `[Authorize(Policy = \"CanApproveRefunds\")]`. What do they get?",
       "a": "`403 Forbidden` — they're logged in, but they're not in the `Manager` or `Admin` role the policy needs."
     },
+    "checks": [
+      {
+        "q": "`OrdersController` has `[Authorize]`, and `Track` has `[AllowAnonymous]`. Who can call `Track`?",
+        "options": [
+          "Only logged-in users",
+          "Only managers",
+          "Anyone, logged in or not",
+          "Nobody, the attributes clash"
+        ],
+        "correct": 2,
+        "why": "`[AllowAnonymous]` opens that one action back up inside an authorized controller."
+      },
+      {
+        "q": "A logged-in user without the Manager or Admin role calls `ApproveRefund`. What do they get?",
+        "options": [
+          "403 Forbidden",
+          "401 Unauthorized",
+          "A redirect to the login page",
+          "400 Bad Request"
+        ],
+        "correct": 0,
+        "why": "They are logged in but fail the policy, so the answer is 403."
+      },
+      {
+        "q": "Someone who isn't logged in opens an `[Authorize]` page. What usually happens?",
+        "options": [
+          "403 Forbidden",
+          "The page loads with no data",
+          "500 Internal Server Error",
+          "A challenge: redirect to login, or 401"
+        ],
+        "correct": 3,
+        "why": "An unauthenticated user gets a challenge, usually a login redirect in MVC or 401 for APIs."
+      },
+      {
+        "q": "Why use a policy like `CanApproveRefunds` instead of `[Authorize(Roles = \"Manager,Admin\")]` everywhere?",
+        "options": [
+          "Policies run faster than roles",
+          "The rule is defined once and reused by name",
+          "Roles can't be checked on POST",
+          "Policies also turn on anti-forgery checks for the action"
+        ],
+        "correct": 1,
+        "why": "Policies keep the rules in one place, so changing who can approve refunds means editing one definition."
+      },
+      {
+        "q": "Only users with an `employee_id` claim may use a page. Which setup fits?",
+        "options": [
+          "`[AllowAnonymous]` plus a check in the view",
+          "`[Authorize(Roles = \"employee_id\")]`",
+          "A policy with `RequireClaim(\"employee_id\")`",
+          "`[ValidateAntiForgeryToken]`"
+        ],
+        "correct": 2,
+        "why": "`RequireClaim` checks for a claim. Roles are a different thing, and anti-forgery doesn't check identity."
+      }
+    ],
     "context": [
       {
         "term": "Role",
@@ -172,6 +400,63 @@
       "q": "The \"Delete user\" button is hidden for non-admins, but the action has no `[Authorize]`. Is it safe?",
       "a": "No — anyone can send the request directly without the button. The action itself must check permission."
     },
+    "checks": [
+      {
+        "q": "A view hides the \"Delete\" button for non-admins, but the action has no `[Authorize]`. Is it secure?",
+        "options": [
+          "Yes, users can't see the button",
+          "Yes, if the button is removed from the HTML",
+          "Only if the action uses POST",
+          "No, anyone can send the request directly"
+        ],
+        "correct": 3,
+        "why": "Hiding a button isn't protection. The action itself must check authorization."
+      },
+      {
+        "q": "`app.UseAuthorization()` is placed before `app.UseAuthentication()`. What goes wrong?",
+        "options": [
+          "Logged-in users are treated as anonymous",
+          "Every request is allowed through without any checks",
+          "Anti-forgery tokens stop working",
+          "The app fails to start"
+        ],
+        "correct": 0,
+        "why": "Authorization runs before the user is identified, so it sees no user and denies access."
+      },
+      {
+        "q": "A logged-in user lacks permission, but the API returns 401. Why is that a problem?",
+        "options": [
+          "401 hides the error from the server's logs entirely",
+          "401 asks them to log in, which won't help",
+          "401 deletes their session",
+          "401 is only for GET requests"
+        ],
+        "correct": 1,
+        "why": "401 means not logged in. For a user who simply lacks permission, 403 is the right status."
+      },
+      {
+        "q": "A developer changes data in a `GET` action and relies on the global anti-forgery filter. What's wrong?",
+        "options": [
+          "The filter blocks every GET request that has no token",
+          "Nothing, the filter covers GET",
+          "The filter skips GET, so it's unprotected",
+          "GET actions can't change data"
+        ],
+        "correct": 2,
+        "why": "Anti-forgery validation only applies to unsafe methods, so a data-changing GET slips through."
+      },
+      {
+        "q": "`ClearCart` is a GET action. An evil page includes `<img src=\"https://shop.example.com/cart/clear\">`. A logged-in user opens it. What happens?",
+        "options": [
+          "The browser blocks the image request",
+          "Nothing, images can't call actions",
+          "The user's cart is cleared",
+          "The server returns 400 for a missing token"
+        ],
+        "correct": 2,
+        "why": "The browser sends the GET with the user's cookie, and GET isn't covered by anti-forgery checks, so the cart is cleared."
+      }
+    ],
     "watchOut": "Switching off anti-forgery to \"fix\" a 400 from JavaScript removes the protection — send the token header instead.",
     "context": [
       {

@@ -34,6 +34,63 @@
       "q": "Ana is logged in but isn't allowed to delete orders. She tries anyway — `401` or `403`?",
       "a": "`403 Forbidden` — Spring knows who she is; she just doesn't have permission."
     },
+    "checks": [
+      {
+        "q": "A request reaches your API with no token and no login at all. Which status should it get?",
+        "options": [
+          "`403 Forbidden`",
+          "`400 Bad Request`",
+          "`401 Unauthorized`",
+          "`404 Not Found`"
+        ],
+        "correct": 2,
+        "why": "Nobody is identified, so authentication failed, which is `401`. Despite its name, 401 means \"we don't know who you are\"."
+      },
+      {
+        "q": "Ana is logged in correctly but isn't allowed to delete orders. She tries anyway. Which status should she get?",
+        "options": [
+          "`401 Unauthorized`",
+          "`400 Bad Request`",
+          "`500 Internal Server Error`",
+          "`403 Forbidden`"
+        ],
+        "correct": 3,
+        "why": "We know who she is, but she lacks the permission. A failed permission check is authorization, which is `403`."
+      },
+      {
+        "q": "\"Ana may delete orders\" — which kind of check is that?",
+        "options": [
+          "Authentication",
+          "Authorization",
+          "Both at once",
+          "Neither, it's CSRF protection"
+        ],
+        "correct": 1,
+        "why": "Authorization is about what you may do. Authentication only checks who you are."
+      },
+      {
+        "q": "Where does Spring Security keep the logged-in user while a request is handled?",
+        "options": [
+          "In the `SecurityContext`",
+          "In the `ApplicationContext`",
+          "In a field of the controller",
+          "In `application.properties`"
+        ],
+        "correct": 0,
+        "why": "After authentication, Spring Security stores the user in the `SecurityContext`, where later code can read it."
+      },
+      {
+        "q": "When does Spring Security check an incoming request?",
+        "options": [
+          "After the controller has returned its response",
+          "Only when the controller asks it to",
+          "In a chain of filters, before the controller",
+          "Once at startup, for all requests"
+        ],
+        "correct": 2,
+        "why": "Each request passes through the security filter chain before it reaches your controller."
+      }
+    ],
     "watchOut": "Despite its name, `401 Unauthorized` means \"we don't know who you are\". The \"you're not allowed\" code is `403`.",
     "context": [
       {
@@ -65,6 +122,63 @@
       "q": "With this config, who can call `GET /api/public/info`? Who can call `DELETE /api/orders/7`?",
       "a": "Anyone can call the public path; only users with the `ADMIN` role can make the delete."
     },
+    "checks": [
+      {
+        "q": "The first rule says everything under `/api/` needs login. A second rule below it permits everything under `/api/public/`. An anonymous user calls `GET /api/public/info`. What happens?",
+        "options": [
+          "Allowed, because a `permitAll` rule exists for it",
+          "Rejected: the general `/api/` rule matches first",
+          "Allowed, because `public` is in the path",
+          "Spring combines both rules and allows it"
+        ],
+        "correct": 1,
+        "why": "Rules are checked top to bottom and the first match wins. Put the specific public rule first."
+      },
+      {
+        "q": "You copy a config that `extends WebSecurityConfigurerAdapter` into a Spring Security 6 project. What happens?",
+        "options": [
+          "It works, but with a warning",
+          "It works only for REST APIs",
+          "Spring converts it to the new style at startup",
+          "It won't compile on Spring Security 6"
+        ],
+        "correct": 3,
+        "why": "Spring Security 6 removed `WebSecurityConfigurerAdapter`. The modern way is a `SecurityFilterChain` bean."
+      },
+      {
+        "q": "Why can a stateless API that uses a JWT in the `Authorization` header safely turn off CSRF?",
+        "options": [
+          "The browser never sends that header on its own",
+          "JWTs are encrypted, so CSRF can't read them",
+          "CSRF only affects GET requests",
+          "Stateless APIs can't be reached from a browser"
+        ],
+        "correct": 0,
+        "why": "CSRF attacks ride on cookies the browser sends automatically. A token in the `Authorization` header is never sent automatically."
+      },
+      {
+        "q": "With the lesson's config, a logged-in user without the ADMIN role sends `DELETE /api/orders/5`. What happens?",
+        "options": [
+          "Allowed, as `anyRequest().authenticated()` covers it",
+          "`401 Unauthorized`",
+          "`403 Forbidden`",
+          "Allowed, as DELETE isn't checked"
+        ],
+        "correct": 2,
+        "why": "The DELETE rule matches before `anyRequest()` and needs ADMIN. The user is known but not allowed, so it's 403."
+      },
+      {
+        "q": "With the lesson's config, someone with no token calls `GET /api/public/health`. What happens?",
+        "options": [
+          "`401 Unauthorized`",
+          "The request is allowed",
+          "`403 Forbidden`",
+          "`400 Bad Request`"
+        ],
+        "correct": 1,
+        "why": "The rule for `/api/public/` paths comes first and is `permitAll()`, so no login is needed."
+      }
+    ],
     "watchOut": "Code from older tutorials that extends `WebSecurityConfigurerAdapter` won't compile on Spring Security 6 — declare a `SecurityFilterChain` bean instead.",
     "context": [
       {
@@ -100,6 +214,63 @@
       "q": "A user has the authority `ROLE_ADMIN`. Do `hasRole(\"ADMIN\")` and `hasAuthority(\"ROLE_ADMIN\")` both pass?",
       "a": "Yes — `hasRole` adds the `ROLE_` prefix itself, while `hasAuthority` needs the full name."
     },
+    "checks": [
+      {
+        "q": "What should you store in the database for each user's password?",
+        "options": [
+          "The password exactly as typed",
+          "The password encrypted with a key, so it can be decrypted",
+          "The password converted to Base64",
+          "A BCrypt hash of the password"
+        ],
+        "correct": 3,
+        "why": "A hash can't be turned back into the password. Encryption and Base64 can both be reversed if the database leaks."
+      },
+      {
+        "q": "`hash = encoder.encode(\"s3cret\")`. What does `encoder.matches(\"S3cret\", hash)` return?",
+        "options": [
+          "`true`",
+          "`false`",
+          "It throws an exception",
+          "`null`"
+        ],
+        "correct": 1,
+        "why": "Passwords are case-sensitive. `S3cret` isn't the same password as `s3cret`, so it doesn't match."
+      },
+      {
+        "q": "Which authority does `hasRole(\"ADMIN\")` look for?",
+        "options": [
+          "`ROLE_ADMIN`",
+          "`ADMIN`",
+          "`ROLE_ROLE_ADMIN`",
+          "`ADMIN_ROLE`"
+        ],
+        "correct": 0,
+        "why": "Roles are authorities with the `ROLE_` prefix. `hasRole` adds the prefix for you."
+      },
+      {
+        "q": "Why is it good that BCrypt is deliberately slow?",
+        "options": [
+          "It spreads the load across the database servers",
+          "It makes logins feel more secure to users",
+          "If the database leaks, attackers can only guess slowly",
+          "It saves space by making hashes shorter"
+        ],
+        "correct": 2,
+        "why": "Each guess costs real time, so trying millions of passwords against a stolen hash becomes very slow."
+      },
+      {
+        "q": "Which Spring Security part loads a user's details, like their stored hash and roles?",
+        "options": [
+          "`PasswordEncoder`",
+          "`UserDetailsService`",
+          "`SecurityContext`",
+          "`SecurityFilterChain`"
+        ],
+        "correct": 1,
+        "why": "`UserDetailsService` loads users. `PasswordEncoder` then checks the typed password against the stored hash."
+      }
+    ],
     "context": [
       {
         "term": "Authority",
@@ -129,6 +300,63 @@
       "q": "Ana (`authentication.name` is `\"ana\"`) calls `getAccount(\"bo\")`. What happens?",
       "a": "Access is denied — `#username == authentication.name` is false, so the method never runs."
     },
+    "checks": [
+      {
+        "q": "`closeAccount` has `@PreAuthorize(\"hasRole('ADMIN')\")`, but no class has `@EnableMethodSecurity`. A normal user calls it. What happens?",
+        "options": [
+          "They get `403 Forbidden`",
+          "The app refuses to start",
+          "The method runs for them",
+          "They get `401 Unauthorized`"
+        ],
+        "correct": 2,
+        "why": "Without `@EnableMethodSecurity`, every `@PreAuthorize` is silently ignored, so the method runs for anyone."
+      },
+      {
+        "q": "`getAccount(String username)` has `@PreAuthorize(\"#username == authentication.name\")`. Ana calls `getAccount(\"bob\")`. What happens?",
+        "options": [
+          "She gets Bob's account",
+          "Access is denied",
+          "She gets her own account instead",
+          "It depends on whether Bob is logged in"
+        ],
+        "correct": 1,
+        "why": "`#username` is the argument, `bob`, and `authentication.name` is `ana`. They differ, so the check fails."
+      },
+      {
+        "q": "Another method inside `AccountService` calls `closeAccount(id)` directly. Is the `@PreAuthorize` check applied?",
+        "options": [
+          "Yes, every call is checked",
+          "Yes, but only for admins",
+          "Only if the caller is `public`",
+          "No, a call from the same class skips the proxy"
+        ],
+        "correct": 3,
+        "why": "Method security works through a proxy, like `@Transactional`. A call from inside the same class doesn't go through it."
+      },
+      {
+        "q": "When is a `@PreAuthorize` rule checked?",
+        "options": [
+          "Before the method runs",
+          "After the method returns",
+          "Once, when the app starts",
+          "Only when the method throws an exception"
+        ],
+        "correct": 0,
+        "why": "`Pre` means before: if the rule fails, the method body never runs."
+      },
+      {
+        "q": "In which language is the rule inside `@PreAuthorize(\"...\")` written?",
+        "options": [
+          "SQL",
+          "SpEL",
+          "JPQL",
+          "Regular expressions"
+        ],
+        "correct": 1,
+        "why": "`@PreAuthorize` takes a SpEL (Spring Expression Language) expression, which can use roles and method arguments."
+      }
+    ],
     "watchOut": "Forget `@EnableMethodSecurity` and every `@PreAuthorize` is silently ignored — the method runs for anyone.",
     "context": [
       {
@@ -153,6 +381,63 @@
       "q": "Why does `hasRole(\"ROLE_ADMIN\")` in `authorizeHttpRequests` stop the app starting?",
       "a": "`hasRole` adds `ROLE_` itself, so Spring rejects a name that already starts with it."
     },
+    "checks": [
+      {
+        "q": "You add `.requestMatchers(\"/api/public/**\").permitAll()` after `.anyRequest().authenticated()`. What happens?",
+        "options": [
+          "The public rule is simply ignored",
+          "Both rules apply and public paths are open",
+          "Every request is allowed",
+          "Spring refuses to start"
+        ],
+        "correct": 3,
+        "why": "`anyRequest()` must be the last rule. Spring checks this and won't start if a rule comes after it."
+      },
+      {
+        "q": "In `authorizeHttpRequests` you write `hasRole(\"ROLE_ADMIN\")`. What happens?",
+        "options": [
+          "It works the same as `hasRole(\"ADMIN\")`",
+          "Spring rejects it at startup, as `hasRole` adds `ROLE_` itself",
+          "It quietly checks for `ROLE_ROLE_ADMIN`",
+          "It allows any logged-in user"
+        ],
+        "correct": 1,
+        "why": "`hasRole` adds the prefix, so the already-prefixed name is rejected. Use `hasRole(\"ADMIN\")` or `hasAuthority(\"ROLE_ADMIN\")`."
+      },
+      {
+        "q": "A browser app keeps users logged in with session cookies. A developer turns off CSRF. What can now happen?",
+        "options": [
+          "Other sites can make the user's browser send requests as them",
+          "Users get logged out after every request",
+          "Passwords are stored as plain text",
+          "The app stops accepting JSON"
+        ],
+        "correct": 0,
+        "why": "The browser sends session cookies automatically, so without CSRF protection another site can trigger actions as the user."
+      },
+      {
+        "q": "Your API replies `403` to users who aren't logged in at all. What goes wrong for them?",
+        "options": [
+          "They see their data anyway",
+          "The server crashes",
+          "They see \"access denied\" and are never asked to log in",
+          "Nothing, because 401 and 403 mean the same thing to clients"
+        ],
+        "correct": 2,
+        "why": "A 401 tells the client to send the user to log in. A 403 means \"not allowed\", so the user is never asked to sign in."
+      },
+      {
+        "q": "Which pair both check for the `ROLE_ADMIN` authority?",
+        "options": [
+          "`hasRole(\"ROLE_ADMIN\")` and `hasAuthority(\"ADMIN\")`",
+          "`hasRole(\"ADMIN\")` and `hasAuthority(\"ROLE_ADMIN\")`",
+          "`hasRole(\"ADMIN\")` and `hasAuthority(\"ADMIN\")`",
+          "`hasAuthority(\"ADMIN\")` and `permitAll()`"
+        ],
+        "correct": 1,
+        "why": "`hasRole` adds `ROLE_` for you, while `hasAuthority` needs the full name."
+      }
+    ],
     "watchOut": "Turning off CSRF on a browser app that keeps users logged in with session cookies lets other sites send requests as your users.",
     "context": [
       {

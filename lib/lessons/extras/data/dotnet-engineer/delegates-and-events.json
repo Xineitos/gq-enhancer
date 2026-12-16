@@ -38,6 +38,63 @@
       "q": "What does `Func<string, int>` take and return?",
       "a": "It takes a `string` and returns an `int`. The last type in the list is always the return type."
     },
+    "checks": [
+      {
+        "q": "What is a delegate?",
+        "options": [
+          "A class that copies another class's methods",
+          "A type-safe reference to a method",
+          "A background thread that runs a method",
+          "A keyword that makes a method run later"
+        ],
+        "correct": 1,
+        "why": "A delegate is a variable that points to a method with a specific signature, so you can pass behaviour around."
+      },
+      {
+        "q": "Which delegate type fits a method that takes a `string` and returns nothing?",
+        "options": [
+          "`Func<string>`",
+          "`Predicate<string>`",
+          "`Action<string>`",
+          "`Func<string, void>`"
+        ],
+        "correct": 2,
+        "why": "`Action<...>` returns `void`. `Func<string>` would return a string, and `void` can't be a type argument."
+      },
+      {
+        "q": "In `Func<int, int, bool>`, what is the return type?",
+        "options": [
+          "`bool`",
+          "`int`",
+          "Two `int` values",
+          "Nothing, it returns `void`"
+        ],
+        "correct": 0,
+        "why": "For `Func`, the last type parameter is always the return type. The ones before it are the inputs."
+      },
+      {
+        "q": "`Func<int, int, int> add = (a, b) => a + b;` What does `Console.WriteLine(add(2, 3))` print?",
+        "options": [
+          "`add`",
+          "`23`",
+          "`(a, b) => a + b`",
+          "`5`"
+        ],
+        "correct": 3,
+        "why": "Calling the delegate runs the lambda, which adds 2 and 3."
+      },
+      {
+        "q": "`Filter(orders, o => o.Total > 100m)` passes a lambda as `Func<Order, bool> rule`. What does `Filter` return?",
+        "options": [
+          "Every order, sorted by total",
+          "Orders with a total over 100",
+          "A single `bool` for the whole list",
+          "Orders with a total under 100"
+        ],
+        "correct": 1,
+        "why": "`Where(rule)` keeps the orders for which the rule returns true, here those with `Total > 100`."
+      }
+    ],
     "context": [
       {
         "term": "Signature",
@@ -72,6 +129,63 @@
       "q": "`Func<int> f = () => 1; f += () => 2;` What does `f()` return?",
       "a": "`2`. Both methods run, but you only get the last method's result."
     },
+    "checks": [
+      {
+        "q": "`notify` starts with \"email\", then `+=` adds \"sms\" and then \"push\". What does `notify()` print?",
+        "options": [
+          "email, sms, push",
+          "push, sms, email",
+          "Only push",
+          "Only email"
+        ],
+        "correct": 0,
+        "why": "A multicast delegate calls its methods in the order they were added."
+      },
+      {
+        "q": "`Func<int> numbers = () => 1; numbers += () => 2;` What does `numbers()` return?",
+        "options": [
+          "1",
+          "3",
+          "2",
+          "An array `{1, 2}`"
+        ],
+        "correct": 2,
+        "why": "Both methods run, but a multicast delegate only returns the last method's result."
+      },
+      {
+        "q": "`Action? maybe = null;` What happens on `maybe();`?",
+        "options": [
+          "Nothing happens",
+          "It prints an empty line",
+          "The compiler removes the call",
+          "It throws `NullReferenceException`"
+        ],
+        "correct": 3,
+        "why": "A delegate with no methods is `null`, and calling `null` throws. `maybe?.Invoke()` would safely do nothing."
+      },
+      {
+        "q": "What does `-=` do on a delegate?",
+        "options": [
+          "Removes a method from its list",
+          "Clears every method from the list",
+          "Runs the delegate one fewer time",
+          "Undoes the last call that was made"
+        ],
+        "correct": 0,
+        "why": "`-=` removes one method from the invocation list. It doesn't clear the whole list."
+      },
+      {
+        "q": "Which line safely calls a delegate that might have no methods?",
+        "options": [
+          "`handler();`",
+          "`handler.Invoke();`",
+          "`handler?.Invoke();`",
+          "`handler!.Invoke();`"
+        ],
+        "correct": 2,
+        "why": "`?.` only calls `Invoke` when the delegate isn't null. `!` just hides the warning and still throws."
+      }
+    ],
     "watchOut": "A delegate with no methods is `null`, so calling it throws. Use `?.Invoke()` when it might be empty.",
     "context": [
       {
@@ -97,6 +211,63 @@
       "q": "Outside `PaymentService`, can code write `payments.PaymentCompleted = null;`?",
       "a": "No, it's a compile error. From outside its class, an event only allows `+=` and `-=`."
     },
+    "checks": [
+      {
+        "q": "`PaymentCompleted` is declared with `event`. What can code outside `PaymentService` do with it?",
+        "options": [
+          "Raise it whenever it likes",
+          "Only subscribe and unsubscribe",
+          "Replace all its subscribers with `=`",
+          "Read how many subscribers it has"
+        ],
+        "correct": 1,
+        "why": "The `event` keyword limits outside code to `+=` and `-=`. Only the declaring class can raise or reset it."
+      },
+      {
+        "q": "In the standard event pattern, what does a handler receive?",
+        "options": [
+          "The sender and an event data object",
+          "Only the event's name as a string",
+          "Only a `bool` saying if it worked",
+          "Nothing; handlers take no arguments"
+        ],
+        "correct": 0,
+        "why": "`EventHandler<TEventArgs>` handlers get `(object? sender, TEventArgs e)`: who raised it and the data."
+      },
+      {
+        "q": "Two handlers subscribe to `PaymentCompleted`, then `payments.Pay(\"A-42\", 25m)` runs. What is printed?",
+        "options": [
+          "Nothing, `Pay` doesn't raise events",
+          "Only \"Update stock for A-42\"",
+          "Only \"Email receipt for A-42\"",
+          "Both lines, email first then stock"
+        ],
+        "correct": 3,
+        "why": "`Pay` calls `OnPaymentCompleted`, which invokes every subscriber in the order they subscribed."
+      },
+      {
+        "q": "Why is the event raised through `protected virtual void OnPaymentCompleted(...)`?",
+        "options": [
+          "So outside code can raise it",
+          "So it runs on a background thread",
+          "So subclasses can change how it's raised",
+          "So the event can return a value"
+        ],
+        "correct": 2,
+        "why": "A `protected virtual` method lets derived classes override how or when the event is raised, while keeping it hidden from outside."
+      },
+      {
+        "q": "A class exposes `public Action? Changed;` (no `event`). What can another class do that an event would block?",
+        "options": [
+          "Subscribe with `+=`",
+          "Unsubscribe with `-=`",
+          "Read the delegate's type",
+          "Wipe all subscribers with `Changed = null`"
+        ],
+        "correct": 3,
+        "why": "A public delegate field can be reset or invoked by anyone. The `event` keyword prevents both."
+      }
+    ],
     "watchOut": "A public delegate field instead of an `event` lets any other code wipe out the subscribers or fire it whenever it likes.",
     "context": [
       {
@@ -131,6 +302,63 @@
       "q": "Why doesn't `-= (s, e) => Console.WriteLine(e.OrderId)` remove an identical lambda added earlier?",
       "a": "Each lambda creates a new delegate object, and `-=` only removes the exact object that was added."
     },
+    "checks": [
+      {
+        "q": "A short-lived page subscribes to a long-lived service's event and never unsubscribes. What happens?",
+        "options": [
+          "The page is kept alive in memory",
+          "The event stops firing",
+          "The page is cleaned up as usual",
+          "The service throws on next raise"
+        ],
+        "correct": 0,
+        "why": "The publisher holds a reference to the subscriber, so the garbage collector can't free it: a memory leak."
+      },
+      {
+        "q": "You write `payments.PaymentCompleted -= (s, e) => Console.WriteLine(e.OrderId);` to remove a handler. What happens?",
+        "options": [
+          "The matching handler is removed",
+          "Every handler is removed",
+          "Nothing is removed",
+          "It throws an exception"
+        ],
+        "correct": 2,
+        "why": "A new lambda is a new delegate instance, so it matches nothing. Keep a reference to the handler you added."
+      },
+      {
+        "q": "There are three subscribers and the first one throws. What happens to the other two?",
+        "options": [
+          "They still run as normal",
+          "They don't run; the error escapes to the raiser",
+          "They run after the error is logged",
+          "They run on a separate thread"
+        ],
+        "correct": 1,
+        "why": "An exception in one subscriber stops the rest and travels back to the code that raised the event."
+      },
+      {
+        "q": "`PaymentCompleted(this, e);` is called when nobody has subscribed. What happens?",
+        "options": [
+          "Nothing happens",
+          "It waits until a subscriber arrives",
+          "The event is queued for later",
+          "It throws `NullReferenceException`"
+        ],
+        "correct": 3,
+        "why": "With no subscribers the event's delegate is `null`. Use `PaymentCompleted?.Invoke(this, e)`."
+      },
+      {
+        "q": "How do you make sure a lambda handler can be removed later?",
+        "options": [
+          "Use `+=` twice",
+          "Store it in a variable and use that for both",
+          "Mark the lambda `static`",
+          "Unsubscribe inside the handler with a new lambda"
+        ],
+        "correct": 1,
+        "why": "`-=` works only with the same delegate instance, so keep the one you subscribed in a variable."
+      }
+    ],
     "watchOut": "Short-lived objects subscribed to a long-lived object's event can't be cleaned up until they unsubscribe, so memory keeps growing.",
     "context": [
       {

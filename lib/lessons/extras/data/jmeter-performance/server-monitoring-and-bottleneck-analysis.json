@@ -33,6 +33,63 @@
       "q": "Over a soak test, a server's memory used never drops and it starts swapping. Healthy or a warning sign?",
       "a": "A warning sign. Swapping and steady growth that never drops are both listed red flags for memory."
     },
+    "checks": [
+      {
+        "q": "During a test, app server CPU sits at 90% for 20 minutes. How should you read this?",
+        "options": [
+          "It is normal, since CPU should be near 100%",
+          "It only matters if memory is also high",
+          "It is a warning sign of CPU saturation",
+          "It means the load generator is overloaded"
+        ],
+        "correct": 2,
+        "why": "CPU above 70 to 80% sustained is a warning sign. The server has little headroom left, so requests start to wait."
+      },
+      {
+        "q": "In a soak test, old-generation heap ends higher after every full GC. What does that point to?",
+        "options": [
+          "A memory leak",
+          "A healthy, warmed-up cache",
+          "Too many CPU cores",
+          "A slow network card"
+        ],
+        "correct": 0,
+        "why": "If memory still climbs after full GCs, objects are being kept that should be freed, which is the sign of a leak."
+      },
+      {
+        "q": "Disk await keeps rising and utilization is near 100%. What does that tell you?",
+        "options": [
+          "The network is saturated",
+          "The disk is saturated",
+          "The CPU is idle so all is fine",
+          "The JVM heap is too large"
+        ],
+        "correct": 1,
+        "why": "Rising await and near-full utilization are the disk's warning signs: requests are queueing for I/O."
+      },
+      {
+        "q": "The app server shows busy threads equal to the maximum and a growing queue. What is happening?",
+        "options": [
+          "The server is idle",
+          "The database cache is still warming up after the restart",
+          "The garbage collector is paused",
+          "Requests are queueing for a free thread"
+        ],
+        "correct": 3,
+        "why": "A full thread pool with queued requests means new work has to wait, which adds straight to response time."
+      },
+      {
+        "q": "Which set of database signs are warning signs?",
+        "options": [
+          "High cache hit ratio, few slow queries and steady connections",
+          "Exhausted pool, lock waits and full table scans",
+          "Low active connections and no locks",
+          "Steady connections and fast queries"
+        ],
+        "correct": 1,
+        "why": "An exhausted connection pool, lock waits and full table scans all make requests wait. A high cache hit ratio is good."
+      }
+    ],
     "context": [
       {
         "term": "Load average and run queue",
@@ -69,6 +126,63 @@
       "q": "In `jstat -gcutil <pid> 5000`, what does 5000 mean?",
       "a": "The sampling interval in milliseconds: it prints a new line of GC statistics every 5 seconds."
     },
+    "checks": [
+      {
+        "q": "You want disk statistics on the app host every 5 seconds. Which command fits?",
+        "options": [
+          "`iostat -x 5`",
+          "`jstat -gcutil 5`",
+          "`top -d 5`",
+          "`netstat 5`"
+        ],
+        "correct": 0,
+        "why": "`iostat -x 5` prints extended disk statistics every 5 seconds. `jstat` is for the JVM and `netstat` for network."
+      },
+      {
+        "q": "In `jstat -gcutil <pid> 5000`, what is `5000`?",
+        "options": [
+          "The maximum heap in MB",
+          "The number of samples to take",
+          "The process ID",
+          "The interval in milliseconds"
+        ],
+        "correct": 3,
+        "why": "`<pid>` is the Java process ID and 5000 is how often to print, in milliseconds, so every 5 seconds."
+      },
+      {
+        "q": "Which set makes up the open monitoring stack named in the lesson?",
+        "options": [
+          "Dynatrace, AppDynamics, New Relic and Datadog",
+          "PerfMon and ServerAgent",
+          "Prometheus, node_exporter and Grafana",
+          "top, vmstat and sar"
+        ],
+        "correct": 2,
+        "why": "Prometheus collects metrics, node_exporter exposes host metrics and Grafana draws them. Dynatrace and the others are commercial APM tools."
+      },
+      {
+        "q": "A colleague wants to use the PerfMon plugin with ServerAgent for a monitoring setup that will last years. What do you advise?",
+        "options": [
+          "Use it, it is the newest option",
+          "Prefer Prometheus and Grafana or an APM",
+          "Use it, since APM tools cannot monitor CPU",
+          "Use it, it replaces all OS tools"
+        ],
+        "correct": 1,
+        "why": "PerfMon is simple but dated and no longer actively developed, so a long-lived setup should use the other stacks."
+      },
+      {
+        "q": "You need code-level detail on why a transaction is slow. Which kind of tool gives that?",
+        "options": [
+          "`vmstat 5` on the app host",
+          "An APM tool such as Dynatrace",
+          "`iostat`",
+          "`netstat`"
+        ],
+        "correct": 1,
+        "why": "APM tools trace requests through the code. OS tools like `vmstat` and `iostat` only show machine-level numbers."
+      }
+    ],
     "context": [
       {
         "term": "`<pid>` (process ID)",
@@ -97,6 +211,63 @@
       "q": "What does seeing JMeter results and server graphs on one timeline let you do?",
       "a": "Line up the moment response time jumps with the server metric that saturated at that same moment."
     },
+    "checks": [
+      {
+        "q": "Which JMeter element streams results into InfluxDB?",
+        "options": [
+          "View Results Tree",
+          "Summary Report",
+          "Backend Listener",
+          "PerfMon Metrics Collector"
+        ],
+        "correct": 2,
+        "why": "A Backend Listener with InfluxdbBackendListenerClient sends results to InfluxDB as the test runs."
+      },
+      {
+        "q": "After results are in InfluxDB, how do you draw them?",
+        "options": [
+          "Import a JMeter dashboard into Grafana",
+          "Open the JTL file in the GUI and draw it there",
+          "Run `jmeter -g` on InfluxDB",
+          "Use View Results Tree"
+        ],
+        "correct": 0,
+        "why": "Grafana reads from InfluxDB, and a ready-made JMeter dashboard draws response times, throughput and errors."
+      },
+      {
+        "q": "What is the main benefit of this InfluxDB and Grafana setup?",
+        "options": [
+          "It makes the test run faster",
+          "It replaces the need for assertions on every request",
+          "It removes the need for a test plan",
+          "Results and server graphs share one timeline"
+        ],
+        "correct": 3,
+        "why": "Seeing JMeter results next to server graphs on one timeline makes it easy to link a slowdown to its cause."
+      },
+      {
+        "q": "In the Backend Listener, which implementation do you choose for InfluxDB?",
+        "options": [
+          "`InfluxdbBackendListenerClient`",
+          "`GraphiteBackendListenerClient`",
+          "`JSR223PostProcessor`",
+          "`SummaryReport`"
+        ],
+        "correct": 0,
+        "why": "`InfluxdbBackendListenerClient` is the implementation that writes to InfluxDB."
+      },
+      {
+        "q": "Which JMeter numbers does the Grafana dashboard show?",
+        "options": [
+          "Heap, GC and thread counts of the server",
+          "Response times, throughput and errors",
+          "Disk await and IOPS",
+          "Only the number of samplers"
+        ],
+        "correct": 1,
+        "why": "The JMeter dashboard draws response times, throughput and errors. Server graphs come from monitoring tools."
+      }
+    ],
     "context": [
       {
         "term": "Grafana",
@@ -115,6 +286,63 @@
       "q": "The Statistics table shows 3% errors on checkout. Which part of the report do you open next?",
       "a": "Errors and Top 5 errors, to see which error types and codes make up that 3%."
     },
+    "checks": [
+      {
+        "q": "Where should you start reading the HTML report?",
+        "options": [
+          "Response Time vs Threads",
+          "Active Threads Over Time",
+          "The Statistics table",
+          "Top 5 errors"
+        ],
+        "correct": 2,
+        "why": "The Statistics table gives the core numbers per transaction first: p90, p95, p99 and errors."
+      },
+      {
+        "q": "What does the Statistics table show for each transaction?",
+        "options": [
+          "p90, p95, p99 and errors",
+          "CPU and memory of the server",
+          "The script's think times",
+          "The JMeter heap size"
+        ],
+        "correct": 0,
+        "why": "It lists the percentiles and error figures per transaction. Server resources are not in the JMeter report."
+      },
+      {
+        "q": "After the Statistics table, what does the lesson say to look at next?",
+        "options": [
+          "Transactions per Second",
+          "Response Time vs Threads",
+          "Active Threads Over Time",
+          "Errors and Top 5 errors"
+        ],
+        "correct": 3,
+        "why": "After the headline numbers, Errors and Top 5 errors show what failed and why, before the over-time graphs."
+      },
+      {
+        "q": "You want to see how response time changes as the number of users grows. Which graph?",
+        "options": [
+          "Top 5 errors",
+          "Response Time vs Threads",
+          "Transactions per Second over the whole run",
+          "The Statistics table"
+        ],
+        "correct": 1,
+        "why": "Response Time vs Threads plots response time against user count, which is where the knee shows up."
+      },
+      {
+        "q": "You want to check that the test really reached the planned number of users. Which graph do you open?",
+        "options": [
+          "Active Threads Over Time",
+          "Top 5 errors",
+          "Response Times Over Time",
+          "The Errors table"
+        ],
+        "correct": 0,
+        "why": "Active Threads Over Time shows how many users were running at each moment of the test."
+      }
+    ],
     "context": [
       {
         "term": "The Statistics table",
@@ -133,6 +361,63 @@
       "q": "Throughput flattens at 50 TPS. Think time is 4 s. What's the response time at 400 users?",
       "a": "4 s. `400 = 50 × (R + 4)`, so `R + 4 = 8` and `R = 4`."
     },
+    "checks": [
+      {
+        "q": "As users rise in a stepped test, what does throughput usually do?",
+        "options": [
+          "Falls steadily from the start",
+          "Stays flat the whole time",
+          "Rises, then flattens",
+          "Rises faster and faster"
+        ],
+        "correct": 2,
+        "why": "Throughput grows with users until a resource saturates. After that it stops growing, while response time climbs."
+      },
+      {
+        "q": "Throughput has flattened at 50 TPS. Think time is 4 s and 400 users are running. Using R = N ÷ X − Z, what is the response time?",
+        "options": [
+          "4 s",
+          "8 s",
+          "12 s",
+          "2 s"
+        ],
+        "correct": 0,
+        "why": "R = 400 ÷ 50 − 4 = 8 − 4 = 4 s. Once X cannot grow, more users only add waiting time."
+      },
+      {
+        "q": "What is the knee in a load test graph?",
+        "options": [
+          "The point where the test ends",
+          "The first request of the test",
+          "The highest error count seen anywhere in the test",
+          "Where a resource saturates and response time climbs"
+        ],
+        "correct": 3,
+        "why": "At the knee a resource hits its limit, so throughput flattens and response time starts to rise sharply."
+      },
+      {
+        "q": "You have found the knee at 14:32. What do you do next?",
+        "options": [
+          "Rerun the test with fewer users",
+          "Check the server graphs at 14:32",
+          "Delete the results after the knee",
+          "Add more think time"
+        ],
+        "correct": 1,
+        "why": "Matching the knee's time to the server graphs shows which resource hit its limit first."
+      },
+      {
+        "q": "Past the knee, why does each extra user only add waiting time?",
+        "options": [
+          "Extra users send no requests",
+          "JMeter slows itself down on purpose to protect the server",
+          "Throughput cannot grow, so the extra work waits",
+          "Think time gets longer automatically"
+        ],
+        "correct": 2,
+        "why": "With X stuck, R = N ÷ X − Z grows with every added user. The extra requests just queue."
+      }
+    ],
     "context": [
       {
         "term": "Saturation and the knee",
@@ -152,6 +437,63 @@
       "q": "You add an index and double the thread pool, then retest and it's faster. What can't you say?",
       "a": "Which change helped. Change one thing at a time so the retest proves its effect."
     },
+    "checks": [
+      {
+        "q": "What is the first step of the analysis method?",
+        "options": [
+          "Find the knee",
+          "Confirm the test was valid",
+          "Compare results against the NFRs",
+          "Change one setting and retest"
+        ],
+        "correct": 1,
+        "why": "If the generator was overloaded or the script had errors, nothing after that can be trusted, so validity comes first."
+      },
+      {
+        "q": "The JMeter machine was at 100% CPU during the test. What does that mean for the results?",
+        "options": [
+          "They are invalid; fix the generator first",
+          "They are valid; the server is the bottleneck",
+          "They are valid if errors were under 1%",
+          "They only affect the error rate"
+        ],
+        "correct": 0,
+        "why": "An overloaded generator delays requests and inflates timings, so the test does not show the server's real behaviour."
+      },
+      {
+        "q": "You raise the DB pool size and the heap together, and things improve. What is the problem?",
+        "options": [
+          "Nothing, both changes are good",
+          "The pool size should never be changed between runs",
+          "Heap changes need a restart",
+          "You cannot tell which change helped"
+        ],
+        "correct": 3,
+        "why": "The method says change one thing and retest. With two changes you cannot say which one fixed the problem."
+      },
+      {
+        "q": "To drill into the slowest transaction, what does the method use?",
+        "options": [
+          "APM traces and the database slow log",
+          "The HTML report's Statistics table only",
+          "More virtual users",
+          "A larger JMeter heap"
+        ],
+        "correct": 0,
+        "why": "APM traces show where time goes in the code, and the slow log shows which queries are slow."
+      },
+      {
+        "q": "How many root-cause hypotheses should you test at a time?",
+        "options": [
+          "As many as possible",
+          "Two, to save time",
+          "One",
+          "None, just retest"
+        ],
+        "correct": 2,
+        "why": "State one hypothesis, change one thing and retest, so the result clearly confirms or rejects it."
+      }
+    ],
     "context": [
       {
         "term": "Trace (APM trace)",
@@ -182,6 +524,63 @@
       "q": "Steps of 10, 25, 50, 100 and 150 users, 3 minutes each. Roughly how long does the test run?",
       "a": "About 15 minutes: 5 steps × 3 minutes."
     },
+    "checks": [
+      {
+        "q": "The lab steps through 10, 25, 50, 100 and 150 users with 3 minutes per step. How long does the step load run?",
+        "options": [
+          "3 minutes",
+          "15 minutes",
+          "10 minutes",
+          "45 minutes"
+        ],
+        "correct": 1,
+        "why": "There are 5 steps of 3 minutes each, so 5 × 3 = 15 minutes."
+      },
+      {
+        "q": "Which thread group does the lab use for the step load?",
+        "options": [
+          "Standard Thread Group with a long ramp-up",
+          "setUp Thread Group",
+          "Arrivals Thread Group",
+          "Concurrency Thread Group"
+        ],
+        "correct": 3,
+        "why": "The Concurrency Thread Group reaches target concurrency in steps, which is what a step load needs."
+      },
+      {
+        "q": "At the knee, which three numbers do you note?",
+        "options": [
+          "Heap size, GC time and threads",
+          "Error count, ramp-up and loops",
+          "User count, TPS and p95",
+          "Disk, network and CPU"
+        ],
+        "correct": 2,
+        "why": "The user count, throughput and p95 at the knee describe where and how the system started to saturate."
+      },
+      {
+        "q": "You cannot set up Prometheus. What simpler monitoring does the lab accept on the app host?",
+        "options": [
+          "`vmstat 5` and `jstat -gcutil` in terminals",
+          "View Results Tree open in the GUI on the app host",
+          "The HTML report only",
+          "Lighthouse in Chrome"
+        ],
+        "correct": 0,
+        "why": "`vmstat` shows host resources and `jstat` shows the JVM's GC, enough to see which resource saturated."
+      },
+      {
+        "q": "What goes into the lab's 1-page test report?",
+        "options": [
+          "Only the raw JTL file",
+          "Summary, NFR pass/fail table, key graphs, bottleneck and recommendations",
+          "The full script and every request",
+          "A list of every tool, plugin and version used during the whole test run"
+        ],
+        "correct": 1,
+        "why": "A short report gives the outcome against NFRs, the evidence, the bottleneck and what to do next."
+      }
+    ],
     "context": [
       {
         "term": "Docker Compose",
@@ -200,6 +599,63 @@
       "q": "During a test, the JMeter machine sat at 95% CPU. Do you trust the response times?",
       "a": "No. The generator was overloaded, so its own delays are in the numbers. Fix it (CLI mode, more generators) and rerun."
     },
+    "checks": [
+      {
+        "q": "How do you identify a bottleneck?",
+        "options": [
+          "Run one long test at the highest load and read the average",
+          "Look only at the average response time",
+          "Step the load, find the knee, match it to server metrics",
+          "Read jmeter.log for errors"
+        ],
+        "correct": 2,
+        "why": "Stepping the load shows the knee. Lining it up with server metrics shows which resource saturated, then traces and queries show why."
+      },
+      {
+        "q": "How do you know the load generator is not the bottleneck?",
+        "options": [
+          "Monitor it and keep its CPU under about 70%",
+          "Run the GUI on it so you can watch every request live",
+          "Add View Results Tree",
+          "Use only one JMeter machine"
+        ],
+        "correct": 0,
+        "why": "Watch the JMeter machine's CPU, memory and network, stay under about 70% CPU, and use CLI mode or distributed generators."
+      },
+      {
+        "q": "Which list should you check before trusting any test result?",
+        "options": [
+          "Script length, JMeter version, test name and how many listeners it has in total",
+          "Server brand, cloud region and disk type",
+          "Number of listeners and timers",
+          "Generator health, errors, applied vs planned load, stable environment"
+        ],
+        "correct": 3,
+        "why": "Each of these can make a result meaningless if it went wrong, whatever the numbers look like."
+      },
+      {
+        "q": "You planned 200 users, but Active Threads Over Time shows only 120 were reached. What does this mean?",
+        "options": [
+          "The test was a 200-user test anyway",
+          "It is not a valid 200-user result",
+          "The server handled 200 users well",
+          "JMeter rounds users down"
+        ],
+        "correct": 1,
+        "why": "The load applied did not match the plan, so the results cannot be reported as the 200-user test."
+      },
+      {
+        "q": "Another team deployed to the test environment halfway through your run. What does that mean for the result?",
+        "options": [
+          "It does not matter as long as the error rate stayed low throughout",
+          "It only affects the first half",
+          "It cannot be trusted, since the environment was not stable",
+          "It makes the results more realistic"
+        ],
+        "correct": 2,
+        "why": "A stable environment is one of the checks. A deployment mid-test changes the system, so the numbers mix two setups."
+      }
+    ],
     "context": []
   }
 ]

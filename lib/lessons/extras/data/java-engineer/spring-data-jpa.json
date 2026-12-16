@@ -38,6 +38,63 @@
       "q": "Why does `Customer` have a `protected Customer() {}` constructor that your code never calls?",
       "a": "JPA calls it to create an empty object, then fills in its fields from the database row."
     },
+    "checks": [
+      {
+        "q": "Which annotation marks the field that holds an entity's primary key?",
+        "options": [
+          "`@Entity`",
+          "`@Column`",
+          "`@Id`",
+          "`@GeneratedValue`"
+        ],
+        "correct": 2,
+        "why": "`@Id` marks the primary key. `@GeneratedValue` only says the database should create its value."
+      },
+      {
+        "q": "You add `public Customer(String name, String city)` and delete the empty constructor. It compiles. What happens when JPA loads a customer?",
+        "options": [
+          "Loading fails at runtime: JPA needs a no-argument constructor",
+          "JPA calls the new constructor, passing in values from the row",
+          "The fields simply stay `null` after loading",
+          "Nothing changes; JPA never uses constructors"
+        ],
+        "correct": 0,
+        "why": "JPA first creates an empty object, then fills in the fields. Without a no-argument constructor it can't do that."
+      },
+      {
+        "q": "What does `@GeneratedValue(strategy = GenerationType.IDENTITY)` on the ID do?",
+        "options": [
+          "Makes the ID unique across every table in the app",
+          "Creates a random ID in Java before the row is saved",
+          "Marks the field as the primary key",
+          "Lets the database create the ID value"
+        ],
+        "correct": 3,
+        "why": "`@GeneratedValue` hands ID creation to the database. Marking the field as the key is `@Id`'s job."
+      },
+      {
+        "q": "What does `@Column(nullable = false)` on `private String name;` mean?",
+        "options": [
+          "The name can't be changed once it's saved to the database",
+          "The `name` column can't hold an empty (NULL) value",
+          "The column is left out of all queries",
+          "The name is optional when saving"
+        ],
+        "correct": 1,
+        "why": "`@Column` customises the column, and `nullable = false` means every row must have a name."
+      },
+      {
+        "q": "The lesson's `Customer` has `protected Customer() { }`. Is `protected` enough for JPA?",
+        "options": [
+          "No, JPA can only use a `public` constructor",
+          "No, it must be `private` to hide it",
+          "Yes, JPA can use a protected constructor",
+          "Only if the class is also `final`"
+        ],
+        "correct": 2,
+        "why": "JPA needs a no-argument constructor, and it may be protected. That keeps other code from creating empty customers by accident."
+      }
+    ],
     "watchOut": "Adding a constructor with arguments removes Java's free empty one — keep an explicit no-argument constructor, or loading fails at runtime.",
     "context": [
       {
@@ -73,6 +130,63 @@
       "q": "What does `findById` give back when no row has that ID?",
       "a": "An empty `Optional` — not `null`, and not an exception."
     },
+    "checks": [
+      {
+        "q": "What does `repo.findById(id)` return?",
+        "options": [
+          "A `Customer`, or `null` if it's missing",
+          "An `Optional<Customer>`",
+          "A `List<Customer>`",
+          "A `boolean`"
+        ],
+        "correct": 1,
+        "why": "`findById` returns an `Optional`, which is empty when no row has that ID."
+      },
+      {
+        "q": "What do you need to write to use a `CustomerRepository` with `save` and `findById`?",
+        "options": [
+          "The interface plus a class that implements it with `@Repository`",
+          "The interface plus a `@Bean` method that creates it",
+          "SQL for each method in a resources file",
+          "Just an interface extending `JpaRepository<Customer, Long>`"
+        ],
+        "correct": 3,
+        "why": "Spring generates the implementation and creates the bean for you. No annotation or implementing class is needed."
+      },
+      {
+        "q": "In `JpaRepository<Customer, Long>`, what does `Long` stand for?",
+        "options": [
+          "The type of the entity's ID",
+          "The most rows a query can return",
+          "The type that `count()` returns",
+          "The version of the entity"
+        ],
+        "correct": 0,
+        "why": "The two type parameters are the entity type and its ID type. `Customer`'s `@Id` field is a `Long`."
+      },
+      {
+        "q": "At most how many customers does `repo.findAll(PageRequest.of(0, 20, Sort.by(\"name\")))` return?",
+        "options": [
+          "0",
+          "1",
+          "20",
+          "Every customer in the table"
+        ],
+        "correct": 2,
+        "why": "A `PageRequest` asks for one page of the given size, here 20 customers sorted by name."
+      },
+      {
+        "q": "You only need to know whether customer 42 exists, without loading it. Which method fits?",
+        "options": [
+          "`repo.count()`",
+          "`repo.existsById(42L)`",
+          "`repo.findAll()`",
+          "`repo.deleteById(42L)`"
+        ],
+        "correct": 1,
+        "why": "`existsById` returns `true` or `false`. `count()` counts every row, and `findAll()` loads them all."
+      }
+    ],
     "context": [
       {
         "term": "Repository",
@@ -102,6 +216,63 @@
       "q": "What does `findByCityAndActiveTrue(\"Lisbon\")` return?",
       "a": "Every customer whose `city` is `\"Lisbon\"` and whose `active` is `true`."
     },
+    "checks": [
+      {
+        "q": "What does `findByCityAndActiveTrue(String city)` return?",
+        "options": [
+          "Customers in that city, plus anyone who's active",
+          "All customers sorted by city and then active",
+          "Active customers in that city",
+          "The number of active customers in that city"
+        ],
+        "correct": 2,
+        "why": "`And` joins both conditions, and `ActiveTrue` means `active = true`. Counting would start with `countBy`."
+      },
+      {
+        "q": "You declare `findByCitty(String city)` with a typo. When do you find out?",
+        "options": [
+          "When the code compiles",
+          "When the app starts",
+          "The first time a user runs that search",
+          "Never, it just returns an empty list"
+        ],
+        "correct": 1,
+        "why": "Spring checks method names when it builds the repository at startup. `Citty` isn't a property, so the app fails to boot."
+      },
+      {
+        "q": "You need the number of inactive customers. Which repository method works?",
+        "options": [
+          "`long countActiveFalse();`",
+          "`long findCountByInactive();`",
+          "`int sizeByActive(boolean active);`",
+          "`long countByActiveFalse();`"
+        ],
+        "correct": 3,
+        "why": "Derived names start with a prefix like `countBy`, then the property and keyword: `ActiveFalse` means `active = false`."
+      },
+      {
+        "q": "Names in the table: `Ana Lopez`, `Mariana`, `Bob`. Which does `findByNameContainingIgnoreCase(\"ana\")` return?",
+        "options": [
+          "`Ana Lopez` and `Mariana`",
+          "Only names exactly equal to `ana`",
+          "Only names that start with `ana`",
+          "Only `Mariana`, because case matters"
+        ],
+        "correct": 0,
+        "why": "`Containing` matches the text anywhere in the name, and `IgnoreCase` treats `Ana` and `ana` the same."
+      },
+      {
+        "q": "What does `findFirstByOrderByIdDesc()` return?",
+        "options": [
+          "The customer with the lowest ID",
+          "All customers, highest ID first",
+          "The customer with the highest ID",
+          "The customer whose name comes first"
+        ],
+        "correct": 2,
+        "why": "`OrderByIdDesc` sorts from highest ID down, and `First` keeps just the top one."
+      }
+    ],
     "watchOut": "A typo like `findByCitty` compiles fine — the app only fails when it starts. That's annoying, but better than failing when a user first runs that search.",
     "context": [
       {
@@ -126,6 +297,63 @@
       "q": "Why does `activeIn` say `FROM Customer`, while `nativeByCity` says `FROM customers`?",
       "a": "JPQL names the Java entity class; native SQL names the real database table."
     },
+    "checks": [
+      {
+        "q": "In `@Query(\"SELECT c FROM Customer c WHERE c.city = :city\")`, what does `Customer` refer to?",
+        "options": [
+          "The `customers` table in the database",
+          "Whatever table has a `city` column",
+          "The repository interface",
+          "The `Customer` entity class"
+        ],
+        "correct": 3,
+        "why": "`@Query` uses JPQL by default, which works with entity classes and their fields, not table names."
+      },
+      {
+        "q": "`@Query(\"SELECT * FROM customers WHERE city = :city\")` fails because it uses the table name. What is the smallest fix?",
+        "options": [
+          "Add `nativeQuery = true`",
+          "Add `@Modifying` to the method",
+          "Rename the database table to `Customer`",
+          "Add `@Transactional` to the method"
+        ],
+        "correct": 0,
+        "why": "This is plain SQL. `nativeQuery = true` tells Spring to send it as SQL instead of reading it as JPQL."
+      },
+      {
+        "q": "Why bind user input with `:city` and `@Param` instead of adding it to the query string?",
+        "options": [
+          "Bound queries run faster on every database",
+          "Spring checks the value is a real city first",
+          "The value is sent apart from the query, so it can't change it",
+          "It lets the value be `null`"
+        ],
+        "correct": 2,
+        "why": "The value travels separately from the query text, so input like `' OR 1=1` can't change the query. That blocks SQL injection."
+      },
+      {
+        "q": "You write an `UPDATE` `@Query` with a transaction but forget `@Modifying`. What happens when it runs?",
+        "options": [
+          "It works, since Spring spots the word `UPDATE`",
+          "It fails, because Spring runs it as a read query",
+          "It updates the rows but returns 0",
+          "It compiles to a `SELECT` instead"
+        ],
+        "correct": 1,
+        "why": "Spring assumes every `@Query` only reads unless it has `@Modifying`, so an update without it fails."
+      },
+      {
+        "q": "An `UPDATE` `@Query` has `@Modifying` but runs with no transaction. What happens?",
+        "options": [
+          "JPA refuses to run the write and throws",
+          "It runs, but the changes are lost later",
+          "It quietly runs as a read query",
+          "Spring opens a transaction for it on its own"
+        ],
+        "correct": 0,
+        "why": "JPA won't run a write without a transaction, which is why the example adds `@Transactional`."
+      }
+    ],
     "watchOut": "An `UPDATE` or `DELETE` `@Query` without `@Modifying` fails — Spring assumes every query only reads.",
     "context": [
       {
@@ -156,6 +384,63 @@
       "q": "You load 100 orders, then read each order's lazy `customer`. How many queries run?",
       "a": "101 — one for the orders, then one for each order's customer."
     },
+    "checks": [
+      {
+        "q": "You load 100 orders, then read each order's lazy `customer`. How many queries run?",
+        "options": [
+          "1",
+          "2",
+          "100",
+          "101"
+        ],
+        "correct": 3,
+        "why": "One query for the orders, then one more per order to fetch its customer. That's the N+1 problem."
+      },
+      {
+        "q": "Which change fixes the N+1 problem for orders and their customers?",
+        "options": [
+          "Add `@Modifying` to the order query",
+          "Load them with a `JOIN FETCH` query",
+          "Set `nativeQuery = true` on the query",
+          "Call `findById` for each customer instead"
+        ],
+        "correct": 1,
+        "why": "`JOIN FETCH` loads orders and customers in one query. `@EntityGraph` is the other fix the lesson names."
+      },
+      {
+        "q": "A scheduled job loads an order, its transaction ends, and then it reads `order.getCustomer().getName()` (lazy). What happens?",
+        "options": [
+          "Spring runs the extra query on its own",
+          "`getName()` returns `null`",
+          "`LazyInitializationException` is thrown",
+          "The customer was loaded already, so it works"
+        ],
+        "correct": 2,
+        "why": "Once the transaction and its session have closed, nothing can run the query to load the lazy customer."
+      },
+      {
+        "q": "The same lazy-loading code works in a controller but fails in a scheduled job. Why?",
+        "options": [
+          "`open-in-view` keeps the session open only during web requests",
+          "Scheduled jobs always load relationships eagerly",
+          "Controllers run every query twice",
+          "Lazy loading is turned off in controllers"
+        ],
+        "correct": 0,
+        "why": "Spring Boot's `open-in-view` default keeps the session open until a web request ends. Scheduled jobs and async code don't get that."
+      },
+      {
+        "q": "No customer has ID 999. What does `repo.findById(999L).get()` do?",
+        "options": [
+          "It returns `null`",
+          "It throws `NoSuchElementException`",
+          "It returns an empty Customer",
+          "It creates customer 999"
+        ],
+        "correct": 1,
+        "why": "`findById` returns an empty `Optional`, and calling `get()` on an empty `Optional` throws `NoSuchElementException`."
+      }
+    ],
     "watchOut": "N+1 is invisible in a test with 3 rows and painful in production with 10,000 — each extra query is another round trip to the database.",
     "context": [
       {

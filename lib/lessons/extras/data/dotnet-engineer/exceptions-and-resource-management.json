@@ -39,6 +39,63 @@
       "q": "`catch (Exception)` is written above `catch (SqlException)`. What happens?",
       "a": "Compile error. `Exception` already catches every `SqlException`, so the second `catch` could never run."
     },
+    "checks": [
+      {
+        "q": "A `catch (Exception ex)` block is written above `catch (SqlException ex)`. What happens?",
+        "options": [
+          "`SqlException` is still caught by its own block",
+          "The compiler rejects the unreachable catch",
+          "Both blocks run, general one first",
+          "The order is fixed automatically at runtime"
+        ],
+        "correct": 1,
+        "why": "Catch blocks are checked top to bottom, so the general one would catch everything first. The compiler reports the later block as unreachable."
+      },
+      {
+        "q": "When does a `finally` block run?",
+        "options": [
+          "Only when the `try` succeeds",
+          "Only when an exception is caught",
+          "Always, success or failure",
+          "Only when no `catch` matches the error"
+        ],
+        "correct": 2,
+        "why": "`finally` runs whether the `try` succeeds, an exception is caught, or one propagates, which is why cleanup goes there."
+      },
+      {
+        "q": "A `SqlException` with `Number == 2627` reaches `catch (SqlException ex) when (ex.Number == 1205)`. What happens?",
+        "options": [
+          "That block is skipped and the next catch is tried",
+          "That block catches it anyway",
+          "The program stops right there with no further checks",
+          "The filter changes the number to 1205"
+        ],
+        "correct": 0,
+        "why": "A `when` filter only catches if its condition is true. Otherwise the exception carries on untouched to the next catch."
+      },
+      {
+        "q": "What is the advantage of an exception filter (`when`) over catching and checking inside the block?",
+        "options": [
+          "It makes the exception run faster",
+          "It also catches exceptions thrown on other threads",
+          "It turns the exception into a warning",
+          "The stack isn't unwound if the filter is false"
+        ],
+        "correct": 3,
+        "why": "Filters are checked before the stack unwinds, so an exception that doesn't match keeps its full stack for debugging."
+      },
+      {
+        "q": "In the section's code, `Process(order)` throws `OrderNotFoundException`. Which lines run?",
+        "options": [
+          "Only the `LogWarning` line",
+          "`LogWarning`, then `metrics.Increment`",
+          "`LogWarning`, then `LogError`, then the metric",
+          "Only `metrics.Increment`"
+        ],
+        "correct": 1,
+        "why": "Only the first matching catch runs, here the `OrderNotFoundException` one, and then `finally` always runs."
+      }
+    ],
     "watchOut": "A general `catch (Exception)` must come last, after every specific type, or the compiler rejects the code.",
     "context": [
       {
@@ -74,6 +131,63 @@
       "q": "Inside `catch (IOException ex)`, which keeps the original line number: `throw;` or `throw ex;`?",
       "a": "`throw;`. `throw ex;` restarts the stack trace at the `catch` block."
     },
+    "checks": [
+      {
+        "q": "What does `throw;` inside a catch block do?",
+        "options": [
+          "Rethrows the same exception, keeping its stack trace",
+          "Throws a brand new empty exception",
+          "Ends the catch and swallows the error",
+          "Rethrows it, but with the stack trace reset to this line"
+        ],
+        "correct": 0,
+        "why": "`throw;` passes the same exception on unchanged, so the stack trace still shows where it really happened."
+      },
+      {
+        "q": "A developer writes `catch (IOException ex) { throw ex; }`. What is lost?",
+        "options": [
+          "The exception's message",
+          "The exception's type",
+          "The `InnerException` it was wrapping",
+          "Where the error really happened"
+        ],
+        "correct": 3,
+        "why": "`throw ex;` restarts the stack trace at that line, hiding the original location. Use `throw;` instead."
+      },
+      {
+        "q": "You want to add \"Import failed\" context but keep the original error. Which line fits?",
+        "options": [
+          "`throw new ImportException(\"Import failed\");`",
+          "`throw new ImportException(\"Import failed\", ex);`",
+          "`throw ex;`",
+          "`ex.Message = \"Import failed\"; throw;`"
+        ],
+        "correct": 1,
+        "why": "Passing `ex` as the inner exception keeps the original as `InnerException`. Without it, the original is lost."
+      },
+      {
+        "q": "A method can't do anything useful about an exception. What should it do?",
+        "options": [
+          "Catch it, log it and rethrow it",
+          "Catch it and return `null`",
+          "Let it bubble up to the global handler",
+          "Catch it and throw a plain `Exception`"
+        ],
+        "correct": 2,
+        "why": "Only catch what you can handle. A global handler logs everything in one place instead of each method half-handling it."
+      },
+      {
+        "q": "A catch block only contains `throw;`. What does the section say about it?",
+        "options": [
+          "It's clutter; just don't catch it",
+          "It's required to keep the stack trace",
+          "It turns the exception into a warning",
+          "It is the same as `throw ex;`"
+        ],
+        "correct": 0,
+        "why": "Catching only to rethrow adds nothing. If you can't handle it, let it pass up untouched."
+      }
+    ],
     "watchOut": "Catching an exception only to rethrow it adds clutter. If you can't handle it, let it pass up untouched.",
     "context": [
       {
@@ -104,6 +218,63 @@
       "q": "Why would an API want `OrderNotFoundException` rather than a plain `Exception`?",
       "a": "Callers can catch that exact type and react to it, for example by returning a 404."
     },
+    "checks": [
+      {
+        "q": "When is it worth creating a custom exception?",
+        "options": [
+          "For every method that can fail",
+          "When callers need to handle that case differently",
+          "Whenever you want to show a custom error message to users",
+          "Only when the error comes from a database"
+        ],
+        "correct": 1,
+        "why": "A custom type lets callers catch that specific situation, like mapping `OrderNotFoundException` to a 404."
+      },
+      {
+        "q": "Which base class should a custom exception derive from?",
+        "options": [
+          "`ApplicationException`",
+          "`SystemException`",
+          "`Exception`",
+          "`EventArgs`"
+        ],
+        "correct": 2,
+        "why": "Derive from `Exception`. `ApplicationException` adds nothing and the .NET design guidelines advise against it."
+      },
+      {
+        "q": "Which name follows the convention for a custom exception?",
+        "options": [
+          "`OrderNotFoundError`",
+          "`OrderNotFound`",
+          "`NotFoundOrderFailure`",
+          "`OrderNotFoundException`"
+        ],
+        "correct": 3,
+        "why": "Custom exception names end with `Exception`."
+      },
+      {
+        "q": "`Ship(order, 0)` is called. What does `ArgumentOutOfRangeException.ThrowIfNegativeOrZero(quantity)` do?",
+        "options": [
+          "Throws `ArgumentOutOfRangeException`",
+          "Sets `quantity` to 1",
+          "Returns `false`",
+          "Does nothing, 0 is allowed"
+        ],
+        "correct": 0,
+        "why": "0 is zero, so the guard throws. It only lets positive values through."
+      },
+      {
+        "q": "Why include a constructor that takes `(string message, Exception inner)`?",
+        "options": [
+          "It is needed to use `throw;`",
+          "It makes the exception serializable",
+          "So it can wrap another error as `InnerException`",
+          "So it can be caught by `when` filters in other methods"
+        ],
+        "correct": 2,
+        "why": "That constructor lets code wrap a lower-level error while adding context, keeping the original inside."
+      }
+    ],
     "context": [
       {
         "term": "Derive from (inheritance)",
@@ -127,6 +298,63 @@
       "q": "With `using var connection = ...;`, when is the connection disposed?",
       "a": "At the end of the surrounding block or method, even if an exception is thrown first."
     },
+    "checks": [
+      {
+        "q": "Why call `Dispose` instead of waiting for the garbage collector?",
+        "options": [
+          "The garbage collector never frees files",
+          "It releases the resource right away",
+          "`Dispose` also deletes the object's memory",
+          "It makes the object reusable later"
+        ],
+        "correct": 1,
+        "why": "The GC may not run for a long time. Meanwhile the file stays locked or the connection stays borrowed from the pool."
+      },
+      {
+        "q": "In `using (var reader = new StreamReader(\"orders.csv\")) { ... }`, `ReadLine` throws. Is `reader` disposed?",
+        "options": [
+          "Yes, `using` disposes it even on exceptions",
+          "No, only if the block finishes normally",
+          "Only if you add a `finally`",
+          "Only when the garbage collector runs"
+        ],
+        "correct": 0,
+        "why": "A `using` statement calls `Dispose` when the scope ends, whether normally or through an exception."
+      },
+      {
+        "q": "With `using var connection = new SqlConnection(cs);`, when is the connection disposed?",
+        "options": [
+          "Right after `OpenAsync` returns",
+          "At the next garbage collection",
+          "When the app shuts down and the pool is cleared",
+          "At the end of the enclosing scope"
+        ],
+        "correct": 3,
+        "why": "A using declaration disposes the object when the enclosing block or method ends."
+      },
+      {
+        "q": "A stream type implements `IAsyncDisposable`. How should you declare it?",
+        "options": [
+          "`using async var stream = ...`",
+          "`async using var stream = ...`",
+          "`await using var stream = ...`",
+          "`using var stream = await ...`"
+        ],
+        "correct": 2,
+        "why": "`await using` calls `DisposeAsync` when the scope ends, just like `using` does for `Dispose`."
+      },
+      {
+        "q": "A method opens a file with `new StreamWriter(path)` and never disposes it. What might another process see?",
+        "options": [
+          "The file is still locked",
+          "The file is deleted",
+          "The file is empty but free",
+          "Nothing; it closes at the end of the method"
+        ],
+        "correct": 0,
+        "why": "Without `using`, the file stays open until the GC gets to it, which could be much later."
+      }
+    ],
     "watchOut": "Without `using`, a disposable stays open until the garbage collector gets round to it, which could be much later. Meanwhile the file stays locked.",
     "context": [
       {
@@ -157,6 +385,63 @@
       "q": "A class only wraps a `StreamWriter`. Does it need a finalizer?",
       "a": "No. Finalizers are only for raw operating-system handles you own directly. A simple `Dispose` that disposes the writer is enough."
     },
+    "checks": [
+      {
+        "q": "What is a finalizer (`~ReportWriter`)?",
+        "options": [
+          "A method you call yourself when you're done with an object",
+          "Last-resort cleanup the GC runs at an unknown time",
+          "A constructor that runs before `Dispose`",
+          "A method that runs at the end of every `using`"
+        ],
+        "correct": 1,
+        "why": "The garbage collector runs finalizers at some unknown point. They're only needed for directly owned unmanaged handles."
+      },
+      {
+        "q": "Why does `Dispose()` call `GC.SuppressFinalize(this)`?",
+        "options": [
+          "To free the object's memory at once",
+          "To stop `Dispose` being called again",
+          "To make the GC run sooner",
+          "So the GC skips the finalizer"
+        ],
+        "correct": 3,
+        "why": "Cleanup is already done, so there's no need for the finalizer to run it a second time."
+      },
+      {
+        "q": "`Dispose()` is called twice on `ReportWriter`. What happens?",
+        "options": [
+          "The second call returns at once",
+          "It throws `ObjectDisposedException`",
+          "`_writer` is disposed twice",
+          "The file is deleted"
+        ],
+        "correct": 0,
+        "why": "The `_disposed` flag makes the second call return early, so calling `Dispose` twice does no harm."
+      },
+      {
+        "q": "Your class only holds a `StreamWriter`. What does its `Dispose` need to do?",
+        "options": [
+          "Write a finalizer that frees the stream",
+          "Call `GC.Collect()`",
+          "Dispose the `StreamWriter` it owns",
+          "Nothing; streams clean themselves"
+        ],
+        "correct": 2,
+        "why": "Most classes just wrap other disposables, so a simple `Dispose` that disposes them is enough."
+      },
+      {
+        "q": "You must wrap a raw OS handle. What does the section recommend over writing a finalizer?",
+        "options": [
+          "`IAsyncDisposable`",
+          "`SafeHandle`",
+          "A static field",
+          "`GC.KeepAlive`"
+        ],
+        "correct": 1,
+        "why": "`SafeHandle` already contains a correct finalizer. Hand-written finalizers are easy to get wrong."
+      }
+    ],
     "watchOut": "Calling `Dispose` twice should do no harm. Guard it with a `_disposed` flag.",
     "context": [
       {
@@ -192,6 +477,63 @@
       "q": "Input often contains bad numbers. Which is better: `int.Parse` inside `try/catch`, or `int.TryParse`?",
       "a": "`int.TryParse`. It returns `false` instead of throwing, and exceptions are slow for everyday checks."
     },
+    "checks": [
+      {
+        "q": "What's wrong with `try { Save(); } catch (Exception) { }`?",
+        "options": [
+          "It is a compile error",
+          "It rethrows every error",
+          "It catches too few exception types",
+          "It hides every failure silently"
+        ],
+        "correct": 3,
+        "why": "An empty catch swallows errors, so failures disappear without any log or signal."
+      },
+      {
+        "q": "User input may not be a number. Which approach does the section recommend?",
+        "options": [
+          "`int.Parse` inside a `try/catch`",
+          "`int.TryParse(input, out int qty)`",
+          "`Convert.ToInt32` with a `finally`",
+          "Throw a custom exception and catch it"
+        ],
+        "correct": 1,
+        "why": "Bad input is expected, so `TryParse` returns `false` instead of throwing, which is much cheaper."
+      },
+      {
+        "q": "Why are exceptions a poor fit for normal control flow?",
+        "options": [
+          "They can't be caught in loops",
+          "They skip any `finally` blocks between throw and catch",
+          "Throwing is far costlier than returning `false`",
+          "They only work in async code"
+        ],
+        "correct": 2,
+        "why": "Throwing captures a stack trace and unwinds the stack, which is slow compared to a simple return value."
+      },
+      {
+        "q": "A service creates and disposes a `new HttpClient()` per request. Under load, new calls start failing. Why?",
+        "options": [
+          "Sockets run out as old connections linger",
+          "`HttpClient` can't be disposed",
+          "Too many threads are blocked",
+          "DNS stops answering after too many lookups from one server"
+        ],
+        "correct": 0,
+        "why": "Each disposed client's connection lingers in the OS for a while. Use `IHttpClientFactory` or one shared instance."
+      },
+      {
+        "q": "A data method never disposes its connections. What happens after many calls?",
+        "options": [
+          "The garbage collector frees them at once",
+          "Queries just run more slowly",
+          "Connections are reused automatically",
+          "The connection pool runs dry"
+        ],
+        "correct": 3,
+        "why": "Undisposed connections stay borrowed from the pool, so eventually no free connections are left."
+      }
+    ],
     "watchOut": "`new HttpClient()` per request can use up all the server's network connections (sockets). Use `IHttpClientFactory` or one shared instance.",
     "context": [
       {

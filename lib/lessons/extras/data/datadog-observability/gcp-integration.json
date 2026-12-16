@@ -32,6 +32,63 @@
       "q": "Why is there nothing to rotate with impersonation?",
       "a": "No key file is ever created or shared, so there's no long-lived secret that could leak or need replacing."
     },
+    "checks": [
+      {
+        "q": "In the GCP integration, who impersonates whom?",
+        "options": [
+          "Your service account impersonates a Datadog user",
+          "Datadog's principal impersonates a service account you create",
+          "Each GCP VM impersonates the Datadog Agent running inside the project",
+          "Datadog impersonates your personal Google login"
+        ],
+        "correct": 1,
+        "why": "You create a read-only service account and allow Datadog's own principal to impersonate it."
+      },
+      {
+        "q": "Which roles does the service account need at minimum?",
+        "options": [
+          "Owner on every project",
+          "Editor on the project plus Storage Admin on every storage bucket",
+          "Compute Viewer, Monitoring Viewer and Cloud Asset Viewer",
+          "Service Account Token Creator only"
+        ],
+        "correct": 2,
+        "why": "Read-only Compute Viewer, Monitoring Viewer and Cloud Asset Viewer are the minimum. Datadog's guide also adds Browser so it can list projects."
+      },
+      {
+        "q": "How do GCP logs get to Datadog?",
+        "options": [
+          "Through a Pub/Sub topic that Datadog subscribes to",
+          "Through the CloudWatch Forwarder Lambda",
+          "Datadog reads them over SSH",
+          "Through Cloud Monitoring metrics only"
+        ],
+        "correct": 0,
+        "why": "Logs are exported through a Pub/Sub topic, or Dataflow, and Datadog subscribes to it."
+      },
+      {
+        "q": "Your security team bans downloading service account JSON key files. Can you still connect GCP?",
+        "options": [
+          "No, a key file is always required",
+          "Only by using your personal Google password",
+          "Only if you give Datadog Owner access to the project",
+          "Yes, impersonation needs no key file"
+        ],
+        "correct": 3,
+        "why": "With impersonation, no JSON key leaves your project, so there is nothing to download, leak or rotate."
+      },
+      {
+        "q": "Your team connects GCP and the Datadog bill grows fast. What does the lesson say to do?",
+        "options": [
+          "Give Datadog fewer viewer roles",
+          "Limit which projects, services and labels are collected",
+          "Switch log export from Pub/Sub to Dataflow, which is always cheaper",
+          "Stop using impersonation"
+        ],
+        "correct": 1,
+        "why": "Same rule as AWS: every project, service and label you collect adds hosts and metrics you pay for, so limit them."
+      }
+    ],
     "watchOut": "Same cost rule as AWS: collecting every project, service and label adds hosts and metrics you pay for — limit them.",
     "context": [
       {
@@ -68,6 +125,63 @@
       "q": "Which permission lets Datadog act as your `datadog-integration` service account?",
       "a": "Service Account Token Creator, granted to Datadog's principal on that service account."
     },
+    "checks": [
+      {
+        "q": "Which role do you grant Datadog's principal on your `datadog-integration` service account?",
+        "options": [
+          "Compute Viewer",
+          "Monitoring Viewer",
+          "Project Owner on the whole dd-lab project",
+          "Service Account Token Creator"
+        ],
+        "correct": 3,
+        "why": "Service Account Token Creator lets Datadog's principal impersonate your service account. The viewer roles go on the service account itself."
+      },
+      {
+        "q": "How do you find your new GCP VM in the Host Map?",
+        "options": [
+          "Filter by `cloud_provider:gcp`",
+          "Filter by `source:lambda`",
+          "Filter by `env:lab` only",
+          "Filter by `kube_namespace:gcp`"
+        ],
+        "correct": 0,
+        "why": "The lab filters the Host Map by `cloud_provider:gcp` to show hosts discovered through the GCP integration."
+      },
+      {
+        "q": "Which APIs does the lab enable in the `dd-lab` project?",
+        "options": [
+          "Pub/Sub, BigQuery and Cloud Run",
+          "Cloud Monitoring, Compute Engine and Cloud Resource Manager",
+          "Only Cloud Logging",
+          "IAM, Kubernetes Engine, Cloud Storage and Cloud Logging APIs"
+        ],
+        "correct": 1,
+        "why": "Datadog reads metrics, VMs and project details through Cloud Monitoring, Compute Engine and Cloud Resource Manager."
+      },
+      {
+        "q": "You finish the lab and close your laptop, leaving the `e2-small` VM running. What happens?",
+        "options": [
+          "GCP stops it automatically at night",
+          "Datadog shuts it down for you",
+          "It keeps running and keeps billing you",
+          "Nothing, lab VMs are free forever"
+        ],
+        "correct": 2,
+        "why": "A running VM keeps billing. The lab's last step is to stop or delete it."
+      },
+      {
+        "q": "You launched the VM 3 minutes ago and it isn't in the Host Map yet. What's the best next step?",
+        "options": [
+          "Wait 10 to 15 minutes and check again",
+          "Delete the service account and start over",
+          "Grant Datadog the Owner role",
+          "Install the Agent with a JSON key file"
+        ],
+        "correct": 0,
+        "why": "The lab says to check the Host Map after 10 to 15 minutes. New hosts take that long to show up."
+      }
+    ],
     "watchOut": "Forgetting to stop or delete the lab VM means it keeps running — and billing — after you've finished.",
     "context": [
       {

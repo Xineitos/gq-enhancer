@@ -44,6 +44,63 @@
       "q": "Can an effect safely read an element React just rendered?",
       "a": "Yes. Effects run after React has put the changes on the page, so the element is already there."
     },
+    "checks": [
+      {
+        "q": "`useEffect(() => { document.title = \"Count: \" + count; });` has no dependency array. When does it run?",
+        "options": [
+          "Only after the first render",
+          "Only when `count` changes",
+          "After every render",
+          "Before every render"
+        ],
+        "correct": 2,
+        "why": "With no dependency array, an effect runs after every render."
+      },
+      {
+        "q": "When an effect runs, what state is the DOM in?",
+        "options": [
+          "Already updated with this render's changes",
+          "Still showing the previous render's output",
+          "Empty until the effect has finished",
+          "Half updated, with changes still in progress"
+        ],
+        "correct": 0,
+        "why": "React updates the DOM first, then runs effects, so effects always see a fully committed DOM."
+      },
+      {
+        "q": "A page is rendered on the server (server-side rendering). Does its `useEffect` run there?",
+        "options": [
+          "Yes, effects run on the server first",
+          "Yes, but only effects with `[]`",
+          "Only effects that don't change state",
+          "No, effects never run during server rendering"
+        ],
+        "correct": 3,
+        "why": "Effects don't run during server-side rendering. They run in the browser after the component is committed."
+      },
+      {
+        "q": "`Parent` renders `Child`. Both have an effect with no dependency array. After a render, which effect runs first?",
+        "options": [
+          "`Parent`'s effect",
+          "`Child`'s effect",
+          "They run at the same time",
+          "Whichever was written first"
+        ],
+        "correct": 1,
+        "why": "Children's effects run before their parent's."
+      },
+      {
+        "q": "When does an effect usually run relative to the browser drawing the screen?",
+        "options": [
+          "Before the component function is called",
+          "Before the DOM is updated",
+          "Usually after the browser has painted",
+          "Only after the user scrolls"
+        ],
+        "correct": 2,
+        "why": "React updates the DOM, and effects usually run after the browser paints the result."
+      }
+    ],
     "context": [
       {
         "term": "Committed DOM",
@@ -72,6 +129,63 @@
       "q": "An effect has `[userId]`. The component re-renders because other state changed, but `userId` is the same. Does the effect run?",
       "a": "No. It only runs again when a value in its list changes, and `userId` didn't."
     },
+    "checks": [
+      {
+        "q": "`useEffect(() => { fetchData(); }, []);` How often does `fetchData` run?",
+        "options": [
+          "After every render",
+          "Once, after the first render",
+          "Never, the array is empty",
+          "Each time any state changes"
+        ],
+        "correct": 1,
+        "why": "An empty array means the effect runs once after the first render, like `componentDidMount`."
+      },
+      {
+        "q": "`useEffect(() => fetchUser(userId), [userId]);` `userId` goes 1 → 1 → 2 over three renders. How many times does the effect run?",
+        "options": [
+          "Once",
+          "Three times",
+          "Never",
+          "Twice"
+        ],
+        "correct": 3,
+        "why": "It runs after the first render (1), skips the second (still 1), and runs again when it changes to 2."
+      },
+      {
+        "q": "A developer deletes the `[]` from an effect to 'clean it up'. What changes?",
+        "options": [
+          "The effect now runs after every render",
+          "Nothing, `[]` and no array behave the same way",
+          "The effect now never runs again",
+          "The effect now runs only when props change"
+        ],
+        "correct": 0,
+        "why": "`[]` means once; no array means after every render. They look alike but are opposites."
+      },
+      {
+        "q": "You want to save `theme` to `localStorage` whenever it changes. Which effect fits?",
+        "options": [
+          "`useEffect(() => save(theme), [])`",
+          "`useEffect(() => save(theme))` with no array, to be safe",
+          "`useEffect(() => save(theme), [save])`",
+          "`useEffect(() => save(theme), [theme])`"
+        ],
+        "correct": 3,
+        "why": "Listing `theme` runs the effect after the first render and whenever `theme` changes."
+      },
+      {
+        "q": "Which class lifecycle method is an effect with `[]` compared to?",
+        "options": [
+          "`componentDidUpdate`",
+          "`componentWillUnmount`",
+          "`componentDidMount`",
+          "`render`"
+        ],
+        "correct": 2,
+        "why": "An effect with `[]` runs once after the first render, like `componentDidMount`."
+      }
+    ],
     "watchOut": "`[]` and no array look alike but are opposites: once, versus after every single render.",
     "context": [
       {
@@ -97,6 +211,63 @@
       "q": "The `setTimeout` effect has no cleanup and the component unmounts after 500ms. What happens at 1000ms?",
       "a": "The timer still fires and calls `setDone` for a component that's gone. A cleanup with `clearTimeout` would have cancelled it."
     },
+    "checks": [
+      {
+        "q": "When does React call an effect's cleanup function?",
+        "options": [
+          "Before the effect re-runs, and before unmount",
+          "Only when the whole app is closed",
+          "Right after the effect finishes running",
+          "Only when an error is thrown"
+        ],
+        "correct": 0,
+        "why": "React runs the cleanup before running the effect again and before the component is removed."
+      },
+      {
+        "q": "An effect adds a `scroll` listener with `[page]` deps and no cleanup. `page` changes three times. What happens on scroll?",
+        "options": [
+          "One listener fires, as expected",
+          "No listeners fire at all",
+          "Several copies of the handler fire",
+          "React removes the old ones for you"
+        ],
+        "correct": 2,
+        "why": "Each re-run adds another listener without removing the old one, so the handler fires multiple times."
+      },
+      {
+        "q": "`const timer = setTimeout(() => setDone(true), 1000);` What should the cleanup be?",
+        "options": [
+          "`() => setDone(false)`",
+          "`() => clearTimeout(timer)`",
+          "`() => timer = null`",
+          "`() => setTimeout(timer, 0)`"
+        ],
+        "correct": 1,
+        "why": "`clearTimeout(timer)` cancels the timer, so it can't fire after the component is gone."
+      },
+      {
+        "q": "A chat subscribes in an effect but never unsubscribes. The user leaves the chat page. What can happen?",
+        "options": [
+          "React unsubscribes automatically",
+          "The subscription is paused until return",
+          "The page reloads to stop it",
+          "It keeps firing after the component is gone"
+        ],
+        "correct": 3,
+        "why": "Without cleanup, subscriptions keep running after unmount and waste memory."
+      },
+      {
+        "q": "How do you give an effect a cleanup?",
+        "options": [
+          "Return a function from the effect",
+          "Pass a second callback to `useEffect`",
+          "Call `useCleanup` inside the effect",
+          "Add `cleanup: true` to the dependency array"
+        ],
+        "correct": 0,
+        "why": "The function you return from the effect is the cleanup. React calls it at the right times."
+      }
+    ],
     "context": [
       {
         "term": "`clearTimeout`",
@@ -121,6 +292,63 @@
       "q": "The parent passes `onLoad={() => console.log(\"loaded\")}` without `useCallback`. How often does the child's `[onLoad]` effect run?",
       "a": "After every parent render. The inline arrow is a brand-new function each time, so it always looks changed."
     },
+    "checks": [
+      {
+        "q": "`useEffect(() => onLoad(), [onLoad])` The parent passes `onLoad` from `useCallback(..., [])`. The parent re-renders 5 times. How often does the effect run?",
+        "options": [
+          "5 times",
+          "6 times",
+          "Once",
+          "Never"
+        ],
+        "correct": 2,
+        "why": "`onLoad` never changes, so the dependency stays the same and the effect runs only after the first render."
+      },
+      {
+        "q": "The same parent instead passes `onLoad={() => console.log(\"loaded\")}`. What happens?",
+        "options": [
+          "The effect still runs once",
+          "The effect runs after every parent render",
+          "The effect never runs",
+          "React warns and skips it"
+        ],
+        "correct": 1,
+        "why": "An inline arrow is a new function every render, so the dependency looks changed each time."
+      },
+      {
+        "q": "What makes a function dependency count as 'unchanged'?",
+        "options": [
+          "Its code looks the same",
+          "It returns the same value",
+          "It has the same name",
+          "It's the very same function object"
+        ],
+        "correct": 3,
+        "why": "React compares by reference. Only the same function object counts as unchanged."
+      },
+      {
+        "q": "A child's effect lists `onSave` and keeps re-running. Where's the best place to fix it?",
+        "options": [
+          "In the parent, wrap `onSave` in `useCallback`",
+          "In the child, remove `onSave` from deps",
+          "In the child, use an empty array",
+          "In the parent, call `onSave()` inline"
+        ],
+        "correct": 0,
+        "why": "Making `onSave` stable in the parent keeps the dependency the same, so the effect runs only when it should."
+      },
+      {
+        "q": "An effect lists a constant defined outside the component, like `const API = \"/api\"`. How often does the effect run?",
+        "options": [
+          "After every render",
+          "Never",
+          "Once",
+          "Twice per render"
+        ],
+        "correct": 2,
+        "why": "A value that never changes is stable, so the effect runs only after the first render."
+      }
+    ],
     "context": [
       {
         "term": "Stable reference",
@@ -139,6 +367,63 @@
       "q": "The effect uses `query` but lists `[]`. The `query` prop changes from `\"cats\"` to `\"dogs\"`. What is fetched?",
       "a": "Nothing new. The effect never runs again, so only the first `query` (`\"cats\"`) was ever fetched."
     },
+    "checks": [
+      {
+        "q": "`useEffect(() => { fetchResults(query).then(setResults); }, []);` The `query` prop changes. What happens?",
+        "options": [
+          "The effect re-runs with the new query",
+          "The effect doesn't re-run; results stay for the old query",
+          "React throws a missing dependency error",
+          "The effect runs on every render instead"
+        ],
+        "correct": 1,
+        "why": "`[]` means the effect runs once. `query` is frozen at its first value, so changing it does nothing."
+      },
+      {
+        "q": "What does leaving a used value out of an effect's deps actually do?",
+        "options": [
+          "Makes the effect run less often, safely",
+          "Makes the effect run more often",
+          "Makes it see a stale, frozen value",
+          "Removes the value from the component"
+        ],
+        "correct": 2,
+        "why": "It doesn't cut runs safely. The effect still runs on the listed deps but never sees updates to the left-out value."
+      },
+      {
+        "q": "`const options = { page: 1 };` is in the component body and the effect lists `[options]`. What happens?",
+        "options": [
+          "The effect runs once",
+          "The effect runs only when `page` changes",
+          "The effect never runs",
+          "The effect runs after every render"
+        ],
+        "correct": 3,
+        "why": "An object written in the body is a new reference every render, so the dependency always looks changed."
+      },
+      {
+        "q": "The `exhaustive-deps` rule warns that a callback is missing from deps, but adding it makes the effect run too often. What's the right fix?",
+        "options": [
+          "Add it and make it stable with `useCallback`",
+          "Delete it from deps and silence the warning",
+          "Turn the deps into an empty array",
+          "Remove the `useEffect` entirely"
+        ],
+        "correct": 0,
+        "why": "Always add the dependency, then control how often it changes by making it stable."
+      },
+      {
+        "q": "Which fix for `const options = { page: 1 }` in deps does the lesson suggest?",
+        "options": [
+          "Leave `options` out of the deps",
+          "Convert `options` to a string inside the effect",
+          "Move it outside the component or wrap it in `useMemo`",
+          "Wrap the effect in `useCallback`"
+        ],
+        "correct": 2,
+        "why": "Defining it outside the component or memoizing it keeps the same reference, so the effect only runs when it should."
+      }
+    ],
     "watchOut": "Don't silence the `exhaustive-deps` warning by deleting a dependency. Keep it listed and make the value stable instead.",
     "context": [
       {
@@ -169,6 +454,63 @@
       "q": "A component does `countRef.current++` on each click. Does the number shown on screen update?",
       "a": "Not by itself. Writing to a ref never causes a re-render, so the screen keeps showing the old number."
     },
+    "checks": [
+      {
+        "q": "What happens when you change `ref.current`?",
+        "options": [
+          "The component re-renders",
+          "Nothing re-renders",
+          "The ref resets to its initial value",
+          "React throws a warning"
+        ],
+        "correct": 1,
+        "why": "Writing to `ref.current` never causes a re-render. That's the key difference from state."
+      },
+      {
+        "q": "You want an input to be focused when the component first appears. Which code fits?",
+        "options": [
+          "Call `focus()` on the element during render",
+          "Store the input in state and re-render it",
+          "`useRef` on the input, then `inputRef.current.focus()` in an effect",
+          "Use `document.title` to focus the input"
+        ],
+        "correct": 2,
+        "why": "Attach the ref to the input, then call `focus()` in an effect, after the DOM node exists."
+      },
+      {
+        "q": "A stopwatch must remember its `setInterval` ID so `stop()` can clear it. The ID isn't shown on screen. Where should it go?",
+        "options": [
+          "In a `useRef`",
+          "In `useState`",
+          "In a local variable in the body",
+          "In the dependency array"
+        ],
+        "correct": 0,
+        "why": "A ref keeps the value across renders without re-rendering. A local variable would be lost on the next render."
+      },
+      {
+        "q": "A developer keeps a score in `scoreRef.current` and shows `{scoreRef.current}`. Clicking adds 1 to the ref. What does the user see?",
+        "options": [
+          "The score goes up on every click",
+          "An error about refs in JSX",
+          "The score resets to 0",
+          "The score doesn't update on screen"
+        ],
+        "correct": 3,
+        "why": "Changing a ref doesn't re-render, so the screen keeps the old number. Use state for anything the screen shows."
+      },
+      {
+        "q": "How long does a `useRef` object last?",
+        "options": [
+          "Until the next render",
+          "For the component's whole lifetime",
+          "Only during the effect that made it",
+          "Until the page scrolls"
+        ],
+        "correct": 1,
+        "why": "`useRef` gives you the same `{ current }` box for the entire life of the component."
+      }
+    ],
     "watchOut": "Don't keep anything the screen shows in a ref. The screen won't update when it changes — use state for that.",
     "context": [
       {
@@ -199,6 +541,63 @@
       "q": "With a correct cleanup, what's logged on mount in development: `connect`, `disconnect`, or both?",
       "a": "`connect`, `disconnect`, `connect`. The cleanup runs between the two effect runs."
     },
+    "checks": [
+      {
+        "q": "In development with Strict Mode, an effect with `[url]` logs \"effect ran\". What do you see on mount?",
+        "options": [
+          "\"effect ran\" once",
+          "\"effect ran\" three times",
+          "Nothing until `url` changes",
+          "\"effect ran\" twice"
+        ],
+        "correct": 3,
+        "why": "Strict Mode runs effect, cleanup, effect on mount in development, so it logs twice."
+      },
+      {
+        "q": "What's the order of calls when Strict Mode double-runs an effect on mount?",
+        "options": [
+          "Effect, effect, cleanup",
+          "Effect, cleanup, effect",
+          "Cleanup, effect, effect",
+          "Effect, then nothing else"
+        ],
+        "correct": 1,
+        "why": "React runs the effect, then its cleanup, then the effect again, to expose missing cleanups."
+      },
+      {
+        "q": "Your effect opens two connections in development. What's the right fix?",
+        "options": [
+          "Write a cleanup that disconnects",
+          "Remove Strict Mode from the app",
+          "Add a flag so it only runs once",
+          "Move the code into the render body"
+        ],
+        "correct": 0,
+        "why": "Two connections mean the cleanup is missing. With a proper cleanup the double run is harmless."
+      },
+      {
+        "q": "How many times does the effect run on mount in production?",
+        "options": [
+          "Twice, like development",
+          "Three times",
+          "Once",
+          "Never"
+        ],
+        "correct": 2,
+        "why": "The double run only happens in development with Strict Mode. Real users see it run once."
+      },
+      {
+        "q": "Why does React deliberately double-run effects in development?",
+        "options": [
+          "To make development builds slower",
+          "To test the server-side rendering",
+          "To warm up the browser's cache",
+          "To expose missing or incomplete cleanups"
+        ],
+        "correct": 3,
+        "why": "A missing cleanup shows up straight away as two connections or listeners, instead of surfacing later in production."
+      }
+    ],
     "watchOut": "An effect running twice in development isn't a bug to hide. If it causes trouble, your cleanup is missing or incomplete.",
     "context": [
       {

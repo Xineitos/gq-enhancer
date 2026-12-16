@@ -43,6 +43,63 @@
       "q": "Source has 1,000 rows, target 1,000. One row was dropped and another doubled. Does the count check catch it?",
       "a": "No — the loss and the duplicate cancel out. Counts are only the first level of checking."
     },
+    "checks": [
+      {
+        "q": "Source and target both have 1,000 rows for a day. What can you safely conclude?",
+        "options": [
+          "Every row was copied correctly",
+          "No rows were lost or duplicated at all",
+          "Nothing for sure yet",
+          "The amounts in both tables must match too"
+        ],
+        "correct": 2,
+        "why": "Matching counts don't prove correctness. One dropped row plus one duplicate still gives the same count."
+      },
+      {
+        "q": "Source has 500 rows for a day, and the pipeline rejected 5 on purpose. How many should the target have?",
+        "options": [
+          "495",
+          "500",
+          "505",
+          "0"
+        ],
+        "correct": 0,
+        "why": "Expected target count is source count minus rejected count: 500 − 5 = 495."
+      },
+      {
+        "q": "You count a full day in the source and a half-loaded batch in the target. What happens?",
+        "options": [
+          "The check passes by chance",
+          "The counts match after a retry",
+          "The source count shrinks",
+          "You get a false alarm"
+        ],
+        "correct": 3,
+        "why": "Comparing different scopes raises a false alarm. Use exactly the same filter on both sides."
+      },
+      {
+        "q": "Source has 1,000 rows and target has 990 for the same day, with no rejects. What does this tell you?",
+        "options": [
+          "Values were transformed wrongly",
+          "Rows were lost along the way",
+          "Rows were duplicated",
+          "The target is still correct"
+        ],
+        "correct": 1,
+        "why": "A lower target count, with no intentional rejects, means rows were lost."
+      },
+      {
+        "q": "Why is a row count the first check to run?",
+        "options": [
+          "It proves every value matches",
+          "It is the fastest check",
+          "It finds which rows differ",
+          "It checks transformations too"
+        ],
+        "correct": 1,
+        "why": "Row count reconciliation is the fastest check, though it can't prove the data is correct."
+      }
+    ],
     "watchOut": "Comparing a full day in the source with a half-loaded batch in the target raises a false alarm — use exactly the same filter on both sides.",
     "context": [
       {
@@ -67,6 +124,63 @@
       "q": "Counts match, but the target's `COUNT(DISTINCT order_id)` is lower than its `COUNT(*)`. What does that reveal?",
       "a": "Duplicate `order_id`s in the target — some orders appear more than once."
     },
+    "checks": [
+      {
+        "q": "Counts match, but `SUM(amount)` is 10,000 in the source and 10,250 in the target. What does this suggest?",
+        "options": [
+          "Wrong values or duplicated rows",
+          "Everything is fine, counts match",
+          "The target is missing rows",
+          "The dates are in different time zones"
+        ],
+        "correct": 0,
+        "why": "Totals catch wrong values and duplicates that matching counts miss."
+      },
+      {
+        "q": "`COUNT(*)` is 1,000 but `COUNT(DISTINCT order_id)` is 998 in the target. What happened?",
+        "options": [
+          "Two orders were lost",
+          "Two order IDs were replaced with NULL in the target",
+          "The source has two extra orders",
+          "Some orders were loaded more than once"
+        ],
+        "correct": 3,
+        "why": "More rows than distinct keys means some keys appear more than once, so some orders were duplicated."
+      },
+      {
+        "q": "A customer's name changed from \"Ann\" to \"Anne\" in the target by mistake. Which check catches it?",
+        "options": [
+          "`SUM(amount)`",
+          "A hash checksum over the row",
+          "`COUNT(*)`",
+          "`MIN(order_date)`"
+        ],
+        "correct": 1,
+        "why": "A changed value in any hashed column changes the hash. No SUM or count would notice a text change."
+      },
+      {
+        "q": "Why compare one hash per day instead of every row?",
+        "options": [
+          "Hashes ignore text columns",
+          "Hashes can find which row differs",
+          "It's far cheaper to compare",
+          "Daily hashes never collide"
+        ],
+        "correct": 2,
+        "why": "Comparing one hash per partition is much cheaper. If it differs, you then dig into that day's rows."
+      },
+      {
+        "q": "Which query result would show that the target has dates outside the loaded day?",
+        "options": [
+          "`MIN(order_date)` and `MAX(order_date)`",
+          "`COUNT(*)` only",
+          "`SUM(amount)` only",
+          "`COUNT(DISTINCT order_id)`"
+        ],
+        "correct": 0,
+        "why": "MIN and MAX of dates show the date range in each table, so out-of-range dates stand out."
+      }
+    ],
     "context": [
       {
         "term": "`COUNT(DISTINCT ...)` vs `COUNT(*)`",
@@ -96,6 +210,63 @@
       "q": "Why run `EXCEPT` in both directions?",
       "a": "Source `EXCEPT` target finds rows missing or changed in the target; the reverse finds extra rows that exist only in the target."
     },
+    "checks": [
+      {
+        "q": "You run `source EXCEPT target` and it returns no rows. Is the target correct?",
+        "options": [
+          "Yes, the tables match exactly",
+          "Not yet; also run `target EXCEPT source`",
+          "Yes, unless the target has fewer rows than the source",
+          "No, EXCEPT can't compare tables"
+        ],
+        "correct": 1,
+        "why": "`source EXCEPT target` can't see rows that exist only in the target. Run it in both directions."
+      },
+      {
+        "q": "A row was loaded twice into the target. Does `EXCEPT` in both directions catch it?",
+        "options": [
+          "Yes, in the target-to-source direction",
+          "Yes, in the source-to-target direction",
+          "Only if the amount differs",
+          "No, because EXCEPT removes duplicates"
+        ],
+        "correct": 3,
+        "why": "EXCEPT works on distinct rows, so a duplicate passes. Pair it with a `COUNT(DISTINCT ...)` vs `COUNT(*)` check."
+      },
+      {
+        "q": "In the `FULL OUTER JOIN` query, a row shows `src_amount = 50` and `tgt_amount = NULL`, with no target `order_id`. What does it mean?",
+        "options": [
+          "The order is missing from the target",
+          "The order is only in the target",
+          "The amounts differ",
+          "The order was rejected on purpose"
+        ],
+        "correct": 0,
+        "why": "No matching target row means `t.order_id IS NULL`, so the order is missing from the target."
+      },
+      {
+        "q": "Why does the query use `COALESCE(s.order_id, t.order_id)`?",
+        "options": [
+          "To add the two IDs together",
+          "To remove duplicate orders from both sides of the join",
+          "To show the ID from whichever side exists",
+          "To sort the results"
+        ],
+        "correct": 2,
+        "why": "With a FULL OUTER JOIN one side can be NULL. COALESCE picks the first non-NULL ID."
+      },
+      {
+        "q": "What is Oracle's name for `EXCEPT`?",
+        "options": [
+          "`DIFF`",
+          "`MINUS`",
+          "`EXCLUDE`",
+          "`SUBTRACT`"
+        ],
+        "correct": 1,
+        "why": "Oracle uses `MINUS` for the same operation."
+      }
+    ],
     "watchOut": "`EXCEPT` removes duplicates, so a row loaded twice passes both directions — pair it with a `COUNT(DISTINCT ...)` vs `COUNT(*)` check.",
     "context": [
       {
@@ -125,6 +296,63 @@
       "q": "The conversion check returns one row. What does that mean?",
       "a": "That order's `amount_usd` in the target doesn't equal `amount × rate` recomputed from the source — the conversion was wrong for it."
     },
+    "checks": [
+      {
+        "q": "The target has `amount_usd`. How do you verify it?",
+        "options": [
+          "Check it isn't NULL",
+          "Compare row counts only",
+          "Recompute it from source and FX rates, then compare",
+          "Sum `amount_usd` and check the total is above zero"
+        ],
+        "correct": 2,
+        "why": "When the target isn't a straight copy, re-apply the rule to the source independently and compare."
+      },
+      {
+        "q": "The FX check returns 0 rows. One order's currency has no rate in `fx_rates`. Is that order checked?",
+        "options": [
+          "No, the inner JOIN skips it",
+          "Yes, it shows as a mismatch",
+          "Yes, it is compared with rate 0",
+          "Only if `amount_usd` is NULL"
+        ],
+        "correct": 0,
+        "why": "The inner JOIN drops orders with no matching rate, so they never appear as failures."
+      },
+      {
+        "q": "An order's `amount_usd` is NULL in the target. Does the `<>` check flag it?",
+        "options": [
+          "Yes, because NULL counts as different from any number",
+          "Yes, but only after rounding",
+          "It raises an error",
+          "No, the comparison is unknown, so it's skipped"
+        ],
+        "correct": 3,
+        "why": "Comparing with NULL gives unknown, not true, so the WHERE filter skips the row."
+      },
+      {
+        "q": "An order placed at 23:50 lands on the next day in the target. Which edge case is this?",
+        "options": [
+          "A large value overflow",
+          "A time-zone boundary",
+          "A special character",
+          "An empty string"
+        ],
+        "correct": 1,
+        "why": "Time-zone conversions near midnight can shift rows to the wrong day."
+      },
+      {
+        "q": "Which is a good edge case to test on purpose for a trimming rule?",
+        "options": [
+          "A normal name like \"Smith\"",
+          "A very common city",
+          "A typical order amount",
+          "An empty string or only spaces"
+        ],
+        "correct": 3,
+        "why": "Rules tend to break on edge cases like empty strings, NULLs and special characters."
+      }
+    ],
     "watchOut": "The inner `JOIN` to `fx_rates` skips orders with no rate, and a `NULL` `amount_usd` never matches `<>` — so \"0 rows\" can still hide failures.",
     "context": [
       {
@@ -159,6 +387,63 @@
       "q": "Source and target `amount` are both `NULL`. Does `s.amount <> t.amount` flag the row?",
       "a": "No — `NULL <> NULL` is unknown, not true. Use `IS DISTINCT FROM` or `COALESCE` to compare `NULL`s properly."
     },
+    "checks": [
+      {
+        "q": "Monthly totals don't match. What should you do first?",
+        "options": [
+          "Compare every row in the month at once",
+          "Compare totals by day to find where the gap is",
+          "Reload the whole month and compare every row afterwards",
+          "Trace a random row through the pipeline"
+        ],
+        "correct": 1,
+        "why": "Narrow down by partition first, then compare rows in that slice, then trace one row."
+      },
+      {
+        "q": "Each night the target is 3, then 5, then 8 rows short. What does recording results reveal?",
+        "options": [
+          "A random one-off glitch",
+          "A rounding difference",
+          "A growing slow leak",
+          "A time-zone shift"
+        ],
+        "correct": 2,
+        "why": "A gap that grows every night points to a slow leak that no single run would flag."
+      },
+      {
+        "q": "Both `s.email` and `t.email` are NULL. Does `WHERE s.email <> t.email` return the row?",
+        "options": [
+          "No, `NULL <> NULL` is unknown",
+          "Yes, they are different",
+          "Yes, NULLs never match",
+          "It raises an error"
+        ],
+        "correct": 0,
+        "why": "`NULL <> NULL` is unknown, not true, so the row is filtered out. Use `IS DISTINCT FROM` or `COALESCE`."
+      },
+      {
+        "q": "You count the source while it's still receiving orders. What's the fix?",
+        "options": [
+          "Count the source twice and average the two numbers together",
+          "Ignore small differences",
+          "Count the target first",
+          "Compare both up to the same snapshot or watermark"
+        ],
+        "correct": 3,
+        "why": "A moving source gives a moving number. Compare both sides up to the same snapshot or watermark."
+      },
+      {
+        "q": "Source shows 10.005 and target shows 10.01 for the same amount. What is the likely cause?",
+        "options": [
+          "A missing row",
+          "Rounding differences",
+          "A duplicated order",
+          "A NULL comparison"
+        ],
+        "correct": 1,
+        "why": "Rounding and floating-point differences can make values differ slightly. Compare with an agreed precision."
+      }
+    ],
     "watchOut": "Counting the source while it's still taking new writes gives a moving number — compare both sides up to the same snapshot or watermark.",
     "context": [
       {

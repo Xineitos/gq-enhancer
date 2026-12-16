@@ -44,6 +44,63 @@
       "q": "Which status code does `RedirectToActionPermanent(\"Index\")` send, versus `RedirectToAction`?",
       "a": "`301` (permanent) instead of `302` (temporary)."
     },
+    "checks": [
+      {
+        "q": "Why do controller actions usually return `IActionResult` instead of a specific type like `ViewResult`?",
+        "options": [
+          "It makes the action run faster",
+          "One action can return different kinds of response",
+          "It is the only type MVC can send",
+          "It turns on validation automatically"
+        ],
+        "correct": 1,
+        "why": "`IActionResult` lets the same method return, say, `NotFound()` in one case and `View()` in another. It has nothing to do with speed or validation."
+      },
+      {
+        "q": "In `Details(int id)`, `_repo.Find(id)` returns `null`. Which line gives the user a proper 404?",
+        "options": [
+          "`return View(null);`",
+          "`return Ok();`",
+          "`return BadRequest();`",
+          "`return NotFound();`"
+        ],
+        "correct": 3,
+        "why": "`NotFound()` sends a 404 status. `View(null)` would try to render a page with no product, and `BadRequest()` means the request itself was malformed."
+      },
+      {
+        "q": "Which helper streams a PDF report to the browser as a download?",
+        "options": [
+          "`File()`",
+          "`Content()`",
+          "`Json()`",
+          "`PartialView()`"
+        ],
+        "correct": 0,
+        "why": "`File()` sends file bytes with a content type and file name. `Content()` returns plain text and `Json()` returns JSON."
+      },
+      {
+        "q": "A page has moved forever, so `Legacy()` returns `RedirectToActionPermanent(\"Index\")`. What status code does the browser get?",
+        "options": [
+          "302",
+          "200",
+          "301",
+          "404"
+        ],
+        "correct": 2,
+        "why": "The `Permanent` versions send 301. Plain `RedirectToAction()` sends 302, a temporary redirect."
+      },
+      {
+        "q": "A delete endpoint succeeds and has nothing to send back. Which helper fits best?",
+        "options": [
+          "`View()`",
+          "`NoContent()`",
+          "`NotFound()`",
+          "`Redirect()`"
+        ],
+        "correct": 1,
+        "why": "`NoContent()` returns 204: success with an empty body. `NotFound()` would wrongly say the item was missing."
+      }
+    ],
     "context": [
       {
         "term": "`IActionResult`",
@@ -78,6 +135,63 @@
       "q": "A POST action returns `View()` after saving an order. What happens when the user presses refresh?",
       "a": "The browser re-sends the POST, so the order is created again."
     },
+    "checks": [
+      {
+        "q": "A POST action saves an order and then returns `View()` directly. The user presses refresh. What happens?",
+        "options": [
+          "The page reloads with no side effects",
+          "The browser shows a 404 error",
+          "The order is saved a second time",
+          "The form fields are cleared"
+        ],
+        "correct": 2,
+        "why": "Refreshing repeats the last request, which was the POST. That is why you redirect to a GET page after success."
+      },
+      {
+        "q": "What does Post/Redirect/Get mean you do after a successful POST?",
+        "options": [
+          "Return the same view with a message",
+          "Redirect the browser to a GET page",
+          "Return `Json()` with the new id",
+          "Return `Ok()` with no body"
+        ],
+        "correct": 1,
+        "why": "PRG sends a redirect to a GET page, so a refresh reloads that page instead of re-sending the form."
+      },
+      {
+        "q": "You set `TempData[\"Message\"] = \"Product created\"` and then redirect. How long does the value last?",
+        "options": [
+          "Until the next request reads it",
+          "For the rest of the user's session",
+          "Only within the current request",
+          "Until the app restarts"
+        ],
+        "correct": 0,
+        "why": "`TempData` keeps a value until it is read on the next request, so it survives exactly one redirect. That makes it perfect for a one-time success message."
+      },
+      {
+        "q": "In the `Create` action, `ModelState.IsValid` is false. What should the action return?",
+        "options": [
+          "`RedirectToAction(nameof(Index))`",
+          "`NotFound()`",
+          "`RedirectToAction(nameof(Details))`",
+          "`View(model)` to show the errors"
+        ],
+        "correct": 3,
+        "why": "When validation fails you return the view with the model, so the errors show and the user keeps what they typed. A redirect would lose both."
+      },
+      {
+        "q": "Why does the code write `nameof(Details)` instead of the string `\"Details\"`?",
+        "options": [
+          "It makes the redirect a 301",
+          "It is required by `RedirectToAction`",
+          "It passes the `id` automatically",
+          "The compiler catches a typo or rename"
+        ],
+        "correct": 3,
+        "why": "`nameof(Details)` becomes the string \"Details\" but is checked by the compiler, so renaming the method can't silently break the redirect."
+      }
+    ],
     "watchOut": "Return the view (not a redirect) only when validation fails, so the form shows its errors and keeps what the user typed.",
     "context": [
       {
@@ -103,6 +217,63 @@
       "q": "Browser validation blocks a price of `0`. Why still check `ModelState.IsValid` on the server?",
       "a": "Requests can be sent without the browser, so only server-side checks can't be skipped."
     },
+    "checks": [
+      {
+        "q": "Which attribute makes two fields, like Password and ConfirmPassword, have to match?",
+        "options": [
+          "`[Range]`",
+          "`[Required]`",
+          "`[RegularExpression]`",
+          "`[Compare]`"
+        ],
+        "correct": 3,
+        "why": "`[Compare]` checks that one property equals another. `[RegularExpression]` only checks the format of a single field."
+      },
+      {
+        "q": "A model has `[Range(0.01, 10_000)]` on `Price`. A user posts `Price = 0`. What happens?",
+        "options": [
+          "The action throws an exception",
+          "A failure is recorded in `ModelState`",
+          "The request is blocked before the action",
+          "Price is changed to 0.01"
+        ],
+        "correct": 1,
+        "why": "Model binding runs the check and records the error in `ModelState`. The action still runs, so it must check `IsValid`."
+      },
+      {
+        "q": "A teammate says: \"We have jQuery client-side validation, so server checks are optional.\" Why is that wrong?",
+        "options": [
+          "Client-side checks only run in Chrome",
+          "Client-side checks don't show error messages",
+          "Anyone can skip the browser, e.g. with curl",
+          "Client-side checks slow the page down"
+        ],
+        "correct": 2,
+        "why": "Browser checks are a convenience. A request sent directly with a tool like curl skips them, so only server-side validation actually protects you."
+      },
+      {
+        "q": "What does `[Display(Name = \"Supplier email\")]` change?",
+        "options": [
+          "The label shown for the field",
+          "The rule that checks the email",
+          "The database column name",
+          "The JSON property name"
+        ],
+        "correct": 0,
+        "why": "`[Display]` sets the friendly label used in views and error messages. The email format rule comes from `[EmailAddress]`."
+      },
+      {
+        "q": "In a Razor view, what does `<span asp-validation-for=\"Price\">` do?",
+        "options": [
+          "Makes the Price field required",
+          "Formats Price as currency",
+          "Shows the error message for Price",
+          "Validates Price on the server"
+        ],
+        "correct": 2,
+        "why": "It displays the validation error for that field. The rule itself comes from attributes on the model."
+      }
+    ],
     "watchOut": "Validation runs automatically, but your action still runs with bad data unless you check `ModelState.IsValid` yourself.",
     "context": [
       {
@@ -138,6 +309,63 @@
       "q": "\"End must be after Start\" compares two fields. Attribute or `IValidatableObject`?",
       "a": "`IValidatableObject`: its `Validate` method sees the whole model, so it can compare fields."
     },
+    "checks": [
+      {
+        "q": "You need \"End must be after Start\" on a booking. Which approach does the section suggest?",
+        "options": [
+          "Put `[Range]` on `End`",
+          "Add `[Compare]` to `Start`",
+          "Use `[Required]` on both",
+          "Implement `IValidatableObject` on the model"
+        ],
+        "correct": 3,
+        "why": "Rules that compare several fields go in `IValidatableObject.Validate`. `[Compare]` only checks for equality, not \"after\"."
+      },
+      {
+        "q": "A new product's name must not already exist in the database. How do you report that to the form?",
+        "options": [
+          "Throw an exception",
+          "`ModelState.AddModelError(nameof(model.Name), \"...\")`",
+          "Return `NotFound()`",
+          "Add `[Required]` to `Name`"
+        ],
+        "correct": 1,
+        "why": "After checking the database, `AddModelError` adds an error for the `Name` field, so the view shows it like any other validation error."
+      },
+      {
+        "q": "In `FutureDateAttribute`, what does returning `ValidationResult.Success` mean?",
+        "options": [
+          "The value passed the rule",
+          "The date was changed to today",
+          "The rule is skipped next time",
+          "The whole model is valid"
+        ],
+        "correct": 0,
+        "why": "`Success` means this value is fine. Returning a new `ValidationResult` with a message means it failed."
+      },
+      {
+        "q": "Why does `Validate` pass `new[] { nameof(End) }` to the `ValidationResult`?",
+        "options": [
+          "To make `End` required",
+          "To sort the errors",
+          "To skip validating `Start`",
+          "To attach the error to the `End` field"
+        ],
+        "correct": 3,
+        "why": "The member names tell MVC which field the error belongs to, so it shows next to `End` in the form."
+      },
+      {
+        "q": "When should you write a custom `ValidationAttribute`?",
+        "options": [
+          "For every property on a model",
+          "Only when using `[ApiController]`",
+          "For a single-value rule the built-in attributes can't express",
+          "When two fields must be compared"
+        ],
+        "correct": 2,
+        "why": "A custom attribute suits a rule on one value, like \"date in the future\". Comparing several fields is the job of `IValidatableObject`."
+      }
+    ],
     "context": [
       {
         "term": "Cross-field rule",
@@ -167,6 +395,63 @@
       "q": "`[Required] public int Quantity` — the field is left out of the form. Does validation fail?",
       "a": "No — it binds as `0`, which counts as a value. Make it `int?` so a missing value is `null`."
     },
+    "checks": [
+      {
+        "q": "An MVC controller (no `[ApiController]`) never checks `ModelState.IsValid`. A user posts invalid data. What happens?",
+        "options": [
+          "MVC returns 400 automatically",
+          "The action runs with the bad data",
+          "The browser refuses to send it",
+          "An exception is thrown"
+        ],
+        "correct": 1,
+        "why": "MVC controllers record errors but still run the action. Only `[ApiController]` rejects invalid input automatically."
+      },
+      {
+        "q": "A model has `[Required] public int Quantity { get; set; }`. The form leaves Quantity out. What happens?",
+        "options": [
+          "Validation fails with a required error",
+          "The request returns 404",
+          "Model binding throws an exception",
+          "Validation passes with Quantity = 0"
+        ],
+        "correct": 3,
+        "why": "A plain `int` defaults to 0, which counts as a value, so `[Required]` never fails. Use `int?` when \"missing\" matters."
+      },
+      {
+        "q": "An API returns `200 OK` with the body `\"Error: not saved\"`. What's the problem?",
+        "options": [
+          "Clients and monitoring treat it as a success",
+          "The body is too long",
+          "200 is only allowed for GET requests",
+          "The browser will retry the request"
+        ],
+        "correct": 0,
+        "why": "Status codes are how clients and monitoring tell success from failure. A failure should return a proper 4xx status."
+      },
+      {
+        "q": "Which fix makes `[Required]` really catch a missing quantity?",
+        "options": [
+          "Change the type to `int?`",
+          "Add `[Range(0, 100)]`",
+          "Change the type to `long`",
+          "Add `[Display(Name = \"Qty\")]`"
+        ],
+        "correct": 0,
+        "why": "With `int?`, a missing value stays `null`, so `[Required]` can fail. `long` has the same default-zero problem."
+      },
+      {
+        "q": "Which attribute makes a controller reject invalid input before the action runs?",
+        "options": [
+          "`[HttpPost]`",
+          "`[ValidateAntiForgeryToken]`",
+          "`[ApiController]`",
+          "`[Required]`"
+        ],
+        "correct": 2,
+        "why": "`[ApiController]` returns a 400 automatically when the model is invalid. `[Required]` only declares a rule."
+      }
+    ],
     "watchOut": "Returning `200 OK` with an error message makes clients and monitoring think it worked. Use a proper 4xx status instead.",
     "context": [
       {

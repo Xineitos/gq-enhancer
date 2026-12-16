@@ -44,6 +44,63 @@
       "q": "Rule 100 allows `10.0.2.0/24` on `1433`; rule 200 denies everyone on `1433`. Is `10.0.2.8` allowed?",
       "a": "Yes — it matches priority 100 first, and checking stops there."
     },
+    "checks": [
+      {
+        "q": "An NSG has an Allow rule at priority 300 and a Deny rule at priority 150 that match the same traffic. What happens?",
+        "options": [
+          "Allowed, since Allow beats Deny",
+          "Allowed, since 300 is the higher number",
+          "Denied, because 150 is checked first",
+          "Both rules apply and the result is random"
+        ],
+        "correct": 2,
+        "why": "Rules are checked from the lowest number up and the first match wins. Priority 150 matches first, so traffic is denied."
+      },
+      {
+        "q": "Using the lesson's two rules, traffic from 10.0.5.10 to port 1433 arrives. What happens?",
+        "options": [
+          "It is denied by `deny-sql-all`",
+          "It is allowed by `allow-sql-from-ir`",
+          "It is allowed by default rules",
+          "It matches no rule and is allowed"
+        ],
+        "correct": 0,
+        "why": "10.0.5.10 isn't in 10.0.2.0/24, so rule 100 doesn't match. Rule 200 matches any source on 1433 and denies it."
+      },
+      {
+        "q": "An inbound connection is allowed. Do you need an outbound rule for the replies?",
+        "options": [
+          "Yes, every reply needs its own rule",
+          "Yes, unless the port is 443",
+          "Only for TCP traffic, not UDP",
+          "No, because NSGs are stateful"
+        ],
+        "correct": 3,
+        "why": "NSGs are stateful. Return traffic for an allowed connection is allowed automatically."
+      },
+      {
+        "q": "Which priority number range can your own NSG rules use?",
+        "options": [
+          "1–10",
+          "100–4096",
+          "65000–65500",
+          "Any number above 5000"
+        ],
+        "correct": 1,
+        "why": "Custom rule priorities run from 100 to 4096. Default rules sit at 65000 and above."
+      },
+      {
+        "q": "When traffic matches a rule, what happens to the rules after it?",
+        "options": [
+          "They are still checked and can override it",
+          "Only Deny rules after it are checked",
+          "They are not checked; processing stops",
+          "They are checked only for outbound traffic"
+        ],
+        "correct": 2,
+        "why": "The first match wins and processing stops there."
+      }
+    ],
     "watchOut": "Priority means \"lower number is checked first\", not \"higher number wins\" — a big number puts your rule near the back of the queue.",
     "context": [
       {
@@ -74,6 +131,63 @@
       "q": "A brand-new NSG has no custom rules. Can a VM in its subnet download from the internet?",
       "a": "Yes — the default rule `AllowInternetOutBound` allows outbound internet traffic."
     },
+    "checks": [
+      {
+        "q": "A new NSG has no custom rules. Someone on the internet tries to connect inbound. What happens?",
+        "options": [
+          "Allowed by AllowInternetInBound",
+          "Denied by DenyAllInBound",
+          "Allowed, as empty NSGs allow all",
+          "Denied only if the port is 22"
+        ],
+        "correct": 1,
+        "why": "By default, inbound traffic from the internet is denied. There is no default rule allowing internet inbound."
+      },
+      {
+        "q": "A VM behind a new NSG with no custom rules calls a public website. What happens?",
+        "options": [
+          "Allowed by AllowInternetOutBound",
+          "Denied by DenyAllOutBound",
+          "Denied until you add an outbound Allow rule",
+          "Allowed only for port 80"
+        ],
+        "correct": 0,
+        "why": "AllowInternetOutBound sits before DenyAllOutBound, so outbound internet traffic is allowed by default."
+      },
+      {
+        "q": "You want to delete the AllowVnetInBound default rule. What can you do?",
+        "options": [
+          "Delete it from the portal",
+          "Set its priority to 0",
+          "Delete the NSG's default rule set",
+          "You can't delete it; add a lower-number rule"
+        ],
+        "correct": 3,
+        "why": "Default rules can't be deleted. Your own rules use smaller numbers, so they're checked first and can override them."
+      },
+      {
+        "q": "Two subnets in the same VNet share an empty NSG. Can they talk to each other?",
+        "options": [
+          "No, NSGs block subnets by default",
+          "No, unless you add an Allow rule",
+          "Yes, AllowVnetInBound allows it",
+          "Only on port 443"
+        ],
+        "correct": 2,
+        "why": "Traffic inside the VNet is allowed by default. An empty NSG doesn't keep subnets apart."
+      },
+      {
+        "q": "At which priority do default rules sit?",
+        "options": [
+          "65000 and above",
+          "100 to 200",
+          "Exactly 4096",
+          "Below 100"
+        ],
+        "correct": 0,
+        "why": "Default rules use priorities of 65000 and above, so your rules at 100–4096 are checked first."
+      }
+    ],
     "watchOut": "Traffic inside the VNet is allowed by default — an empty NSG doesn't keep subnets apart from each other.",
     "context": [
       {
@@ -103,6 +217,63 @@
       "q": "In the example, why does Storage still work although `Internet` is denied?",
       "a": "The `Storage` allow is priority 100, checked before the deny at 200 — first match wins."
     },
+    "checks": [
+      {
+        "q": "Why use the `Storage` service tag instead of listing Storage IP addresses yourself?",
+        "options": [
+          "Tags route the traffic over a faster private path",
+          "Tags also filter by URL",
+          "Microsoft keeps the IP ranges up to date",
+          "Tags encrypt the traffic"
+        ],
+        "correct": 2,
+        "why": "Service tags stand in for Microsoft's changing IPs. A hand-kept list goes stale and silently blocks new addresses."
+      },
+      {
+        "q": "With the lesson's rules, a VM in the sensitive subnet calls a public website on port 443. What happens?",
+        "options": [
+          "Allowed by `allow-storage-out`",
+          "Allowed by AllowInternetOutBound",
+          "Denied by `deny-internet-out`",
+          "Denied by DenyAllInBound"
+        ],
+        "correct": 2,
+        "why": "A public website isn't in the `Storage` tag, so rule 100 doesn't match. Rule 200 denies outbound to `Internet`."
+      },
+      {
+        "q": "You only want to allow storage in West Europe. Which destination fits best?",
+        "options": [
+          "`AzureCloud`",
+          "`Storage.WestEurope`",
+          "`Internet`",
+          "`VirtualNetwork`"
+        ],
+        "correct": 1,
+        "why": "Service tags can be region-scoped, like `Storage.WestEurope`, to narrow the rule."
+      },
+      {
+        "q": "You want a rule like \"web VMs can reach data VMs on 1433\" without listing IPs. What do you use?",
+        "options": [
+          "Application security groups",
+          "Service tags",
+          "Default rules",
+          "Flow logs"
+        ],
+        "correct": 0,
+        "why": "Application security groups group VMs by role so rules can target the role instead of IPs."
+      },
+      {
+        "q": "You allow outbound to a hand-kept list of Storage IPs. Microsoft later adds new addresses. What happens?",
+        "options": [
+          "The NSG updates the list automatically",
+          "Traffic to new addresses is silently blocked",
+          "Traffic is allowed through default rules",
+          "The NSG converts the list to a tag"
+        ],
+        "correct": 1,
+        "why": "A hand-kept list goes stale. Traffic to new addresses is blocked without warning, which tags avoid."
+      }
+    ],
     "context": [
       {
         "term": "Service tag",
@@ -127,6 +298,63 @@
       "q": "The NIC NSG allows inbound `1433`; the subnet NSG denies it. Does the traffic arrive?",
       "a": "No — inbound traffic passes the subnet NSG first and is denied there; both must allow it."
     },
+    "checks": [
+      {
+        "q": "A subnet NSG allows port 1433 inbound, but the VM's NIC NSG denies it. What happens?",
+        "options": [
+          "Allowed, as the subnet NSG wins",
+          "Allowed, as Allow beats Deny",
+          "Allowed if the subnet NSG is newer",
+          "Denied, as both must allow it"
+        ],
+        "correct": 3,
+        "why": "When both NSGs exist, traffic must be allowed by both. The NIC NSG blocks it."
+      },
+      {
+        "q": "In which order is outbound traffic from a VM checked?",
+        "options": [
+          "Subnet NSG, then NIC NSG",
+          "NIC NSG, then subnet NSG",
+          "Only the NIC NSG",
+          "Only the subnet NSG"
+        ],
+        "correct": 1,
+        "why": "Outbound goes NIC then subnet. Inbound goes subnet then NIC."
+      },
+      {
+        "q": "You need to know which rule blocked one specific flow. Which tool tells you?",
+        "options": [
+          "IP flow verify in Network Watcher",
+          "Azure Policy compliance",
+          "The NSG's default rules",
+          "An application security group"
+        ],
+        "correct": 0,
+        "why": "IP flow verify tells you which rule allowed or denied a given flow."
+      },
+      {
+        "q": "You want to see the real traffic passing through an NSG over a week. What should you enable?",
+        "options": [
+          "Effective security rules",
+          "Service tags",
+          "NSG or VNet flow logs",
+          "A higher priority rule"
+        ],
+        "correct": 2,
+        "why": "Flow logs record real traffic. Effective rules show configured rules, not actual flows."
+      },
+      {
+        "q": "A VM has a subnet NSG and a NIC NSG. How can you see the combined rules that apply to it?",
+        "options": [
+          "Read only the subnet NSG",
+          "View effective security rules on the NIC",
+          "Check the VNet's address space and subnet ranges",
+          "Look at the default rules list"
+        ],
+        "correct": 1,
+        "why": "Effective security rules on a NIC show the rules that actually apply to it from both NSGs."
+      }
+    ],
     "context": [
       {
         "term": "NIC and subnet NSGs together",
@@ -161,6 +389,63 @@
       "q": "You need to allow only `api.partner.com` outbound. Can an NSG rule do that?",
       "a": "No — NSGs filter by IP and port, not by name. Azure Firewall can filter by name (FQDN)."
     },
+    "checks": [
+      {
+        "q": "A Deny at priority 200 blocks port 443. You add an Allow for 443 at priority 300. What happens?",
+        "options": [
+          "The Allow wins because it's newer",
+          "The Allow wins because 300 is higher",
+          "Both rules are ignored",
+          "The Deny still matches first"
+        ],
+        "correct": 3,
+        "why": "Lower numbers are checked first. The Deny at 200 matches before the Allow at 300 is ever reached."
+      },
+      {
+        "q": "You want to allow outbound only to `api.example.com` by name. Can an NSG do this?",
+        "options": [
+          "No; NSGs filter by IP and port, use Azure Firewall",
+          "Yes, with a URL in the destination field",
+          "Yes, with the `Internet` service tag",
+          "Yes, with an application security group"
+        ],
+        "correct": 0,
+        "why": "NSGs filter by IP and port, not hostname. Azure Firewall handles FQDN filtering."
+      },
+      {
+        "q": "You deny all outbound traffic from a subnet. Monitoring agents stop sending logs. What was missed?",
+        "options": [
+          "An inbound rule for the agents",
+          "A NIC NSG on each VM",
+          "Allow rules for tags like `AzureMonitor`",
+          "A lower priority number on the default rules"
+        ],
+        "correct": 2,
+        "why": "Denying all outbound without allowing needed service tags breaks platform agents and pipelines."
+      },
+      {
+        "q": "You add an Allow rule on a VM's NIC NSG, but traffic is still blocked. What should you check next?",
+        "options": [
+          "The subnet NSG",
+          "The VM's disk size",
+          "The DNS server list",
+          "The storage account keys"
+        ],
+        "correct": 0,
+        "why": "Traffic must pass both NSGs. Allowing it on the NIC is useless if the subnet NSG still blocks it."
+      },
+      {
+        "q": "After denying all outbound traffic, a pipeline can't reach its storage account. Which fix fits best?",
+        "options": [
+          "Delete the default rules",
+          "Allow outbound to the `Storage` tag at a lower number",
+          "Allow inbound from `Internet`",
+          "Move the deny-all rule to priority 100 so it is checked first"
+        ],
+        "correct": 1,
+        "why": "An Allow to the `Storage` tag with a lower number than the deny is checked first and lets storage traffic out."
+      }
+    ],
     "watchOut": "Check both the NIC NSG and the subnet NSG — allowing traffic in one is useless if the other still blocks it.",
     "context": [
       {

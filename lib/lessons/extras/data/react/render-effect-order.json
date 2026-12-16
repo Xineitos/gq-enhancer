@@ -33,6 +33,63 @@
       "q": "A component pushes to a global array in its body. Under Strict Mode in development, how many items get pushed per render?",
       "a": "Two. Strict Mode renders twice in development, which shows that the render isn't pure."
     },
+    "checks": [
+      {
+        "q": "What does React do during the render phase?",
+        "options": [
+          "Calls your components to work out what to show",
+          "Writes the changes into the page's DOM",
+          "Runs every `useEffect` callback",
+          "Paints the new screen in the browser"
+        ],
+        "correct": 0,
+        "why": "In the render phase React calls component functions to compute the UI. DOM changes and effects come later."
+      },
+      {
+        "q": "A component body runs `analytics.track(\"view\")` directly. In Strict Mode, what might you see?",
+        "options": [
+          "The event is never sent",
+          "The event is sent twice",
+          "React throws an error at once",
+          "The event waits for the commit phase"
+        ],
+        "correct": 1,
+        "why": "React may call component functions more than once, and Strict Mode does it on purpose, so a side effect in the body can run twice."
+      },
+      {
+        "q": "Which of these is fine to do inside a component's body during render?",
+        "options": [
+          "Push an item into a shared array",
+          "Change `document.title` directly in the body",
+          "Work out a value from props and state",
+          "Send a request to save data"
+        ],
+        "correct": 2,
+        "why": "Rendering must be pure. Computing values from props and state is pure; the others are side effects."
+      },
+      {
+        "q": "Some code must run exactly once when a component appears. Where should it go?",
+        "options": [
+          "At the top of the component body",
+          "Inside the `return` statement",
+          "Right after the `useState` call",
+          "In an effect"
+        ],
+        "correct": 3,
+        "why": "Renders can run more than once, so never count on the body running once. Things that must happen once belong in an effect."
+      },
+      {
+        "q": "Why does Strict Mode deliberately render components twice in development?",
+        "options": [
+          "To make the app load faster",
+          "To surface renders that aren't pure",
+          "To test the commit phase twice",
+          "To run effects before rendering"
+        ],
+        "correct": 1,
+        "why": "Double rendering makes impure renders show up, because their side effects happen twice."
+      }
+    ],
     "watchOut": "Never count on a render running exactly once. Anything that must happen once belongs in an effect.",
     "context": [
       {
@@ -58,6 +115,63 @@
       "q": "`Parent` renders `Child`; both log in a mount effect. What's logged first?",
       "a": "`child effect`, then `parent effect`. On mount, children's effects always run first."
     },
+    "checks": [
+      {
+        "q": "`Parent` renders `Child`. Both have a `useEffect` with `[]` that logs. What's the order on mount?",
+        "options": [
+          "\"parent effect\" then \"child effect\"",
+          "Only \"parent effect\"",
+          "\"child effect\" then \"parent effect\"",
+          "They run at the same time"
+        ],
+        "correct": 2,
+        "why": "On mount, child effects run before parent effects."
+      },
+      {
+        "q": "The whole `Parent`/`Child` tree unmounts. In what order do the cleanups run?",
+        "options": [
+          "\"parent cleanup\" then \"child cleanup\"",
+          "\"child cleanup\" then \"parent cleanup\"",
+          "Only \"parent cleanup\"",
+          "Cleanups don't run on unmount"
+        ],
+        "correct": 0,
+        "why": "When the tree unmounts, the order flips: the parent's cleanup runs first, then the child's."
+      },
+      {
+        "q": "When does a `useEffect` callback run?",
+        "options": [
+          "Before React calls the component function",
+          "During rendering, before the DOM changes",
+          "Before the DOM is updated, so it can stop it",
+          "After the DOM is updated, usually after painting"
+        ],
+        "correct": 3,
+        "why": "Effects run after the commit phase updates the DOM, usually after the browser has painted."
+      },
+      {
+        "q": "A parent's effect sets up a store, and the child's effect reads from it on mount. What's the problem?",
+        "options": [
+          "Nothing, parent effects always run first",
+          "The child's effect runs first, before the store exists",
+          "Effects can't share data with each other",
+          "The parent's effect runs twice"
+        ],
+        "correct": 1,
+        "why": "Mount effects don't run top-down. The child's effect fires before its parent's, so the parent can't prepare things for it."
+      },
+      {
+        "q": "What is the commit phase?",
+        "options": [
+          "When React applies the changes to the DOM",
+          "When React calls your components",
+          "When the user clicks a button",
+          "When effect cleanups are skipped"
+        ],
+        "correct": 0,
+        "why": "After rendering, React commits the changes to the DOM. Effects run after that."
+      }
+    ],
     "watchOut": "Mount effects don't run top-down. A child's effect fires before its parent's, so the parent's effect can't prepare things for the child.",
     "context": [
       {
@@ -83,6 +197,63 @@
       "q": "`n` is 2 and the button is clicked. What two lines are logged, in order?",
       "a": "`cleanup: 2` then `effect: 3`. The old cleanup runs before the new effect."
     },
+    "checks": [
+      {
+        "q": "`Counter` has `useEffect(() => { log(\"effect:\", n); return () => log(\"cleanup:\", n); }, [n])`. What logs on the first mount?",
+        "options": [
+          "\"cleanup: 0\" then \"effect: 0\"",
+          "\"effect: 0\"",
+          "Nothing until the first click",
+          "\"effect: 0\" then \"cleanup: 0\""
+        ],
+        "correct": 1,
+        "why": "On the first mount there's no previous effect, so there's no cleanup. Only the effect runs."
+      },
+      {
+        "q": "Same `Counter`, `n` is 0. The user clicks once. What logs?",
+        "options": [
+          "\"effect: 1\" then \"cleanup: 0\"",
+          "\"cleanup: 1\" then \"effect: 1\"",
+          "\"cleanup: 0\" then \"effect: 1\"",
+          "Only \"effect: 1\""
+        ],
+        "correct": 2,
+        "why": "The previous cleanup runs first, with the value from its own render (0). Then the new effect runs with 1."
+      },
+      {
+        "q": "Why does the cleanup log the old value of `n`?",
+        "options": [
+          "Each cleanup sees `n` from its own render",
+          "Cleanups always read the initial state",
+          "React passes the old value as an argument",
+          "The cleanup runs before the click"
+        ],
+        "correct": 0,
+        "why": "The cleanup was created in the earlier render, so it remembers that render's `n`."
+      },
+      {
+        "q": "What's the order of events when state changes and an effect depends on it?",
+        "options": [
+          "Cleanup, render, new effect, then the DOM update",
+          "New effect, render, DOM update, cleanup",
+          "DOM update, render, cleanup, new effect",
+          "Render, DOM update, old cleanup, new effect"
+        ],
+        "correct": 3,
+        "why": "React renders, updates the DOM, runs the previous cleanup, then runs the new effect."
+      },
+      {
+        "q": "Same `Counter`. After mount, the user clicks twice. What is the last line logged?",
+        "options": [
+          "\"cleanup: 2\"",
+          "\"effect: 1\"",
+          "\"cleanup: 1\"",
+          "\"effect: 2\""
+        ],
+        "correct": 3,
+        "why": "Second click: \"cleanup: 1\" then \"effect: 2\". The new effect runs last."
+      }
+    ],
     "context": [
       {
         "term": "Why cleanup shows the old value",
@@ -102,6 +273,63 @@
       "q": "A tooltip measured in `useEffect` briefly appears at the top-left, then jumps. What's the fix, and why?",
       "a": "Use `useLayoutEffect`. It measures and moves the tooltip before the browser draws, so the wrong position is never shown."
     },
+    "checks": [
+      {
+        "q": "When does `useLayoutEffect` run?",
+        "options": [
+          "Before React calls the component",
+          "After the DOM update, before the browser paints",
+          "After the browser has painted the screen",
+          "Only when the component unmounts"
+        ],
+        "correct": 1,
+        "why": "It fires right after React updates the DOM and before the browser draws, so you can adjust things with no flicker."
+      },
+      {
+        "q": "A tooltip measures its anchor in `useEffect`, and users see it jump from the top-left corner. What's the fix?",
+        "options": [
+          "Measure in `useLayoutEffect` instead",
+          "Add more dependencies to the effect's array",
+          "Measure inside the render body",
+          "Wrap the tooltip in `React.memo`"
+        ],
+        "correct": 0,
+        "why": "With `useEffect` the browser may paint the starting position first. `useLayoutEffect` measures and adjusts before painting."
+      },
+      {
+        "q": "Which hook should you reach for first for a normal side effect like fetching data?",
+        "options": [
+          "`useLayoutEffect`, since it runs sooner",
+          "Either one, they behave the same",
+          "`useLayoutEffect`, since it never flickers",
+          "`useEffect`"
+        ],
+        "correct": 3,
+        "why": "Always start with `useEffect`. Switch to `useLayoutEffect` only if you see a flicker."
+      },
+      {
+        "q": "Why should you avoid heavy work in `useLayoutEffect`?",
+        "options": [
+          "It runs twice for every render",
+          "It can't call state setters",
+          "It blocks the browser from painting until it finishes",
+          "It runs before the DOM exists"
+        ],
+        "correct": 2,
+        "why": "The browser waits for layout effects before drawing, so slow work delays the whole screen update."
+      },
+      {
+        "q": "How is `useLayoutEffect` written compared with `useEffect`?",
+        "options": [
+          "Exactly the same API",
+          "It takes no dependency array",
+          "It can't return a cleanup",
+          "It must be async"
+        ],
+        "correct": 0,
+        "why": "`useLayoutEffect` has the same API as `useEffect`. Only the timing differs."
+      }
+    ],
     "watchOut": "Slow work in `useLayoutEffect` holds up the whole screen update. Keep it to quick measurements and small adjustments.",
     "context": [
       {
