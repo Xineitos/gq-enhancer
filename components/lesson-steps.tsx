@@ -53,16 +53,46 @@ export default function LessonSteps({
   // Start on the concept a "Review this" link asked for; otherwise resume where the student left off
   // (this browser session).
   const focusStep = focus && focus.step >= 0 && focus.step < steps.length ? focus.step : null;
+  // Quick check answers per concept (concept → question → picked option). Kept for the visit (and this
+  // browser session) so the last card can say how ready the student is.
+  const [quiz, setQuiz] = useState<QuizPicks>({});
+
   useEffect(() => {
     const saved = focusStep ?? Number(sessionStorage.getItem(`lesson-step:${storageKey}`));
     // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time restore from sessionStorage after mount
     if (saved > 0 && saved < total) setStep(saved);
+    try {
+      const q = JSON.parse(sessionStorage.getItem(`lesson-quiz:${storageKey}`) ?? "null");
+      if (q && typeof q === "object") setQuiz(q);
+    } catch {}
     restored.current = true;
   }, [storageKey, total, focusStep]);
 
   useEffect(() => {
     if (restored.current) sessionStorage.setItem(`lesson-step:${storageKey}`, String(step));
   }, [step, storageKey]);
+
+  useEffect(() => {
+    if (restored.current) sessionStorage.setItem(`lesson-quiz:${storageKey}`, JSON.stringify(quiz));
+  }, [quiz, storageKey]);
+
+  const setPicks = (i: number) => (picks: Record<number, number>) => setQuiz((q) => ({ ...q, [i]: picks }));
+
+  // The tips for concept i: on the intro, what the lesson covers; otherwise takeaways + quick check.
+  const tips = (i: number) =>
+    extras?.[i] &&
+    (isIntro(steps, i) ? (
+      // The "why learn this" intro teaches nothing to quiz yet: show what's coming instead.
+      <>
+        <LessonOutline headings={steps.slice(1).map((s) => s.heading)} onPick={(j) => go(j + 1)} />
+        <WatchOut text={extras[i].watchOut} />
+      </>
+    ) : (
+      <>
+        <Takeaways extra={extras[i]} />
+        <QuickCheck extra={extras[i]} picks={quiz[i] ?? {}} onPicks={setPicks(i)} />
+      </>
+    ));
 
   // The "Review this" term opens once; moving between concepts afterwards behaves as usual.
   const [focusPending, setFocusPending] = useState(true);
@@ -88,6 +118,23 @@ export default function LessonSteps({
 
   const last = step === total - 1;
 
+  // "Ready for the test?": quick check results per concept, for the last card.
+  const ready = readiness(steps, extras, quiz);
+  const results = ready.filter((r): r is NonNullable<typeof r> => r !== null);
+  const scored = results.length > 0;
+  const untried = results.filter((r) => r.answered < r.total).length;
+  const weak = results.filter((r) => r.answered === r.total && r.right < r.total).length;
+  const readyLine = !scored
+    ? "Now check yourself. Aim for 100% before moving on to the next topic."
+    : untried === 0 && weak === 0
+    ? "You got every quick check right — you're ready for the topic test."
+    : [
+        weak > 0 && `Review ${weak === 1 ? "the concept" : `the ${weak} concepts`} where you missed questions`,
+        untried > 0 && `${weak > 0 ? "try" : "Try"} the ${untried === 1 ? "quick check you haven't finished" : `${untried} quick checks you haven't finished`}`,
+      ]
+        .filter(Boolean)
+        .join(", and ") + " before the test. Click a concept to go back to it.";
+
   const card = (i: number) =>
     i === total - 1 ? (
           <section className="rounded-[26px] border border-line bg-panel p-7 sm:p-9 text-center">
@@ -97,20 +144,24 @@ export default function LessonSteps({
               </svg>
             </span>
             <h2 className="mt-4 text-xl font-semibold text-ink">You&apos;ve finished the lesson</h2>
-            <p className="mt-2 text-[14px] text-ink-muted">Now check yourself. Aim for 100% before moving on to the next topic.</p>
-            <ul className="mt-6 grid gap-1.5 text-left max-w-md mx-auto">
-              {steps.map((s, j) => (
-                <li key={j}>
-                  <button
-                    type="button"
-                    onClick={() => go(j)}
-                    className="w-full flex items-center gap-2.5 rounded-control px-3 py-2 text-[13px] text-ink hover:bg-subtle transition-colors text-left"
-                  >
-                    <span className="w-5 h-5 shrink-0 rounded-full bg-success-tint text-success text-[11px] inline-flex items-center justify-center">✓</span>
-                    {s.heading}
-                  </button>
-                </li>
-              ))}
+            <p className="mt-2 text-[14px] text-ink-muted">{readyLine}</p>
+            <ul className={`mt-6 grid gap-1.5 text-left mx-auto ${scored ? "max-w-xl" : "max-w-md"}`}>
+              {steps.map((s, j) => {
+                const r = ready[j];
+                return (
+                  <li key={j}>
+                    <button
+                      type="button"
+                      onClick={() => go(j)}
+                      className="w-full flex items-center gap-2.5 rounded-control px-3 py-2 text-[13px] text-ink hover:bg-subtle transition-colors text-left"
+                    >
+                      <span className="w-5 h-5 shrink-0 rounded-full bg-success-tint text-success text-[11px] inline-flex items-center justify-center">✓</span>
+                      <span className="min-w-0 flex-1">{s.heading}</span>
+                      {r && <ReadyChip r={r} />}
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
             <div className="mt-7 flex flex-col sm:flex-row items-center justify-center gap-3">
               {testHref ? (
@@ -228,23 +279,19 @@ export default function LessonSteps({
             </div>
             {showTips && extras[step] && (
               <div key={`r${step}`} className="space-y-3 lesson-pop" style={{ animationDelay: "160ms" }}>
-                {isIntro(steps, step) ? (
-                  // The "why learn this" intro teaches nothing to quiz yet: show what's coming instead.
-                  <>
-                    <LessonOutline headings={steps.slice(1).map((s) => s.heading)} onPick={(j) => go(j + 1)} />
-                    <WatchOut text={extras[step].watchOut} />
-                  </>
-                ) : (
-                  <>
-                    <Takeaways extra={extras[step]} />
-                    <QuickCheck extra={extras[step]} />
-                  </>
-                )}
+                {tips(step)}
               </div>
             )}
           </aside>
         )}
       </div>
+
+      {/* Smaller screens: the same tips under the card (two columns from tablet width). */}
+      {showTips && !last && extras?.[step] && (
+        <div key={`b${step}`} className="xl:hidden mt-6 lg:mx-[80px] grid gap-3 md:grid-cols-2 md:items-start lesson-pop" style={{ animationDelay: "160ms" }}>
+          {tips(step)}
+        </div>
+      )}
 
       {/* Back / Next (small screens, and under the card when tips sit on the right) */}
       <div className={`mt-6 flex ${extras ? "lg:hidden xl:flex xl:mr-[392px] 2xl:mr-[432px]" : "lg:hidden"} items-center justify-between gap-3`}>
@@ -271,6 +318,43 @@ export default function LessonSteps({
   );
 }
 
+/** Quick check answers: concept index → question index → picked option. */
+type QuizPicks = Record<number, Record<number, number>>;
+
+/** How the student did on each concept's quick check (null = the concept has none). */
+function readiness(steps: LessonStep[], extras: ConceptExtra[] | undefined, quiz: QuizPicks) {
+  return steps.map((s, i) => {
+    const checks = isIntro(steps, i) ? undefined : extras?.[i]?.checks;
+    if (!checks?.length) return null;
+    const picks = quiz[i] ?? {};
+    const answered = checks.filter((_, q) => picks[q] !== undefined).length;
+    const right = checks.filter((c, q) => picks[q] === c.correct).length;
+    return { answered, right, total: checks.length };
+  });
+}
+
+/** Last card: a concept's quick check result ("3/5 · review it?", "Not tried"). */
+function ReadyChip({ r }: { r: { answered: number; right: number; total: number } }) {
+  if (r.answered < r.total) {
+    return (
+      <span className="shrink-0 rounded-full border border-line px-2 py-0.5 text-[11px] text-ink-muted tabular-nums">
+        {r.answered === 0 ? "Quick check not tried" : `${r.answered}/${r.total} answered`}
+      </span>
+    );
+  }
+  const perfect = r.right === r.total;
+  return (
+    <span
+      className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
+        perfect ? "bg-success-tint text-success" : r.right >= r.total - 1 ? "bg-warning-tint text-warning" : "bg-danger-tint text-danger"
+      }`}
+    >
+      {r.right}/{r.total}
+      {!perfect && <span className="font-normal"> · review it?</span>}
+    </span>
+  );
+}
+
 // Tips on/off lives in localStorage; components re-read it when it changes.
 const TIPS_KEY = "lesson-tips";
 const subscribeTips = (cb: () => void) => {
@@ -291,8 +375,8 @@ function TipsToggle({ on }: { on: boolean }) {
       role="switch"
       aria-checked={on}
       onClick={() => setTips(!on)}
-      title="Show or hide the takeaways and quick check beside each concept"
-      className={`hidden xl:inline-flex shrink-0 items-center gap-2.5 h-10 pl-3.5 pr-2 rounded-full border text-[13px] font-medium transition-colors ${
+      title="Show or hide the takeaways and quick check for each concept"
+      className={`inline-flex shrink-0 items-center gap-2.5 h-10 pl-3.5 pr-2 rounded-full border text-[13px] font-medium transition-colors ${
         on ? "border-warning/40 bg-warning-tint text-ink" : "border-line bg-panel text-ink-muted hover:text-ink"
       }`}
     >
@@ -456,13 +540,13 @@ function WatchOut({ text }: { text?: string }) {
   );
 }
 
-function QuickCheck({ extra }: { extra: ConceptExtra }) {
+function QuickCheck({ extra, picks, onPicks }: { extra: ConceptExtra; picks: Record<number, number>; onPicks: (p: Record<number, number>) => void }) {
   const [shown, setShown] = useState(false);
   const watchOut = <WatchOut text={extra.watchOut} />;
   if (extra.checks?.length) {
     return (
       <div className="space-y-3">
-        <QuizCheck checks={extra.checks} />
+        <QuizCheck checks={extra.checks} picks={picks} onPicks={onPicks} />
         {watchOut}
       </div>
     );
@@ -492,11 +576,23 @@ function QuickCheck({ extra }: { extra: ConceptExtra }) {
 /**
  * Quick check with several multiple-choice questions, one at a time. Picking an option locks it in
  * and shows the right answer and why, right or wrong; dots and Previous / Next switch questions.
- * Answers reset when the student moves to another concept.
+ * Answers are kept for the lesson (this browser session); Try again clears this concept's.
  */
-function QuizCheck({ checks }: { checks: NonNullable<ConceptExtra["checks"]> }) {
-  const [at, setAt] = useState(0);
-  const [picks, setPicks] = useState<Record<number, number>>({});
+function QuizCheck({
+  checks,
+  picks,
+  onPicks,
+}: {
+  checks: NonNullable<ConceptExtra["checks"]>;
+  /** Kept by LessonSteps so answers survive moving between concepts (and feed the last card). */
+  picks: Record<number, number>;
+  onPicks: (p: Record<number, number>) => void;
+}) {
+  // Open on the first unanswered question when coming back to a concept.
+  const [at, setAt] = useState(() => {
+    const first = checks.findIndex((_, i) => picks[i] === undefined);
+    return first === -1 ? checks.length - 1 : first;
+  });
   const q = checks[at];
   const picked = picks[at];
   const answered = picked !== undefined;
@@ -508,7 +604,7 @@ function QuizCheck({ checks }: { checks: NonNullable<ConceptExtra["checks"]> }) 
 
   const pick = (i: number) => {
     if (answered) return;
-    setPicks((p) => ({ ...p, [at]: i }));
+    onPicks({ ...picks, [at]: i });
   };
 
   return (
@@ -613,7 +709,7 @@ function QuizCheck({ checks }: { checks: NonNullable<ConceptExtra["checks"]> }) 
             <button
               type="button"
               onClick={() => {
-                setPicks({});
+                onPicks({});
                 setAt(0);
               }}
               className="h-8 px-3.5 rounded-full border border-line text-[12px] font-medium text-ink hover:bg-subtle transition-colors"
