@@ -5,7 +5,7 @@
 // SQL on a sample DuckDB database (lib/sql-runner.ts), and HTML, React and CSS in a sandboxed
 // iframe preview. CSS snippets get a second, editable HTML tab with generated sample markup.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { LANG_LABEL, type RunnableLang } from "@/lib/code-lang";
 import { highlight } from "@/lib/highlight";
 import { buildCssDoc, buildHtmlDoc, buildReactDoc, runJs, runPython, type FrameMessage, type OutLine, type RunHandle } from "@/lib/code-runner";
@@ -125,7 +125,7 @@ function ResultTable({ table }: { table: NonNullable<OutLine["table"]> }) {
   );
 }
 
-export default function CodePlayground({ code, lang }: { code: string; lang: RunnableLang }) {
+export default function CodePlayground({ code, lang, headerAction }: { code: string; lang: RunnableLang; /** Extra button in the header (e.g. "Walk me through it"). */ headerAction?: ReactNode }) {
   const demoHtml = useMemo(() => (lang === "css" ? cssDemoHtml(code) : ""), [code, lang]);
   const [src, setSrc] = useState(code);
   const [html, setHtml] = useState(demoHtml);
@@ -229,6 +229,7 @@ export default function CodePlayground({ code, lang }: { code: string; lang: Run
         )}
         {edited && <span className="text-xs text-ink-muted">· edited</span>}
         <div className="ml-auto flex items-center gap-2">
+          {headerAction}
           <span className="hidden sm:inline text-xs text-ink-muted">Ctrl + Enter</span>
           {lang === "sql" && (
             <button type="button" onClick={() => setShowTables((v) => !v)} className={SMALL_BTN}>

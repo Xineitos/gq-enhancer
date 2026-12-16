@@ -7,7 +7,6 @@ import { scrollGap, scrollToY, scrollTop, scrollYOf } from "@/lib/scroller";
 import { ContextCode, Inline, Rich } from "@/components/rich-text";
 import { OPEN_CONTEXT_EVENT } from "@/components/context-term";
 import ChallengeModal from "@/components/challenge-modal";
-import Walkthrough from "@/components/walkthrough";
 import { clearQuickCheck, saveChallengeSolve, saveQuickCheckAnswer, type LessonProgress } from "@/lib/lessons/progress";
 
 export interface LessonStep {
@@ -101,20 +100,6 @@ export default function LessonSteps({
     scrollToY(Math.max(0, scrollYOf(examplesRef.current) - scrollGap()), true);
   }, [examplesOpen]);
 
-  // "Walk me through it": the same pattern, for the concept's code block.
-  const [walkOpen, setWalkOpen] = useState(false);
-  const walkRef = useRef<HTMLDivElement>(null);
-  const scrollToWalk = useRef(false);
-  const toggleWalk = () => {
-    scrollToWalk.current = !walkOpen;
-    setWalkOpen((o) => !o);
-  };
-  useEffect(() => {
-    if (!walkOpen || !scrollToWalk.current || !walkRef.current) return;
-    scrollToWalk.current = false;
-    scrollToY(Math.max(0, scrollYOf(walkRef.current) - scrollGap()), true);
-  }, [walkOpen]);
-
   // "Need more context?" works the same way: hidden until its button is pressed. A "Review this" link
   // with a term opens it straight away, and a highlighted word's "Show in Need more context" opens it too.
   const [contextOpen, setContextOpen] = useState(() => focus?.term != null);
@@ -201,7 +186,6 @@ export default function LessonSteps({
     if (next < 0 || next >= total || next === step) return;
     setFocusPending(false);
     setExamplesOpen(false);
-    setWalkOpen(false);
     setContextOpen(false);
     setContextTerm(undefined);
     setStep(next);
@@ -290,9 +274,6 @@ export default function LessonSteps({
                 {String(i + 1).padStart(2, "0")} / {String(steps.length).padStart(2, "0")}
               </p>
               <div className="flex flex-wrap items-center justify-end gap-2">
-                {extras?.[i]?.walkthrough?.steps.length && steps[i].code ? (
-                  <WalkButton open={walkOpen} onClick={toggleWalk} />
-                ) : null}
                 {extras?.[i]?.context?.length ? (
                   <ContextButton open={contextOpen} intro={isIntro(steps, i)} onClick={toggleContext} />
                 ) : null}
@@ -315,11 +296,6 @@ export default function LessonSteps({
               {steps[i].body}
             </div>
             {/* Opened from the card's buttons; they sit at the bottom of the card. */}
-            {walkOpen && extras?.[i]?.walkthrough?.steps.length && steps[i].code ? (
-              <div ref={walkRef} className="scroll-mt-6">
-                <Walkthrough key={`walk${i}`} code={steps[i].code!} steps={extras[i].walkthrough!.steps} onClose={() => setWalkOpen(false)} />
-              </div>
-            ) : null}
             {contextOpen && extras?.[i]?.context?.length ? (
               <div ref={contextRef} className="scroll-mt-6">
                 <MoreContext
@@ -482,27 +458,6 @@ function readiness(steps: LessonStep[], extras: ConceptExtra[] | undefined, quiz
     const right = checks.filter((c, q) => picks[q] === c.correct).length;
     return { answered, right, total: checks.length };
   });
-}
-
-/** "Walk me through it" on a concept card: steps through the concept's code at the bottom of the card. */
-function WalkButton({ open, onClick }: { open: boolean; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-expanded={open}
-      title="Step through this concept's code, line by line"
-      className={`inline-flex items-center gap-2 h-9 pl-3 pr-3.5 rounded-full border text-[13px] font-semibold transition-colors ${
-        open ? "border-primary/60 bg-tint-active text-primary" : "border-primary/30 bg-tint text-primary hover:border-primary/60 hover:bg-tint-active"
-      }`}
-    >
-      <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-        <path d="M5 4l12 8-12 8z" />
-        <path d="M19 5v14" />
-      </svg>
-      {open ? "Hide walkthrough" : "Walk me through it"}
-    </button>
-  );
 }
 
 /** "Need more context?" on a concept card ("Get these first" on the intro): opens the terms list at the bottom. */

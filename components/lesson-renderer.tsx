@@ -6,6 +6,7 @@ import type { Lesson } from "@/lib/lessons/types";
 import type { ConceptExtra } from "@/lib/lessons/extras";
 import { termAliases, termRegex } from "@/lib/lessons/term-match";
 import ContextTerm from "@/components/context-term";
+import LessonCodeBlock from "@/components/lesson-code";
 
 // Lessons are stored as plain paragraphs. This renderer adds structure so they read easily:
 //   - "Why should you know this?" use cases become a numbered list
@@ -448,7 +449,12 @@ export function lessonSteps(lesson: Lesson, extras?: ConceptExtra[]): { heading:
         <SectionText content={section.content} k={`s${i}`} terms={sectionTerms(extras?.[i]?.context)} />
         {section.code && (
           <div className="min-w-0">
-            <LessonCode code={section.code} />
+            {extras?.[i]?.walkthrough?.steps.length ? (
+              // "Walk me through it" sits in the code card's header and swaps in the walkthrough there.
+              <LessonCodeBlock code={section.code} steps={extras[i].walkthrough!.steps} />
+            ) : (
+              <LessonCode code={section.code} />
+            )}
           </div>
         )}
       </div>

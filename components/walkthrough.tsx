@@ -35,25 +35,28 @@ export default function Walkthrough({ code, steps, onClose }: { code: string; st
   }, [hover, steps.length]);
 
   return (
-    <div className="mt-8 pt-6 border-t border-line" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-[13px] font-semibold text-ink">Walk me through it</p>
-          <p className="text-[12px] text-ink-muted mt-0.5">The code above, one step at a time: what runs, what changes, and what&apos;s printed.</p>
-        </div>
+    <div
+      className="bg-panel border border-line rounded-card shadow-float overflow-hidden lesson-pop"
+      onMouseEnter={() => setHover(true)}
+      onMouseLeave={() => setHover(false)}
+    >
+      {/* Same header bar as the code card it replaces */}
+      <div className="flex items-center gap-1.5 pl-4 pr-2 h-10 bg-subtle border-b border-line">
+        <span className="w-2.5 h-2.5 rounded-full bg-line-input" aria-hidden />
+        <span className="w-2.5 h-2.5 rounded-full bg-line-input" aria-hidden />
+        <span className="w-2.5 h-2.5 rounded-full bg-line-input" aria-hidden />
+        <span className="ml-2 text-xs font-semibold text-primary">Walk me through it</span>
+        <span className="hidden sm:inline text-xs text-ink-muted">· ← → to step</span>
         <button
           type="button"
           onClick={onClose}
-          aria-label="Hide walkthrough"
-          className="w-8 h-8 shrink-0 rounded-full border border-line inline-flex items-center justify-center text-ink-muted hover:text-ink transition-colors"
+          className="ml-auto h-7 px-3 rounded-tag border border-line bg-panel text-xs font-medium text-ink hover:bg-tint transition-colors"
         >
-          <svg viewBox="0 0 16 16" className="w-3.5 h-3.5" aria-hidden>
-            <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-          </svg>
+          Back to code
         </button>
       </div>
 
-      <div className="mt-4 grid gap-4 2xl:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
+      <div className="p-4 grid gap-4 2xl:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
         {/* Code, with the current line highlighted */}
         <div className="code-theme rounded-card border border-line overflow-x-auto py-3">
           <pre className="m-0 font-mono text-[13px] leading-relaxed">
@@ -118,7 +121,7 @@ export default function Walkthrough({ code, steps, onClose }: { code: string; st
       </div>
 
       {/* Controls */}
-      <div className="mt-4 flex items-center gap-3">
+      <div className="px-4 pb-4 flex items-center gap-3">
         <button
           type="button"
           onClick={() => setAt(at - 1)}
