@@ -137,6 +137,26 @@
         "explain": "`size = \"medium\"` is a default: it's used only when that position is missing (`undefined`)."
       }
     ],
+    "examples": [
+      {
+        "title": "Splitting a full name",
+        "scenario": "A sign-up form gives you one string, `\"Ana Maria Lopez\"`. Your welcome email needs the **first name**, and your records need everything after it.",
+        "code": "const fullName = \"Ana Maria Lopez\";\nconst [firstName, ...otherNames] = fullName.split(\" \");\n\nconsole.log(`Welcome, ${firstName}!`); // Welcome, Ana!\nconsole.log(otherNames.join(\" \"));   // Maria Lopez",
+        "why": "`split` gives an array, and destructuring names its parts by position in one line, with `...` catching however many middle names there are."
+      },
+      {
+        "title": "Podium places",
+        "scenario": "A race app has the runners sorted by time. The podium shows the top three, and everyone else goes in a \"Finishers\" list.",
+        "code": "const results = [\"Kai\", \"Mia\", \"Leo\", \"Zoe\", \"Sam\"];\nconst [gold, silver, bronze, ...finishers] = results;\n\nconsole.log(gold, silver, bronze); // Kai Mia Leo\nconsole.log(finishers);            // [ \"Zoe\", \"Sam\" ]",
+        "why": "Position matters here (first, second, third), which is exactly what array destructuring matches on."
+      },
+      {
+        "title": "Reading a CSV row",
+        "scenario": "You're importing a spreadsheet of products. Each row is `name,price,stock`, but some rows leave the stock blank.",
+        "code": "const row = \"Desk lamp,25\".split(\",\");\nconst [name, price, stock = \"0\"] = row;\n\nconsole.log(name, Number(price), Number(stock)); // Desk lamp 25 0",
+        "why": "A default (`stock = \"0\"`) fills in the missing column, so one short row doesn't break the whole import."
+      }
+    ],
     "context": [
       {
         "term": "Rest element (`...`)",
@@ -254,6 +274,26 @@
       }
     ],
     "watchOut": "In `{ role: userRole = \"guest\" }`, the default goes after the new name — property first, then new name, then default.",
+    "examples": [
+      {
+        "title": "Reading an API response",
+        "scenario": "Your app fetches a user from the server and gets back a big object. The profile page only needs the name, email and plan — and the API calls the plan `tier`.",
+        "code": "const response = { id: 42, name: \"Ana\", email: \"ana@mail.com\", tier: \"pro\", createdAt: \"2025-01-03\" };\nconst { name, email, tier: plan } = response;\n\nconsole.log(name, email, plan); // Ana ana@mail.com pro",
+        "why": "You pull out just the fields you use, by name, and rename the awkward one (`tier` → `plan`) on the way."
+      },
+      {
+        "title": "Settings with sensible defaults",
+        "scenario": "Users can save preferences, but most never touch them. When a setting hasn't been saved, the app should fall back to the default.",
+        "code": "const saved = { theme: \"dark\" };\nconst { theme = \"light\", fontSize = 16, language = \"en\" } = saved;\n\nconsole.log(theme, fontSize, language); // dark 16 en",
+        "why": "Defaults in the pattern give every missing setting a value in one place, instead of an `if` per setting."
+      },
+      {
+        "title": "Shopping cart item",
+        "scenario": "A cart line has a product, a quantity and a price. The order summary needs the line total.",
+        "code": "const line = { product: \"Mug\", qty: 3, price: 8 };\nconst { product, qty, price } = line;\n\nconsole.log(`${qty} × ${product} = $${qty * price}`); // 3 × Mug = $24",
+        "why": "Unpacking once at the top keeps the maths readable: `qty * price` instead of `line.qty * line.price`."
+      }
+    ],
     "context": [
       {
         "term": "Property",
@@ -370,6 +410,26 @@
       }
     ],
     "watchOut": "A default on an inner value won't help if a level above it is `undefined` — put the default at that level.",
+    "examples": [
+      {
+        "title": "Delivery address",
+        "scenario": "An order comes back with the customer nested inside, and their address nested inside that. The courier label only needs the name and city.",
+        "code": "const order = {\n  id: 981,\n  customer: { name: \"Leo\", address: { city: \"Kingston\", zip: \"JMAKN01\" } },\n};\nconst { customer: { name, address: { city } } } = order;\n\nconsole.log(`Deliver to ${name}, ${city}`); // Deliver to Leo, Kingston",
+        "why": "The pattern copies the shape of the data, so you reach two levels down without a chain of `order.customer.address…`."
+      },
+      {
+        "title": "Weather forecast",
+        "scenario": "A weather API returns today's forecast with an array of hourly temperatures. Your widget shows the first two hours.",
+        "code": "const forecast = { city: \"Paris\", hourly: [12, 14, 15, 13] };\nconst { city, hourly: [now, nextHour] } = forecast;\n\nconsole.log(`${city}: ${now}°C now, ${nextHour}°C next hour`); // Paris: 12°C now, 14°C next hour",
+        "why": "Object and array patterns mix freely: take `city` by name and the temperatures by position, in one line."
+      },
+      {
+        "title": "Optional company details",
+        "scenario": "Some users have filled in their company, some haven't. The profile shows the company name, or \"Freelancer\" when there's none.",
+        "code": "const user = { name: \"Mia\" }; // no company at all\nconst { company: { name: companyName = \"Freelancer\" } = {} } = user;\n\nconsole.log(companyName); // Freelancer",
+        "why": "The `= {}` at the `company` level stops the crash when that whole level is missing, and the inner default supplies the text."
+      }
+    ],
     "context": [
       {
         "term": "Nested",
@@ -487,6 +547,26 @@
       }
     ],
     "watchOut": "Calling `greet()` with no argument throws — there's no object to destructure. Add `= {}` after the pattern to allow it.",
+    "examples": [
+      {
+        "title": "A React-style component",
+        "scenario": "A product card receives one props object. Reading its parameters should tell you at a glance what the card needs.",
+        "code": "function ProductCard({ title, price, onSale = false }) {\n  return `${title}: $${price}${onSale ? \" (sale!)\" : \"\"}`;\n}\n\nconsole.log(ProductCard({ title: \"Lamp\", price: 25 }));                // Lamp: $25\nconsole.log(ProductCard({ title: \"Desk\", price: 90, onSale: true })); // Desk: $90 (sale!)",
+        "why": "The parameter list documents the inputs, and `onSale = false` makes it optional for callers."
+      },
+      {
+        "title": "Sending an email",
+        "scenario": "A helper sends emails. Most calls only give a recipient and subject; the sender and priority are usually the same.",
+        "code": "function sendEmail({ to, subject, from = \"noreply@shop.com\", priority = \"normal\" }) {\n  console.log(`${from} → ${to}: ${subject} [${priority}]`);\n}\n\nsendEmail({ to: \"ana@mail.com\", subject: \"Your order shipped\" });\n// noreply@shop.com → ana@mail.com: Your order shipped [normal]",
+        "why": "Named options can come in any order and skip the ones that have good defaults — no remembering argument positions."
+      },
+      {
+        "title": "Formatting a price",
+        "scenario": "A `formatPrice` helper is usually called with just an amount, but sometimes with a currency too — and once, by mistake, with nothing at all.",
+        "code": "function formatPrice({ amount = 0, currency = \"USD\" } = {}) {\n  return `${currency} ${amount.toFixed(2)}`;\n}\n\nconsole.log(formatPrice({ amount: 9.5 })); // USD 9.50\nconsole.log(formatPrice());                // USD 0.00",
+        "why": "`= {}` after the pattern means calling it with no argument gives defaults instead of a crash."
+      }
+    ],
     "context": [
       {
         "term": "Parameter vs argument",
@@ -606,6 +686,26 @@
       }
     ],
     "watchOut": "API data can be `null` — guard with `if (!user)` before destructuring it, or the `TypeError` stops your code.",
+    "examples": [
+      {
+        "title": "User not logged in",
+        "scenario": "The header shows the signed-in user's name. Before login, the session's `user` is `null`.",
+        "code": "function headerText(session) {\n  if (!session.user) return \"Sign in\";\n  const { name } = session.user;\n  return `Hi, ${name}`;\n}\n\nconsole.log(headerText({ user: { name: \"Ana\" } })); // Hi, Ana\nconsole.log(headerText({ user: null }));            // Sign in",
+        "why": "Checking for `null` first avoids the `TypeError` you'd get from destructuring nothing."
+      },
+      {
+        "title": "Search with no results",
+        "scenario": "A search API returns `{ top: null }` when nothing matches. You want the top result's title, or a friendly message.",
+        "code": "const response = { top: null };\nconst { title } = response.top ?? {};\n\nconsole.log(title ?? \"No results found\"); // No results found",
+        "why": "`?? {}` swaps `null` for an empty object, so the destructure is safe — and `title` is simply `undefined`."
+      },
+      {
+        "title": "Null middle name",
+        "scenario": "A database stores `middleName: null` for people without one. A default in the pattern looks like it should cover it — but it doesn't.",
+        "code": "const person = { first: \"Leo\", middleName: null };\nconst { middleName = \"(none)\" } = person;\n\nconsole.log(middleName);              // null  ← the default didn't apply\nconsole.log(middleName ?? \"(none)\"); // (none)",
+        "why": "Defaults only replace `undefined`; databases often use `null`, so reach for `??` when `null` is possible."
+      }
+    ],
     "context": [
       {
         "term": "`null` vs `undefined`",

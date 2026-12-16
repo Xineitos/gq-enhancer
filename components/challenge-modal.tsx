@@ -4,12 +4,66 @@ import { useEffect, useRef, useState } from "react";
 import type { ConceptExtra } from "@/lib/lessons/extras";
 import { Editor } from "@/components/code-playground";
 import { Inline } from "@/components/rich-text";
-import { runJs, type OutLine, type RunHandle } from "@/lib/code-runner";
+import { buildReactDoc, runJs, runPython, type FrameMessage, type OutLine, type RunHandle } from "@/lib/code-runner";
 
 type Challenge = NonNullable<ConceptExtra["challenges"]>[number];
 
 /** How long to keep listening after the script finishes, for timers / promises that print late. */
 const SETTLE_MS = 400;
+/** React: quiet time after the component renders (effects log after paint) before checking. */
+const REACT_QUIET_MS = 900;
+/** React: give up waiting for the preview (first load fetches React and Babel from the CDN). */
+const REACT_LIMIT_MS = 15000;
+
+/**
+ * Run a React snippet in a hidden preview frame (the same page the lesson playground uses) and pass
+ * its console lines on. Done once it has rendered (or failed) and gone quiet for a moment.
+ */
+function runReactLogs(code: string, onLine: (l: OutLine) => void, onDone: () => void): RunHandle {
+  const rid = "ch" + Math.random().toString(36).slice(2);
+  const frame = document.createElement("iframe");
+  frame.setAttribute("sandbox", "allow-scripts");
+  frame.setAttribute("aria-hidden", "true");
+  frame.style.cssText = "position:fixed;width:1px;height:1px;left:-9999px;top:0;border:0;opacity:0";
+  let started = false;
+  let finished = false;
+  let quiet: ReturnType<typeof setTimeout> | undefined;
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    clearTimeout(quiet);
+    clearTimeout(limit);
+    window.removeEventListener("message", onMsg);
+    onDone();
+  };
+  const settle = () => {
+    clearTimeout(quiet);
+    quiet = setTimeout(finish, REACT_QUIET_MS);
+  };
+  const onMsg = (e: MessageEvent<FrameMessage>) => {
+    if (e.source !== frame.contentWindow || e.data?.__cp !== rid || e.data.kind === "size") return;
+    if (e.data.kind === "info" && /^Rendered <\w+ \/> below\.$/.test(e.data.text)) {
+      started = true;
+      settle();
+      return;
+    }
+    onLine({ kind: e.data.kind, text: e.data.text });
+    if (started || e.data.kind === "error") settle();
+  };
+  window.addEventListener("message", onMsg);
+  const limit = setTimeout(() => {
+    if (!started) onLine({ kind: "error", text: "The React preview didn't load (check your connection)." });
+    finish();
+  }, REACT_LIMIT_MS);
+  frame.srcdoc = buildReactDoc(code, rid);
+  document.body.appendChild(frame);
+  return {
+    stop: () => {
+      finish();
+      frame.remove();
+    },
+  };
+}
 
 /**
  * "Challenge me": a few short buggy snippets about one concept. Fix the code, press Run & check, and
@@ -43,6 +97,7 @@ export default function ChallengeModal({
 
   const ch = challenges[at];
   const code = codes[at];
+  const lang = ch.lang ?? "js";
   const isSolved = solved.includes(at);
 
   useEffect(() => {
@@ -74,6 +129,11 @@ export default function ChallengeModal({
     const lines: OutLine[] = [];
     setOut([]);
     setStatus("running");
+    const push = (l: OutLine) => {
+      if (l.kind === "system" && l.text === "Stopped.") return;
+      lines.push(l);
+      setOut([...lines]);
+    };
     const check = () => {
       const logs = lines.filter((l) => l.kind === "log" || l.kind === "info" || l.kind === "warn").map((l) => l.text.trim());
       const errors = lines.some((l) => l.kind === "error" || l.text.startsWith("Stopped"));
@@ -83,18 +143,13 @@ export default function ChallengeModal({
       handle.current?.stop();
       handle.current = null;
     };
-    handle.current = runJs(
-      code,
-      (l) => {
-        if (l.kind === "system" && l.text === "Stopped.") return;
-        lines.push(l);
-        setOut([...lines]);
-      },
-      () => {
-        clearTimeout(settle.current);
-        settle.current = setTimeout(check, SETTLE_MS);
-      }
-    );
+    const done = () => {
+      clearTimeout(settle.current);
+      settle.current = setTimeout(check, SETTLE_MS);
+    };
+    if (lang === "python") handle.current = runPython(code, push, done);
+    else if (lang === "react") handle.current = runReactLogs(code, push, done);
+    else handle.current = runJs(code, push, done);
   };
 
   const setCode = (v: string) => {
@@ -175,7 +230,7 @@ export default function ChallengeModal({
 
           <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_220px]">
             <div className="rounded-control border border-line overflow-hidden">
-              <Editor value={code} onChange={setCode} lang="js" onRun={run} label="Challenge code editor" />
+              <Editor value={code} onChange={setCode} lang={lang === "react" ? "jsx" : lang} onRun={run} label="Challenge code editor" />
             </div>
             <div className="rounded-control border border-line bg-subtle px-3.5 py-3">
               <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-soft mb-1.5">Expected output</p>

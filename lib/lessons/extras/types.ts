@@ -15,10 +15,26 @@ export interface ConceptExtra {
     why: string;
   }[];
   watchOut?: string;
+  /** "Real-life examples": 2–3 everyday situations where this concept is the natural tool, each a short
+   *  story (where you are, what you need), a small runnable snippet, and one line on why the concept
+   *  helps there. Same formatting as `explain` (paragraphs, lists, `code`, **bold**). */
+  examples?: {
+    /** 2–5 words, e.g. "Reading an API response" */
+    title: string;
+    /** The real-world situation, 1–3 short sentences. */
+    scenario: string;
+    /** A small runnable snippet showing the concept in that situation (console output in comments). */
+    code: string;
+    /** One sentence: what the concept buys you here. */
+    why: string;
+  }[];
   /** "Challenge me": 3 short buggy snippets about this concept to fix. The student's console output
    *  must match `expected` exactly (one string per console.log line, formatted like the runner:
    *  arrays as `[ 1, 2 ]`, objects as `{ a: 1 }`) with no errors. JavaScript only for now. */
   challenges?: {
+    /** Omitted = JavaScript. "python" runs in Pyodide; "react" renders <App /> (or the last
+     *  component) in the preview frame and checks what it logs on mount. */
+    lang?: "python" | "react";
     title: string;
     /** What the code should do, in a sentence or two (backticks for code). */
     task: string;

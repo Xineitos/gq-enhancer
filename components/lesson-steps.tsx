@@ -222,6 +222,7 @@ export default function LessonSteps({
             <div className="mt-5 lesson-rise" style={{ animationDelay: "170ms" }}>
               {steps[i].body}
             </div>
+            {extras?.[i]?.examples?.length ? <RealLifeExamples key={`ex${i}`} examples={extras[i].examples!} /> : null}
             {extras?.[i]?.context && (
               <MoreContext
                 items={extras[i].context!}
@@ -452,6 +453,58 @@ function TipsToggle({ on }: { on: boolean }) {
         <span className={`absolute top-[3px] w-[14px] h-[14px] rounded-full bg-panel shadow-sm transition-[left] duration-200 ${on ? "left-[19px]" : "left-[3px]"}`} />
       </span>
     </button>
+  );
+}
+
+/**
+ * "Real-life examples": everyday situations where the concept is the natural tool. One at a time
+ * (tabs), each with the situation, a runnable snippet and why the concept helps there.
+ */
+function RealLifeExamples({ examples }: { examples: NonNullable<ConceptExtra["examples"]> }) {
+  const [at, setAt] = useState(0);
+  const ex = examples[at];
+  return (
+    <div className="mt-8 pt-6 border-t border-line">
+      <p className="text-[13px] font-semibold text-ink">Real-life examples</p>
+      <p className="text-[12px] text-ink-muted mt-0.5">Where this concept shows up in everyday code. Run them and change them.</p>
+      <div className="mt-3 flex flex-wrap gap-1.5" role="tablist" aria-label="Real-life examples">
+        {examples.map((e, i) => (
+          <button
+            key={i}
+            type="button"
+            role="tab"
+            aria-selected={i === at}
+            onClick={() => setAt(i)}
+            className={`h-8 px-3.5 rounded-full border text-[12px] font-medium transition-colors ${
+              i === at ? "border-primary/40 bg-tint text-primary" : "border-line text-ink-muted hover:text-ink hover:bg-subtle"
+            }`}
+          >
+            {e.title}
+          </button>
+        ))}
+      </div>
+      <div key={at} className="mt-3 rounded-card border border-line overflow-hidden lesson-rise">
+        <div className="flex gap-3 px-4 py-3.5 bg-subtle border-b border-line">
+          <svg viewBox="0 0 24 24" className="w-4 h-4 mt-[3px] shrink-0 text-primary" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M12 21s-7-5.6-7-11a7 7 0 0 1 14 0c0 5.4-7 11-7 11z" />
+            <circle cx="12" cy="10" r="2.5" />
+          </svg>
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-soft mb-0.5">The situation</p>
+            <Rich text={ex.scenario} />
+          </div>
+        </div>
+        <div className="p-3">
+          <ContextCode code={ex.code} />
+        </div>
+        <div className="flex gap-2.5 px-4 py-3 border-t border-line bg-success-tint/60">
+          <span className="text-[11px] font-semibold uppercase tracking-wide text-success mt-[3px] shrink-0">Why it helps</span>
+          <p className="text-[13px] leading-relaxed text-ink">
+            <Inline text={ex.why} />
+          </p>
+        </div>
+      </div>
+    </div>
   );
 }
 
