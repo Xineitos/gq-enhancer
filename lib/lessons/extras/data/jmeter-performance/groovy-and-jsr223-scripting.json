@@ -85,6 +85,26 @@
       }
     ],
     "watchOut": "`${var}` inside a script looks harmless and works fine for 1 user. The cost only shows up under load.",
+    "examples": [
+      {
+        "title": "Translating the same speech",
+        "scenario": "A translator **re-translates the same speech from scratch** every time it's given, instead of translating it **once** and reading the translation out. Soon the audience is waiting on the translator.",
+        "detail": "1. The speech: a BeanShell PreProcessor builds request signatures.\n2. Translated from scratch on every call: at 50 users the load generator's CPU sits at 95%.\n3. Translate once: swap to a JSR223 PreProcessor, language Groovy, and tick \"Cache compiled script\".\n4. Rerun at 50 users: the generator's CPU drops to about 30%.\n5. Response times now match what the server reports. Nobody is waiting on the translator.",
+        "why": "BeanShell is the translator starting again each call; cached Groovy is the translation done once and reused, so the load generator stops adding its own delay."
+      },
+      {
+        "title": "A menu per customer",
+        "scenario": "A café **prints a fresh menu** for every customer with their name typed on it, instead of **one menu** and a name card on the table. The printer can't keep up.",
+        "code": "// A fresh menu per customer: each username makes new script text,\n// so Groovy compiles it again (2,000 CSV rows = 2,000 menus)\ndef user = \"${username}\"\n\n// One menu + a name card: the script text never changes,\n// so it's compiled once and the cached copy is reused\ndef user = vars.get(\"username\")\nlog.info(\"Logging in as ${user}\")",
+        "why": "The menu is the script text and the name card is `vars.get`. Pasting `${username}` prints a new script per user; `vars.get` keeps one cached script."
+      },
+      {
+        "title": "A note pasted into a contract",
+        "scenario": "You paste a customer's **handwritten note** straight into a typed contract. If the note says \"and you owe me £1,000\", that **becomes part of the contract**.",
+        "code": "// The note: a search.csv row that reads   5\" phone case\n\n// Pasted into the contract: JMeter turns this into\n//   def term = \"5\" phone case\"   → script compilation error\ndef term = \"${term}\"\n\n// Kept as a note, never part of the contract\ndef term = vars.get(\"term\")\nlog.info(\"Searching for ${term}\")",
+        "why": "The contract is the script and the note is the CSV value. Pasted with `${term}`, its quote rewrites the script; `vars.get` keeps it as plain data."
+      }
+    ],
     "context": [
       {
         "term": "Interpreted vs compiled and cached",
@@ -172,6 +192,26 @@
       }
     ],
     "watchOut": "`props` is shared by everyone. Store a per-user value there and other users overwrite it mid-test.",
+    "examples": [
+      {
+        "title": "Seat numbers on a plane",
+        "scenario": "Every passenger's **boarding pass** has their own **seat number**, so each one knows exactly which seat is theirs without asking anyone.",
+        "code": "// Each passenger's boarding pass number (threads start at 0)\ndef seat = ctx.getThreadNum() + 1\n\n// Their own seat, written on their own pass (vars = this user only)\nvars.put(\"username\", \"perf\" + String.format(\"%03d\", seat) + \"@shop.test\")\n\n// thread 0  → perf001@shop.test\n// thread 41 → perf042@shop.test",
+        "why": "`ctx.getThreadNum()` is the boarding pass number and `vars` is the passenger's own pass, so each of the 200 threads always gets its own account."
+      },
+      {
+        "title": "The office lunch whiteboard",
+        "scenario": "The office has **one whiteboard** for everyone's lunch order. Whoever writes last wins, so someone gets the **wrong sandwich**.",
+        "code": "// The office whiteboard: every user writes the same shared slot\nprops.put(\"orderId\", vars.get(\"newOrderId\"))\n// Kai writes 501, Mia writes 502 a moment later,\n// then Kai reads 502 and checks Mia's order → \"order not found\"\n\n// Your own notepad: a per-user value belongs in vars\nvars.put(\"orderId\", vars.get(\"newOrderId\"))",
+        "why": "`props` is the whiteboard every thread shares; `vars` is each user's own notepad. Per-user values like an order ID go in `vars`."
+      },
+      {
+        "title": "Checking the order slip",
+        "scenario": "A packer checks the **order slip** against the **box** before taping it. If an item is missing, the box **doesn't leave** the warehouse.",
+        "code": "// JSR223 Assertion under 04_AddToBasket\n// The order slip: how many items should be in the box\ndef slip = vars.get(\"itemsAdded\")\n// The box: the response that came back (HTTP 200 either way)\ndef box = prev.getResponseDataAsString()\nif (!box.contains(\"\\\"count\\\":\" + slip)) {\n    // Item missing: the box doesn't leave the warehouse\n    AssertionResult.setFailure(true)\n    AssertionResult.setFailureMessage(\"Expected ${slip} items in basket\")\n}",
+        "why": "`prev` is the box and `vars` holds the slip. `AssertionResult` stops the box leaving, so a 200 that dropped an item still counts as a failure."
+      }
+    ],
     "context": [
       {
         "term": "Per-user `vars` vs shared `props`",
@@ -258,6 +298,26 @@
         "why": "Pre-processors run before their sampler, so `${orderBody}` already holds fresh JSON when the request goes out."
       }
     ],
+    "examples": [
+      {
+        "title": "A fresh order form",
+        "scenario": "Each customer gets a **fresh order form** with **as many lines as they have items**, instead of a photocopy of one form for everybody.",
+        "code": "import groovy.json.JsonOutput\n\ndef rnd = new Random()\n// A fresh form, with 1 to 3 lines for this customer's items\ndef lines = (1..(rnd.nextInt(3) + 1)).collect {\n    [sku: \"SKU-\" + (100 + rnd.nextInt(50)), qty: 1]\n}\n// Fill in the customer's name and hand it in\nvars.put(\"cartBody\", JsonOutput.toJson([customer: vars.get(\"username\"), items: lines]))\n// {\"customer\":\"perf01@shop.test\",\"items\":[{\"sku\":\"SKU-117\",\"qty\":1},{\"sku\":\"SKU-142\",\"qty\":1}]}",
+        "why": "The form is the Groovy map and its lines are the `items` list. Built fresh for each request, the body can have 1, 2 or 3 lines, which fixed Body Data can't."
+      },
+      {
+        "title": "Booking for tomorrow",
+        "scenario": "You book a table **for tomorrow**. The booking form is the same every day, but the **date** you write on it changes.",
+        "code": "import groovy.json.JsonOutput\n\n// Today's date plus one day, written fresh on every run\ndef tomorrow = (new Date() + 1).format(\"yyyy-MM-dd\")\n// The same form every day: time and party size stay put\nvars.put(\"bookingBody\", JsonOutput.toJson([date: tomorrow, time: \"19:30\", partySize: 2]))\n\n// Run on 2026-12-16:\n// {\"date\":\"2026-12-17\",\"time\":\"19:30\",\"partySize\":2}",
+        "why": "The booking form is the map and `tomorrow` is the date you write in. Working it out at run time keeps the script valid every day, unlike a recorded fixed date."
+      },
+      {
+        "title": "Wrapping a fragile item",
+        "scenario": "At the post office, staff **wrap fragile items properly** for you, instead of you dropping them **loose into a box** where they break.",
+        "code": "import groovy.json.JsonOutput\n\n// The fragile item: customer text with quotes in it\ndef review = 'Great \"value\", would buy again'\n\n// Loose in a box: '{\"text\":\"' + review + '\"}'  → broken JSON\n\n// Wrapped by the post office: toJson escapes the quotes\nvars.put(\"reviewBody\", JsonOutput.toJson([rating: 5, text: review]))\n// {\"rating\":5,\"text\":\"Great \\\"value\\\", would buy again\"}",
+        "why": "The review's quotes are the fragile item. Joining strings drops it loose; `JsonOutput.toJson` wraps it by escaping the quotes, so the JSON stays valid."
+      }
+    ],
     "context": [
       {
         "term": "`JsonOutput.toJson`",
@@ -338,6 +398,26 @@
         "why": "Both checks fail, and each calls `setFailureMessage`. The second call replaces the first, so the time message is what remains."
       }
     ],
+    "examples": [
+      {
+        "title": "An empty delivery box",
+        "scenario": "A delivery driver **checks the box isn't empty** before asking for a signature. An empty box isn't a delivery, however neatly it's taped.",
+        "code": "import groovy.json.JsonSlurper\n\n// Open the box: parse the response (HTTP 200, neatly taped)\ndef box = new JsonSlurper().parseText(prev.getResponseDataAsString())\n\n// Empty box? No signature: fail the sample\nif (!box.results) {\n    AssertionResult.setFailure(true)\n    AssertionResult.setFailureMessage(\"No results for '${vars.get('term')}'\")\n}",
+        "why": "HTTP 200 is the neat tape and `results` is what's inside. Parsing the JSON lets the assertion fail an empty search that JMeter would otherwise pass."
+      },
+      {
+        "title": "Adding up the bill",
+        "scenario": "Before paying, you **add up the dishes** on the restaurant bill yourself to check they match the **total at the bottom**.",
+        "code": "import groovy.json.JsonSlurper\n\ndef bill = new JsonSlurper().parseText(prev.getResponseDataAsString())\n// Add up the dishes yourself\ndef dishes = bill.items.sum { it.price * it.qty }\n// Does it match the total at the bottom?\nif (Math.abs(dishes - bill.total) > 0.01) {\n    AssertionResult.setFailure(true)\n    AssertionResult.setFailureMessage(\"Total ${bill.total} but items add up to ${dishes}\")\n}\n// items 2 × 4.50 + 1 × 6.00 = 15.00, total 16.50 → FAIL",
+        "why": "The bill is the basket JSON. Summing `price * qty` and comparing it with `total` catches a wrong total that a text match would never spot."
+      },
+      {
+        "title": "A napkin in the machine",
+        "scenario": "A form-reading machine handed a **crumpled napkin** should say \"**this isn't a form**\", not jam and stop the line.",
+        "code": "import groovy.json.JsonSlurper\n\ntry {\n    // Read the form\n    def json = new JsonSlurper().parseText(prev.getResponseDataAsString())\n    if (json.status != \"OK\") {\n        AssertionResult.setFailure(true)\n        AssertionResult.setFailureMessage(\"Status was ${json.status}\")\n    }\n} catch (Exception e) {\n    // A napkin (HTML 502 page): say so clearly instead of jamming\n    AssertionResult.setFailure(true)\n    AssertionResult.setFailureMessage(\"Not JSON (HTTP ${prev.getResponseCode()})\")\n}",
+        "why": "The napkin is the gateway's HTML error page. The `catch` turns a parse exception into a clear failure that names the real HTTP code."
+      }
+    ],
     "context": [
       {
         "term": "`JsonSlurper`",
@@ -411,6 +491,26 @@
         ],
         "correct": 1,
         "why": "The path is built from `pickedProduct`, so setting that variable to 7 makes the script build `/api/orders/7`."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Labelling the parcel",
+        "scenario": "Just before a parcel goes out, the courier **adds the sender's department** to its label, based on **who sent it**.",
+        "code": "import org.apache.jmeter.protocol.http.control.Header\n\n// Just before sending, add the sender's company to the label\n// (needs an HTTP Header Manager in scope)\nsampler.getHeaderManager().add(new Header(\"X-Tenant-Id\", vars.get(\"tenantId\")))\n\n// Who sent it: users.csv → username,password,tenantId\n// perf01@acme.test,Secret1!,acme   → X-Tenant-Id: acme",
+        "why": "The parcel is `sampler`, the request about to go. Adding the header from `tenantId` gives each user's request its own company label."
+      },
+      {
+        "title": "The office moves",
+        "scenario": "When the office **moves address**, you change **one line on every envelope**, instead of rewriting every letter.",
+        "code": "// The new office number, announced once (default: the old office)\ndef v = props.getProperty(\"apiVersion\", \"1\")\n\n// Change one line on every envelope: the address\nsampler.setPath(sampler.getPath().replace(\"/api/v1/\", \"/api/v${v}/\"))\n\n// Announced on the command line:\n//   jmeter -n -t api.jmx -JapiVersion=2\n// GET /api/v1/orders  is sent as  GET /api/v2/orders",
+        "why": "The envelope line is the path and the new address is the `apiVersion` property. One PreProcessor rewrites all 30 samplers' paths, with no letters rewritten."
+      },
+      {
+        "title": "A fresh copy from the stacks",
+        "scenario": "You write the **exact time** on a library request slip, so the librarian can't hand over **the copy on the desk** and fetches a fresh one from the stacks.",
+        "code": "// JSR223 PreProcessor under 02_ProductList\n// Write the time on the slip, so it never matches the desk copy\nsampler.addArgument(\"nocache\", System.currentTimeMillis().toString())\n\n// Sent as: GET /api/products?nocache=1765891200123\n// The CDN has no copy for that URL → the real server answers",
+        "why": "The desk copy is the CDN's cached page and the time is the unique `nocache` value. Each URL differs, so the request reaches the server."
       }
     ],
     "context": [
@@ -495,6 +595,26 @@
         "why": "On a File, `<<` appends text, so each failure is added after the previous ones."
       }
     ],
+    "examples": [
+      {
+        "title": "The black box",
+        "scenario": "After a plane incident, investigators read the **black box**, which recorded **exactly what happened** in the moments before.",
+        "code": "# errors_12.log, the black box for thread 12\nTue Dec 15 02:14:07 UTC 2026 03_Checkout 503\n<html><body><h1>503 Service Unavailable</h1>\nNo server is available to handle this request.\n</body></html>\n\n# What happened: the load balancer had no healthy servers,\n# not an app bug",
+        "why": "The error file is the black box: the saved body shows the load balancer rejected the request, which the report's bare \"503\" couldn't tell you."
+      },
+      {
+        "title": "Slip and photo together",
+        "scenario": "Complaining about a wrong meal, you keep **your order slip** and a **photo of what arrived**. Together they show whose mistake it was.",
+        "code": "if (!prev.isSuccessful()) {\n    // Keep the order slip (request) and the photo (response) together\n    new File(\"errors_${ctx.getThreadNum()}.log\") << \"${prev.getSampleLabel()} ${prev.getResponseCode()}\\nREQUEST: ${prev.getSamplerData().take(300)}\\nRESPONSE: ${prev.getResponseDataAsString().take(300)}\\n\\n\"\n}\n// REQUEST: POST https://shop.test/api/orders  {\"qty\":0,...}\n// RESPONSE: {\"error\":\"qty must be at least 1\"}\n// The slip asked for qty 0: the mistake was ours (test data)",
+        "why": "The slip is `getSamplerData()` and the photo is the response body. Side by side they show the 400 came from bad test data, not the server."
+      },
+      {
+        "title": "Sorting complaint letters",
+        "scenario": "Before reading a pile of **complaint letters**, you **sort them into piles** by topic and count each pile. The biggest pile gets read first.",
+        "code": "cat errors_*.log | grep -E \"^[A-Z][a-z]{2} \" \\\n  | awk '{print $(NF-1), $NF}' | sort | uniq -c | sort -rn\n\n# The piles, biggest first\n#  212 03_Checkout 503\n#   14 02_Search 500\n#    3 04_Confirm 404",
+        "why": "Each error line is a letter and the step plus code is its topic. Counting the piles shows checkout 503s are the problem to read first."
+      }
+    ],
     "context": [
       {
         "term": "`<<` on a File",
@@ -573,6 +693,26 @@
         ],
         "correct": 2,
         "why": "Groovy is modern and actively maintained, and its syntax works with Java, while BeanShell is the old option."
+      }
+    ],
+    "examples": [
+      {
+        "title": "The staffroom noticeboard",
+        "scenario": "The morning shift pins a note on the **staffroom noticeboard** and the afternoon shift reads it. A note kept in **someone's own pocket** can't be shared.",
+        "code": "// Morning shift: setUp Thread Group, after admin login\n// Pin the note on the noticeboard (props = shared by all)\nprops.put(\"adminToken\", vars.get(\"token\"))\n\n// Afternoon shift: main Thread Group reads the board\n//   Authorization: Bearer ${__P(adminToken)}\n// or in Groovy:\n//   props.get(\"adminToken\")",
+        "why": "`props` is the noticeboard every thread group sees; `vars` is one thread's pocket. A property carries the token from setUp to the main group."
+      },
+      {
+        "title": "Set menu or special order",
+        "scenario": "A kitchen cooks most dishes from the **set menu** and goes **off-menu** only when a guest has a special request it can't cover.",
+        "detail": "1. Set menu: extract a token from JSON with a JSON Extractor, no script.\n2. Set menu plus a small tweak: poll a status every 2 s, at most 10 times, with a While Controller and a one-line Groovy condition.\n3. Special request: an order body with 1 to 3 random items and today's date needs a JSR223 PreProcessor, because no GUI element can build it.\nEvery off-menu script stays under 15 lines, with \"Cache compiled script\" ticked.",
+        "why": "GUI elements are the set menu and scripts are the off-menu dishes. Using scripts only for what the GUI can't do keeps the test plan small and readable."
+      },
+      {
+        "title": "Replacing the bus fleet",
+        "scenario": "A city replaces its old buses **one route at a time**, checking each route **still runs on time** before moving to the next.",
+        "detail": "1. One route: replace a BeanShell element with the matching JSR223 element, language Groovy.\n2. Tick \"Cache compiled script\".\n3. Change any `${var}` inside the script to `vars.get(\"var\")`.\n4. Check the route runs: 1 user, 1 loop, results the same as before.\n5. Repeat for all 30 elements, then run 50 users and compare JMeter's own CPU before and after.",
+        "why": "Each BeanShell element is a route. Swapping and checking them one by one proves nothing broke, and the final CPU comparison proves Groovy is faster."
       }
     ],
     "context": []

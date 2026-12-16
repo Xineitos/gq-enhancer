@@ -97,6 +97,26 @@
         "why": "Jenkins has the Performance Plugin for trend graphs over builds."
       }
     ],
+    "examples": [
+      {
+        "title": "Smoke alarm and fire inspector",
+        "scenario": "A **smoke alarm** checks the house every few seconds and costs almost nothing. A **fire inspector** visits once a year for a whole day. You need both.",
+        "code": "# The smoke alarm: every push, about 2 minutes\non push     → jmeter -n -t api.jmx -Jusers=10 -Jduration=120\n\n# The fire inspector: every night, 1 hour, production-like environment\n02:00 cron  → jmeter -n -t shop.jmx -Jusers=400 -Jduration=3600\n\n# 30 pushes a day × 2 min = 60 min of quick checks,\n# plus one 60-min full test overnight",
+        "why": "The smoke test on every push is the alarm: fast and cheap. The nightly full load test is the inspector: slow, thorough, and run on a production-like environment."
+      },
+      {
+        "title": "The shared recipe binder",
+        "scenario": "A restaurant keeps its **recipes** in one shared binder, so every cook makes the dish the same way, and every change is **dated and signed**.",
+        "code": "# The shared recipe binder (the Git repo)\nperf/\n  api.jmx                ← the recipe\n  data/users.csv         ← the ingredients\n  env/ci.properties      ← oven settings for CI\n  env/nightly.properties ← oven settings for the full test\n  gate.groovy            ← the taste test\n\n# git log perf/api.jmx\n#   a41c9e2  Add think time to checkout (Mia, 14 Dec)",
+        "why": "The binder is Git: the .jmx, CSV data and properties live together, so every pipeline run uses the same versions and each change shows who made it and when."
+      },
+      {
+        "title": "Weighing in every week",
+        "scenario": "You **weigh yourself every week**. One reading says little, but the **line over ten weeks** shows you're slowly putting weight on.",
+        "code": "# Checkout p95 over the last ten builds (Performance Plugin trend)\nbuild   #41  #42  #43  #44  #45  #46  #47  #48  #49  #50\np95 ms  610  620  615  640  660  680  700  730  760  790\n\n# Every build passes the 1,500 ms gate,\n# but p95 is up 180 ms (about 30%) in ten builds",
+        "why": "Each build is a weekly weigh-in. No single result fails the gate, but the trend shows checkout creeping from 610 to 790 ms, so you can act early."
+      }
+    ],
     "context": [
       {
         "term": "Pass/fail gate",
@@ -184,6 +204,26 @@
         "why": "The gate reads statistics.json, which the HTML report writes with per-transaction numbers."
       }
     ],
+    "examples": [
+      {
+        "title": "The car wash line",
+        "scenario": "At a **car wash**, every car that **arrives** goes through the same stages in order: rinse, soap, brush, dry.",
+        "code": "# Every car that arrives (a push) goes through the same line\nname: perf-smoke\non: [push]\njobs:\n  jmeter:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4      # rinse: fetch the code\n      - uses: actions/setup-java@v4    # soap: install Java\n        with: { distribution: temurin, java-version: '17' }\n      # (Install JMeter step here, as in the lesson)\n      - name: Run test                 # brush: the 2-minute test\n        run: apache-jmeter-5.6.3/bin/jmeter -n -t api.jmx -Jusers=10 -Jduration=120 -l out.jtl -e -o report",
+        "why": "The car arriving is `on: [push]` and the stages are the `steps`, run in order on a fresh runner every time."
+      },
+      {
+        "title": "Dashcam footage after a crash",
+        "scenario": "A **dashcam** keeps its footage **even after a crash**. That's exactly when you need it.",
+        "code": "# The gate fails the run (the crash)...\n      - name: Gate on NFRs\n        run: java -cp \"apache-jmeter-5.6.3/lib/*\" groovy.ui.GroovyMain gate.groovy report/statistics.json\n\n# ...but the footage is still saved\n      - uses: actions/upload-artifact@v4\n        if: always()\n        with: { name: jmeter-report, path: report }\n\n# Without if: always(), a failed gate skips this step\n# and the report you need is gone",
+        "why": "The crash is the failed gate and the footage is the HTML report. `if: always()` uploads it even then, when you most need to see why."
+      },
+      {
+        "title": "Turning the oven dials",
+        "scenario": "The same recipe bakes a **small tray** in 10 minutes or a **big batch** in an hour. You only turn the oven's **dials**.",
+        "code": "# The same recipe (api.jmx), two dial settings\n# Every push: a small tray\njmeter -n -t api.jmx -Jusers=10 -Jduration=120 -l out.jtl -e -o report\n\n# Nightly: the big batch\njmeter -n -t api.jmx -Jusers=400 -Jduration=3600 -l out.jtl -e -o report\n\n# Inside api.jmx the Thread Group reads the dials:\n#   Number of threads: ${__P(users,1)}\n#   Duration (s):      ${__P(duration,60)}",
+        "why": "The dials are `-Jusers` and `-Jduration`, read by `__P()` in the script. CI turns them low for a 2-minute check without editing the .jmx."
+      }
+    ],
     "context": [
       {
         "term": "Workflow, job, step",
@@ -262,6 +302,26 @@
         ],
         "correct": 0,
         "why": "The check is `errorPct > 1.0`, and 1.0 is not greater than 1.0, so this line adds no failure."
+      }
+    ],
+    "examples": [
+      {
+        "title": "The driving examiner",
+        "scenario": "A **driving examiner** checks each manoeuvre against a limit. **One serious fault** and the result is a fail, however well the rest went.",
+        "code": "import groovy.json.JsonSlurper\n\n// The examiner's score sheet (statistics.json)\ndef sheet = new JsonSlurper().parse(new File(args[0]))\ndef faults = []\nsheet.each { manoeuvre, s ->\n    // Each manoeuvre (transaction) has a limit: p95 ≤ 1,500 ms\n    if (manoeuvre != \"Total\" && s.pct2ResTime > 1500)\n        faults << \"${manoeuvre} p95 ${s.pct2ResTime} ms > 1500 ms\"\n}\n// Any serious fault fails the whole test\nif (faults) { faults.each { println \"FAIL: $it\" }; System.exit(1) }\nprintln \"All NFRs passed\"\n// FAIL: 03_Checkout p95 1820 ms > 1500 ms",
+        "why": "Each transaction is a manoeuvre and 1,500 ms is the limit. One fault, like checkout at 1,820 ms, makes the script exit 1 and fail the build."
+      },
+      {
+        "title": "One traffic light",
+        "scenario": "At a junction, drivers don't read a report. They look at **one light**: **green** means go, **red** means stop.",
+        "code": "# The pipeline only looks at the light: the exit code\n$ java -cp \"apache-jmeter-5.6.3/lib/*\" groovy.ui.GroovyMain gate.groovy report/statistics.json\nAll NFRs passed\n$ echo $?\n0        ← green: the next stage runs\n\nFAIL: Error rate 2.4% > 1%\n$ echo $?\n1        ← red: the build stops here",
+        "why": "The light is the exit code. `System.exit(1)` turns it red and the pipeline stops; exit code 0 is green, whatever text was printed."
+      },
+      {
+        "title": "Numbers on a dial",
+        "scenario": "A thermostat dial is marked **1, 2, 3**. Only the **manual** tells you 2 means 20 °C, and someone could change what the numbers mean.",
+        "code": "# statistics.json (excerpt): the dial numbers\n\"03_Checkout\": {\n  \"errorPct\": 0.4,\n  \"pct1ResTime\": 1240.0,   ← 90th percentile\n  \"pct2ResTime\": 1820.0,   ← 95th percentile (the one the gate reads)\n  \"pct3ResTime\": 3110.0    ← 99th percentile\n}\n\n# The manual (JMeter defaults):\n# aggregate_rpt_pct1=90  aggregate_rpt_pct2=95  aggregate_rpt_pct3=99",
+        "why": "`pct2ResTime` is the dial number and `aggregate_rpt_pct2` is the manual. It's p95 only by default, so check the setting before trusting the gate."
       }
     ],
     "context": [
@@ -344,6 +404,26 @@
         "why": "The lab runs 50 users for 5 minutes locally. The pipeline smoke test is smaller."
       }
     ],
+    "examples": [
+      {
+        "title": "The organiser signs in",
+        "scenario": "At a conference, **one organiser** signs in at reception and gets the **room code**, then pins it on the noticeboard. Nobody else queues at reception.",
+        "code": "// setUp Thread Group: the organiser signs in once at reception\n// (a JSON Extractor on POST /login saved the code as \"token\")\nprops.put(\"token\", vars.get(\"token\"))   // pin the code on the noticeboard\n\n// Main Thread Group, HTTP Header Manager: every attendee reads the board\n//   Authorization: Bearer ${__P(token)}",
+        "why": "Reception is the login, the organiser is the setUp group and the noticeboard is a property. Logging in once keeps 50 users from all hitting login."
+      },
+      {
+        "title": "A library book's life",
+        "scenario": "A library book's whole life: **check the shelf**, **add** a new book, **look it up**, **relabel** it, then **withdraw** it. Each step is checked on the way.",
+        "code": "# The book's life (main Thread Group), checked at each step\nGET    /api/books                       → 200, JSON Assertion: $[0].id exists\nPOST   /api/books  {\"title\":\"${__UUID()}\"} → 201, JSON Extractor: id = $.id\nGET    /api/books/${id}                 → 200, Duration Assertion: ≤ 1500 ms\nPUT    /api/books/${id}  {\"title\":\"Renamed\"} → 200\nDELETE /api/books/${id}                 → 204",
+        "why": "The book's life is the CRUD flow. The `id` from the POST carries it through look-up, relabel and withdrawal, and assertions check each step."
+      },
+      {
+        "title": "A fire drill",
+        "scenario": "In a **fire drill** you set off the alarm **on purpose**, to prove it rings and everyone leaves. An alarm never tested might stay silent on the day.",
+        "detail": "1. Normal run: checkout p95 820 ms against a 1,500 ms threshold. The gate passes and the build is green.\n2. The drill: lower the threshold to 500 ms in gate.groovy.\n3. Push: the gate prints \"FAIL: 03_Checkout p95 820 ms > 500 ms\", exits 1, and the build turns red.\n4. Put 1,500 ms back.\nNow you know a real breach would stop the build.",
+        "why": "Lowering the threshold to 500 ms is setting off the alarm on purpose. Seeing the build go red proves the gate can really fail a build."
+      }
+    ],
     "context": [
       {
         "term": "json-server",
@@ -417,6 +497,26 @@
         ],
         "correct": 1,
         "why": "Gating on error rate and percentiles such as p95 matches how NFRs are written. Averages hide slow outliers."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Spell check and editor",
+        "scenario": "A writer gets a **spell check as they type** and a full **editor's review** before the book is printed. Each catches different things at a different cost.",
+        "detail": "1. Spell check, every push: 10 users for 2 minutes, gated on errors ≤ 1% and p95 ≤ 1,500 ms.\n2. Editor's review, nightly or before release: 400 users for 60 minutes in a production-like environment.\n3. Both use scripts and data versioned in Git, and publish their HTML reports as artifacts, trended over builds.\nAn hour-long test on 30 pushes a day would need 30 hours of runner time.",
+        "why": "The spell check is the smoke test on each build and the editor is the full load test. Saying both, plus Git, gates and reports, answers the question completely."
+      },
+      {
+        "title": "Tasting the sauce",
+        "scenario": "A chef **tastes a spoonful** of sauce every few minutes while cooking, but only learns how the kitchen copes when the **full Friday service** runs.",
+        "detail": "1. The spoonful, a 2-minute CI test with 10 users: an N+1 query pushes p95 from 300 ms to 2,400 ms, and the build fails minutes after the push.\n2. What a spoonful can't show: the pool saturating at 400 users, or a memory leak after 45 minutes.\n3. The Friday service, the nightly 1-hour test in a production-like environment, catches those.",
+        "why": "The spoonful is the short CI test: fast and cheap, good for obvious regressions. The Friday service is the full test: it needs time, scale and a realistic environment."
+      },
+      {
+        "title": "Three routes to work",
+        "scenario": "You can get to the office **on foot**, **by bus** or **by car**. The destination is the same; you pick the route that suits the day.",
+        "code": "# Three routes to the same office: a JMeter run in CI\n# 1. On foot: plain CLI in a Docker image\ndocker run --rm -v \"$PWD:/test\" justb4/jmeter -n -t /test/api.jmx -l /test/out.jtl\n\n# 2. By bus: jmeter-maven-plugin, configured in pom.xml\nmvn verify\n\n# 3. By car: Taurus, with pass/fail rules built in\nbzt perf.yml",
+        "why": "The office is a JMeter run in the pipeline. Docker CLI, the Maven plugin and Taurus are the three routes; any two answer the question."
       }
     ],
     "context": []

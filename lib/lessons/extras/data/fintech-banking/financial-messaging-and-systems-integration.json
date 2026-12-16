@@ -84,6 +84,26 @@
         "why": "MX replaced MT for cross-border payments, but older systems and some other message types still use MT."
       }
     ],
+    "examples": [
+      {
+        "title": "International road signs",
+        "scenario": "A Canadian driving in Portugal understands every **stop sign** without a translator, because countries use the **same shapes and colours**.",
+        "detail": "A Canadian tourist taps a contactless card for a €4.50 coffee in Lisbon.\n1. Terminal → acquirer: card data and amount.\n2. Acquirer → card network: an ISO 8583 authorization request (message type `0100`) with card number, amount 450 and currency code 978 (euro) — the same shapes and colours.\n3. The Canadian issuer reads it without translation and replies `0110` with response code `00` (approved).\n4. The terminal shows \"Approved\" in about a second.",
+        "why": "ISO 8583 is the shared road-sign system: message type, amount and currency code mean the same to a Lisbon café and a Canadian bank that have never met."
+      },
+      {
+        "title": "A labelled delivery note",
+        "scenario": "A delivery note with **labelled boxes** for order number, address and contents, instead of a **scribbled sticky note**. The warehouse **matches it** without guessing.",
+        "code": "<CdtTrfTxInf>\n  <Amt><InstdAmt Ccy=\"EUR\">4820.00</InstdAmt></Amt> <!-- box: amount -->\n  <Cdtr><Nm>Nordic Paper AB</Nm></Cdtr> <!-- box: who gets paid -->\n  <CdtrAcct><Id><IBAN>SE4550000000058398257466</IBAN></Id></CdtrAcct>\n  <RmtInf><Strd><RfrdDocInf>\n    <Nb>INV-2025-0917</Nb> <!-- box: order number, not a sticky note -->\n  </RfrdDocInf></Strd></RmtInf>\n</CdtTrfTxInf>\n<!-- One of 312 payments in the file, each with its own labelled boxes -->",
+        "why": "ISO 20022's structured fields are the labelled boxes: `Nb` carries the invoice number, so the supplier matches each €4,820 payment automatically."
+      },
+      {
+        "title": "Changing the plugs",
+        "scenario": "A country switches to a **new plug standard**. During the changeover people use **adapters**; then the **old sockets are retired**.",
+        "detail": "A mid-sized bank still sends cross-border payments as SWIFT MT103 messages (the old plug). Partners now expect the MX equivalent, pacs.008.\n1. The adapter: a translation layer maps MT103 field `:59:` (beneficiary) to pacs.008 `<Cdtr>`.\n2. Structured address lines replace the old 4×35-character free-text block.\n3. Test payments run against SWIFT's test environment.\n4. Old sockets retired: from cut-over, all cross-border payments leave as MX.",
+        "why": "MT is the old plug and MX the new standard; the translation layer is the adapter. That's why the same payment needed a months-long migration."
+      }
+    ],
     "context": [
       {
         "term": "XML",
@@ -162,6 +182,26 @@
         ],
         "correct": 1,
         "why": "Mapping must convert formats without losing or misreading data. Swapping fields misreads it."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Date as DD/MM/YYYY",
+        "scenario": "A form says **\"date as DD/MM/YYYY\"**. If you write \"next Tuesday\", the clerk **hands it back** rather than guessing and filing it under the wrong date.",
+        "detail": "A partner's API sends `\"amount\": \"1,250.00\"`. The contract says: a decimal string with a dot and no thousands separators.\n1. The form rule: validation checks `amount` against `^\\d+(\\.\\d{1,2})?$`.\n2. \"1,250.00\" fails.\n3. Handed back: `400 — amount: invalid format, expected e.g. 1250.00`.\n4. Nothing is posted.\nWithout the check, a naive parser might read \"1\" and post £1.",
+        "why": "The contract is the form's format rule, and the 400 error is the clerk handing it back. Checking first stops £1,250 silently becoming £1."
+      },
+      {
+        "title": "Cups into grams",
+        "scenario": "You convert a recipe from **cups to grams**: 1 cup of flour becomes 125 g. Get the **conversion** right and the cake is the same; misread it and it's ruined.",
+        "code": "{\n  \"pacs008\": {\n    \"InstdAmt\": \"89.99\", \"Ccy\": \"GBP\",\n    \"CdtrNm\": \"Ana Ruiz\", \"EndToEndId\": \"E2E-77310\"\n  },\n  \"internal\": {\n    \"amountMinor\": 8999,          // 89.99 pounds → 8999 pence: the conversion\n    \"currency\": \"GBP\",\n    \"payeeName\": \"Ana Ruiz\",      // same ingredient, new label\n    \"externalRef\": \"E2E-77310\"    // nothing left out of the recipe\n  }\n}",
+        "why": "The ISO 20022 message is the cups recipe and the internal model is the grams version: 89.99 becomes exactly 8,999 pence, and the reference is carried over."
+      },
+      {
+        "title": "A medicine that doesn't exist",
+        "scenario": "A pharmacist gets a prescription for a **medicine name that isn't on the list**. Checking the list catches the **typo** before the wrong pills are handed over.",
+        "detail": "A message arrives with currency `\"GPB\"`, a typo for GBP. The contract requires a valid ISO 4217 code.\n1. Field present and three letters ✓.\n2. Checking the list: lookup in the currency list ✗ — \"GPB\" doesn't exist.\n3. Refused: `currency: unknown code GPB`.\n4. The sender fixes it and resends.",
+        "why": "The ISO 4217 list is the pharmacist's medicine list. A rule on allowed values catches the typo before it crashes the FX step or posts the wrong currency."
       }
     ],
     "context": [
@@ -246,6 +286,26 @@
       }
     ],
     "watchOut": "Trusting an unverified webhook lets an attacker mark unpaid orders as paid.",
+    "examples": [
+      {
+        "title": "The courier rings twice",
+        "scenario": "A **courier rings twice** with the **same parcel**. You signed for it the first time, so the second time you just say **\"already got it\"**.",
+        "detail": "A payment provider sends a `payment.succeeded` webhook for order 4471. The shop replies slowly, so the provider resends.\n1. 10:00:01 — first ring: `evt_9Q2` arrives; the handler marks order 4471 paid and books a shipment.\n2. 10:00:31 — second ring: `evt_9Q2` arrives again.\n3. Already got it: `evt_9Q2` is in the processed-events table → reply 200, do nothing.\n4. One parcel ships, not two.",
+        "why": "The repeated webhook is the second ring and the processed-events table is your memory of signing. An idempotent handler makes repeats harmless."
+      },
+      {
+        "title": "A forged rent receipt",
+        "scenario": "A note under your door says **\"rent paid — your landlord\"**. Before believing it, you **compare the signature** with the one on your lease.",
+        "detail": "An attacker posts a forged `payment.succeeded` for a £600 laptop they never paid for.\n1. The request arrives with a `Signature` header.\n2. Comparing signatures: the handler recomputes an HMAC of the body with the secret shared only with the provider.\n3. The signatures don't match.\n4. Response `401`; the order stays unpaid; an alert is logged.",
+        "why": "The shared secret is the signature on the lease; the forged webhook is the fake note. Verifying the sender is what stops a free laptop."
+      },
+      {
+        "title": "\"We'll call you\"",
+        "scenario": "You drop your car at a garage. They say **\"we'll call you when it's ready\"**, so you **go about your day** instead of waiting in reception.",
+        "detail": "A user pays £75 by bank transfer through an open-banking provider.\n1. 14:02 — car dropped off: API reply `status: pending`. The app shows \"Processing\".\n2. 14:02–14:06 — going about the day: the user keeps browsing; nothing polls in a loop.\n3. 14:06 — the call: callback `status: completed`.\n4. The app updates the order and emails a receipt.",
+        "why": "`pending` is \"we'll call you\" and the callback is the phone ringing. The app reacts when settlement happens instead of holding a request open."
+      }
+    ],
     "context": [
       {
         "term": "Webhook",
@@ -327,6 +387,26 @@
         "why": "Without one shared correlation ID, you can't link the logs across systems to follow the payment."
       }
     ],
+    "examples": [
+      {
+        "title": "A parcel tracking number",
+        "scenario": "One **tracking number** shows every scan of your parcel: **warehouse, van, doorstep**. You can see exactly **where it got stuck**.",
+        "detail": "A £200 payment shows sent in the app but never arrived. Support searches the logs for correlation ID `c-58e1`:\n1. 09:12:03 mobile-api — transfer requested\n2. 09:12:03 payments — validated, £200\n3. 09:12:04 ledger — debit posted\n4. 09:12:04 gateway — sent to rail\n5. 09:12:05 gateway — rejected: beneficiary bank offline\nWhere it got stuck: found in two minutes.",
+        "why": "The correlation ID is the tracking number and each log line is a scan. One search across four systems shows exactly where the payment stopped."
+      },
+      {
+        "title": "The mechanic's job card",
+        "scenario": "A mechanic writes **\"brake light faulty, bulb replaced, wiring OK\"** on the job card, not just **\"fixed\"**. The next mechanic knows exactly what happened.",
+        "code": "{\n  \"level\": \"error\",\n  \"correlationId\": \"c-a903\",          // which car\n  \"service\": \"fraud-score\",\n  \"step\": \"score_request\",            // which part was faulty\n  \"error\": \"timeout after 800ms\",     // what was wrong\n  \"paymentId\": \"pay_22k7\",\n  \"action\": \"fell back to rules-only check\", // what was done instead\n  \"time\": \"2025-11-03T14:21:07Z\"\n}\n// The other team's log just said \"error\": the \"fixed\" job card",
+        "why": "This log entry is the detailed job card: what failed, for which payment, and what the system did instead. A bare \"error\" leaves investigators guessing."
+      },
+      {
+        "title": "The same receipt number",
+        "scenario": "A shop and a customer disagree about a refund. Both look up the **receipt number**, printed on the customer's slip and stored in the till, and the **same number on both sides** ends the argument.",
+        "detail": "A customer says a €1,000 SEPA transfer arrived a day late. The two banks compare notes.\n1. The receipt number: both search for end-to-end ID `E2E-INV-5531`, which the payment carried unchanged.\n2. Sending bank: sent Monday 15:58.\n3. Receiving bank: received Monday 16:03, after its 16:00 cut-off.\n4. Credited Tuesday — explained.",
+        "why": "The end-to-end ID is the receipt number both sides hold. Because it travels with the payment, two separate banks can line up their records."
+      }
+    ],
     "context": [
       {
         "term": "Log entry",
@@ -406,6 +486,26 @@
         ],
         "correct": 0,
         "why": "Encrypted channels keep data private in transit, and keys or certificates authenticate who is connecting."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Badges at the door",
+        "scenario": "At a secure office, the **guard shows a badge** proving it's the real reception, and you **show your own pass** before the locked door opens. You then talk in a **private room**.",
+        "detail": "A fintech connects to its card processor's API.\n1. Private room: the fintech's server opens a TLS connection, so traffic is encrypted.\n2. Guard's badge: the processor shows its certificate; the fintech checks it's genuine.\n3. Your pass: the fintech shows its client certificate, issued during onboarding.\n4. The processor checks it against its allow-list.\n5. Only then is the authorization request sent.",
+        "why": "Certificates are the two badges; the TLS channel is the private room. Each side proves who it is, and card data stays hidden in transit."
+      },
+      {
+        "title": "A wax seal",
+        "scenario": "A letter is closed with a **wax seal**. If it arrives **broken**, you know someone opened it and maybe changed the contents, so you **don't trust it**.",
+        "detail": "A company uploads a salary file to its bank.\n1. Sealing: the company's system signs the file with its private key.\n2. An attacker on its network edits one IBAN in transit.\n3. The bank checks the seal with the company's public key.\n4. Seal broken: verification fails, the whole file is rejected and the company is alerted.\n5. No salary goes to the attacker.",
+        "why": "The digital signature is the wax seal. Even a one-character change breaks it, so the redirected payment is caught before money moves."
+      },
+      {
+        "title": "Changing the lock",
+        "scenario": "You **lose your house key**. You **change the lock** straight away, so the old key **stops working** before anyone can use it.",
+        "detail": "A developer commits a payment provider's secret API key to a public code repository.\n1. 11:40 — key lost: a secret scanner flags it.\n2. 11:45 — new lock: the team creates a new key in the provider's dashboard.\n3. 11:50 — production switches to the new key.\n4. 11:52 — old key stops working: it's revoked, and any call using it fails with `401`.",
+        "why": "The API key is the house key that opens the connection. Rotating it changes the lock, so whoever found the leaked one can't act as the company."
       }
     ],
     "context": [
@@ -492,6 +592,26 @@
         ],
         "correct": 1,
         "why": "After transforming, the pipeline routes each valid message to the right destination."
+      }
+    ],
+    "examples": [
+      {
+        "title": "The sorting room",
+        "scenario": "In a post-office sorting room, **letters for abroad** go in one sack, **local mail** in another, **parcels** on the trolley, and anything **without an address** goes to the problem desk.",
+        "detail": "A pipeline receives a mix of validated messages.\n1. Parcel: ISO 8583 `0100` → card-auth service.\n2. Local mail: pacs.008 in GBP to a UK sort code → domestic-payments queue.\n3. Abroad: pacs.008 in USD to a US bank → cross-border/FX queue.\n4. No address: unknown type → error queue with `unsupported message type`.\nEach decision is logged with its correlation ID.",
+        "why": "Message type, currency and destination are the address on the envelope. Routing on them sends each message to the one system that can handle it."
+      },
+      {
+        "title": "Marked homework",
+        "scenario": "A teacher returns homework with a **note on each wrong answer**, not \"some mistakes somewhere\". The student **fixes just those** questions.",
+        "code": "{\n  \"batchId\": \"b-1102\",\n  \"accepted\": 493,                 // the right answers\n  \"rejected\": [                    // a note on each wrong one\n    { \"msgId\": \"m-018\", \"field\": \"amount\", \"error\": \"must be > 0\" },\n    { \"msgId\": \"m-144\", \"field\": \"iban\", \"error\": \"checksum failed\" },\n    { \"msgId\": \"m-301\", \"field\": \"currency\", \"error\": \"unknown code XYZ\" }\n  ],\n  \"note\": \"4 more rejections in the full report\"\n}\n// 493 + 7 = 500: the partner fixes and resends just the 7",
+        "why": "Each rejection names the message, field and reason, like a note beside a wrong answer, so the sender fixes only 7 messages instead of resending all 500."
+      },
+      {
+        "title": "Following a luggage tag",
+        "scenario": "You follow one **luggage tag** through an airport: **check-in, belt, plane, carousel**. If the same tag shows at every stop, the bag-tracking system works.",
+        "detail": "A tester sends one valid payment through the pipeline with correlation ID `c-test-41`:\n1. Check-in: received — raw pacs.008.\n2. Belt: validated — all 12 rules passed.\n3. Plane: transformed — amountMinor 15000, currency EUR.\n4. Carousel: routed — sepa-outbound.\nFour stops, one ID, no gaps.",
+        "why": "The correlation ID is the luggage tag and each pipeline stage is a stop. Seeing it everywhere proves the pipeline is traceable before real money flows."
       }
     ],
     "context": [

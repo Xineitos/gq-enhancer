@@ -90,6 +90,26 @@
         "why": "Each rule becomes at least one test case, so 16 rules give at least 16 tests. Four is the number of conditions, not rules."
       }
     ],
+    "examples": [
+      {
+        "title": "Letting guests into a party",
+        "scenario": "The host's rule: you get in if you're **on the list** and **brought an invite**. Two yes/no questions give **four kinds of guest** at the door.",
+        "code": "# Party door: 2 conditions → 2^2 = 4 rules\nConditions          R1  R2  R3  R4\nOn the list?         T   T   F   F\nHas invite?          T   F   T   F\n------------------------------------\nLet in               X\nCheck ID at desk         X\nTurn away                    X   X",
+        "why": "The two door questions are the condition rows; each kind of guest is a rule column, and the bottom rows are the actions the host takes."
+      },
+      {
+        "title": "The loan officer's checklist",
+        "scenario": "A bank officer looks at **credit score, income and existing debt** — three yes/no questions. Every possible applicant fits **one of eight** columns on her sheet.",
+        "detail": "Conditions: good credit? enough income? low debt?\nn = 3 binary conditions → 2^3 = 8 rules.\nEach rule is one applicant type, e.g.\nR1: T T T → approve\nR8: F F F → decline\nEvery rule becomes at least one test case: 8 tests to cover the table before collapsing.",
+        "why": "Her three questions are the conditions; 2 × 2 × 2 gives eight applicant columns, and each column becomes a test."
+      },
+      {
+        "title": "Washing machine settings",
+        "scenario": "A washing machine asks **delicate?** and **heavily soiled?**. Its manual has a little grid: each combination tells you **which programme** to choose.",
+        "detail": "Rule columns from the manual's grid:\nR1 delicate T, soiled T → Hand wash + pre-soak\nR2 delicate T, soiled F → Hand wash\nR3 delicate F, soiled T → Cotton 60°\nR4 delicate F, soiled F → Cotton 40°\nTests: one load per rule — 4 tests, one for each programme combination.",
+        "why": "The two questions are the conditions, the programmes are the actions, and each grid cell is a rule that becomes one test."
+      }
+    ],
     "context": [
       {
         "term": "Binary condition",
@@ -172,6 +192,26 @@
       }
     ],
     "watchOut": "If you can't decide the action for a rule from the requirements, don't guess — raise it as a gap in the requirements.",
+    "examples": [
+      {
+        "title": "Filling a sock drawer",
+        "scenario": "To be sure you have **every colour pairing**, you lay socks out in a pattern: the first row switches every four, the next every two, the last every one. **No pair is missed** or repeated.",
+        "code": "# 3 conditions → 2^3 = 8 rules (halve the pattern each row)\n               R1 R2 R3 R4 R5 R6 R7 R8\nMember?         T  T  T  T  F  F  F  F   # switches every 4\nCoupon?         T  T  F  F  T  T  F  F   # every 2\nOrder ≥ $50?    T  F  T  F  T  F  T  F   # every 1",
+        "why": "Halving the pattern on each row, like laying out the socks, makes all eight combinations appear exactly once."
+      },
+      {
+        "title": "Planning a wedding menu",
+        "scenario": "The caterer lists **vegetarian? and nut allergy?** and fills in a meal for each combination. For **veg + nut allergy** the couple never said — so she **asks**, rather than guessing.",
+        "detail": "Insurance discount: students get 10%, non-smokers get 10%.\n1. Conditions: student? non-smoker? → 2^2 = 4 rules\n2. Fill actions:\n   F/F → 0%   T/F → 10%   F/T → 10%\n   T/T → ??? (20%? 10%? the spec is silent)\n3. Raise it as a requirements gap — don't guess.\n4. Once answered, turn all 4 rules into tests.",
+        "why": "The unanswered veg-plus-allergy meal is the T/T rule; filling in every column is what exposed the gap in the requirements."
+      },
+      {
+        "title": "The parking permit office",
+        "scenario": "A council clerk decides permits from **resident?** and **owns an electric car?**. Writing out all four cases, she finds the rules say **both free and £50** for one of them.",
+        "detail": "Rules from two policy documents:\n- \"Residents pay £50\"\n- \"Electric cars park free\"\nRule T/T (resident with an electric car) gets two actions: £50 and free.\nThat's a contradiction — a defect in the requirements, found before any code exists.\nLog it, get a decision, then write the test for R1.",
+        "why": "Laying out every resident/electric combination put both actions in one rule column, which is how a decision table exposes a contradiction."
+      }
+    ],
     "context": [
       {
         "term": "Halving the alternating pattern",
@@ -247,6 +287,26 @@
         "why": "Collapsing cuts the number of tests without losing coverage of any behaviour that is actually different."
       }
     ],
+    "examples": [
+      {
+        "title": "The no-shoes rule",
+        "scenario": "A restaurant turns away anyone **without shoes** — whether or not they **booked**. The booking question **doesn't matter** for those guests, so the host stops asking it.",
+        "code": "# Before: 4 rules          After: 3 rules\n                R1 R2 R3 R4         R1 R2 R3\nWearing shoes?   T  T  F  F          T  T  F\nBooked?          T  F  T  F          T  F  –   # – = don't care\n-------------------------------------------\nSeat now         X                   X\nJoin the queue      X                   X\nTurn away              X  X                X",
+        "why": "No shoes means turned away either way, so R3 and R4 merge into one rule with booked = '–', saving a test without losing any behaviour."
+      },
+      {
+        "title": "Paying at the till",
+        "scenario": "The cashier first checks the **card is valid**. If it isn't, she declines at once — she **never looks at the balance**. Only valid cards get the funds check.",
+        "detail": "Original table: valid card? × sufficient funds? = 4 rules.\nR3 (invalid, funds) → decline: card\nR4 (invalid, no funds) → decline: card\nSame action, and funds don't change it → merge:\nR3': valid = F, funds = – → decline: card\nTests: 4 → 3, and every distinct outcome (approve, decline-funds, decline-card) is still tested.",
+        "why": "The cashier's \"never look at the balance\" is the '–' on funds; R3 and R4 collapse into one rule, cutting a test but keeping coverage."
+      },
+      {
+        "title": "Gym membership access",
+        "scenario": "At the gym, a **cancelled membership** means no entry — whether it's **peak time** or whether you **booked a class**. Two questions become **don't cares** for that person.",
+        "detail": "3 conditions: active member? peak time? class booked? → 8 rules.\nAll 4 rules with active = F → \"Refused\".\nCollapse them into one: active = F, peak = –, booked = –.\nTable: 8 rules → 5 rules (1 refused + 4 active combinations).\nTests drop from 8 to 5.",
+        "why": "For a cancelled member, peak time and booking are both '–', so four refusal columns merge into one rule and one test."
+      }
+    ],
     "context": [
       {
         "term": "Don't care ('–')",
@@ -320,6 +380,26 @@
         ],
         "correct": 1,
         "why": "Permissions that depend on several conditions together are a classic use for decision tables, which list every combination."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Who gets the staff discount",
+        "scenario": "A shop's discount depends on **staff?, loyalty card?, and sale item?** all at once. A single question can't settle it — the **combination** decides the price.",
+        "detail": "Eligibility like this is combinations, not single inputs:\n- EP/BVA check one field (e.g. a valid card number)\n- The decision table checks how staff × loyalty × sale interact\n3 conditions → 8 rules, e.g.\nstaff + sale item → 10% (not 20%)\nloyalty + sale item → no extra discount\nEach rule → one test.",
+        "why": "The shop's three questions interact, so a decision table covers their combinations where EP and BVA only handle one input each."
+      },
+      {
+        "title": "House rules on a whiteboard",
+        "scenario": "A family argues about **who can use the car**. Drawing a grid on the whiteboard — **licence? insured? before 10pm?** — shows the case **nobody had agreed on**.",
+        "detail": "Product owner meeting, permissions for \"Edit invoice\":\nConditions: admin? invoice paid?\nR1 admin, paid → ?\nR2 admin, unpaid → edit\nR3 not admin, paid → no\nR4 not admin, unpaid → no\nThe empty R1 starts the conversation: \"Can admins edit paid invoices?\" PO: \"No — read only.\" Table updated, 4 tests written.",
+        "why": "The whiteboard grid is the decision table; its empty cell (R1) made the ambiguity visible so the product owner could decide."
+      },
+      {
+        "title": "A vending machine",
+        "scenario": "A vending machine reacts to **coins inserted and the button pressed** — and also to **what happened before** (did you already pay?). A grid covers the conditions; the **sequence** needs another tool.",
+        "detail": "Decision table (conditions → action):\n| Enough credit? | Item in stock? | Action |\n| T | T | Dispense |\n| T | F | \"Sold out\", keep credit |\n| F | – | \"Insert coins\" |\nBut \"pay → cancel → refund → pay again\" is a sequence of states.\nFor that, pair it with state transition testing.",
+        "why": "The grid handles the machine's combined conditions; the order of coins, cancels and refunds is a sequence, which state transition testing covers."
       }
     ],
     "context": [

@@ -135,6 +135,26 @@
       }
     ],
     "watchOut": "There's no hook version of this — a function component can't be an error boundary on its own.",
+    "examples": [
+      {
+        "title": "A blown fuse",
+        "scenario": "When one room's **fuse blows**, **that room** goes dark — but the **rest of the house** keeps its power, instead of the whole building going black.",
+        "code": "// The fuse for one room\nclass Fuse extends React.Component {\n  state = { blown: false };\n  static getDerivedStateFromError() { return { blown: true }; } // a fault blows the fuse\n  render() {\n    return this.state.blown ? <p>Kitchen: lights out</p> : this.props.children;\n  }\n}\nconst Toaster = () => { throw new Error(\"short circuit\"); };\n\nfunction App() {\n  return (<>\n    <Fuse><Toaster /></Fuse>\n    <p>Living room: lights on</p>\n  </>);\n}",
+        "why": "`Fuse` is the error boundary and `Toaster` the faulty appliance. The crash flips `blown`, so only the kitchen shows its fallback while the living room keeps rendering."
+      },
+      {
+        "title": "Smoke alarm to the fire station",
+        "scenario": "A smoke alarm **wired to the fire station** doesn't put the fire out. It makes sure **someone who can fix things gets told** straight away.",
+        "code": "class SmokeAlarm extends React.Component {\n  state = { smoke: false };\n  static getDerivedStateFromError() { return { smoke: true }; }\n  // The wire to the fire station: report what happened\n  componentDidCatch(error, info) {\n    console.log(\"Fire station told:\", error.message);\n  }\n  render() {\n    return this.state.smoke ? <p>Fire reported. Help is on the way.</p> : this.props.children;\n  }\n}\nconst Oven = () => { throw new Error(\"oven on fire\"); };\n\nfunction App() {\n  return <SmokeAlarm><Oven /></SmokeAlarm>;\n}",
+        "why": "`getDerivedStateFromError` switches to the fallback; `componentDidCatch` is the wire to the fire station — the place to log the error or send it to a service."
+      },
+      {
+        "title": "A TV showing No signal",
+        "scenario": "When the **cable box fails**, the TV shows **\"No signal\"**: the screen stays on with a clear message, and the **remote still works**.",
+        "code": "class NoSignal extends React.Component {\n  state = { lost: false };\n  static getDerivedStateFromError() { return { lost: true }; }\n  render() { return this.state.lost ? <p>No signal</p> : this.props.children; }\n}\nconst CableBox = () => { throw new Error(\"cable box failed\"); };\n\nfunction App() {\n  const [volume, setVolume] = useState(5);\n  return (<>\n    <NoSignal><CableBox /></NoSignal>\n    {/* Outside the boundary: the remote still works */}\n    <button onClick={() => setVolume(volume + 1)}>Volume: {volume}</button>\n  </>);\n}",
+        "why": "The broken `CableBox` is replaced by the \"No signal\" fallback instead of a blank page, and the volume button outside the boundary keeps working."
+      }
+    ],
     "context": [
       {
         "term": "Class component",
@@ -264,6 +284,26 @@
         "explain": "A reset (like the one `react-error-boundary` offers) works by setting `hasError` back to false with `setState`, so React re-renders and tries the children again."
       }
     ],
+    "examples": [
+      {
+        "title": "Watertight ship compartments",
+        "scenario": "A ship is split into **watertight compartments**. A leak floods **one compartment**, the doors hold, and the **ship keeps sailing**.",
+        "code": "class Bulkhead extends React.Component {\n  state = { flooded: false };\n  static getDerivedStateFromError() { return { flooded: true }; }\n  render() { return this.state.flooded ? <p>{this.props.name}: sealed off</p> : this.props.children; }\n}\nconst Engine = () => <p>Engine room: running</p>;\nconst Hold = () => { throw new Error(\"leak!\"); }; // the leak\n\nfunction App() {\n  // One bulkhead per compartment\n  return (<>\n    <Bulkhead name=\"Engine room\"><Engine /></Bulkhead>\n    <Bulkhead name=\"Cargo hold\"><Hold /></Bulkhead>\n    <p>Ship: still sailing</p>\n  </>);\n}",
+        "why": "Each widget gets its own `Bulkhead` boundary, so the crash in `Hold` is sealed off there while the engine room and the rest of the page carry on."
+      },
+      {
+        "title": "Out-of-order fitting room",
+        "scenario": "If one fitting room's light breaks, you hang an **\"out of order\" sign on that door**. The **corridor stays open**, so customers can walk to another room.",
+        "code": "class OutOfOrder extends React.Component {\n  state = { broken: false };\n  static getDerivedStateFromError() { return { broken: true }; }\n  render() { return this.state.broken ? <p>Room {this.props.room}: out of order</p> : this.props.children; }\n}\nfunction Room({ number }) {\n  if (number === 2) throw new Error(\"light broken\");\n  return <p>Room {number}: free</p>;\n}\nfunction App() {\n  const [room, setRoom] = useState(1);\n  return (<>\n    {[1, 2, 3].map((n) => <button key={n} onClick={() => setRoom(n)}>Room {n}</button>)}\n    <OutOfOrder key={room} room={room}><Room number={room} /></OutOfOrder>\n  </>);\n}",
+        "why": "Each room (a page) gets its own sign — `key={room}` gives every door a fresh boundary — and the corridor buttons sit outside it, so room 2 never blocks the others."
+      },
+      {
+        "title": "Vending machine reset button",
+        "scenario": "When a vending machine **jams**, you **press reset** and **try again**, instead of waiting for the engineer to come and unplug it.",
+        "code": "const machine = { coinStuck: true };\nfunction Snack() {\n  if (machine.coinStuck) throw new Error(\"jammed\");\n  return <p>Here's your snack</p>;\n}\nclass Vending extends React.Component {\n  state = { jammed: false };\n  static getDerivedStateFromError() { return { jammed: true }; }\n  // The reset button: clear the jam, then try again\n  reset = () => { machine.coinStuck = false; this.setState({ jammed: false }); };\n  render() {\n    if (!this.state.jammed) return this.props.children;\n    return <button onClick={this.reset}>Jammed: press reset</button>;\n  }\n}\nfunction App() { return <Vending><Snack /></Vending>; }",
+        "why": "The fallback carries the reset button: it clears the cause and sets `jammed` back to false, so the boundary renders `Snack` again — what `react-error-boundary`'s reset gives you."
+      }
+    ],
     "context": [
       {
         "term": "Choosing where to put boundaries",
@@ -389,6 +429,26 @@
       }
     ],
     "watchOut": "An uncaught error in a click handler only appears in the browser console. The user sees nothing — the button just silently doesn't work.",
+    "examples": [
+      {
+        "title": "A plate dropped in the kitchen",
+        "scenario": "A waiter **drops a plate** in the kitchen. The restaurant's **fire alarm won't notice**, so the waiter must come and **tell you**: \"sorry, that dish is delayed.\"",
+        "code": "function Table() {\n  const [note, setNote] = useState(\"\");\n  function serveDish() {\n    try {\n      throw new Error(\"plate dropped\"); // happens in a click, not while rendering\n    } catch (e) {\n      // The alarm (error boundary) never hears this, so the waiter tells you\n      setNote(\"Sorry, that dish is delayed.\");\n    }\n  }\n  return (<>\n    <button onClick={serveDish}>Serve dish</button>\n    <p>{note}</p>\n  </>);\n}",
+        "why": "The click handler is the kitchen: its errors never reach an error boundary. `try`/`catch` is the waiter, catching the dropped plate and putting a message on screen."
+      },
+      {
+        "title": "A parcel lost after closing",
+        "scenario": "The shop's **security guard only watches during opening hours**. A parcel that goes missing **after closing** isn't noticed unless someone **reports it** the next morning.",
+        "code": "class Guard extends React.Component {\n  state = { alarm: false };\n  static getDerivedStateFromError() { return { alarm: true }; }\n  render() { return this.state.alarm ? <p>Guard: parcel reported missing</p> : this.props.children; }\n}\nfunction Parcel() {\n  const [lost, setLost] = useState(null);\n  useEffect(() => {\n    // After closing: a timer the guard never watches\n    setTimeout(() => setLost(new Error(\"parcel missing\")), 1000);\n  }, []);\n  if (lost) throw lost; // report it during opening hours (render)\n  return <p>Parcel: on its way…</p>;\n}\nfunction App() { return <Guard><Parcel /></Guard>; }",
+        "why": "Rendering is opening hours; the `setTimeout` runs after closing, so the guard misses it. Saving the error in state and throwing it during render hands it to the boundary."
+      },
+      {
+        "title": "A lifeguard with a cramp",
+        "scenario": "A **lifeguard gets a cramp** mid-rescue. They **can't rescue themselves**, so the **lifeguard on the next tower** has to swim out.",
+        "code": "class Lifeguard extends React.Component {\n  state = { rescue: false };\n  static getDerivedStateFromError() { return { rescue: true }; }\n  render() {\n    const { fallback, children } = this.props;\n    return this.state.rescue ? fallback() : children; // fallback() = the rescue itself\n  }\n}\nconst Swimmer = () => { throw new Error(\"swimmer in trouble\"); };\nconst cramp = () => { throw new Error(\"lifeguard cramp\"); }; // a fallback that crashes\nfunction App() {\n  return <Lifeguard fallback={() => <p>Next tower: both rescued</p>}>\n    <Lifeguard fallback={cramp}><Swimmer /></Lifeguard>\n  </Lifeguard>;\n}",
+        "why": "The inner boundary's fallback crashes, and a boundary can't catch its own error. It travels up to the outer boundary — the next tower — which shows its fallback."
+      }
+    ],
     "context": [
       {
         "term": "Why boundaries miss some errors",
@@ -521,6 +581,26 @@
         "explain": "Hooks inside a custom hook follow the same rules as anywhere else: list every value the effect uses (`url`) so it re-runs when it changes."
       }
     ],
+    "examples": [
+      {
+        "title": "Two identical light switches",
+        "scenario": "Two light switches of **the same model**: one design, but **each switch controls its own lamp**, so flicking one never turns off the other.",
+        "code": "// One switch design...\nfunction useSwitch() {\n  const [on, setOn] = useState(false);\n  return [on, () => setOn(!on)];\n}\n// ...fitted to two lamps\nfunction Lamp({ room }) {\n  const [on, flick] = useSwitch(); // each lamp gets its own switch state\n  return <button onClick={flick}>{room} lamp: {on ? \"on\" : \"off\"}</button>;\n}\nfunction App() {\n  return <><Lamp room=\"Hall\" /><Lamp room=\"Bedroom\" /></>;\n}",
+        "why": "`useSwitch` is the switch design, written once. Each `Lamp` that calls it gets its own `on` state, so clicking the hall lamp never changes the bedroom one."
+      },
+      {
+        "title": "A thermostat with its own wiring",
+        "scenario": "You can **install a thermostat in any room**. It comes with **its own sensor and wiring**, and when you remove it, **the wiring comes out with it**.",
+        "code": "// The thermostat: brings its own sensor (listener) and wiring\nfunction useWindowWidth() {\n  const [width, setWidth] = useState(window.innerWidth);\n  useEffect(() => {\n    const sense = () => setWidth(window.innerWidth);\n    window.addEventListener(\"resize\", sense); // install the sensor\n    return () => window.removeEventListener(\"resize\", sense); // remove the wiring\n  }, []);\n  return width;\n}\nfunction App() {\n  const width = useWindowWidth(); // install it in any component\n  return <p>{width}px wide: {width < 600 ? \"phone layout\" : \"wide layout\"}</p>;\n}",
+        "why": "The hook bundles the state, the listener (sensor) and its cleanup (removing the wiring), so any component gets a live width with one line."
+      },
+      {
+        "title": "A lift that waits",
+        "scenario": "A lift **waits a few seconds after the last person** steps in before the doors close, instead of **closing on every single passenger**.",
+        "code": "function useSettled(value, wait) { // the lift waits for quiet\n  const [settled, setSettled] = useState(value);\n  useEffect(() => {\n    const doors = setTimeout(() => setSettled(value), wait); // start the countdown\n    return () => clearTimeout(doors); // someone stepped in: hold the doors\n  }, [value, wait]);\n  return settled;\n}\nfunction App() {\n  const [text, setText] = useState(\"\");\n  const search = useSettled(text, 500);\n  return (<>\n    <input value={text} onChange={(e) => setText(e.target.value)} placeholder=\"Type…\" />\n    <p>Searching for: {search}</p>\n  </>);\n}",
+        "why": "Each keystroke is a passenger: it cancels the countdown and starts a new one. Only after 500 ms of quiet does `search` update — the doors close once."
+      }
+    ],
     "context": [
       {
         "term": "Shares logic, not data",
@@ -648,6 +728,26 @@
       }
     ],
     "watchOut": "Two components calling `useLocalStorage(\"theme\")` don't see each other's changes until they read storage again.",
+    "examples": [
+      {
+        "title": "Phone signal bars",
+        "scenario": "The **signal-bars icon** keeps **watching the network** for you, and the rest of the phone just **glances at the bars**.",
+        "code": "// The signal bars: watch the browser's network status for you\nfunction useOnline() {\n  const [online, setOnline] = useState(navigator.onLine);\n  useEffect(() => {\n    const up = () => setOnline(true), down = () => setOnline(false);\n    window.addEventListener(\"online\", up);\n    window.addEventListener(\"offline\", down);\n    return () => { window.removeEventListener(\"online\", up); window.removeEventListener(\"offline\", down); };\n  }, []);\n  return online;\n}\nfunction App() {\n  const online = useOnline(); // just glance at the bars\n  return <p>{online ? \"Connected\" : \"No signal: you're offline\"}</p>;\n}",
+        "why": "`useOnline` wraps a browser feature — the online/offline events — so components just read `online` and never handle the listeners themselves."
+      },
+      {
+        "title": "Two copies of a notebook",
+        "scenario": "You and a friend buy **the same notebook model**. Writing in yours doesn't make the words appear in theirs — you **each own a separate copy**.",
+        "code": "// The same notebook model...\nfunction useNotebook() {\n  const [items, setItems] = useState([]);\n  return [items, (item) => setItems([...items, item])];\n}\n// ...but each component buys its own copy\nfunction AddButton() {\n  const [, write] = useNotebook();\n  return <button onClick={() => write(\"socks\")}>Add socks</button>;\n}\nfunction CartBadge() {\n  const [items] = useNotebook();\n  return <p>Cart: {items.length}</p>; // stays 0: a different notebook\n}\nfunction App() { return <><AddButton /><CartBadge /></>; }",
+        "why": "Each call to `useNotebook` creates its own `items`. The hook shares the logic, not the data — to share the cart, use context or lift the state up."
+      },
+      {
+        "title": "Bakery queue tickets",
+        "scenario": "At a bakery, staff **serve tickets in order**. If someone **skips taking a ticket** on some days, **everyone after them** gets the wrong turn.",
+        "code": "// Every customer takes a ticket, in the same order, every visit\nfunction useTicket() {\n  const [served, setServed] = useState(false);\n  return [served, () => setServed(true)];\n}\nfunction Bakery() {\n  // ✗ if (busy) useTicket();  a skipped ticket shifts everyone after it\n  const [anaServed, serveAna] = useTicket(); // ticket 1, always\n  const [benServed, serveBen] = useTicket(); // ticket 2, always\n  return (<>\n    <button onClick={serveAna}>Ana: {anaServed ? \"served\" : \"waiting\"}</button>\n    <button onClick={serveBen}>Ben: {benServed ? \"served\" : \"waiting\"}</button>\n  </>);\n}",
+        "why": "React matches hook calls by their order, like tickets. Calling a custom hook inside an `if` can skip a ticket, so later hooks get the wrong state; always call them."
+      }
+    ],
     "context": [
       {
         "term": "Linter",

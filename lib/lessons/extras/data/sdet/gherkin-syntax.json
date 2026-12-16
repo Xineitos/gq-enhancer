@@ -96,6 +96,26 @@
       }
     ],
     "watchOut": "Scenarios must not depend on each other — each should set up its own context with `Given`.",
+    "examples": [
+      {
+        "title": "Making a cup of tea",
+        "scenario": "Making tea is three moments: **the kettle has boiled** (the setup), **you pour it on the tea bag** (the action), and **the tea turns brown** (the result).",
+        "code": "# The same three moments, written in Gherkin\nFeature: Making tea\n  Anyone can make a cup of tea from the kitchen\n\n  Scenario: Tea brews with boiled water\n    # the setup\n    Given the kettle has boiled\n    # the action\n    When I pour the water on a tea bag\n    # the result\n    Then the tea turns brown\n    # more result\n    And it is hot enough to drink",
+        "why": "`Given` is the boiled kettle, `When` is pouring, `Then` is the brown tea. `And` adds another result without repeating `Then`."
+      },
+      {
+        "title": "Booking a restaurant table",
+        "scenario": "You book a table and get **a confirmation text**, **a reminder the day before** — **but no deposit** is taken from your card.",
+        "code": "# Continue a step type with And and But\nFeature: Table booking\n\n  Scenario: Booking a table for two with no deposit\n    Given the restaurant has a free table at 19:00\n    When I book it for 2 people\n    Then I receive a confirmation text\n    And I get a reminder the day before\n    But no deposit is charged to my card",
+        "why": "The confirmation, reminder and \"no deposit\" are all results, so `And` and `But` continue the `Then`. `But` reads naturally for the thing that does not happen."
+      },
+      {
+        "title": "Recipe cards that stand alone",
+        "scenario": "A recipe card that says **\"use the dough from the last card\"** is useless if you only picked that one card. Each card should list **its own ingredients**.",
+        "code": "# Bad: relies on another scenario having run first\nScenario: Remove an item\n  # which basket?\n  When I remove \"Mouse\" from the basket\n\n# Good: sets up its own basket with Given\nScenario: Remove an item from a two-item basket\n  Given my basket contains \"Laptop\" and \"Mouse\"\n  When I remove \"Mouse\" from the basket\n  Then my basket contains only \"Laptop\"",
+        "why": "The `Given` is the card's own ingredient list. With it, the scenario works when run alone, filtered by tag, in parallel or in any order."
+      }
+    ],
     "context": [
       {
         "term": "`Given` / `When` / `Then`",
@@ -183,6 +203,26 @@
       }
     ],
     "watchOut": "If only some scenarios need a step, it doesn't belong in Background — put it in those scenarios.",
+    "examples": [
+      {
+        "title": "Warm-up before every lesson",
+        "scenario": "At a swimming club **every lesson starts with the same warm-up**. It happens before **each** lesson, not once at the start of the term.",
+        "code": "# The warm-up runs before EACH scenario\nFeature: Swimming lessons\n\n  Background:\n    # the warm-up\n    Given I am signed in as a club member\n\n  Scenario: Book a beginner lesson\n    When I book \"Beginners, Monday 6pm\"\n    Then the lesson appears in my bookings\n\n  Scenario: Cancel a lesson\n    Given I have booked \"Beginners, Monday 6pm\"\n    When I cancel it\n    Then my bookings are empty",
+        "why": "The `Background` is the warm-up: its `Given` runs before each of the two scenarios, so both start signed in without repeating the step."
+      },
+      {
+        "title": "Only what every guest needs",
+        "scenario": "Everyone at the pool **showers before swimming**. Only **divers** need the **diving-board key** — handing it to every swimmer wastes time.",
+        "code": "# Background: only steps EVERY scenario needs\nFeature: Pool sessions\n\n  Background:\n    # everyone showers\n    Given I have a valid pool pass\n\n  Scenario: Join a lane swim\n    When I join the 7am lane swim\n    Then I get a lane number\n\n  Scenario: Book the diving board\n    # only divers need this\n    Given I hold a diving certificate\n    When I book the board for 30 minutes\n    Then the booking is confirmed",
+        "why": "The pool pass is needed by both scenarios, so it's in `Background`. The diving certificate only matters to one, so it stays in that scenario."
+      },
+      {
+        "title": "A short safety announcement",
+        "scenario": "Before each flight the crew gives a **short safety briefing**. If it lasted twenty minutes, passengers would **forget what mattered** before take-off.",
+        "code": "# Keep Background to the few lines everyone needs\nFeature: Seat selection\n\n  Background:\n    Given I have a booking for flight BA117\n    And I am signed in\n\n  Scenario: Choose a window seat\n    When I choose seat 14A\n    Then my boarding pass shows seat 14A",
+        "why": "Two lines of `Background` is the short briefing: a reader keeps them in mind while reading each scenario, instead of scrolling back through a long block."
+      }
+    ],
     "context": [
       {
         "term": "Background in action",
@@ -264,6 +304,26 @@
         "why": "You can have several Examples blocks, each with its own tags, for example to separate smoke data from full data."
       }
     ],
+    "examples": [
+      {
+        "title": "Postage by weight",
+        "scenario": "The post office has **one way** to price a parcel — weigh it, read the chart — and a **chart of weights and prices**. Same steps, different parcels.",
+        "code": "# One set of steps, one run per row\nScenario Outline: Postage is priced by weight\n  Given a parcel weighing <grams> grams\n  When I ask for the postage price\n  Then the price is <price>\n\n  Examples:\n    | grams | price |\n    | 100   | £1.35 |\n    | 750   | £2.85 |\n    | 2000  | £4.10 |",
+        "why": "The steps are the way of pricing; the `Examples` table is the chart. Each row fills `<grams>` and `<price>` and becomes its own run — three here."
+      },
+      {
+        "title": "Ski-lift pass prices",
+        "scenario": "A ski-lift desk has one **price list** for valid ages and a separate **list of passes it refuses**. Same desk, two lists.",
+        "code": "# Several Examples blocks, each with its own tag\nScenario Outline: Lift pass for a given age\n  When a skier aged <age> buys a day pass\n  Then the result is \"<result>\"\n\n  @valid\n  Examples: priced passes\n    | age | result |\n    | 8   | £25    |\n    | 30  | £45    |\n\n  @invalid\n  Examples: refused\n    | age | result      |\n    | -1  | Invalid age |",
+        "why": "Each `Examples` block is one list at the desk. The tags let you run only `@valid` rows or only `@invalid` rows."
+      },
+      {
+        "title": "A mail-merge letter",
+        "scenario": "One **welcome letter** template, one **address list**. Mail merge prints **one letter per row**, swapping in each person's name.",
+        "code": "# Placeholders in <angle brackets> come from the table\nScenario Outline: New members are greeted by name\n  Given a new member called \"<name>\"\n  When their welcome email is sent\n  Then it starts with \"Dear <name>,\"\n\n  Examples:\n    | name  |\n    | Ana   |\n    | Bo    |\n    | Chidi |",
+        "why": "The outline is the letter template and the table is the address list. `<name>` is replaced in every step, giving three scenario runs, one per row."
+      }
+    ],
     "context": [
       {
         "term": "Placeholder",
@@ -343,6 +403,26 @@
         ],
         "correct": 0,
         "why": "`Example:` is a synonym for `Scenario:`, so it behaves exactly the same."
+      }
+    ],
+    "examples": [
+      {
+        "title": "A shopping list",
+        "scenario": "You hand someone a **shopping list**: two columns, **item and quantity**. It belongs to the one errand \"go to the shop\".",
+        "code": "# A data table: structured data for the ONE step above it\nScenario: Pay for the weekly shop\n  Given my basket contains:\n    | item    | qty |\n    | Milk    | 2   |\n    | Bread   | 1   |\n    | Apples  | 6   |\n  When I pay by card\n  Then I am charged £6.40",
+        "why": "The table is the shopping list, attached to `my basket contains:` only. The step definition receives all the rows as one argument."
+      },
+      {
+        "title": "A note stapled to a form",
+        "scenario": "With your form you **staple a printed note**. The office reads it **exactly as written**, line by line.",
+        "code": "# A doc string: a multi-line block passed as-is\nScenario: Order with a coupon through the API\n  When I POST to \"/orders\" with body:\n    \"\"\"\n    {\n      \"items\": [\"SKU-55\"],\n      \"coupon\": \"SPRING10\"\n    }\n    \"\"\"\n  Then the response status is 201",
+        "why": "The text between the `\"\"\"` lines is the stapled note: passed to the step exactly as written, which suits a JSON request body."
+      },
+      {
+        "title": "Club rules and pencil notes",
+        "scenario": "A club handbook lists **rules**, each with **examples** under it. Pencil **notes in the margin** help the reader but aren't part of the rules.",
+        "code": "# A comment: notes for readers, ignored by Cucumber\nFeature: Library loans\n\n  Rule: Members may borrow up to 5 books\n\n    Example: Borrowing a fifth book\n      Given I have 4 books on loan\n      When I borrow \"Dune\"\n      # TODO: check what happens with reserved books\n      Then I have 5 books on loan\n    Example: Borrowing a sixth book is refused\n      Given I have 5 books on loan\n      When I borrow \"Emma\"\n      Then I see \"Loan limit reached\"",
+        "why": "`Rule:` is the handbook rule grouping its examples (`Example:` is just `Scenario:`). The `#` line is a pencil note, never run."
       }
     ],
     "context": [
@@ -428,6 +508,26 @@
         ],
         "correct": 2,
         "why": "Gherkin uses business language so stakeholders can read it. Technical detail makes it unreadable to them."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Telling the taxi where to go",
+        "scenario": "You tell a taxi \"**to the station**\", not \"left at the bakery, right at the bank\". If the **bakery closes**, the turn-by-turn directions are useless — the station hasn't moved.",
+        "code": "# Imperative: turn-by-turn directions (brittle)\nWhen I click the \"#email\" field\nAnd I type \"ana@test.com\"\nAnd I click the \"#password\" field\nAnd I type \"Secret123\"\nAnd I click the \"Sign in\" button\n\n# Declarative: the destination\nWhen Ana signs in with her valid password",
+        "why": "The clicks are turn-by-turn directions: renaming `#email` breaks them. The declarative step names the destination, and the step code handles the route."
+      },
+      {
+        "title": "A referee's replay",
+        "scenario": "The video referee **reviews one incident at a time**. If a replay showed three fouls at once, you couldn't tell **which one** the decision was about.",
+        "code": "# Two actions: which one caused the failure?\nScenario: Basket changes\n  Given my basket contains \"Laptop\"\n  When I add \"Mouse\"\n  And I remove \"Laptop\"\n  # One When per scenario: one incident per replay\n  Then the total is £20\nScenario: Removing an item updates the total\n  Given my basket contains \"Laptop\" and \"Mouse\"\n  When I remove \"Laptop\"\n  Then the total is £20",
+        "why": "Each scenario is a replay. With one `When`, a failure points at one action; two actions in one scenario hide which one broke."
+      },
+      {
+        "title": "Real amounts in a recipe",
+        "scenario": "\"Add **some sugar**\" can't be followed or checked. \"Add **200 g of sugar**\" can — anyone gets the same cake.",
+        "code": "# Vague: what is \"some\", what is \"a discount\"?\nScenario: Big orders get a discount\n  Given a basket with some items\n  # Concrete: anyone can check this\n  Then a discount is applied\nScenario: Orders over £100 get 10% off\n  Given my basket is worth £120\n  When I go to checkout\n  Then a discount of £12 is applied",
+        "why": "`£120` and `£12` are the 200 g of sugar: concrete data that a product owner can confirm and a test can assert exactly."
       }
     ],
     "context": [

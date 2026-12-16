@@ -90,6 +90,26 @@
         "why": "Correlation captures values the server generates, such as tokens, and reuses them in later requests."
       }
     ],
+    "examples": [
+      {
+        "title": "A cloakroom ticket",
+        "scenario": "At a cloakroom you get a **fresh ticket** every visit, and you collect your coat by handing back **that ticket**. A photocopy of last week's ticket gets you nothing.",
+        "code": "# Handing in the coat: GET /login gives out a fresh ticket\n<input type=\"hidden\" name=\"csrf\" value=\"a81f\">\n\n# Keep the ticket: Regex Extractor on GET /login\n#   csrf = name=\"csrf\" value=\"(.+?)\"\n\n# Collecting the coat: POST /login\ncsrf=b7e2       ← last week's photocopy (recorded) → 403 invalid CSRF token\ncsrf=${csrf}    ← today's ticket                   → 200 OK",
+        "why": "The ticket is the CSRF token. GET /login hands it out, the extractor keeps it in `${csrf}`, and POST /login hands back this user's own ticket."
+      },
+      {
+        "title": "A parcel tracking number",
+        "scenario": "When you post a parcel you get a **tracking number** for it. To see where it is, you type in **that number**, not one from someone else's receipt yesterday.",
+        "code": "# Posting the parcel: the server writes your tracking number\nPOST /api/orders   → {\"orderId\": 98213, \"status\": \"NEW\"}\n\n# Keep the receipt: JSON Extractor on POST /api/orders\n#   orderId = $.orderId\n\n# Tracking it\nGET /api/orders/41007/status       ← yesterday's receipt (recorded) → 404\nGET /api/orders/${orderId}/status  ← your own number                → 200 NEW",
+        "why": "The tracking number is the order ID created during the test. Capturing it from the POST that created it lets each user track their own order."
+      },
+      {
+        "title": "Quoting the board position",
+        "scenario": "In a board game each move must quote the **current board position**. The referee checks it: quote an **old position** and the move is rejected.",
+        "code": "# Each page is a new board position handed out by the server\nGET /checkout.aspx → __VIEWSTATE=dDwtMTA4..., __EVENTVALIDATION=/wEWAg...\n\n# Note the position on every page (two extractors)\n#   viewState       = name=\"__VIEWSTATE\" value=\"(.+?)\"\n#   eventValidation = name=\"__EVENTVALIDATION\" value=\"(.+?)\"\n\n# The move quotes the current position\nPOST /checkout.aspx  __VIEWSTATE=${viewState}&__EVENTVALIDATION=${eventValidation}\n\n# Recorded (old) position → \"Invalid postback or callback argument\"",
+        "why": "The board position is the view state each page sends. Extracting it on every page means each POST quotes the position the server just gave."
+      }
+    ],
     "context": [
       {
         "term": "Correlation, in plain words",
@@ -175,6 +195,26 @@
         ],
         "correct": 1,
         "why": "Regular expressions work on any text, including headers. JSON, XPath2 and CSS Selector need a JSON, XML or HTML body."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Reading a labelled box",
+        "scenario": "To find someone's date of birth on a form, you go straight to the **box labelled** \"Date of birth\". You don't scan the whole page for anything that looks like a date.",
+        "code": "# The form, with labelled boxes (login API response)\n{\"data\": {\"accessToken\": \"eyJhbGciOi...\", \"expiresIn\": 900}}\n\n# Go straight to the box labelled data → accessToken\nJSON Extractor\n  Names of created variables: token\n  JSON Path expressions:      $.data.accessToken\n  Default Values:             TOKEN_NOT_FOUND\n\n# → token = eyJhbGciOi...\nHTTP Header Manager: Authorization = Bearer ${token}",
+        "why": "The labelled box is the JSON field. `$.data.accessToken` reads it by its place in the JSON, which is clearer and safer than a regex over the whole body."
+      },
+      {
+        "title": "Number on the envelope",
+        "scenario": "The **reference number** is written on the **outside of the envelope**, not in the letter. So you read the envelope instead of opening the letter.",
+        "code": "# The envelope (response headers); the letter (body) is empty\nHTTP/1.1 302 Found\nLocation: https://shop.test/cart/48213\n\n# Read the envelope, not the letter\nRegular Expression Extractor\n  Field to check:      Response Headers\n  Regular Expression:  Location: .*/cart/(\\d+)\n  Template:            $1$\n  Default Value:       CART_NOT_FOUND\n\n# → cartId = 48213",
+        "why": "The envelope is the response headers. Setting Field to check to Response Headers lets the regex read the cart ID from `Location`, where the body never shows it."
+      },
+      {
+        "title": "Straight to the postcode",
+        "scenario": "A postal address always has the same layout, so you go straight to the **postcode line**, however long or oddly written the rest is.",
+        "code": "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\">\n  <soap:Body>\n    <ns2:createOrderResponse xmlns:ns2=\"http://wh.example/\">\n      <ns2:orderId>98213</ns2:orderId>   <!-- the postcode line -->\n    </ns2:createOrderResponse>\n  </soap:Body>\n</soap:Envelope>\n\nXPath2 Extractor: //*:orderId/text()   →  orderId = 98213",
+        "why": "The SOAP envelope is the address and `orderId` is the postcode line. `//*:orderId` goes straight to it, whatever the namespace prefix or nesting."
       }
     ],
     "context": [
@@ -268,6 +308,26 @@
       }
     ],
     "watchOut": "Greedy `(.+)` runs on to the last possible match and swallows extra text. Use lazy `(.+?)` instead.",
+    "examples": [
+      {
+        "title": "Looking for Mr.",
+        "scenario": "You ask a helper to find \"**Mr.**\" on a guest list, but they read the dot as \"**any letter**\". So they tick \"Mrs Lee\" first, the wrong guest.",
+        "code": "# The guest list (response text)\nGuests: Mrs Lee, Mr. Kai\n\n# Dot unescaped = \"any letter\", so \"Mrs\" counts too\nMr. (\\w+)     → $1$ = Lee   (wrong guest)\n\n# Escaped dot = a real dot\nMr\\. (\\w+)    → $1$ = Kai",
+        "why": "The guest list is the response. An unescaped `.` matches any character, so \"Mrs\" slipped through; `\\.` makes it a literal dot and finds Kai."
+      },
+      {
+        "title": "Cutting the ribbon short",
+        "scenario": "You ask for ribbon from the start to the **next** red mark. A greedy helper keeps going to the **last** red mark and hands you far too much.",
+        "code": "# The ribbon (response); every quote is a red mark\n<input name=\"csrf\" value=\"a81f\"><input name=\"cart\" value=\"7\">\n\n# Greedy: runs on to the LAST quote it can find\nvalue=\"(.+)\"    → a81f\"><input name=\"cart\" value=\"7\n\n# Lazy: stops at the NEXT quote\nvalue=\"(.+?)\"   → a81f",
+        "why": "The quotes are the red marks. Greedy `(.+)` runs to the last one and swallows the cart field; lazy `(.+?)` stops at the next one and gives just the token."
+      },
+      {
+        "title": "Blanks marked NOT GIVEN",
+        "scenario": "On a paper form, blanks get stamped \"**NOT GIVEN**\" instead of left empty. Anyone reading it knows the answer was **missing**, not lost later.",
+        "code": "# Blank left empty: you can't tell missing from broken\nPOST /checkout  csrf=${csrf}           → 403 Forbidden\n\n# Blank stamped (Default Value: CSRF_NOT_FOUND)\nPOST /checkout  csrf=CSRF_NOT_FOUND    → 403 Forbidden\n\n# The stamp shows the extractor found nothing, not a server bug",
+        "why": "The stamp is the default value. When the match fails, `CSRF_NOT_FOUND` appears in the request, pointing straight at the extractor instead of the server."
+      }
+    ],
     "context": [
       {
         "term": "Capture group and `$1$`",
@@ -359,6 +419,26 @@
         "why": "The thread number tells you which virtual user hit the problem, which helps when only some users fail."
       }
     ],
+    "examples": [
+      {
+        "title": "Cashier checks the receipt",
+        "scenario": "A cashier checks the **receipt** before handing it over. If the **order number is missing**, they say so right away, not when you come back to collect.",
+        "code": "import groovy.json.JsonSlurper\n\n// The cashier reads the receipt before handing it over\ndef receipt = new JsonSlurper().parseText(prev.getResponseDataAsString())\ndef orderNumber = receipt?.data?.orderId\nif (orderNumber) {\n    vars.put(\"orderId\", orderNumber.toString())   // number on it: hand it over\n} else {\n    // No number: say so now, not at collection time\n    prev.setSuccessful(false)\n    prev.setResponseMessage(\"No orderId, status=${receipt?.status}\")\n}",
+        "why": "The receipt is the JSON response. Failing this sample when `orderId` is missing reports the problem at the till, with the server's status, not in a later step."
+      },
+      {
+        "title": "Code on the envelope",
+        "scenario": "You check the **outside of an envelope** for a reference code, whether it's written in capitals or not. If there's none, you say clearly \"**no code**\".",
+        "code": "// Look at the outside of the envelope (headers), any capitals\ndef envelope = prev.getResponseHeaders()\ndef code = (envelope =~ /(?i)X-Auth-Token:\\s*(\\S+)/)\nif (code.find()) {\n    vars.put(\"authToken\", code.group(1))      // reference code found\n} else {\n    prev.setSuccessful(false)                   // say clearly: no code\n    prev.setResponseMessage(\"X-Auth-Token header missing\")\n}",
+        "why": "The envelope is the response headers. `(?i)` ignores capitals, `group(1)` is the code, and the else branch is the clear \"no code\"."
+      },
+      {
+        "title": "The lost-property book",
+        "scenario": "A **lost-property book** records who reported each item and what the desk saw. Read back, a **pattern** jumps out: every report comes from the same floor.",
+        "code": "// Each failure goes in the book: who, and what the desk saw\nif (!(prev.getResponseDataAsString() =~ /name=\"csrf\"/)) {\n    prev.setSuccessful(false)\n    prev.setResponseMessage(\"CSRF token not found\")\n    log.error(\"No CSRF for ${vars.get('username')}, HTTP ${prev.getResponseCode()}\")\n}\n// ERROR No CSRF for perf17@shop.test, HTTP 200\n// ERROR No CSRF for perf42@shop.test, HTTP 200\n// The pattern: both accounts are locked and see a different page",
+        "why": "`log.error` is the book entry, with the user and the HTTP status. Read back together, the entries show the failures are locked test accounts, not the script."
+      }
+    ],
     "context": [
       {
         "term": "`=~` and `m.group(1)`",
@@ -439,6 +519,26 @@
         "why": "JMeter variables are stored as strings. `as int` turns the count into a number so it can be compared and used with `nextInt`."
       }
     ],
+    "examples": [
+      {
+        "title": "Drawing a numbered ball",
+        "scenario": "You **draw a numbered ball** from a bag, then fetch the **prize with that number**. Two steps, one draw.",
+        "code": "# The bag holds balls 1..N (productId_matchNr = 30)\n# Draw a ball:          __Random(1,30)      → e.g. 7\n# Fetch prize number 7:  __V(productId_7)   → 117\n\nGET /product/${__V(productId_${__Random(1,${productId_matchNr})})}\n\n# → GET /product/117",
+        "why": "`__Random` is drawing the ball and `__V` is fetching the prize with that number, so a random product is picked in one line with no script."
+      },
+      {
+        "title": "An empty hotel brochure",
+        "scenario": "You pick a **random hotel** from the travel agent's brochure. If the brochure is **empty** this time, you don't book \"nothing\": you stay home.",
+        "code": "// How many hotels are in the brochure? (no brochure = 0)\nint hotels = (vars.get(\"hotelId_matchNr\") ?: \"0\") as int\nif (hotels == 0) {\n    vars.put(\"hasHotel\", \"false\")            // empty brochure: stay home\n} else {\n    vars.put(\"hasHotel\", \"true\")             // pick one, 1..hotels\n    vars.put(\"hotelId\", vars.get(\"hotelId_\" + (new Random().nextInt(hotels) + 1)))\n}\n// If Controller around booking: ${__groovy(vars.get(\"hasHotel\") == \"true\")}",
+        "why": "The brochure is the list of matches. Checking `matchNr` first means an empty search skips booking (staying home) instead of booking with an empty ID."
+      },
+      {
+        "title": "Everyone at one shelf",
+        "scenario": "If every shopper goes to the **same shelf**, the stacker never visits the stockroom. **Spread them out** and you see how the stockroom really copes.",
+        "detail": "1. Before: all 200 users open productId_1, the same shelf. One cached row serves everyone.\n2. After: each user picks one of the 30 products at random.\n3. That is about 200 ÷ 30 ≈ 7 users per product.\n4. Many pages now miss the cache and go to the database, the stockroom.\n5. Product page p95 rises from 120 ms to 480 ms, much closer to production.",
+        "why": "The shelf is one product's cached data. Random picks spread users across 30 products, so the database is tested the way real shoppers use it."
+      }
+    ],
     "context": [
       {
         "term": "`as int`",
@@ -517,6 +617,26 @@
         ],
         "correct": 1,
         "why": "Earlier requests also need the value, so it must be extracted at its first appearance in a response."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Following muddy footprints",
+        "scenario": "You find **muddy footprints** in the hall and follow them **backwards** through the house to the door where they began.",
+        "detail": "1. The footprint: the diff shows `sid=8f3a9c` changes between recordings.\n2. Follow it back: in View Results Tree, search for `8f3a9c` in response bodies and headers.\n3. The door: the first hit is the `Set-Cookie` header of GET /home.\n4. Every later hit is a request that walks it further in.\n5. Extract it at GET /home, where the footprints begin.",
+        "why": "The footprints are the changing value. Searching back to its first appearance finds the response to extract it from, so every later request gets it fresh."
+      },
+      {
+        "title": "The right screwdriver",
+        "scenario": "You pick the **screwdriver that fits** the screw head, flat, cross or hex. Using one tool for everything strips the screws.",
+        "code": "# Four screw heads, four screwdrivers\n{\"data\":{\"token\":\"abc\"}}          → JSON Extractor  $.data.token\nHTML input name=\"csrf\" value=abc  → CSS Selector    input[name=csrf], attr value\nLocation: /cart/48213 (header)   → Regex           /cart/(\\d+)\nSOAP <orderId>98213</orderId>     → XPath2          //*:orderId/text()",
+        "why": "Each response format is a screw head and each extractor a screwdriver. Matching them keeps scripts simple and sturdy, where regex for everything breaks easily."
+      },
+      {
+        "title": "Ten guests, one key card",
+        "scenario": "Ten people share **one hotel key card**. The hotel thinks they're **one guest**, so their room-service orders get mixed up.",
+        "detail": "1. The shared card: the recorder saved `Cookie: JSESSIONID=...` in the HTTP Header Manager.\n2. All 10 threads send that same session.\n3. The server sees one guest, so it logs users out or mixes up their carts.\n4. Fix: delete the Cookie line and add an HTTP Cookie Manager, so each thread gets its own card.",
+        "why": "The key card is the hard-coded session. One user passes; ten users clash on it. A Cookie Manager gives each thread its own session."
       }
     ],
     "context": []

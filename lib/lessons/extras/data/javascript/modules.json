@@ -138,6 +138,26 @@
       }
     ],
     "watchOut": "Named imports need the exact exported name — a typo or wrong capital letter fails. Use `as` for a different local name.",
+    "examples": [
+      {
+        "title": "The office toolbox",
+        "scenario": "The office has a shared toolbox. You **sign out just the screwdriver and the tape measure, by name**, not the whole box, so everyone knows what you took.",
+        "code": "// toolbox.js\n//   export const screwdriver = \"🪛\";\n//   export const tapeMeasure = \"📏\";\n//   export const hammer = \"🔨\";\nconst toolbox = { screwdriver: \"🪛\", tapeMeasure: \"📏\", hammer: \"🔨\" };\n\n// myDesk.js: sign out two tools, by name\n//   import { screwdriver, tapeMeasure } from \"./toolbox.js\";\nconst { screwdriver, tapeMeasure } = toolbox; // stands in for the import\n\nconsole.log(`Signed out: ${screwdriver} ${tapeMeasure}`); // Signed out: 🪛 📏",
+        "why": "`toolbox.js` is the toolbox and each named export is a tool. The `{ }` list is the sign-out sheet: exact names of what this file uses."
+      },
+      {
+        "title": "Two classmates called Sam",
+        "scenario": "Two classmates are **both called Sam**. The teacher calls one **\"Sam B.\"** and the other **\"Sam K.\"** so nobody gets confused.",
+        "code": "// classB.js   export const sam = \"Sam Brown\";\n// classK.js   export const sam = \"Sam Khan\";\n\n// register.js: same name twice, so give each a nickname\n//   import { sam as samB } from \"./classB.js\";\n//   import { sam as samK } from \"./classK.js\";\nconst samB = \"Sam Brown\"; // stands in for the first import\nconst samK = \"Sam Khan\";  // stands in for the second\n\nconsole.log(`${samB} and ${samK} are here`);\n// Sam Brown and Sam Khan are here",
+        "why": "Both files export `sam`. `as` gives each one a nickname in this file only, so the two names don't clash; the exports themselves are unchanged."
+      },
+      {
+        "title": "One dish from the menu",
+        "scenario": "The restaurant's menu has 300 dishes, but you **order one**. The kitchen only **cooks what was ordered**, not everything on the menu.",
+        "code": "// menu.js: 300 named exports\n//   export const soup = \"🍲\";\n//   export const pizza = \"🍕\"; ...and 298 more\n\n// table5.js: order one dish by name\n//   import { soup } from \"./menu.js\";\nconst soup = \"🍲\"; // stands in for the import\n\nconsole.log(`Served: ${soup}`); // Served: 🍲\n// The bundler (the kitchen) only cooks soup:\n// the other 299 dishes never reach the final bundle",
+        "why": "Your order is the named import. Because it's known before the code runs, the bundler can leave every unordered export out: tree-shaking."
+      }
+    ],
     "context": [
       {
         "term": "Export and import",
@@ -267,6 +287,26 @@
       }
     ],
     "watchOut": "Putting a default import in braces, `import { User }`, looks for a named export called `User` instead — and fails.",
+    "examples": [
+      {
+        "title": "The bakery's signature loaf",
+        "scenario": "A bakery's sign shows its **signature loaf**. You don't need a catalogue code; you just point and say **\"I'll have that\"**, calling it whatever you like.",
+        "code": "// bakery.js: the main thing this file offers\n//   export default function signatureLoaf() { ... }\nfunction signatureLoaf() {\n  return \"Sourdough, fresh from the oven\";\n}\n\n// home.js: \"I'll have that\", no braces, any name\n//   import myBread from \"./bakery.js\";\nconst myBread = signatureLoaf; // stands in for the import\n\nconsole.log(myBread()); // Sourdough, fresh from the oven",
+        "why": "The signature loaf is the default export: one per file, imported without `{ }`, and the importer picks the name (`myBread`)."
+      },
+      {
+        "title": "Camera with accessories",
+        "scenario": "You buy a **camera**, the main item, and also pick up the **spare battery by name** from the same shelf.",
+        "code": "// cameraShop.js\n//   export default function camera() { ... }\n//   export const spareBattery = \"🔋 2000mAh\";\nconst shop = { default: () => \"📷 click!\", spareBattery: \"🔋 2000mAh\" };\n\n// trip.js: the main item, plus an accessory by name\n//   import camera, { spareBattery } from \"./cameraShop.js\";\nconst camera = shop.default;          // stands in for the default import\nconst { spareBattery } = shop;        // stands in for the named import\n\nconsole.log(camera());     // 📷 click!\nconsole.log(spareBattery); // 🔋 2000mAh",
+        "why": "The camera is the default export (no braces) and the battery is a named export (in `{ }`). One `import` line takes both."
+      },
+      {
+        "title": "Saved under two names",
+        "scenario": "Mia is saved in two friends' phones: one has her as **\"Mia\"**, the other as **\"Mia from work\"**. It's the **same person** either way.",
+        "code": "// mia.js\n//   export default function mia() { return \"Hi, it's Mia!\"; }\nfunction mia() { return \"Hi, it's Mia!\"; }\n\n// ana.js   import Mia from \"./mia.js\";\n// leo.js   import MiaFromWork from \"./mia.js\";\nconst Mia = mia;         // stands in for Ana's import\nconst MiaFromWork = mia; // stands in for Leo's import\n\nconsole.log(MiaFromWork()); // Hi, it's Mia!\nconsole.log(Mia === MiaFromWork); // true",
+        "why": "A default import's name is the contact name in your own phone: each file picks its label, and both point at the same exported function."
+      }
+    ],
     "context": [
       {
         "term": "Default export",
@@ -385,6 +425,26 @@
       }
     ],
     "watchOut": "Module-level variables are shared by every file that imports them — one file changing them affects all.",
+    "examples": [
+      {
+        "title": "The kitchen whiteboard",
+        "scenario": "In a shared kitchen, **the first person in** writes the day's menu on the whiteboard. **Everyone after just reads** the same board; nobody writes it again.",
+        "code": "// whiteboard.js: runs once, on the first import\nfunction loadWhiteboard() {\n  console.log(\"Writing today's menu...\");\n  return { menu: \"Lasagne\" };\n}\nconst cache = {}; // the module system remembers modules it has already run\nconst importWhiteboard = () => (cache.board ??= loadWhiteboard());\n\nconst forAna = importWhiteboard(); // Writing today's menu...\nconst forLeo = importWhiteboard(); // (nothing: already written)\nconsole.log(forLeo.menu, forAna === forLeo); // Lasagne true",
+        "why": "The first import runs the module, writing the board. Later imports get the same board back without running it again: the module is a singleton."
+      },
+      {
+        "title": "The fridge shopping list",
+        "scenario": "There's **one family shopping list** on the fridge. When one person **adds milk**, anyone who looks at the fridge **sees it**. Nobody has their own copy.",
+        "code": "// fridgeList.js\nconst list = [];\nfunction add(item) { list.push(item); }     // export function add\nfunction howMany() { return list.length; } // export function howMany\n\n// dad.js     import { add } from \"./fridgeList.js\";\nadd(\"milk\");\nadd(\"eggs\");\n\n// kid.js     import { howMany } from \"./fridgeList.js\";\nconsole.log(`${howMany()} things on the list`); // 2 things on the list",
+        "why": "`fridgeList.js` runs once, so there's one `list`. What `dad.js` adds through `add`, `kid.js` sees through `howMany`."
+      },
+      {
+        "title": "The live departures board",
+        "scenario": "At the station you don't get a **printed copy** of the departures; you look at the **live board**, so when a train's **platform changes** you see the update.",
+        "code": "// station.js\nlet platform = 4;                              // export let platform\nfunction changePlatform(p) { platform = p; }  // export function changePlatform\n\n// passenger.js   import { platform, changePlatform } from \"./station.js\";\nconsole.log(`Platform ${platform}`); // Platform 4\nchangePlatform(9);\n// Looking at the live board again\nconsole.log(`Platform ${platform}`); // Platform 9",
+        "why": "An imported `platform` is the live board, not a printed copy: a live binding. When `station.js` changes it, every importer reads the new value."
+      }
+    ],
     "context": [
       {
         "term": "Evaluated",
@@ -508,6 +568,26 @@
       }
     ],
     "watchOut": "`import()` gives a Promise of the module, not the module itself — forget `await` and you're holding a Promise.",
+    "examples": [
+      {
+        "title": "The dessert trolley",
+        "scenario": "The restaurant only **wheels out the dessert trolley** when **someone asks for dessert**. Most tables never do, so it stays in the back.",
+        "code": "// Real code: const { trolley } = await import(\"./desserts.js\");\nconst importDesserts = async () => {   // stands in for import()\n  console.log(\"Wheeling out the trolley...\");\n  return { trolley: [\"tiramisu\", \"cheesecake\"] };\n};\n\nasync function askForDessert() {\n  const { trolley } = await importDesserts(); // only now is it fetched\n  console.log(trolley);\n}\n\nconsole.log(\"Mains served\"); // Mains served\nawait askForDessert();\n// Wheeling out the trolley...\n// [ \"tiramisu\", \"cheesecake\" ]",
+        "why": "The trolley is the module and asking for dessert is calling `import()`: it loads only then, returning a Promise that `await` unwraps."
+      },
+      {
+        "title": "Fetching the right phrasebook",
+        "scenario": "A library keeps phrasebooks in storage and **fetches only the visitor's language** when they ask, not every phrasebook for every visitor.",
+        "code": "// Real code: const { hello } = await import(`./phrasebooks/${lang}.js`);\nconst storage = {                         // stands in for ./phrasebooks/\n  es: { hello: \"Hola\" },\n  fr: { hello: \"Bonjour\" },\n};\nconst fetchPhrasebook = async (lang) => storage[lang]; // like import(`.../${lang}.js`)\n\n// A French visitor asks: fetch just that one\nconst visitorLanguage = \"fr\";\nconst { hello } = await fetchPhrasebook(visitorLanguage);\nconsole.log(hello); // Bonjour",
+        "why": "The visitor's language decides the path, built from a variable, which a top-of-file `import` can't do but `import()` can."
+      },
+      {
+        "title": "The staff-only toolkit",
+        "scenario": "Behind a **staff-only door** there's a toolkit. It's **only brought out when a staff member** walks in, never for customers.",
+        "code": "let timesFetched = 0;\nconst importToolkit = async () => { // stands in for import(\"./toolkit.js\")\n  timesFetched++;\n  return { open: () => \"Toolkit ready\" };\n};\n\nasync function walkIn(person) {\n  if (person.isStaff) {             // import() can sit inside an if\n    const toolkit = await importToolkit();\n    console.log(toolkit.open());\n  }\n}\n\nawait walkIn({ name: \"Leo\", isStaff: false });\nawait walkIn({ name: \"Ana\", isStaff: true }); // Toolkit ready\nconsole.log(\"Fetched:\", timesFetched); // Fetched: 1",
+        "why": "The `if` is the staff-only door. Because `import()` can run anywhere, the toolkit module loads for Ana but never for a customer like Leo."
+      }
+    ],
     "context": [
       {
         "term": "Lazy loading",
@@ -631,6 +711,26 @@
       }
     ],
     "watchOut": "Importing one thing from a big barrel can make the bundler process every module it re-exports — builds get slower.",
+    "examples": [
+      {
+        "title": "The shopping centre entrance",
+        "scenario": "The shops are in **different units**, but you walk in through **one front entrance** and find them all.",
+        "code": "// mall/index.js: the front entrance\n//   export { bakery } from \"./unit1.js\";\n//   export { florist } from \"./unit7.js\";\nconst mall = { bakery: () => \"🥐\", florist: () => \"💐\" }; // stands in for the barrel\n\n// visitor.js: one way in, every shop\n//   import { bakery, florist } from \"./mall\";\nconst { bakery, florist } = mall;\n\nconsole.log(bakery(), florist()); // 🥐 💐",
+        "why": "`index.js` is the front entrance, a barrel that re-exports each unit. Visitors import from `./mall`, not from each unit's own path."
+      },
+      {
+        "title": "Shop front and stockroom",
+        "scenario": "Customers see **what's on the shelves out front**. The **stockroom** behind the counter is **staff only**.",
+        "code": "// shop/stockroom.js   export const restock = () => \"boxes unpacked\";\n// shop/shelves.js     export const buy = (item) => `bought ${item}`;\n\n// shop/index.js: the shop front, shelves only\n//   export { buy } from \"./shelves.js\";\n//   (stockroom.js is NOT re-exported)\nconst shopFront = { buy: (item) => `bought ${item}` };\n\n// customer.js\n//   import { buy } from \"./shop\";       works\n//   import { restock } from \"./shop\";   error: not exported\nconsole.log(shopFront.buy(\"tea\"));     // bought tea\nconsole.log(\"restock\" in shopFront);   // false",
+        "why": "The barrel is the shop front: only what it re-exports is the folder's public API, so `restock` stays in the stockroom."
+      },
+      {
+        "title": "Forwarding all the post",
+        "scenario": "When you move, you don't list every letter. You tell the post office: **\"send everything from the old house here.\"**",
+        "code": "// oldHouse.js\n//   export const letter = \"✉️ from Gran\";\n//   export const parcel = \"📦 books\";\nconst oldHouse = { letter: \"✉️ from Gran\", parcel: \"📦 books\" };\n\n// newHouse/index.js: forward everything\n//   export * from \"../oldHouse.js\";\nconst newHouse = { ...oldHouse }; // stands in for export *\n\n// me.js   import { letter, parcel } from \"./newHouse\";\nconsole.log(newHouse.letter, newHouse.parcel); // ✉️ from Gran 📦 books",
+        "why": "`export *` is \"send everything\": every named export of `oldHouse.js` is passed on without listing them, even new ones added to that file later."
+      }
+    ],
     "context": [
       {
         "term": "Barrel file",

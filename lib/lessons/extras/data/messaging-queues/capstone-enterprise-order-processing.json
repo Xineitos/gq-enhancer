@@ -89,6 +89,26 @@
         "why": "The order application accepts the customer's order and publishes the message for the others."
       }
     ],
+    "examples": [
+      {
+        "title": "Orders on paper slips",
+        "scenario": "A restaurant's **card machine is offline** for an hour. It **keeps taking orders on paper slips** and runs the cards **when the machine is back**.",
+        "detail": "The card payment provider has maintenance every Sunday 01:00–02:00 (the machine is offline):\n1. 01:00: payment processing goes offline.\n2. 01:00–02:00: 84 customers order. Each order is saved and put on the order queue (the paper slips); customers see \"Order received, payment pending\".\n3. 02:00: payment returns and works through the 84 messages by 02:04.\n4. 81 are approved; 3 declined customers get an email to update their card.\n\nWithout messaging, all 84 would have seen an error page.",
+        "why": "The order queue holds the paper slips: the order app keeps accepting orders while payment is offline, which is the scenario's core goal."
+      },
+      {
+        "title": "Three friends, all free",
+        "scenario": "Three friends only go out **if all three are free**. The more people a plan depends on, **the less often it happens**. Going on your own happens far more often.",
+        "code": "each_free = 0.995   # each system is up 99.5% of the time\nhours_in_year = 24 * 365\n\n# Direct calls: the plan needs all three free at once\nall_three = each_free ** 3\nprint(f\"{all_three:.2%}\")  # 98.51%\nprint(round((1 - all_three) * hours_in_year), \"hours down a year\")  # 131 hours down a year\n# With a queue: the order app only needs itself\nprint(round((1 - each_free) * hours_in_year), \"hours with a queue\")  # 44 hours with a queue",
+        "why": "Direct calls are the plan needing all three friends: availability multiplies down to 98.51%. With messaging, the order site only needs itself, cutting downtime from 131 to 44 hours."
+      },
+      {
+        "title": "The Valentine's Day post room",
+        "scenario": "On **Valentine's Day**, cards pour into the post room **faster than the postman can deliver**. They **wait in sacks** and still all arrive, just a little later.",
+        "detail": "A flash sale brings 600 orders a minute; payment handles 200 a minute (the postman):\n1. 12:00–12:05: 3,000 orders arrive. Every customer sees \"Order received\" at once.\n2. The queue (the sacks) grows by 400 a minute: 2,000 waiting at 12:05.\n3. 12:05: the sale ends; orders slow to 20 a minute.\n4. Payment gains 180 a minute on the backlog: 2,000 ÷ 180 ≈ 11 minutes.\n5. About 12:16: every order is paid. Nothing was rejected.",
+        "why": "The queue is the sacks of cards: each system runs at its own speed, so a 600-a-minute burst never forces the 200-a-minute payment system to fail."
+      }
+    ],
     "context": [
       {
         "term": "Why \"not all online at once\" matters",
@@ -162,6 +182,26 @@
         ],
         "correct": 0,
         "why": "One published order message lets payment and inventory each process it independently."
+      }
+    ],
+    "examples": [
+      {
+        "title": "The builder's checklist",
+        "scenario": "A builder's checklist maps **each thing the client asked for** (\"warm\", \"safe\", \"cheap to run\") to **the exact part of the house** that delivers it.",
+        "detail": "A reviewer asks how your IBM MQ design meets the eight requirements, one line each:\n1. Accept an order: the web app saves it and puts a message.\n2. Publish: put to topic `shop/orders`.\n3. Payment: subscription delivering to `PAYMENT.ORDERS`.\n4. Inventory: subscription delivering to `INVENTORY.ORDERS`.\n5. Outages: persistent messages wait on those queues.\n6. Retries: backed-out gets, `BOTHRESH(3)`.\n7. Failed messages: moved to `ORDERS.BACKOUT`, reason logged.\n8. Monitoring: alerts on depth, backout depth and `IPPROCS(0)`.",
+        "why": "Each requirement is a client wish and each MQ feature the part of the house that meets it, so the reviewer can see nothing was forgotten."
+      },
+      {
+        "title": "Three different alarms",
+        "scenario": "A house has a **smoke alarm**, a **carbon monoxide alarm** and a **burglar alarm**. Each **watches a different danger** and rings before the damage gets bad.",
+        "code": "stats = {\"PAYMENT.ORDERS\": {\"depth\": 1240, \"oldest_secs\": 900},\n         \"INVENTORY.ORDERS\": {\"depth\": 3, \"oldest_secs\": 2},\n         \"ORDERS.BACKOUT\": {\"depth\": 1, \"oldest_secs\": 300}}\n\nfor queue, s in stats.items():\n    # Alarm 1: anything at all on the failed-message queue\n    if queue.endswith(\"BACKOUT\") and s[\"depth\"] > 0:\n        print(\"ALERT\", queue, \"has failed messages\")\n    # Alarms 2 and 3: too many waiting, or one waiting too long\n    elif s[\"depth\"] > 1000 or s[\"oldest_secs\"] > 600:\n        print(\"ALERT\", queue, \"is backing up\")\n# ALERT PAYMENT.ORDERS is backing up\n# ALERT ORDERS.BACKOUT has failed messages",
+        "why": "Backout depth, queue depth and the oldest message's age are three alarms, each catching a different problem before customers start phoning."
+      },
+      {
+        "title": "Bake until done?",
+        "scenario": "A recipe that says **\"bake 25 minutes at 180°C, then check with a skewer\"** can be followed and checked. **\"Bake until done\"** can't.",
+        "detail": "Vague (\"bake until done\"): \"Support message retries.\"\n\nPrecise (the real recipe):\n1. A temporary failure (timeout, database unavailable) is retried up to 3 times.\n2. Waits between attempts: 5 seconds, 30 seconds, 2 minutes.\n3. After the third failure, the message goes to the failed-message queue with the error text.\n4. Validation errors are not retried; they go straight there.\n5. Any failed message raises an alert within 5 minutes.\n\nThe skewer test: stop the database for 10 seconds; the order should succeed on the second attempt.",
+        "why": "\"Support retries\" is \"bake until done\"; the five rules are the real recipe, and stopping the database is the skewer test that proves it."
       }
     ],
     "context": [
@@ -244,6 +284,26 @@
         "why": "Choosing the payload fields and JSON structure defines the message format."
       }
     ],
+    "examples": [
+      {
+        "title": "A labelled floor plan",
+        "scenario": "An architect's **floor plan labels every room**: who enters where, which rooms connect, and **where the fire exits are**, all decided **before any bricks are laid**.",
+        "detail": "A student picks Kafka and fills in the six design points before coding:\n1. **Producer** (the entrance): the online order application.\n2. **Technology**: Kafka, because payment, inventory and later analytics need the same events, and replay helps testing.\n3. **Topic**: `orders`, 3 partitions, keyed by `orderId` so each order's events stay in order.\n4. **Consumers** (the rooms): groups `payment-service` and `inventory-service`, each with its own offsets.\n5. **Format**: JSON with `messageId`, `orderId`, items and total.\n6. **Errors** (fire exits): 3 retries, then `orders.DLT`; idempotency check on `messageId`.",
+        "why": "The six design points are the labelled rooms and fire exits: answering them first turns the diagram into a design that can be built and defended."
+      },
+      {
+        "title": "The delivery note in a parcel",
+        "scenario": "A **delivery note** in a parcel lists the **order number, items and total**, plus a **unique reference** so the warehouse can spot a duplicate note.",
+        "code": "import json\n\ndelivery_note = {\n    \"messageId\": \"6f1c2a9e-0b7d-4c55-9a43-2d1e8f0c7b11\",  # unique reference\n    \"eventType\": \"OrderPlaced\",\n    \"schemaVersion\": 1,                                 # which version of the note\n    \"orderId\": \"ORD-10452\",                             # the order number\n    \"customerId\": \"C-8812\",\n    \"items\": [{\"sku\": \"MUG-01\", \"qty\": 2, \"unitPrice\": 8.50}],\n    \"total\": 17.00, \"currency\": \"GBP\",\n    \"createdAt\": \"2026-12-16T09:14:03Z\",\n}\npayload = json.dumps(delivery_note)  # what goes on the queue or topic\nprint(delivery_note[\"orderId\"], delivery_note[\"total\"], len(delivery_note[\"items\"]))\n# ORD-10452 17.0 1",
+        "why": "The payload is the delivery note: payment and inventory both find what they need, and `messageId` plus `schemaVersion` make duplicates detectable and failures traceable."
+      },
+      {
+        "title": "One newsletter, two pigeonholes",
+        "scenario": "One **newsletter** is posted to **two departments' pigeonholes**. Each department gets **its own copy in its own box**, read in its own time.",
+        "code": "$ runmqsc QM1\n* The newsletter\nDEFINE TOPIC(ORDERS.TOPIC) TOPICSTR('shop/orders')\n* Each department's pigeonhole\nDEFINE QLOCAL(PAYMENT.ORDERS) DEFPSIST(YES)\nDEFINE QLOCAL(INVENTORY.ORDERS) DEFPSIST(YES)\n* The mailing list: a copy of every issue goes to each pigeonhole\nDEFINE SUB(PAYMENT.SUB) TOPICSTR('shop/orders') DEST(PAYMENT.ORDERS)\nDEFINE SUB(INVENTORY.SUB) TOPICSTR('shop/orders') DEST(INVENTORY.ORDERS)\nEND\n# One publish to shop/orders -> one copy on each queue",
+        "why": "`shop/orders` is the newsletter and each subscription's queue a pigeonhole, so payment and inventory get every order without taking each other's, keeping depth and backout tools."
+      }
+    ],
     "context": [
       {
         "term": "Architecture diagram",
@@ -324,6 +384,26 @@
         "why": "Each option creates the destination, sends a message and reads it back, then checks the result."
       }
     ],
+    "examples": [
+      {
+        "title": "Checking the coat rail",
+        "scenario": "At a cloakroom, the **rail is empty**, then **your coat is hanging**, then the rail is **empty again** after you collect it. Each glance proves a step.",
+        "code": "# Glance at the rail: empty\n$ echo \"DISPLAY QLOCAL(ORDER.QUEUE) CURDEPTH\" | runmqsc QM1 | grep CURDEPTH\n   CURDEPTH(0)\n# Hang the coat: put the order\n$ printf '{\"orderId\":\"ORD-10452\",\"total\":17.00}\\n\\n' | amqsput ORDER.QUEUE QM1\n$ echo \"DISPLAY QLOCAL(ORDER.QUEUE) CURDEPTH\" | runmqsc QM1 | grep CURDEPTH\n   CURDEPTH(1)\n# Collect it: get the order\n$ amqsget ORDER.QUEUE QM1 | grep message\nmessage <{\"orderId\":\"ORD-10452\",\"total\":17.00}>\n$ echo \"DISPLAY QLOCAL(ORDER.QUEUE) CURDEPTH\" | runmqsc QM1 | grep CURDEPTH\n   CURDEPTH(0)",
+        "why": "`ORDER.QUEUE` is the coat rail: depth 0, 1, 0 around the put and get is simple, repeatable proof that the queue really carried the order."
+      },
+      {
+        "title": "The parcel locker's light",
+        "scenario": "A parcel locker's **\"1 item inside\" light** is off, then on, then off again. The light proves the parcel **arrived** and that **someone took it**.",
+        "detail": "MSMQ on a Windows lab server:\n1. `New-MsmqQueue -Name \"orders\" -QueueType Private -Transactional` creates `private$\\orders`.\n2. `Get-MsmqQueue -Name \"orders\" -QueueType Private` shows `MessageCount 0` (light off).\n3. A .NET Framework sender sends `{\"orderId\":\"ORD-10452\"}` in a transaction.\n4. `MessageCount 1` (light on); Computer Management shows the body.\n5. The receiver logs `Processed ORD-10452 at 10:02:11` and commits.\n6. `MessageCount 0` (light off).\n\nScreenshots of steps 2, 4 and 6 plus the log line are the evidence.",
+        "why": "`MessageCount` is the locker light: 0, 1, 0 plus the receiver's log line proves the order arrived and was processed."
+      },
+      {
+        "title": "A library's lending record",
+        "scenario": "A library's record shows **how many books are on the shelf** and **how far each reader has got**, with the **gap between them**.",
+        "code": "# The shelf: the topic's partitions\n$ kafka-topics.sh --bootstrap-server localhost:9092 --describe --topic orders\nTopic: orders  PartitionCount: 3  ReplicationFactor: 1  Configs:\n  Topic: orders  Partition: 0  Leader: 1  Replicas: 1  Isr: 1\n  Topic: orders  Partition: 1  Leader: 1  Replicas: 1  Isr: 1\n  Topic: orders  Partition: 2  Leader: 1  Replicas: 1  Isr: 1\n# The reader's progress after 5 order events\n$ kafka-consumer-groups.sh --bootstrap-server localhost:9092 \\\n    --describe --group payment-service\nGROUP            TOPIC   PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG\npayment-service  orders  0          2               2               0\npayment-service  orders  1          1               1               0\npayment-service  orders  2          2               2               0\n# No gap anywhere: every event was read",
+        "why": "`LOG-END-OFFSET` is what's on the shelf and `CURRENT-OFFSET` how far `payment-service` has read; zero lag in every partition proves all 5 events were consumed."
+      }
+    ],
     "context": [
       {
         "term": "Evidence of delivery",
@@ -397,6 +477,26 @@
         ],
         "correct": 0,
         "why": "In Kafka, rising consumer lag shows the consumer falling behind; queue depth is the equivalent for queues."
+      }
+    ],
+    "examples": [
+      {
+        "title": "A jammed stock-room door",
+        "scenario": "The **stock-room door is jammed**, so deliveries **pile up outside, in order**. Once the door is fixed, staff carry them in and **the pile goes down**.",
+        "detail": "Monday 08:00: website stock levels stop changing, though orders are still accepted.\n1. Check the inventory queue (or group lag): 640 waiting, rising by about 20 a minute (the pile).\n2. Check the consumer: the inventory service crashed at 07:28 after a bad deploy (the jammed door).\n3. Roll back and restart at 08:10.\n4. The backlog drains: 840 messages in about 6 minutes.\n5. Follow-up: alert when the backlog grows 5 minutes in a row, so next time it fires at 07:33.",
+        "why": "Persistent messages are the pile kept safe outside; watching depth or lag spots the jammed door within minutes rather than when customers complain."
+      },
+      {
+        "title": "A voucher for -2 coffees",
+        "scenario": "A cashier is handed a voucher for **\"-2 coffees\"**. **Trying the till again won't help**. It goes to **the manager's tray** with a note explaining why.",
+        "code": "def check_voucher(order):  # validation\n    errors = []\n    if order.get(\"qty\", 0) <= 0:\n        errors.append(\"qty must be positive\")\n    if not order.get(\"orderId\"):\n        errors.append(\"orderId missing\")\n    return errors\n\nmanagers_tray = []  # the failed-message (dead-letter) queue\norder = {\"orderId\": \"ORD-10460\", \"sku\": \"MUG-01\", \"qty\": -2}\nproblems = check_voucher(order)\nif problems:  # bad data: don't retry, send it with a note\n    managers_tray.append({\"message\": order, \"reason\": problems})\nprint(managers_tray[0][\"reason\"])  # ['qty must be positive']",
+        "why": "Validation spots the -2 voucher: bad data skips pointless retries and goes straight to the dead-letter queue (the manager's tray) with its reason."
+      },
+      {
+        "title": "The same booking form twice",
+        "scenario": "A hotel clerk gets **the same booking form twice**. **Checking the booking reference** first avoids giving one guest **two rooms**.",
+        "detail": "After a consumer restart, inventory gets `OrderPlaced` for ORD-10452 again (the same form). `MUG-01` stock = 10; the order is for 2.\n\nWithout a check:\n1. First delivery: 10 → 8.\n2. Redelivery: 8 → 6. Two mugs vanish from the website.\n\nWith a check (the booking reference):\n1. First delivery: insert `messageId` into `processed_events` and set stock to 8, in one transaction.\n2. Redelivery: the insert fails on the unique key, so the update is skipped. Stock stays 8.",
+        "why": "`messageId` is the booking reference: an idempotency check on it makes the redelivery harmless, so stock stays correct."
       }
     ],
     "context": [
@@ -480,6 +580,26 @@
         "why": "An example message payload is one of the six deliverables."
       }
     ],
+    "examples": [
+      {
+        "title": "Choosing the van",
+        "scenario": "A firm **chooses a van** over a lorry or a motorbike, **with reasons**: the loads are medium, the routes are urban, and it **already has van drivers**.",
+        "detail": "Sample answer for \"technology and why\":\n\n\"I chose IBM MQ (the van). The three systems need reliable, transactional delivery of each order to payment and inventory, and payment must happen exactly once: persistent queues and units of work cover that. The company already runs IBM MQ, so monitoring and support exist (the drivers). Not Kafka (the lorry): we don't need replay or huge volumes, and a new cluster adds work. Not MSMQ (the motorbike): legacy-only and Windows-only.\"",
+        "why": "Like the van choice, the answer ties IBM MQ to the loads (reliable transactional delivery) and existing drivers (support), which is what the 15 marks reward."
+      },
+      {
+        "title": "\"Trust me, it got there\"",
+        "scenario": "A **tracking page with timestamps** versus a courier saying **\"trust me, it got there\"**: only one convinces a customer, or an assessor.",
+        "detail": "**Weak** (\"trust me\"): \"I sent a message and it worked.\"\n\n**Strong** (the tracking page):\n1. 10:01:55: `CURDEPTH(0)` before sending.\n2. 10:02:03: `amqsput` output with the order JSON typed in.\n3. 10:02:10: `CURDEPTH(1)`.\n4. 10:02:15: `amqsget` output: `message <{\"orderId\":\"ORD-10452\"...}>`.\n5. 10:02:40: `CURDEPTH(0)`.\n\nThe assessor sees the message arrive and leave without taking your word for it.",
+        "why": "Timestamped command output is the tracking page: depth changing 0, 1, 0 proves delivery, while a sentence is just \"trust me\"."
+      },
+      {
+        "title": "A mechanic's job sheet",
+        "scenario": "A mechanic's **job sheet** lists the **symptom**, what was **tested**, the **fault** found, the **repair** and **advice**, so anyone reading later understands what happened.",
+        "detail": "Troubleshooting report for stopping the payment consumer on purpose:\n- **Symptom**: orders stuck \"payment pending\" from 14:05.\n- **Tested**: `PAYMENT.ORDERS` depth rose 0 → 37; `IPPROCS(0)`.\n- **Fault**: the payment consumer was stopped (deliberately).\n- **Repair**: restarted at 14:20; depth 0 by 14:21; all 37 paid.\n- **Impact**: 15-minute delay, no lost orders (persistent messages).\n- **Advice**: alert when `IPPROCS` is 0 for more than 2 minutes.",
+        "why": "The report follows the job sheet: symptom, evidence, cause, fix and prevention, so someone who wasn't there understands the incident."
+      }
+    ],
     "context": [
       {
         "term": "Troubleshooting report",
@@ -555,6 +675,20 @@
         "why": "Documentation is worth 10 of 100, so losing all of it leaves 90."
       }
     ],
+    "examples": [
+      {
+        "title": "A driving test score sheet",
+        "scenario": "A driving test **marks each section separately**, and **the total decides the pass**, so a great parking manoeuvre can't hide skipped mirror checks.",
+        "code": "max_marks = {\"diagram\": 20, \"technology\": 15, \"message design\": 15,\n             \"implementation\": 25, \"failure handling\": 15, \"documentation\": 10}\nscored    = {\"diagram\": 16, \"technology\": 12, \"message design\": 13,\n             \"implementation\": 22, \"failure handling\": 6, \"documentation\": 8}\n\n# The total decides the pass (70%)\ntotal = sum(scored.values())\nprint(total, \"/\", sum(max_marks.values()), \"->\", \"pass\" if total >= 70 else \"fail\")\n# 77 / 100 -> pass\n# The skipped mirror checks: the weakest section, by share of its marks\nworst = min(scored, key=lambda k: scored[k] / max_marks[k])\nprint(\"weakest area:\", worst)  # weakest area: failure handling",
+        "why": "The capstone is the score sheet: 77 passes, but failure handling (6 of 15) is the skipped mirror check, while implementation (25) and the diagram (20) carry most weight."
+      },
+      {
+        "title": "A cooking show running order",
+        "scenario": "A cooking show's **running order** puts **every step the judges score** on camera, in a sensible order, with **nothing left to assume**.",
+        "detail": "20 minutes with the assessor:\n1. Explain the architecture on the diagram (10 marks): 3 min.\n2. Create the queue: `DEFINE QLOCAL(ORDER.QUEUE)` (15): 2 min.\n3. Produce with `amqsput` (15): 2 min.\n4. Consume with `amqsget`, depth 1 → 0 (15): 2 min.\n5. Explain persistence and delivery (10): 3 min.\n6. Show a 2053 and a 2085 and what each means (15): 3 min.\n7. Troubleshoot a stopped consumer (10): 3 min.\n8. Justify the technology (10): 2 min.\n\n100 marks in 20 minutes.",
+        "why": "Each marked item is a judged step in the running order, so no marks are lost just because something wasn't shown."
+      }
+    ],
     "context": []
   },
   {
@@ -622,6 +756,20 @@
         ],
         "correct": 3,
         "why": "The first completion condition is completing all the course topics."
+      }
+    ],
+    "examples": [
+      {
+        "title": "A passport application checklist",
+        "scenario": "A passport application needs **photo, form, fee and signature**. **Miss any one** and the application waits, however good the others are.",
+        "code": "record = {\"topics done\": 11, \"topics total\": 11,\n          \"labs\": {\"IBM MQ\": True, \"MSMQ\": True, \"Kafka\": False},\n          \"knowledge score\": 74, \"capstone submitted\": True,\n          \"troubleshooting shown\": True}\n\n# Tick each item on the checklist\nmissing = []\nif record[\"topics done\"] < record[\"topics total\"]: missing.append(\"topics\")\nmissing += [f\"{lab} lab\" for lab, done in record[\"labs\"].items() if not done]\nif record[\"knowledge score\"] < 70: missing.append(\"knowledge assessment\")\nif not record[\"capstone submitted\"]: missing.append(\"capstone\")\nif not record[\"troubleshooting shown\"]: missing.append(\"troubleshooting\")\n# One missing item holds up the whole application\nprint(\"complete\" if not missing else f\"still needed: {missing}\")\n# still needed: ['Kafka lab']",
+        "why": "The five completion conditions are the checklist: a 74% score and a submitted capstone don't help while the Kafka lab is missing."
+      },
+      {
+        "title": "A driving school's car",
+        "scenario": "You don't own a car, so you learn in a **driving school's dual-control car**. **Different car, same skills**, and still a valid lesson.",
+        "detail": "A learner's work laptop is a Mac, and MSMQ runs only on Windows. The trainer offers an equivalent guided lab (the school's car):\n1. A Windows Server lab machine in the cloud for two hours.\n2. The learner creates a private transactional queue with `New-MsmqQueue`.\n3. They send and receive a test message with the provided .NET Framework sample.\n4. They screenshot `MessageCount` before and after, as in the other labs.\n5. The trainer marks the MSMQ lab complete.",
+        "why": "The cloud lab machine is the driving school's car: the completion rule accepts equivalent labs because the skills and evidence are the same."
       }
     ],
     "context": []

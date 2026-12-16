@@ -90,6 +90,26 @@
       }
     ],
     "watchOut": "Same cost rule as AWS: collecting every project, service and label adds hosts and metrics you pay for — limit them.",
+    "examples": [
+      {
+        "title": "No spare keys cut",
+        "scenario": "A building **won't cut spare keys**. Instead the concierge **lets an approved cleaner in** each day — and that permission can be pulled at any moment.",
+        "detail": "1. Your GCP organisation blocks service account key creation; an old guide says to download a JSON key for Datadog.\n2. `gcloud iam service-accounts keys create` fails — no spare keys.\n3. Create `datadog-integration` and give it the viewer roles.\n4. The concierge: allow Datadog's principal to impersonate it, getting short-lived tokens.\n5. Nothing to store, leak or rotate every 90 days.",
+        "why": "A JSON key is the spare key; impersonation is the concierge letting Datadog in with short-lived tokens, which strict security policies allow."
+      },
+      {
+        "title": "Papers put aside",
+        "scenario": "At the newsagent, you say **which papers to put aside**, and the delivery boy collects **just those** for your door.",
+        "code": "# Tell the newsagent which papers to put aside (a log sink + filter)\ngcloud logging sinks create datadog-sink \\\n  pubsub.googleapis.com/projects/dd-lab/topics/export-logs-to-datadog \\\n  --log-filter='resource.type=\"k8s_container\"'\n\n# The delivery: Datadog subscribes to the topic\n# (push subscription or Dataflow) and collects only these",
+        "why": "The sink's filter picks the papers to put aside and the Pub/Sub topic is the shelf. Datadog's subscription is the delivery boy collecting them."
+      },
+      {
+        "title": "Window cleaner for the estate",
+        "scenario": "You give the window cleaner a key to **the whole estate** instead of **your one house**. He dutifully cleans — and bills — every window.",
+        "detail": "1. Finance asks why the Datadog host count doubled.\n2. The service account got its roles at organisation level — the whole estate of 60 projects, mostly sandboxes.\n3. Move the role grants to the three production projects — your house.\n4. Add a Compute Engine host filter such as `datadog:true`.\n5. Host count drops from 480 to 140.",
+        "why": "Granting roles at org level is the estate key. Limiting projects and labels collects only what you watch, the same cost rule as AWS."
+      }
+    ],
     "context": [
       {
         "term": "Service account and roles",
@@ -183,6 +203,26 @@
       }
     ],
     "watchOut": "Forgetting to stop or delete the lab VM means it keeps running — and billing — after you've finished.",
+    "examples": [
+      {
+        "title": "Signing a collection slip",
+        "scenario": "You sign a **permission slip** so a named friend may collect your parcel with **their own ID**. No copy of your house key changes hands.",
+        "code": "# Sign the slip: Datadog's principal (the friend) may act as\n# your service account, using its own identity\ngcloud iam service-accounts add-iam-policy-binding \\\n  datadog-integration@dd-lab.iam.gserviceaccount.com \\\n  --member=\"serviceAccount:<datadog-principal>\" \\\n  --role=\"roles/iam.serviceAccountTokenCreator\"\n\n# No key file is created or downloaded",
+        "why": "Token Creator is the signed slip naming Datadog's principal. It lets Datadog borrow your read-only account without any key file."
+      },
+      {
+        "title": "The gate intercom is off",
+        "scenario": "A delivery driver has the **right address** but can't get in, because the **gate intercom is switched off**.",
+        "code": "# Switch the intercoms on (APIs the integration reads through)\ngcloud services enable \\\n  monitoring.googleapis.com \\\n  compute.googleapis.com \\\n  cloudresourcemanager.googleapis.com --project dd-lab\n\n# Before: tile error, no GCP hosts after 20 minutes\n# 15 minutes after: Host Map, cloud_provider:gcp -> 1 host",
+        "why": "The roles are the right address; the APIs are the intercom. Datadog reads through Google's APIs, so a disabled one blocks collection."
+      },
+      {
+        "title": "Porch light left on",
+        "scenario": "You leave the **porch light on** while away for months. Small per hour — but it **all shows up** on the bill.",
+        "detail": "1. You finish the lab on Friday and forget the `e2-small` VM.\n2. It costs about $0.017 an hour — roughly $12 a month.\n3. It keeps reporting to Datadog as a host, too.\n4. Three forgotten months: about $36 of your $300 credit, plus a stray host in every Host Map.\n5. Stop or delete the VM when the lab is done.",
+        "why": "The forgotten VM is the porch light: cheap per hour, but it bills until switched off and clutters your Datadog host list."
+      }
+    ],
     "context": [
       {
         "term": "Principal",

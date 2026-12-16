@@ -92,6 +92,26 @@
       }
     ],
     "watchOut": "Never paste either key into code you commit or share — bots scan public code sites for keys within minutes.",
+    "examples": [
+      {
+        "title": "The wrong country on the letter",
+        "scenario": "You post a letter with the **wrong country** in the address. It's stamped and sent — but it **never reaches** your letterbox.",
+        "code": "# /etc/datadog-agent/datadog.yaml\napi_key: <your-api-key>\nsite: datadoghq.com   # wrong country: your account lives on the EU site\n\n# Your browser says app.datadoghq.eu, so:\nsite: datadoghq.eu\n\n# sudo systemctl restart datadog-agent\n# -> the host appears in your EU account",
+        "why": "`site` is the country on the address. The Agent sends happily either way, but your key only works on your own site, so data goes nowhere until it matches."
+      },
+      {
+        "title": "Guest card and manager's key",
+        "scenario": "A hotel **guest card** gets you in and lets you drop off luggage. **Changing the room's settings** needs the manager's key too.",
+        "code": "provider \"datadog\" {\n  # The guest card: proves which org you belong to (send data)\n  api_key = var.datadog_api_key\n  # The manager's key: read and change monitors and dashboards\n  app_key = var.datadog_app_key\n}\n\n# Only api_key set -> Terraform can't create the monitors",
+        "why": "The API key is the guest card: enough to send data. The application key is the manager's key, needed to read or change monitors and dashboards."
+      },
+      {
+        "title": "House key in the door",
+        "scenario": "You leave your **house key in the front door**. Anyone who walks by can use it — and the only real fix is to **change the locks**.",
+        "detail": "1. Friday 16:02 — a developer commits `datadog.yaml` with the API key to a public repo: key in the door.\n2. 16:05 — a bot scrapes it.\n3. Saturday — junk metrics land in your org, adding to the bill.\n4. Monday — change the locks: create a new API key, roll it out, revoke the old one in Organization Settings > API Keys.\n5. Next time: keep the key in a secrets manager or env var.",
+        "why": "The leaked API key is the key in the door: strangers can send billable data into your account. Revoking and replacing it is changing the locks."
+      }
+    ],
     "context": [
       {
         "term": "Datadog site (region)",
@@ -185,6 +205,26 @@
       }
     ],
     "watchOut": "Opening port 22 to `0.0.0.0/0` (anywhere) invites non-stop break-in attempts from bots — choose My IP.",
+    "examples": [
+      {
+        "title": "A tiny hatchback holiday",
+        "scenario": "You pack a family's holiday luggage into a **tiny hatchback**. It all fits — until the **boot won't close** and something gets left behind.",
+        "code": "# The hatchback: a t2.micro with 1 GB of RAM\nfree -m\n#        total   used   free\n# Mem:     957    941     16   <- the boot won't close\n\n# Something got left behind:\ndmesg | grep -i killed\n# Out of memory: Killed process 2101 (java)\n\n# Bigger car: t3.small, 2 GB -> Agent + JVM both fit",
+        "why": "The `t2.micro` is the hatchback and the Java app the suitcase left behind. A `t3.small` has room for the Agent and a JVM."
+      },
+      {
+        "title": "Not on the guest list",
+        "scenario": "You're on a private party's **guest list** under your **home address**. Turn up from somewhere else and the doorman, rightly, won't let you in.",
+        "detail": "1. SSH is allowed from \"My IP\" — your home address.\n2. Next day at a café, `ssh` times out: a new IP, not on the list.\n3. In EC2 > Security Groups, edit the inbound rule and pick My IP again.\n4. Don't open it to `0.0.0.0/0` — that's inviting every passer-by; bots try passwords within minutes.\n5. The Agent keeps reporting throughout: it only makes outbound calls.",
+        "why": "The security group is the doorman and your IP the guest-list entry. Datadog never knocks — the Agent only calls out — so it isn't affected."
+      },
+      {
+        "title": "Names on school uniforms",
+        "scenario": "You **write your name on the school uniforms** before term starts, so every item that comes home later is **already sorted**.",
+        "code": "# Name the uniform before term starts\naws ec2 create-tags --resources i-0a12b34c56d78e9f0 \\\n  --tags Key=env,Value=lab Key=team,Value=learning\n\n# Later, in the AWS module, it comes home already sorted:\n# avg:aws.ec2.cpuutilization{env:lab,team:learning}",
+        "why": "The instance tags are the name labels. Set now, Datadog picks them up when the AWS integration arrives, so filtering by `env:lab` just works."
+      }
+    ],
     "context": [
       {
         "term": "EC2 instance",

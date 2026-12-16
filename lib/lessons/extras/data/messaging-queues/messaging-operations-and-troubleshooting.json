@@ -96,6 +96,26 @@
         "why": "A stopped channel interrupts queue manager communication, so messages wait on the transmission queue. Check `DISPLAY CHSTATUS`."
       }
     ],
+    "examples": [
+      {
+        "title": "The ferry isn't sailing",
+        "scenario": "The **ferry isn't sailing** today. The cars aren't lost: they're **queued at the near port**, waiting for it to run again.",
+        "code": "$ runmqsc NY.QM1\n* London says nothing has arrived since 06:00. Is the ferry sailing?\nDISPLAY CHSTATUS(NY.TO.LDN) STATUS\n   CHANNEL(NY.TO.LDN)    STATUS(RETRYING)\n* No. How many cars are queued at the near port?\nDISPLAY QLOCAL(LDN.XMITQ) CURDEPTH\n   QUEUE(LDN.XMITQ)      CURDEPTH(1840)\n* After the network team fixes the firewall rule:\nSTART CHANNEL(NY.TO.LDN)",
+        "why": "The channel is the ferry and `LDN.XMITQ` the near-side port: 1,840 payments wait safely but stranded until `NY.TO.LDN` runs again."
+      },
+      {
+        "title": "A key card not activated",
+        "scenario": "A new employee's **key card wasn't activated**. The door works and the building is fine; they just need **access added** to their card.",
+        "code": "# New service svc_billing gets MQRC 2035 on every put to PAYMENTS.IN.\n# 2035 = not authorized: activate the key card, for these doors only\nsetmqaut -m QM1 -t qmgr -p svc_billing +connect +inq\nsetmqaut -m QM1 -t queue -n PAYMENTS.IN -p svc_billing +put +inq\n\n# Check what the card now opens\ndspmqaut -m QM1 -t queue -n PAYMENTS.IN -p svc_billing",
+        "why": "`svc_billing` is the new employee and 2035 the unactivated card: the queue is fine, so the fix is an authority grant, not a code change."
+      },
+      {
+        "title": "The unticked coffee",
+        "scenario": "A waiter **serves your coffee** but **forgets to tick it** on the order pad. The next waiter sees it unticked and **brings another**.",
+        "code": "emails_sent = []\n\ndef serve(order, forgot_to_tick):\n    emails_sent.append(order)    # the coffee is served (email sent)\n    return not forgot_to_tick    # was it ticked (acknowledged)?\n\nticked = serve(\"SHIP-881\", forgot_to_tick=True)  # crashed before the ack\nif not ticked:\n    serve(\"SHIP-881\", forgot_to_tick=False)       # redelivered: another coffee\n\nprint(emails_sent)  # ['SHIP-881', 'SHIP-881']",
+        "why": "The \"order shipped\" email is the coffee and the acknowledgement is the tick: the work succeeded but the ack was lost, so investigate the ack logic, not the producer."
+      }
+    ],
     "context": [
       {
         "term": "Processing rate",
@@ -182,6 +202,26 @@
       }
     ],
     "watchOut": "Blindly reprocessing payments from a dead-letter queue can charge customers twice if some were already partly handled.",
+    "examples": [
+      {
+        "title": "Sorting returned post",
+        "scenario": "Returned post is sorted by the **reason stamped on it**: \"address unknown\", \"refused\", \"no letterbox\". **Each pile** needs a different fix.",
+        "code": "from collections import Counter\n\n# Monday's dead-letter queue: the reason stamped on each message\nreturned = [2085, 2085, 2053, 2085, 2035, 2053, 2085, 2085, 2085]\nstamps = {2085: \"unknown queue\", 2053: \"queue full\", 2035: \"not authorized\"}\n\n# Sort into piles by stamp\nfor code, n in Counter(returned).most_common():\n    print(code, stamps[code], n)\n# 2085 unknown queue 6\n# 2053 queue full 2\n# 2035 not authorized 1",
+        "why": "Each reason code is the stamp on the returned post: nine dead-lettered messages become three piles, three causes, each with its own fix."
+      },
+      {
+        "title": "A misspelled street name",
+        "scenario": "Letters come back because the **street name was misspelled**. You **fix the address book first**, then check **none were already hand-delivered** before posting them again.",
+        "detail": "A config change sent payments over a channel to `PAYMNETS.IN` (misspelled). 40 land on the remote dead-letter queue:\n1. Identify: 40 messages, all reason 2085 (unknown object name), target `PAYMNETS.IN`.\n2. Fix the address book: correct the remote queue definition to `PAYMENTS.IN`.\n3. Check: 3 of the 40 were already charged by a manual retry on Friday (hand-delivered).\n4. Reprocess 37 to `PAYMENTS.IN`; discard the 3.\n5. Record it: \"2085 after config typo, ticket 4471, 37 reprocessed, 3 discarded.\"",
+        "why": "The misspelled queue name is the bad street name: fixing the definition first and checking for partial processing means the 37 succeed and nobody pays twice."
+      },
+      {
+        "title": "The post room's rules",
+        "scenario": "A post room's rule: **\"recipient busy\"** letters go **back in the tray** to try later; **\"no such person\"** letters go to the **manager's desk**.",
+        "code": "* rules.rul, run with: runmqdlq SYSTEM.DEAD.LETTER.QUEUE QM1 < rules.rul\nINPUTQ(SYSTEM.DEAD.LETTER.QUEUE) INPUTQM(QM1) RETRYINT(60)\n\n* \"Recipient busy\": a full queue is usually temporary, back in the tray\nREASON(MQRC_Q_FULL) ACTION(RETRY) RETRY(5)\n\n* \"No such person\": a missing queue needs the manager\nREASON(MQRC_UNKNOWN_OBJECT_NAME) ACTION(FWD) FWDQ(DLQ.NEEDS.REVIEW)",
+        "why": "The `runmqdlq` rules are the post room's rules: busy-Friday \"queue full\" messages retry themselves, while unknown-queue messages wait on `DLQ.NEEDS.REVIEW` for a person."
+      }
+    ],
     "context": [
       {
         "term": "Dead-letter queue (in practice)",
@@ -269,6 +309,26 @@
       }
     ],
     "watchOut": "Unlimited retries turn one bad message into an endless loop that wastes processing and can block everything behind it.",
+    "examples": [
+      {
+        "title": "Shutters down for a delivery",
+        "scenario": "A shop's **shutters are down** for a quick delivery. You come back **in a minute, then two, then four**, rather than banging on them every second.",
+        "code": "shutters_up_at = 4   # the stock database is back in ~4 seconds\nwaited, wait, attempt = 0, 1, 1\n\nwhile waited < shutters_up_at:\n    print(f\"attempt {attempt} failed, waiting {wait}s\")\n    waited += wait\n    wait *= 2       # come back a bit later each time (backoff)\n    attempt += 1\nprint(f\"attempt {attempt} succeeded after {waited}s\")\n# attempt 1 failed, waiting 1s\n# attempt 2 failed, waiting 2s\n# attempt 3 failed, waiting 4s\n# attempt 4 succeeded after 7s",
+        "why": "The database patch is the shutters: retries with growing delays (1, 2, 4 s) ride out the 4-second outage, so the order is processed rather than lost."
+      },
+      {
+        "title": "A jam on the conveyor",
+        "scenario": "An item **jams the conveyor belt**. Without a rule, **everything behind it stops**. With a rule, after a few tries someone **lifts it off to one side**.",
+        "detail": "At 01:00 an order arrives with `\"quantity\": \"two\"` (the jammed item). The consumer reads its queue in order.\n\nWithout a retry limit:\n- The bad order is retried all night, thousands of times.\n- 5,000 good orders sit behind it until someone arrives at 08:00.\n\nWith backoff 1, 2, 4, 8, 16 s and a limit of 5 retries:\n- After 31 seconds it moves to the dead-letter queue (lifted aside).\n- An alert goes to support.\n- The 5,000 good orders flow normally.",
+        "why": "The poison order is the jam: a retry limit plus a dead-letter destination lifts it aside after 31 seconds instead of stopping the belt all night."
+      },
+      {
+        "title": "The vending machine's reject tray",
+        "scenario": "A vending machine **rejects the same crumpled note** five times, then **pushes it into a reject tray** instead of trying forever.",
+        "code": "$ runmqsc QM1\n* The reject tray\nDEFINE QLOCAL(ORDERS.BACKOUT)\n* After 5 rollbacks (rejections), move the message to the tray\nALTER QLOCAL(ORDERS.IN) BOTHRESH(5) BOQNAME(ORDERS.BACKOUT)",
+        "why": "`BOTHRESH(5)` is the five rejections and `ORDERS.BACKOUT` the reject tray: consumers that honour it (like JMS listeners) stop looping on a message that keeps rolling back."
+      }
+    ],
     "context": [
       {
         "term": "Backoff",
@@ -348,6 +408,26 @@
         ],
         "correct": 1,
         "why": "Consumer lag is a Kafka metric. Channel status is IBM MQ; message age and journal activity are MSMQ."
+      }
+    ],
+    "examples": [
+      {
+        "title": "One table waiting three hours",
+        "scenario": "A restaurant has **the usual number of tables** occupied, but **one family has been waiting three hours** for their food.",
+        "code": "from datetime import datetime\n\nnow = datetime(2026, 3, 2, 11, 0)\n# The MSMQ invoice queue: one message since breakfast, eleven just arrived\narrived = [datetime(2026, 3, 2, 8, 2)] + [datetime(2026, 3, 2, 10, 59)] * 11\n\nprint(\"count:\", len(arrived))          # count: 12  (the usual tables)\noldest = now - min(arrived)            # the family that's waited longest\nprint(\"oldest age:\", oldest)           # oldest age: 2:58:00\nprint(\"alert:\", oldest.seconds > 900)  # alert: True",
+        "why": "The count of 12 is the usual busy restaurant; message age spots the one invoice stuck since 08:02, which a count alert would never catch."
+      },
+      {
+        "title": "Post piled behind a door",
+        "scenario": "A **pile of post behind a door** tells you **nobody's home**. The **date on the oldest letter** tells you when they left.",
+        "code": "$ runmqsc QM1\n* The ORDERS.IN depth alert fired at 10:15\nDISPLAY QSTATUS(ORDERS.IN) CURDEPTH IPPROCS UNCOM LGETTIME\n   QUEUE(ORDERS.IN)        TYPE(QUEUE)\n   CURDEPTH(4210)          IPPROCS(0)\n   LGETTIME(08:01:44)      UNCOM(NO)\n* CURDEPTH: the pile of post. IPPROCS(0): nobody home (no reader).\n* LGETTIME: the oldest letter, last read just after 8 am.\n* The consumer died around 08:00: restart it.",
+        "why": "`CURDEPTH` is the pile, `IPPROCS(0)` says nobody is reading, and `LGETTIME` dates when the consumer left, pointing straight at a dead consumer."
+      },
+      {
+        "title": "Driving on the spare",
+        "scenario": "Your car is **on its spare tyre**. It still drives perfectly well, but **one more puncture** and you're stuck.",
+        "code": "# One broker's disk is slowing down. How exposed are we?\n$ kafka-topics.sh --bootstrap-server localhost:9092 \\\n    --describe --under-replicated-partitions\n# Topic: payments  Partition: 4  Leader: 1  Replicas: 1,3,2  Isr: 1,2\n# Topic: orders    Partition: 0  Leader: 2  Replicas: 2,3,1  Isr: 2,1\n# Both are on the spare: broker 3 is missing from Isr.\n# Fix broker 3 before another broker fails.",
+        "why": "An under-replicated partition is the car on its spare: it works, but with broker 3 out of `Isr`, one more failure could lose data."
       }
     ],
     "context": [
@@ -440,6 +520,26 @@
         "why": "Repeated failures point to bad data or application errors, so check the payload and errors first."
       }
     ],
+    "examples": [
+      {
+        "title": "A bath with the tap on",
+        "scenario": "A **bath with the plug in** and the **tap running**: the flow and the size of the bath tell you **when it overflows**.",
+        "code": "bath_size = 5000     # ORDERS.IN maximum depth\ntap_per_min = 400    # orders arriving; the consumer died at 09:00\n\nminutes_to_overflow = bath_size / tap_per_min\nprint(minutes_to_overflow)  # 12.5\n\nfor t in (5, 10, 12):\n    print(f\"09:{t:02d} depth {t * tap_per_min}\")\n# 09:05 depth 2000\n# 09:10 depth 4000\n# 09:12 depth 4800",
+        "why": "The arrival rate is the tap and the max depth the bath: about 12.5 minutes until puts start failing with queue full, which decides how urgent the fix is."
+      },
+      {
+        "title": "Draining with the tap still on",
+        "scenario": "You **pull the plug** but the **tap is still running**. What matters is how much **faster the plughole drains** than the tap fills.",
+        "detail": "The consumer is back at 09:10 with 4,000 orders waiting:\n1. Net drain = 600 handled (the plughole) − 400 arriving (the tap) = 200 per minute.\n2. 4,000 ÷ 200 per minute = 20 minutes.\n3. Expect the depth to fall: 3,000 at 09:15, 2,000 at 09:20, 0 at about 09:30.\n\nIf it isn't falling on that path, the consumer is slower than expected or erroring; check its logs before telling sales \"09:30\".",
+        "why": "The plughole is the consumer and the tap the producers: a net 200 per minute gives an expected falling depth to confirm recovery, and a time to give sales."
+      },
+      {
+        "title": "Running the hot tap",
+        "scenario": "A plumber doesn't just restart the boiler: he **runs a hot tap** to check the water is **actually hot**.",
+        "detail": "The restarted consumer shows as running (the boiler is on). Before closing the incident:\n1. Queue: `IPPROCS` is 1 again and `LGETTIME` is seconds old.\n2. Depth: 4,000 → 3,400 → 2,800 over two checks a few minutes apart.\n3. Business check (the hot tap): ORD-77120, newest in the queue at 09:10, now shows \"Confirmed\" in the order database.\n4. Errors: no exceptions in the consumer log; dead-letter depth unchanged at 0.\n\nOnly then: close the incident.",
+        "why": "A running process is the boiler being on; checking that one real order, ORD-77120, was confirmed is running the hot tap to prove the work is done."
+      }
+    ],
     "context": [
       {
         "term": "Capacity",
@@ -518,6 +618,26 @@
         ],
         "correct": 0,
         "why": "Check the payload and errors, use limited retries, and move bad messages to the DLQ for investigation."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Seven days of call history",
+        "scenario": "Your phone keeps **only the last 7 days** of call history. Away for **9 days**, you find **the oldest 2 days** have quietly gone.",
+        "code": "history_days = 7   # topic retention\naway_days = 9      # the reporting consumer was broken, unnoticed\n\n# Days still in the call history when you get back\nkept = [d for d in range(1, away_days + 1) if away_days - d < history_days]\nlost = away_days - len(kept)\nprint(\"days still readable:\", kept)  # days still readable: [3, 4, 5, 6, 7, 8, 9]\nprint(\"days deleted unread:\", lost)  # days deleted unread: 2",
+        "why": "Kafka never fills up like a queue: retention is the 7-day call history, so a consumer away 9 days finds its oldest 2 days deleted unread."
+      },
+      {
+        "title": "A full car park",
+        "scenario": "The car park sign says **Full**. You **circle and try again** rather than abandoning the car in the road.",
+        "code": "MQRC_Q_FULL = 2053\n# ORDERS.IN is full while the consumer is down\nsigns = [MQRC_Q_FULL, MQRC_Q_FULL, 0]  # the third put finds a space\n\nfor attempt, rc in enumerate(signs, start=1):\n    if rc == MQRC_Q_FULL:  # \"Full\" sign: circle and try again\n        print(f\"put {attempt}: queue full (2053), waiting\")\n        continue\n    print(f\"put {attempt}: accepted\")\n    break\n# put 1: queue full (2053), waiting\n# put 2: queue full (2053), waiting\n# put 3: accepted",
+        "why": "Reason code 2053 is the Full sign: a direct put to a full queue returns it to the order app, which waits and retries instead of crashing or losing the order."
+      },
+      {
+        "title": "A discharge note",
+        "scenario": "A doctor's **discharge note** says **what happened**, **what was done**, and **what to watch for** next time.",
+        "detail": "The incident summary for your manager:\n- What happened: 09:00, the order consumer crashed (out of memory). 09:00–09:10, 4,000 persistent orders waited on `ORDERS.IN`; none lost.\n- What was done: restarted at 09:10; queue empty by 09:30. 2 orders failed repeatedly (bad postcode); after 5 retries each went to the dead-letter queue, was fixed by hand and reprocessed.\n- What to watch for: alert when depth passes 2,000 (not 4,500); raise the consumer's memory.",
+        "why": "The discharge note's three parts carry the model answer: messages waited, depth showed the build-up and recovery, and repeat failures went to the dead-letter queue."
       }
     ],
     "context": [

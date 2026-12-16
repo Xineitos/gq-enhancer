@@ -95,6 +95,26 @@
         "why": "Each S3 object can be up to 5 TB. The total amount you can store in S3 is effectively unlimited."
       }
     ],
+    "examples": [
+      {
+        "title": "A warehouse with no rooms",
+        "scenario": "A huge warehouse has **no rooms**, just one floor of boxes, each with a long **label** like \"raw/orders/7-Dec/box-1\". Asking for **every box whose label starts with** \"raw/orders/7-Dec\" finds that day's boxes **without opening the rest**.",
+        "code": "lake = {                                    # the warehouse: one floor, no rooms\n    \"raw/orders/ingest_date=2026-12-06/part-0001.json\": 120,   # size in KB\n    \"raw/orders/ingest_date=2026-12-07/part-0001.json\": 98,\n    \"raw/orders/ingest_date=2026-12-07/part-0002.json\": 101,\n    \"raw/customers/part-0001.json\": 40,\n}\n# a \"folder\" is just the start of each box's label (its key prefix)\nprefix = \"raw/orders/ingest_date=2026-12-07/\"\ntodays = [key for key in lake if key.startswith(prefix)]\nprint(len(todays), \"boxes for 7 Dec\")        # 2 boxes for 7 Dec\nprint(sum(lake[k] for k in todays), \"KB\")    # 199 KB -> the other boxes stay shut",
+        "why": "The warehouse is the bucket, each box an object and its label the key. The \"folder\" is just the key prefix, which is how engines skip partitions they don't need."
+      },
+      {
+        "title": "A filing cabinet with no dividers",
+        "scenario": "A filing cabinet has **no dividers at all**. When you ask \"which months are under **Invoices/**?\", the clerk **reads the labels** and groups them by the part before the next slash.",
+        "code": "# ask \"what's under raw/orders/?\" and group the labels at the next \"/\"\naws s3api list-objects-v2 --bucket acme-lake \\\n  --prefix raw/orders/ --delimiter / \\\n  --query \"CommonPrefixes[].Prefix\"\n# → [\"raw/orders/ingest_date=2026-12-06/\", \"raw/orders/ingest_date=2026-12-07/\"]\n# these \"folders\" are worked out from the keys; no folder object exists",
+        "why": "The clerk's grouping is `--prefix` plus `--delimiter /`: S3 works out the \"folders\" from the keys. Nothing was ever created for them."
+      },
+      {
+        "title": "A shared notice board",
+        "scenario": "On a team **notice board**, a note is **seen by everyone the moment it's pinned up**. Pinning a new version over it means the next reader sees the **new** one.",
+        "detail": "Two jobs sharing one S3 prefix:\n1. **Job A** writes `curated/orders/order_date=2026-12-07/part-0003.parquet`.\n2. A moment later **job B** lists the prefix: `part-0003` is already in the list.\n3. Job A overwrites `part-0003` with a corrected file; job B's next read gets the **corrected** version, never the old one.\n4. Behind the scenes S3 stores every object across several Availability Zones: that's the **11 nines** (99.999999999%) durability.\n5. Job B needs no \"wait and retry until it appears\" code.",
+        "why": "Pinning a note is a `PUT`. S3's strong read-after-write consistency means the next `GET` or `LIST` sees it straight away, including overwrites."
+      }
+    ],
     "context": [
       {
         "term": "Object storage (bucket, key, object)",
@@ -187,6 +207,26 @@
       }
     ],
     "watchOut": "Cheaper storage isn't cheaper overall if the data is read often — the fees for reading it back add up.",
+    "examples": [
+      {
+        "title": "Fridge, cellar or garage",
+        "scenario": "At home, the **fridge** is handy but space is precious, the **cellar** is cheaper but every trip costs effort, and the **garage** is cheapest with the longest trip. What's best depends on **how often** you fetch things.",
+        "code": "# $ per GB-month to keep, $ per GB to fetch back (us-east-1 list prices)\nshelves = {\"STANDARD\": (0.023, 0.0),       # the fridge: pricey space, free to grab\n           \"STANDARD_IA\": (0.0125, 0.01),  # the cellar: cheaper, small fee per trip\n           \"GLACIER_IR\": (0.004, 0.03)}    # the garage: cheapest, bigger fee per trip\ngb = 1000                                  # 1 TB of files\nfor trips in (1, 10):                      # times you read all of it each month\n    costs = {name: round(gb * keep + gb * fetch * trips, 2)\n             for name, (keep, fetch) in shelves.items()}\n    print(trips, costs)\n# 1 {'STANDARD': 23.0, 'STANDARD_IA': 22.5, 'GLACIER_IR': 34.0}\n# 10 {'STANDARD': 23.0, 'STANDARD_IA': 112.5, 'GLACIER_IR': 304.0}",
+        "why": "The fridge, cellar and garage are Standard, Standard-IA and Glacier Instant Retrieval. Read 10 times a month, the retrieval fees make the \"cheap\" classes the most expensive."
+      },
+      {
+        "title": "A cupboard that sorts itself",
+        "scenario": "Imagine a **cupboard that sorts itself**: anything you haven't touched for a month **slides to the cheap shelf at the back**, and comes **straight forward** the moment you reach for it.",
+        "code": "# unsure how often it'll be read? let S3 move it between tiers by itself\naws s3 cp clickstream.parquet s3://acme-lake/curated/clicks/ \\\n  --storage-class INTELLIGENT_TIERING\n# not read for 30 days -> moved to a cheaper tier; read again -> back to frequent\n# small monthly monitoring fee per object, no retrieval fees",
+        "why": "The cupboard is `INTELLIGENT_TIERING`: S3 watches each object's access and moves it between tiers, with a small monitoring fee and no retrieval fees."
+      },
+      {
+        "title": "A storage unit's minimum term",
+        "scenario": "A self-storage company charges for **at least 90 days**, even if you **collect your boxes after a week**. For a week's storage, the spare room at home is cheaper.",
+        "detail": "Temporary files, **100 GB a day**, deleted after **7 days** (us-east-1 list prices):\n1. **Standard:** 100 GB × $0.023 × 7/30 of a month ≈ **$0.54** per day's batch.\n2. **Glacier Flexible Retrieval:** cheaper per GB ($0.0036), but billed for at least **90 days**: 100 GB × $0.0036 × 3 months ≈ **$1.08** per batch, plus a fee for each object moved.\n3. So the \"cheap\" archive costs about **twice as much**.\n4. Minimums: Standard-IA 30 days, Glacier Flexible 90, Deep Archive 180. Archive only what you'll keep longer than that.",
+        "why": "The 90-day minimum is Glacier Flexible Retrieval's minimum storage duration. Files deleted after 7 days are billed for 90 anyway, so Standard is cheaper here."
+      }
+    ],
     "context": [
       {
         "term": "Storage classes at a glance",
@@ -275,6 +315,26 @@
       }
     ],
     "watchOut": "Versioning without `NoncurrentVersionExpiration` keeps every old version forever — and you pay for all of them.",
+    "examples": [
+      {
+        "title": "Shred anything marked temporary",
+        "scenario": "An office's **filing cabinet** has one house rule: anything stamped **\"temporary\"** is **shredded after a week**, automatically, without anyone remembering to do it.",
+        "code": "# the house rule: files tagged retention=temp are deleted after 7 days\n# careful: this call REPLACES all of the bucket's existing lifecycle rules\naws s3api put-bucket-lifecycle-configuration --bucket acme-lake \\\n  --lifecycle-configuration '{\n    \"Rules\": [{\n      \"ID\": \"temp-files-cleanup\",\n      \"Filter\": {\"Tag\": {\"Key\": \"retention\", \"Value\": \"temp\"}},\n      \"Status\": \"Enabled\",\n      \"Expiration\": {\"Days\": 7}\n    }]\n  }'",
+        "why": "The stamp is the `retention=temp` tag, the house rule is a lifecycle rule, and shredding after a week is `Expiration` after 7 days."
+      },
+      {
+        "title": "Desk, cellar, archive, shredder",
+        "scenario": "An office keeps papers **on the desk for two months**, then in the **cellar**, then in an **off-site archive** after six months, and **shreds them after 10 years**.",
+        "code": "def where_is_it(age_days):\n    # the house rule: desk, cellar at day 60, archive at day 180, shred at 10 years\n    if age_days >= 3650:\n        return \"deleted (expired)\"\n    if age_days >= 180:\n        return \"DEEP_ARCHIVE (off-site archive)\"\n    if age_days >= 60:\n        return \"STANDARD_IA (cellar)\"\n    return \"STANDARD (desk)\"\n\nfor age in (3, 90, 400, 4000):\n    print(age, \"days:\", where_is_it(age))\n# 3 days: STANDARD (desk)\n# 90 days: STANDARD_IA (cellar)\n# 400 days: DEEP_ARCHIVE (off-site archive)\n# 4000 days: deleted (expired)",
+        "why": "Each move is a lifecycle transition (Standard-IA at 60 days, Deep Archive at 180) and the shredder is the expiration at 3,650 days. S3 applies it by object age."
+      },
+      {
+        "title": "A cabinet that never forgets",
+        "scenario": "In this cabinet, **replacing a document keeps the old one behind it**, and \"throwing it away\" just sticks a **\"removed\" sticker** on the front. Nothing is lost, and the cabinet **keeps filling up**.",
+        "code": "versions = {}                              # key -> every version, newest last\ndef put(key, body):\n    versions.setdefault(key, []).append(body)\ndef delete(key):\n    versions[key].append(None)             # a \"removed\" sticker, not a shredder\ndef get(key):\n    return versions[key][-1]\n\nput(\"prices.csv\", \"v1: tea 2.00\")\nput(\"prices.csv\", \"v2: tea 2.50\")          # overwrite: v1 is kept behind it\ndelete(\"prices.csv\")\nprint(get(\"prices.csv\"))                   # None -> looks deleted\nprint(versions[\"prices.csv\"][:-1])         # ['v1: tea 2.00', 'v2: tea 2.50']\n# both old versions are still stored, and still billed",
+        "why": "Each overwrite keeps the old version and a delete adds a delete marker (the sticker). Old versions are billed until a `NoncurrentVersionExpiration` rule removes them."
+      }
+    ],
     "context": [
       {
         "term": "Transition and expiration",
@@ -360,6 +420,26 @@
         ],
         "correct": 2,
         "why": "EBS is block storage: a virtual disk attached to one EC2 instance in one Availability Zone."
+      }
+    ],
+    "examples": [
+      {
+        "title": "A drive inside one computer",
+        "scenario": "A **hard drive fitted inside one desktop** is fast and private to that machine, and it sits in **one office**. Another computer can't use it, and it can't be fitted in another building.",
+        "code": "# a 500 GB gp3 disk, made in ONE Availability Zone...\naws ec2 create-volume --availability-zone eu-west-1a \\\n  --size 500 --volume-type gp3\n# ...and plugged into ONE machine in that same zone\naws ec2 attach-volume --volume-id vol-0abc1234def567890 \\\n  --instance-id i-0123456789abcdef0 --device /dev/sdf",
+        "why": "The drive is an EBS volume: created in one Availability Zone (`eu-west-1a`) and attached to one instance in that same zone."
+      },
+      {
+        "title": "The office shared drive",
+        "scenario": "The office **shared drive** can be opened by **every computer at once**, from any floor, and it **grows** as people save more. A file saved by one person is there for the next.",
+        "code": "# on server A (eu-west-1a) AND server B (eu-west-1b): mount the same shared drive\nsudo mount -t nfs4 -o nfsvers=4.1 fs-0abc1234.efs.eu-west-1.amazonaws.com:/ /mnt/shared\n# server A saves a file...\necho \"batch 42 done\" | sudo tee /mnt/shared/status.txt\n# ...and server B reads it straight away\ncat /mnt/shared/status.txt          # batch 42 done",
+        "why": "The shared drive is EFS: an NFS file system that servers in different Availability Zones mount at the same time, and that grows automatically."
+      },
+      {
+        "title": "Photographing the stockroom",
+        "scenario": "Before renovating, a shop owner **photographs every shelf** of the stockroom, so it could be **rebuilt exactly**, even in **another building**.",
+        "code": "# photograph the disk: a point-in-time snapshot, stored in S3 by AWS\naws ec2 create-snapshot --volume-id vol-0abc1234def567890 \\\n  --description \"warehouse db before upgrade\"\n# later: rebuild the disk from it, even in another Availability Zone\naws ec2 create-volume --snapshot-id snap-0123456789abcdef0 \\\n  --availability-zone eu-west-1b --volume-type gp3",
+        "why": "The photo is an EBS snapshot, kept durably in S3 by AWS. A new volume can be made from it, even in a different Availability Zone."
       }
     ],
     "context": [
@@ -454,6 +534,26 @@
       }
     ],
     "watchOut": "Several machines need the same data? Use EFS or S3, not EBS — an EBS disk plugs into one machine.",
+    "examples": [
+      {
+        "title": "Envelopes or boxes",
+        "scenario": "Moving house with **100,000 tiny envelopes** takes far longer than with **40 big boxes** holding the same things. Every envelope has to be **found, opened and closed** one by one.",
+        "code": "open_ms = 20               # fixed cost to find and open each file (toy number)\nread_ms_per_mb = 1         # cost of reading what's inside (toy number)\n\ndef query_ms(total_mb, files):\n    return files * open_ms + total_mb * read_ms_per_mb\n\nenvelopes = query_ms(10_000, files=100_000)   # 10 GB as 0.1 MB files\nboxes = query_ms(10_000, files=40)            # 10 GB as 250 MB files\nprint(envelopes, \"ms\")          # 2010000 ms\nprint(boxes, \"ms\")              # 10800 ms\nprint(round(envelopes / boxes)) # 186 -> same data, far slower",
+        "why": "Each envelope is a small file; opening one is a request with a fixed cost. With these toy numbers, the same 10 GB takes about 186 times longer as tiny files."
+      },
+      {
+        "title": "A shelf for every customer",
+        "scenario": "A warehouse that gives **every customer their own shelf** ends up with **50,000 nearly empty shelves**. **One aisle per day** keeps each aisle well stocked and easy to find.",
+        "code": "orders = [(f\"C{n % 50_000}\", f\"2026-12-{n % 7 + 1:02d}\") for n in range(200_000)]\nshelves = {customer for customer, _ in orders}    # one shelf per customer\naisles = {day for _, day in orders}               # one aisle per day\nprint(len(shelves), \"prefixes, about\", 200_000 // len(shelves), \"orders each\")\nprint(len(aisles), \"prefixes, about\", 200_000 // len(aisles), \"orders each\")\n# 50000 prefixes, about 4 orders each   -> tiny files everywhere\n# 7 prefixes, about 28571 orders each   -> fewer, fuller files",
+        "why": "A shelf per customer is partitioning by a high-cardinality column: 50,000 prefixes of about 4 orders each. Partitioning by day gives 7 well-filled prefixes."
+      },
+      {
+        "title": "Locking the main gate",
+        "scenario": "A warehouse manager **locks the main gate** for the whole site. Even if someone leaves a **side door open** by mistake, nobody from the street gets in.",
+        "code": "# lock the main gate for the whole account: no bucket can be made public\naws s3control put-public-access-block \\\n  --account-id 123456789012 \\\n  --public-access-block-configuration \\\n    BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true\n# later, a bucket policy granting read to \"Principal\": \"*\" is rejected",
+        "why": "The main gate is account-level Block Public Access. A bucket policy that would make a bucket public (the open side door) is rejected."
+      }
+    ],
     "context": [
       {
         "term": "Columnar format (Parquet)",

@@ -90,6 +90,26 @@
         "why": "For records without a key, Kafka chooses the partition."
       }
     ],
+    "examples": [
+      {
+        "title": "An encyclopedia over several shelves",
+        "scenario": "A library spreads one **huge encyclopedia** over **several shelves**. No single shelf could hold every volume, but **together they do**.",
+        "detail": "A news site writes every click, about 3 TB a day, into a `clicks` topic (the encyclopedia):\n1. `clicks` has 12 partitions (volumes) spread over 6 brokers (shelves), 2 each.\n2. A week of clicks is about 21 TB, so each broker stores about 3.5 TB (before replication copies).\n3. 12 consumers in the analytics group each read one partition, so all 6 brokers serve reads at once.\n\nWith 1 partition, one broker would hold all 21 TB and serve every read.",
+        "why": "Partitions are the volumes and brokers the shelves: splitting `clicks` lets its storage and reading spread beyond what any one machine could hold."
+      },
+      {
+        "title": "Toll booths on a motorway",
+        "scenario": "A motorway toll has **one booth** at night and **three booths** in the morning rush. The same cars pass, but **three lines move at once**.",
+        "code": "cars = 9000              # orders queued overnight for the invoice service\nper_booth_per_s = 100    # one consumer handles 100 orders a second\n\n# One booth (1 partition) vs three booths (3 partitions, 3 consumers)\nfor booths in (1, 3):\n    secs = cars / (per_booth_per_s * booths)\n    print(f\"{booths} partition(s): {secs:.0f} s\")\n# 1 partition(s): 90 s\n# 3 partition(s): 30 s",
+        "why": "Each partition is a booth with its own consumer, so 3 partitions clear the 9,000-order backlog in 30 seconds instead of 90."
+      },
+      {
+        "title": "Three polling stations",
+        "scenario": "Votes are cast at **three polling stations**. Each ballot is in **one box only**, so you **add the three boxes** for the total.",
+        "code": "# Today's orders: each one is in exactly one ballot box (partition)\nballot_boxes = {0: [\"1001\", \"1004\", \"1007\"],\n                1: [\"1002\", \"1005\"],\n                2: [\"1003\", \"1006\", \"1008\"]}\n\nfor box, ballots in ballot_boxes.items():\n    print(f\"partition {box}: {len(ballots)}\")\n# Add the three boxes for the total\nprint(\"total:\", sum(len(b) for b in ballot_boxes.values()))\n# partition 0: 3\n# partition 1: 2\n# partition 2: 3\n# total: 8",
+        "why": "Each partition is a ballot box: every order sits in exactly one, so finance's daily count reads all three partitions and nothing is counted twice."
+      }
+    ],
     "context": [
       {
         "term": "Partition",
@@ -172,6 +192,26 @@
       }
     ],
     "watchOut": "Adding partitions to a keyed topic can send a key to a different partition, so its new events may be read before its older ones.",
+    "examples": [
+      {
+        "title": "Two letters, two couriers",
+        "scenario": "Two letters to the same person, **posted together in one bundle**, are read in order. Sent by **two different couriers**, the second may **arrive first**.",
+        "detail": "Account ACC-4 (balance £0) gets +£500, then −£300 a second later.\n\nKeyed by account ID (one bundle): both events go to the same partition, read in order.\n1. +500 → balance 500\n2. −300 → balance 200 ✓\n\nNo key (two couriers): different partitions, read at different speeds.\n1. −300 read first → withdrawal rejected ✗\n2. +500 → balance 500, but the cash withdrawal already failed.",
+        "why": "The account key puts both events in one bundle, the same partition, so they're processed in the order they happened."
+      },
+      {
+        "title": "From 3 pigeonholes to 4",
+        "scenario": "The post room goes from **3 pigeonholes to 4**. \"Number mod 3\" and \"number mod 4\" put **many people in a different hole**.",
+        "code": "from zlib import crc32  # Kafka uses its own hash; crc32 stands in\n\n# The accounts topic grows from 3 to 4 partitions (pigeonholes)\nfor key in [\"ACC-1\", \"ACC-2\", \"ACC-4\", \"ACC-5\"]:\n    h = crc32(key.encode())\n    before, after = h % 3, h % 4  # which hole, before and after\n    note = \"same\" if before == after else \"MOVED\"\n    print(key, before, \"->\", after, note)\n# ACC-1 1 -> 3 MOVED\n# ACC-2 2 -> 1 MOVED\n# ACC-4 0 -> 0 same\n# ACC-5 2 -> 2 same",
+        "why": "ACC-1 and ACC-2 move hole, so their new events can be read before older ones still waiting in their old partition."
+      },
+      {
+        "title": "Half the town is Smith",
+        "scenario": "A post office sorts by surname. If **half the town is called Smith**, the **\"S\" counter** has a huge line, **however many clerks** you add elsewhere.",
+        "detail": "A marketplace keys `sales` by seller ID. One seller (the Smiths) makes 70% of sales. 6 partitions, 6 consumers:\n1. That seller's key always hashes to partition 2 (the \"S\" counter): 70% of events go there.\n2. Partition 2's consumer is flat out; the other five are mostly idle.\n3. A 7th consumer would sit idle (6 partitions max), and partition 2 still has one reader.\n\nFix: key by order ID if per-seller order isn't needed, or split that seller's key (`seller-9-a`, `seller-9-b`).",
+        "why": "Same key means same partition, so the giant seller pins 70% of the load on partition 2 and one consumer, which extra consumers can't fix."
+      }
+    ],
     "context": [
       {
         "term": "Hashing",
@@ -256,6 +296,26 @@
         ],
         "correct": 1,
         "why": "A consumer group shares one topic's partitions among its consumers, so the work is split."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Covering a sick cashier",
+        "scenario": "A cashier goes home sick, so the **supervisor gives their till to a colleague**. When they come back, **the rota is reshuffled** again. No lane is left unattended.",
+        "detail": "`order-processors`: 3 consumers, 3 partitions. Before: C1 → P0, C2 → P1, C3 → P2.\n1. 14:05: C2's server runs out of memory; C2 stops sending heartbeats (goes home sick).\n2. Kafka notices within the session timeout and rebalances (the supervisor).\n3. After: C1 → P0, C3 → P1 and P2.\n4. C3 resumes P1 from C2's last committed offset.\n5. 14:20: C2 restarts and joins; another rebalance gives it a partition back.",
+        "why": "Kafka is the supervisor: a rebalance hands the failed consumer's partition to another, so every partition stays covered without anyone reassigning work by hand."
+      },
+      {
+        "title": "Sharing one in-tray",
+        "scenario": "Two departments **share one in-tray** by mistake. Each letter is taken by **whoever grabs it first**, so each department sees **only part of the post**.",
+        "code": "post = {0: [\"o1\", \"o4\"], 1: [\"o2\", \"o5\"], 2: [\"o3\", \"o6\"]}  # 3 partitions\n\n# Fraud copied group.id = \"email-sender\": one shared in-tray\nemail, fraud = [0, 2], [1]  # the group split the partitions between them\nprint(\"email sees:\", [o for p in email for o in post[p]])\nprint(\"fraud sees:\", [o for p in fraud for o in post[p]])\n# email sees: ['o1', 'o4', 'o3', 'o6']\n# fraud sees: ['o2', 'o5']\n\n# Fix: give fraud its own in-tray (its own group.id) to read all 3",
+        "why": "The group ID is the in-tray: one group shares the work, so two apps that each need every order must use separate group IDs."
+      },
+      {
+        "title": "The rota on the wall",
+        "scenario": "The **rota on the staff-room wall** lists **each name** and **which till** they're on today.",
+        "code": "# After a deployment: did every instance get a till (partition)?\n$ kafka-consumer-groups.sh --bootstrap-server localhost:9092 \\\n    --describe --group order-processors --members\n# GROUP             CONSUMER-ID   HOST        #PARTITIONS\n# order-processors  app-1-3f2a    /10.0.0.11  1\n# order-processors  app-2-91cc    /10.0.0.12  1\n# order-processors  app-3-77b0    /10.0.0.13  1\n# (CLIENT-ID column trimmed)\n# Every name on the rota has one till",
+        "why": "`--members` is the rota: each consumer instance and how many partitions it holds, confirming the automatic assignment spread work across all three."
       }
     ],
     "context": [
@@ -346,6 +406,26 @@
       }
     ],
     "watchOut": "Committing an offset before processing finishes can lose that record if the consumer crashes in between.",
+    "examples": [
+      {
+        "title": "Ticking off a to-do item",
+        "scenario": "Tick a to-do item **before doing it**, and a crash means it's **never done**. Tick it **after**, and a crash means you might **do it twice**.",
+        "code": "records = [\"1001\", \"1004\", \"1007\", \"1010\"]  # partition 0, offsets 0-3\n\n# A: ticked off (committed 3) BEFORE processing 1007, then crashed\nprint(\"commit first, resume at:\", records[3])  # commit first, resume at: 1010\n\n# B: processed 1007, crashed BEFORE ticking it off (still 2)\nprint(\"commit after, resume at:\", records[2])  # commit after, resume at: 1007\n\n# A never does 1007; B does 1007 twice, so make it safe to repeat",
+        "why": "Committing is ticking off: the committed offset is where the restarted consumer resumes, so committing before processing loses 1007, and after risks a duplicate."
+      },
+      {
+        "title": "Rewinding to a time stamp",
+        "scenario": "You rewind a recorded programme **to a time stamp**, say 21:00, rather than to the very start, and **watch again from there**.",
+        "code": "# A bad deploy at 00:00 wrote wrong VAT; fixed at 09:00.\n# Stop the group's consumers first, then rewind to midnight:\n$ kafka-consumer-groups.sh --bootstrap-server localhost:9092 \\\n    --group order-processors --topic orders \\\n    --reset-offsets --to-datetime 2026-03-02T00:00:00.000 \\\n    --execute\n# Restart the consumers: they watch again from the\n# first record after 00:00",
+        "why": "`--to-datetime` is the time stamp: offsets are just saved positions, so moving them to midnight makes the group reprocess the retained records since then."
+      },
+      {
+        "title": "Joining a group chat",
+        "scenario": "Two people **join a group chat**. One **scrolls up** to read the whole history; the other just reads **new messages from now on**.",
+        "detail": "Two new groups start on `orders`, which holds 7 days (about 2 million events). Neither has a committed offset, so `auto.offset.reset` decides:\n- `sales-report`, `earliest` (scrolls up): starts at the oldest kept record and works through all ~2 million.\n- `stock-alerts`, `latest` (reads from now): starts at the end and sees only new records.\n\nAfter their first commit, both resume from their committed offsets and the setting no longer matters (unless those records are deleted).",
+        "why": "`earliest` scrolls up, `latest` reads from now, and the choice only applies while a group has no usable committed offset."
+      }
+    ],
     "context": [
       {
         "term": "Committed offset",
@@ -425,6 +505,26 @@
         ],
         "correct": 1,
         "why": "Retention size is a per-partition limit and is unlimited by default; retention time defaults to 7 days."
+      }
+    ],
+    "examples": [
+      {
+        "title": "A camera keeping one day",
+        "scenario": "You set a **security camera** to keep **one day of footage** instead of a week. Same camera, **far less storage**.",
+        "code": "# clicks is filling the disks; analysts only need 24 hours.\n# Keep one day of footage (86,400,000 ms) on this topic only:\n$ kafka-configs.sh --bootstrap-server localhost:9092 \\\n    --alter --entity-type topics --entity-name clicks \\\n    --add-config retention.ms=86400000\n\n# Check the new setting\n$ kafka-configs.sh --bootstrap-server localhost:9092 \\\n    --describe --entity-type topics --entity-name clicks",
+        "why": "`retention.ms` is how long the camera keeps footage, and it's set per topic, so `clicks` keeps 24 hours while other topics keep the 7-day default."
+      },
+      {
+        "title": "Updating a contact",
+        "scenario": "When a friend changes number, you **overwrite their contact**. Your phone doesn't keep **every old number**, just **the latest one** for each friend.",
+        "code": "moves = [(\"CUST100\", \"1 Elm St\"), (\"CUST200\", \"9 Oak Rd\"),\n         (\"CUST100\", \"5 Pine Ave\"), (\"CUST100\", \"2 Bay Ct\")]\n\ncontacts = {}  # what a compacted topic keeps\nfor customer, address in moves:\n    contacts[customer] = address  # overwrite: the latest value wins\n\nprint(contacts)\n# {'CUST100': '2 Bay Ct', 'CUST200': '9 Oak Rd'}",
+        "why": "Log compaction on `customer-addresses` works like the contacts list: only the latest record per key survives, so CUST100's two old addresses are dropped."
+      },
+      {
+        "title": "Ten folders per drawer",
+        "scenario": "The rule is **\"each drawer holds at most 10 folders\"**. The limit is **per drawer**, so more drawers means more folders in total.",
+        "detail": "`retention.bytes` = 10 GB on the `logs` topic, 6 partitions, replication factor 3:\n1. The limit is per partition (per drawer): 10 GB each.\n2. 6 partitions × 10 GB = 60 GB of data.\n3. Replication factor 3 keeps 3 copies: 60 × 3 = 180 GB across the cluster.\n4. Kafka deletes whole log segments, so each partition can sit slightly above 10 GB; plan some headroom.",
+        "why": "Each partition is a drawer with its own 10 GB limit, and replication triples it, so the \"10 GB\" topic really needs about 180 GB of disk."
       }
     ],
     "context": [
@@ -517,6 +617,26 @@
         ],
         "correct": 2,
         "why": "`kafka-consumer-groups.sh --describe` shows each partition's offsets and lag for a group."
+      }
+    ],
+    "examples": [
+      {
+        "title": "One cashier on the phone",
+        "scenario": "Three checkout lanes, and **one cashier is on a long phone call**. The total waiting looks bad, but **the problem is one lane**.",
+        "code": "last_shopper = {0: 12000, 1: 12050, 2: 11990}  # log-end offset per lane\nserved_up_to = {0: 11990, 1: 6900,  2: 11980}  # committed offset per lane\n\nfor lane in last_shopper:\n    print(f\"partition {lane}: lag {last_shopper[lane] - served_up_to[lane]}\")\n# partition 0: lag 10\n# partition 1: lag 5150\n# partition 2: lag 10\nprint(\"total:\", sum(last_shopper[p] - served_up_to[p] for p in last_shopper))  # total: 5170",
+        "why": "Partition 1 is the lane whose cashier is on the phone: lag per partition shows one stuck consumer, not all three too slow."
+      },
+      {
+        "title": "A slow card machine",
+        "scenario": "Every cashier slows down because **the card machine got slow**. There aren't more customers; **each sale just takes longer**.",
+        "detail": "On a sale day, lag rises evenly on all partitions. Nothing crashed. The consumer calls a tax API (the card machine) for every order:\n1. Normal: 20 ms per call, so one consumer handles about 50 orders/s; 3 consumers ≈ 150/s.\n2. Sale day: 200 ms per call, so each manages about 5/s; 3 ≈ 15/s.\n3. Orders arrive at 120/s, so lag grows by about 105 per second.\n\nFix the per-record speed (cache tax rates, batch the calls), not the consumer count: 3 partitions cap the group at 3.",
+        "why": "The tax API is the slow card machine: even lag on every partition points to per-record throughput, not to partition assignment."
+      },
+      {
+        "title": "Emails after a holiday",
+        "scenario": "Back from holiday with a **huge inbox**. What matters is how many **more you clear per hour than arrive**.",
+        "code": "inbox = 1_800_000      # lag after the consumer was down overnight\ncleared_per_s = 1500   # what the consumer handles\narriving_per_s = 900   # new records still coming in\n\nnet = cleared_per_s - arriving_per_s  # how fast the inbox really shrinks\nminutes = inbox / net / 60\nprint(f\"net drain {net}/s, caught up in {minutes:.0f} min\")\n# net drain 600/s, caught up in 50 min",
+        "why": "The 1.8 million lag is the inbox: draining 600 more per second than arrive clears it in 50 minutes, far inside the 7-day retention."
       }
     ],
     "context": [

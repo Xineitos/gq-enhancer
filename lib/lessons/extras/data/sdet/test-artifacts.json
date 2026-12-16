@@ -89,6 +89,26 @@
         "why": "Risks and mitigations for a specific release are part of the test plan."
       }
     ],
+    "examples": [
+      {
+        "title": "School trip rules",
+        "scenario": "A school has **trip rules for every outing**: one adult per ten children, a first-aid kit, permission slips. Then each trip gets **its own plan**: Friday, the zoo, bus at 9:00, a rain backup.",
+        "detail": "Test strategy (the school's trip rules, all projects):\n1. Levels: unit, API, UI and UAT for every product\n2. Tools: JUnit, REST Assured, Selenium, Jira + Xray\n3. Standard: no release with open Critical defects\nTest plan (Friday's zoo trip, release 5.2 only):\n1. Scope: new checkout and coupons\n2. People: 2 testers, 1 automation engineer\n3. Schedule: 3–14 March, staging environment\n4. Exit criteria: 95% executed, no open High defects.",
+        "why": "The strategy is the rulebook every trip follows; the plan applies it to one release with its own dates, people and scope."
+      },
+      {
+        "title": "The painter's quote",
+        "scenario": "A painter's quote lists the **rooms he will paint** — and says clearly that **the garage is not included**, so nobody is surprised later.",
+        "detail": "Test plan, release 5.2 — Scope:\nIn scope (the rooms):\n1. New checkout flow, web and mobile\n2. Coupon codes\n3. Regression of payment and login\nOut of scope (the garage):\n1. The admin reporting module — unchanged, covered by last release's tests\n2. Performance testing — planned for release 5.3\nWhen a stakeholder asks \"did you test reporting?\", the plan already answers.",
+        "why": "In-scope items are the rooms on the quote; out-of-scope items are the garage, written down with a reason so the gap is a decision, not a surprise."
+      },
+      {
+        "title": "A wedding rain plan",
+        "scenario": "A wedding planner writes down what could go wrong — **rain, a late caterer** — and **what she'll do about each**, before the big day.",
+        "detail": "Test plan, release 5.2 — Risks and mitigations:\n1. Risk: staging environment delivered late → Mitigation: start API tests against a mock server\n2. Risk: only one tester knows payments → Mitigation: pair a second tester in week 1\n3. Risk: third-party coupon service unstable → Mitigation: daily smoke check, escalate to vendor\nEach risk has an owner and is reviewed weekly.",
+        "why": "Each risk is a possible rainstorm and each mitigation is the marquee: the plan decides the response in advance instead of on the day."
+      }
+    ],
     "context": [
       {
         "term": "Mitigation",
@@ -176,6 +196,26 @@
       }
     ],
     "watchOut": "A test case that relies on another case running first breaks as soon as they run in a different order or alone.",
+    "examples": [
+      {
+        "title": "MOT check vs checklist line",
+        "scenario": "\"**Check the car is roadworthy**\" is the goal. The MOT checklist turns it into exact lines: \"**switch on dipped beam — both lamps lit**\".",
+        "detail": "Test scenario (the goal): Verify password reset.\nTest cases (the checklist lines):\n1. TC-RESET-001 — Reset link is emailed for a registered address\n2. TC-RESET-002 — Unknown address shows the same neutral message\n3. TC-RESET-003 — Link expires after 30 minutes\n4. TC-RESET-004 — New password must meet the 12-character rule\nEach case has its own steps, data and expected result.",
+        "why": "The scenario is \"roadworthy\"; each test case is one checklist line with exact steps and an expected result, so anyone can run it the same way."
+      },
+      {
+        "title": "A recipe anyone can follow",
+        "scenario": "A good recipe card lists **what you need first**, then **numbered steps**, and a photo of **how it should look** — so any cook gets the same cake.",
+        "code": "# Test case (the recipe card)\nID:            TC-RESET-003\nTitle:         Reset link expires after 30 minutes\nPrecondition:  User \"li@test.com\" exists; reset email requested at 10:00\nTest data:     Link from the 10:00 email\nSteps:         1. Wait until 10:31   2. Open the link   3. Enter a new password\nExpected:      Message \"This link has expired\"; password unchanged\nActual:        (filled in at execution)\nStatus:        (Pass / Fail)",
+        "why": "The precondition and test data are the ingredients, the steps are the method and the expected result is the photo — so any tester gets the same result."
+      },
+      {
+        "title": "Each manoeuvre from parked",
+        "scenario": "In a driving test, every manoeuvre **starts from a parked car**, not from wherever the last one ended. If one goes wrong, **the next isn't ruined**.",
+        "detail": "Dependent cases:\n1. TC-010 creates the account \"ana@test.com\"\n2. TC-011 logs in as \"ana@test.com\" — no setup of its own\nRun TC-011 alone, or before TC-010 → it fails, though login works.\nIndependent version:\n1. TC-011 precondition: create its own user \"ana-011@test.com\"\n2. Then log in and check the dashboard\nNow TC-011 passes alone, in any order, or in parallel.",
+        "why": "Starting from parked is the precondition: TC-011 sets up its own user, so a failure points at login, not at another test's leftovers."
+      }
+    ],
     "context": [
       {
         "term": "Test scenario vs test case",
@@ -260,6 +300,26 @@
         ],
         "correct": 3,
         "why": "Version-controlled or generated data is repeatable and shared, so tests behave the same everywhere."
+      }
+    ],
+    "examples": [
+      {
+        "title": "A bread machine",
+        "scenario": "A recipe tells **you** what to do. A **bread machine** follows the same steps **by itself**, every night, without anyone watching.",
+        "code": "@Test\nvoid resetLinkExpiresAfter30Minutes() {\n    // The bread machine follows TC-RESET-003 by itself\n    String link = mailbox.latestResetLinkFor(\"li@test.com\");     // test data\n    clock.advanceMinutes(31);                                     // step 1: wait\n    resetPage.open(link);                                         // step 2\n    resetPage.setNewPassword(\"NewSecret12345\");                   // step 3\n\n    // The photo on the recipe card: expected result\n    assertEquals(\"This link has expired\", resetPage.message());\n}",
+        "why": "The test case is the recipe and this JUnit method is the bread machine: the same steps and expected result, run automatically on every build."
+      },
+      {
+        "title": "Two cooks, one bowl",
+        "scenario": "Two cooks **share one bowl of dough**. One adds salt for bread, the other is making a cake — whoever goes second **gets a ruined result**.",
+        "code": "@Test\nvoid changeEmail() {\n    // Own bowl: a fresh user just for this test\n    User user = users.create(\"user-\" + UUID.randomUUID() + \"@test.com\");\n    profilePage.open(user).changeEmail(\"new@test.com\");\n    assertEquals(\"new@test.com\", users.find(user.id()).email());\n}\n\n@Test\nvoid deactivateAccount() {\n    User user = users.create(\"user-\" + UUID.randomUUID() + \"@test.com\");  // own bowl\n    adminPage.deactivate(user);\n    assertFalse(users.find(user.id()).isActive());\n}",
+        "why": "Each test creates its own user, its own bowl, so changing one never breaks the other, whatever order they run in."
+      },
+      {
+        "title": "A crash-test dummy",
+        "scenario": "Driving instructors practise emergency stops with a **cardboard figure**, never a **real pedestrian**. It behaves the same for the test, and nobody gets hurt.",
+        "code": "# customers_test.csv (masked copy of production data)\nid,   name,            email,                  card_last4, postcode\n1001, Customer 1001,   cust1001@example.test,  0000,       AB1 2CD\n1002, Customer 1002,   cust1002@example.test,  0000,       AB1 2CD\n1003, Customer 1003,   cust1003@example.test,  0000,       EF3 4GH\n# Same shape and volume as real data (the dummy)\n# No real names, emails or card numbers (no real pedestrian)",
+        "why": "The masked rows are the cardboard figure: realistic enough to test with, but no real customer's personal data can leak from the test environment."
       }
     ],
     "context": [
@@ -353,6 +413,26 @@
         "why": "A blocker is an issue that prevents testing from continuing, so it needs attention quickly."
       }
     ],
+    "examples": [
+      {
+        "title": "The in-flight map",
+        "scenario": "Mid-flight, the seat-back screen shows **how far you've come**, **time left**, and whether there's **turbulence ahead**.",
+        "detail": "Daily status report, release 5.2, day 6 of 10:\n1. Executed 140 of 220 planned (64%) — how far we've come\n2. Passed 121, failed 15, blocked 4\n3. Open defects: 1 Critical, 3 High, 9 Medium\n4. Blocker: coupon service down on staging since 14:00 (turbulence ahead)\n5. Forecast: on track if the blocker is cleared by tomorrow.",
+        "why": "The status report is the in-flight map: progress, what's left and what's in the way, while the cycle is still running."
+      },
+      {
+        "title": "The hospital discharge letter",
+        "scenario": "When you leave hospital, the doctor writes **one letter**: what was done, what wasn't, **what to watch for**, and whether you're **fit to go home**.",
+        "detail": "Test summary report, release 5.2:\n1. Tested: checkout, coupons, payment and login regression — 220 of 220 executed, 214 passed\n2. Not tested: performance (planned for 5.3)\n3. Open: 2 Medium defects, workarounds documented\n4. Outstanding risk: coupon service untested under peak load (what to watch for)\n5. Recommendation: GO for 20 March release (fit to go home).",
+        "why": "The summary report is the discharge letter: it covers the whole cycle, states what's left, and ends with a clear go/no-go."
+      },
+      {
+        "title": "Shipping forecast vs news",
+        "scenario": "Sailors get a **detailed shipping forecast**: wind speeds, sea areas. The evening news just says \"**stormy in the north, bring a coat**\". Same weather, different listener.",
+        "detail": "Same results, two audiences:\nFor the test team (the shipping forecast):\n1. 220 test IDs with status, 15 failures with defect links, environment notes\nFor the steering committee (the evening news):\n1. Ready to release: yes\n2. Biggest risk: coupon service under peak load — mitigated by a feature switch\n3. Customer impact of open defects: low.",
+        "why": "The detailed list is the shipping forecast and the one-slide summary is the news: executives get risk and readiness, not 220 test IDs."
+      }
+    ],
     "context": [
       {
         "term": "Blocker",
@@ -437,6 +517,26 @@
         ],
         "correct": 0,
         "why": "TestRail, Jira with Xray or Zephyr and Azure Test Plans store test artifacts and link them to requirements."
+      }
+    ],
+    "examples": [
+      {
+        "title": "An out-of-date map",
+        "scenario": "An old map still shows a road that has **since been closed**. Follow it and you hit a barrier — and the **new bypass isn't on it at all**.",
+        "detail": "Story change: minimum password length goes from 8 to 12 characters.\nTC-REG-007 is not updated (the old map):\n1. Step \"Enter a 9-character password\" → Expected: accepted\n2. Run against the new build → rejected → reported as a failure, though there's no bug (the closed road)\n3. Nobody checks that 11 characters is now rejected (the bypass missing from the map)\nFix: update the case and its data whenever the story changes.",
+        "why": "The unchanged test case is the old map: it fails on a rule that was changed on purpose and never tests the new one."
+      },
+      {
+        "title": "The library catalogue",
+        "scenario": "A library catalogue links **every book to its shelf**, and **removes books** that have been withdrawn so nobody hunts for them.",
+        "detail": "In Jira + Xray:\n1. Story SHOP-210 (password rules) is linked to TC-REG-007, TC-REG-008 and TC-REG-009\n2. SHOP-210 is edited → its linked cases are flagged for review (books checked against the shelf)\n3. TC-REG-005 tests the old \"security questions\" feature, which was removed → marked Obsolete and taken out of the regression set (withdrawn book)\nThe regression suite now contains only cases for features that exist.",
+        "why": "Links from story to cases are the catalogue entries: a change flags exactly which cases to review, and retiring obsolete ones keeps the catalogue honest."
+      },
+      {
+        "title": "Instructions in the box",
+        "scenario": "Flat-pack furniture comes with **the instructions in the same box** as the parts. Instructions for last year's model would have **the wrong screws**.",
+        "detail": "Automated UI tests live in the same Git repository as the app:\n1. Branch feature/coupons changes the checkout page and updates CheckoutPage.java in the same pull request\n2. CI runs the tests from that branch against that branch's build\n3. Release 5.1 hotfix → check out tag v5.1 → the tests match the 5.1 screens\nTests stored separately would be \"last year's instructions\" for whichever version you're running.",
+        "why": "Keeping scripts in the app's repository packs the instructions in the box: every version of the app comes with the tests that match it."
       }
     ],
     "context": [

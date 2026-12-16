@@ -101,6 +101,26 @@
       }
     ],
     "watchOut": "Alerting on every cause (CPU, memory) instead of what users feel leads to alert fatigue: so many alerts that people stop reacting to any of them.",
+    "examples": [
+      {
+        "title": "The toast smoke alarm",
+        "scenario": "A smoke alarm that shrieks every time you make **toast** soon gets its battery pulled — and then it stays silent during a **real fire**. A good alarm only goes off for the thing you must act on.",
+        "detail": "1. Last month the CPU > 80% alert (the toast) paged 26 times during the nightly batch; customers felt nothing.\n2. On-call started ignoring it — battery pulled.\n3. Move CPU to a dashboard.\n4. Page instead on the real fire users feel: checkout p95 > 1 s for 10 minutes, or errors > 5%.\n5. Next month: 2 pages, both real incidents, both answered within minutes.",
+        "why": "CPU at 80% is the toast: a cause that's often harmless. Slow or failing checkout is the fire, a symptom users feel, so paging only on it keeps pages trusted."
+      },
+      {
+        "title": "Crash team or ward round",
+        "scenario": "In a hospital, a **cardiac arrest** calls the crash team at once. A patient asking for **water** waits for the next ward round. Both get help — at the right speed.",
+        "detail": "1. Crash team = page: checkout SLO burning fast, site down, payment errors > 5%.\n2. Ward round = Slack or a ticket: disk at 80%, TLS certificate expires in 14 days, one host of ten not reporting.\n3. Sort 30 monitors: 5 page, 25 notify only.\n4. Night-time pages drop from 4 a week to about 1, and each one is a real cardiac arrest.",
+        "why": "The cardiac arrest is the paging level: wake someone now. The water request is the notify level: Slack or a ticket that waits for working hours."
+      },
+      {
+        "title": "One call per street",
+        "scenario": "When the power goes out on a street, **one call** to the electricity company is enough — not one from **every house**. And a light that flickers for a second isn't an outage.",
+        "code": "# One call per street (service), not per house (host)\navg(last_10m):p95:trace.http.request{env:prod} by {service} > 1\n\n# Cache dies: 50 houses (web hosts) go slow at once\n# -> 1 notification for service:web, not 50\n# last_10m = ignore a 30-second flicker",
+        "why": "Grouping `by {service}` makes the street the unit, so 50 slow hosts send one call. The 10-minute window ignores the brief flicker."
+      }
+    ],
     "context": [
       {
         "term": "Symptom vs cause",
@@ -191,6 +211,26 @@
         ],
         "correct": 3,
         "why": "An SLO burn-rate monitor alerts when the error budget is burning too fast."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Miles left on the gauge",
+        "scenario": "A fuel gauge that says **\"40 miles left at this speed\"** beats a warning light that only comes on when you're nearly empty. You get time to find a petrol station.",
+        "code": "# Forecast monitor: \"miles left\" for a disk\nmax(next_3d):forecast(avg:system.disk.in_use{host:db-1}, 'linear', 1) >= 0.95\n\n# Disk fills ~2% a day (the speed you're driving)\n# Monday: forecast says 95% full by Thursday\n# -> resize the volume in working hours (the petrol station)",
+        "why": "The disk's daily growth is your speed; the forecast is the miles-left reading. It fires days before 95%, not when the tank is already empty."
+      },
+      {
+        "title": "The quiet pupil",
+        "scenario": "A teacher spots **one pupil** sitting still while the rest of the class is busy. There's no fixed rule broken — the pupil is just **different from everyone else**.",
+        "code": "# Outlier monitor: one pupil (host) unlike the class (group)\navg(last_15m):outliers(avg:system.load.1{service:web} by {host}, 'dbscan', 2.0) > 0\n\n# The class: 12 web hosts with load ~1.8\n# The quiet pupil: web-07 at 9.4 (bad disk)\n# The class average still looks fine; web-07 is flagged",
+        "why": "Each host is a pupil and `service:web` is the class. The outlier monitor compares them to each other, so web-07 stands out with no fixed limit."
+      },
+      {
+        "title": "Abroad and expensive",
+        "scenario": "Your bank blocks your card only when a purchase is **abroad AND unusually large**. A big purchase at home is normal; a coffee abroad is normal. **Both together** looks like fraud.",
+        "code": "# Monitor 1101 (abroad): checkout p95 > 1 s\n#   - alone: happens during big catalogue imports\n# Monitor 1102 (large): checkout errors > 3%\n#   - alone: the odd bad request\n\n# Composite monitor: block the card only when both are true\n1101 && 1102\n\n# Pages only when checkout is slow AND failing at once",
+        "why": "Monitors 1101 and 1102 are \"abroad\" and \"large\". The composite `1101 && 1102` fires only when both are true, like the bank's fraud check."
       }
     ],
     "context": [
@@ -284,6 +324,26 @@
         "why": "A good message says what is wrong, where and how bad, and links the runbook so the responder knows what to do."
       }
     ],
+    "examples": [
+      {
+        "title": "The alarm panel's room light",
+        "scenario": "A fire alarm panel that **lights up the exact room** saves minutes compared with a bell that just says \"somewhere in the building\". Firefighters go straight there.",
+        "code": "{{#is_alert}}\nHeap at {{value}}% on {{host.name}} ({{env.name}}).\nRunbook: https://wiki.example.com/runbooks/jvm-heap @slack-payments-oncall\n{{/is_alert}}\n{{#is_recovery}}Heap back to normal on {{host.name}}.{{/is_recovery}}\n\n# Fires as: Heap at 91% on pay-03 (prod).",
+        "why": "`{{host.name}}` is the room light and `{{value}}` how big the fire is. The runbook link tells the firefighter what to do when they arrive."
+      },
+      {
+        "title": "A kettle's two whistles",
+        "scenario": "A kettle that **whistles softly** when it's hot and **loudly** when it's boiling: the soft one means \"keep an eye on it\", the loud one means \"come now\".",
+        "code": "{{#is_warning}}\nOrder errors at {{value}}%, keep an eye on it. @slack-orders\n{{/is_warning}}\n{{#is_alert}}\nOrder errors at {{value}}%! Runbook: https://wiki.example.com/runbooks/orders @pagerduty-orders\n{{/is_alert}}\n\n# Warning at 2% (soft whistle) -> Slack\n# Alert at 5% (loud whistle) -> PagerDuty",
+        "why": "The warning threshold is the soft whistle sent to Slack; the alert threshold is the loud one that pages. One monitor, two levels of urgency."
+      },
+      {
+        "title": "The babysitter's hourly text",
+        "scenario": "Your babysitter texts **every hour**. The worrying sign isn't a bad text — it's **no text at all**. You'd want to know if the texts stopped.",
+        "code": "{{#is_no_data}}\nNo disk data from {{host.name}} for 15 minutes. Host may be down. @slack-infra\n{{/is_no_data}}\n{{#is_alert}}Disk at {{value}}% on {{host.name}}. @slack-infra{{/is_alert}}\n\n# Host dies overnight: disk never reaches the limit,\n# but the missing data (no text) fires is_no_data",
+        "why": "Each metric point is an hourly text. With no-data notifications on, the silence itself fires `is_no_data`, so a dead host isn't quietly ignored."
+      }
+    ],
     "context": [
       {
         "term": "Template variables in messages",
@@ -369,6 +429,26 @@
         ],
         "correct": 2,
         "why": "A scheduled downtime silences the monitor, which is how you avoid alerts during maintenance."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Testing the house alarm",
+        "scenario": "You tell your neighbours you're **testing the house alarm** on Sunday morning, so nobody calls the police. If it's still ringing after the test, that's real.",
+        "detail": "1. The database is upgraded Sunday 02:00–02:30; last time 50 alerts woke three people.\n2. Tell the neighbours: schedule a downtime with scope `env:prod service:orders-db`, Sunday 02:00–02:30.\n3. During the test: monitors still evaluate, but notifications are muted.\n4. 02:31: the downtime ends. One monitor is still red, so it notifies — that one is real.",
+        "why": "The downtime is telling the neighbours: planned noise is muted. When the test window ends, anything still ringing alerts as normal."
+      },
+      {
+        "title": "Burning through the data plan",
+        "scenario": "Your phone's **monthly data plan** is fine if you use it steadily. Using it **ten times faster** than normal means you'll run out in three days — so you want a text now, not at zero.",
+        "detail": "1. The plan: order-service SLO of 99% success over 7 days.\n2. The data allowance (error budget): 1% of 7 days, about 1.7 hours of full failure.\n3. Wednesday: a bug fails 10% of requests — using budget 10× faster than allowed.\n4. At that rate the week's budget is gone in about 17 hours.\n5. The fast-burn alert (1-hour window) texts you within minutes.",
+        "why": "The error budget is the data allowance and the burn rate is how fast you're using it. The alert fires on speed of use, long before it hits zero."
+      },
+      {
+        "title": "An empty shop at lunchtime",
+        "scenario": "A shopkeeper knows **Tuesday at noon** is always busy. An empty shop at that hour is odd, even with the door open. At 3 a.m. the same empty shop is normal.",
+        "code": "# Anomaly monitor: knows how busy each hour should be\navg(last_4h):anomalies(sum:shop.orders.placed{env:prod}.as_count(), 'agile', 3) >= 1\n\n# Tuesday 12:30: expected ~420 orders/h, seeing 260\n# (empty shop at lunchtime) -> alert fires\n# Cause: Buy button broken on Safari; no server errors",
+        "why": "The anomaly monitor is the shopkeeper's memory of a normal Tuesday noon. 260 orders is odd for that hour, though no fixed threshold would catch it."
       }
     ],
     "context": [

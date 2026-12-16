@@ -90,6 +90,26 @@
         "why": "The Core Web Vitals are LCP, INP and CLS. TTFB, FCP and Total Blocking Time are also worth watching, but are not among the three."
       }
     ],
+    "examples": [
+      {
+        "title": "Opening night at the theatre",
+        "scenario": "An audience judges a show by **when the main actor appears**, whether the stage **answers quickly** when someone shouts \"Encore!\", and whether the **scenery stays put** instead of sliding around mid-scene.",
+        "code": "# npx lighthouse http://localhost:3000 --output=json\nLCP  Largest Contentful Paint   1.9 s   good < 2.5 s   # main actor appears\nINP  Interaction to Next Paint  140 ms  good < 200 ms  # answers the shout\nCLS  Cumulative Layout Shift    0.24    good < 0.1     # scenery slides!\n# 2 of 3 Core Web Vitals pass; CLS fails",
+        "why": "The main actor appearing is LCP, the stage answering is INP and the scenery moving is CLS. Each has a \"good\" limit, and this page fails on CLS."
+      },
+      {
+        "title": "Ordering at a takeaway",
+        "scenario": "At a takeaway you wait for the **cashier to say anything**, then for the **first item** on the tray, while the cook is **busy with someone else** and can't take your extra order.",
+        "code": "# Lighthouse, the supporting numbers\nTTFB  Time to First Byte      0.6 s    # the cashier first speaks\nFCP   First Contentful Paint  1.1 s    # the first item on the tray\nTBT   Total Blocking Time     450 ms   # the cook busy, can't take orders\nLCP   Largest Contentful Paint 2.3 s\n# TTFB 0.6 of LCP 2.3: the server is about a quarter of the wait",
+        "why": "TTFB is the cashier's first word (the server), FCP the first item shown, and TBT the time the cook (the main thread) was too busy to respond."
+      },
+      {
+        "title": "The parcel on the doorstep",
+        "scenario": "The courier's app says **\"delivered in 1 hour\"**. But you still have to **unpack** it, **read the instructions** and **assemble** the furniture before you can sit down: that takes 3 more hours.",
+        "detail": "Why JMeter and Lighthouse disagree:\n1. Delivered: JMeter's sample for the home page is 300 ms. That's the server's job.\n2. Unpack: the browser downloads 2.1 MB of images, CSS and JavaScript.\n3. Read the instructions: it parses and runs 900 KB of JavaScript.\n4. Assemble: it renders the page. Lighthouse LCP: 4.0 s.\nThe server is 300 ÷ 4,000 = 7.5% of the wait.",
+        "why": "The courier's hour is the server time JMeter measures. Unpacking, reading and assembling are the browser's work, which only Lighthouse sees."
+      }
+    ],
     "context": [
       {
         "term": "LCP, INP and CLS",
@@ -169,6 +189,26 @@
         ],
         "correct": 1,
         "why": "Cache headers let the browser keep files it already has, so repeat visits skip those downloads."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Packing a suitcase",
+        "scenario": "You **fold clothes tightly** and **leave the beach kit** in a separate bag you'll only open when you get to the beach. The case is lighter to carry from the start.",
+        "code": "# Before: one big case, everything at once\nhero.png      4,000 x 3,000 px   2.4 MB\ngallery-1..8  loaded on page open 8 x 600 KB\n# After: folded tightly, beach kit in its own bag\nhero.webp     1,200 x 900 px     180 KB   # compressed + resized\ngallery-1..8  loading=\"lazy\"     0 KB until scrolled to\n# Page open: 7.2 MB -> 0.18 MB; LCP 4.1 s -> 1.6 s",
+        "why": "Compressing and resizing the hero image is folding tightly; lazy loading the gallery below the fold is the beach bag you open only when you get there."
+      },
+      {
+        "title": "A corner shop near you",
+        "scenario": "Milk from a farm 300 miles away takes a day. A **corner shop** keeps a **copy** of it nearby, and you keep a carton **in your own fridge** for the week.",
+        "code": "# Response headers for app.4f9c2.js\nCache-Control: public, max-age=31536000, immutable   # in your fridge for a year\nX-Cache: HIT from cdn-edge-lhr                       # the corner shop\nAge: 5120\n# First visit: 40 ms from the London edge (origin: 320 ms)\n# Repeat visit: 0 ms, read from the browser cache",
+        "why": "The CDN edge is the corner shop with a copy close to you; the `Cache-Control` header is the carton kept in your own fridge, so repeat visits download nothing."
+      },
+      {
+        "title": "Too many speakers",
+        "scenario": "A wedding has **nine speeches** before dinner, some by people nobody knows. The planner trims them, **moves** the rest **after** the meal, and dinner starts on time.",
+        "code": "# Before: every script runs before the page can respond\n<script src=\"/bundle.js\">              1.4 MB  # one long speech\n<script src=\"//tags.example/9-tags.js\">         # nine guest speeches\n# After\n<script src=\"/bundle.min.js\" defer>    310 KB  # minified, after dinner\n<script src=\"/checkout.chunk.js\">     only on the checkout page  # split\n# third-party tags: 9 -> 3\n# Total Blocking Time: 1,200 ms -> 280 ms",
+        "why": "Each script is a speech holding up dinner. Minifying and splitting shorten them, `defer` moves them after the meal, and cutting third-party tags drops the unknown speakers."
       }
     ],
     "context": [
@@ -262,6 +302,26 @@
         "why": "`findElement` returns the first element that matches the CSS selector, and `.click()` clicks it in the browser."
       }
     ],
+    "examples": [
+      {
+        "title": "Mystery shoppers in a crowd",
+        "scenario": "A shop on sale day has 500 shoppers. The owner sends in **2 mystery shoppers** who actually walk the aisles and **time the whole visit**, door to till.",
+        "code": "// Thread Group A: protocol users   500 threads  (the crowd)\n// Thread Group B: WebDriver Sampler   2 threads  (mystery shoppers)\nWDS.sampleResult.sampleStart()                  // through the door\nWDS.browser.get(\"http://localhost:3000\")\nWDS.browser.findElement(org.openqa.selenium.By.cssSelector(\"mat-card\")).click()\nWDS.sampleResult.sampleEnd()                    // at the till\n// Protocol \"home\": 350 ms.  Browser \"home -> product\": 3.8 s",
+        "why": "The 500 protocol threads are the crowd making the load; the 2 browser users are mystery shoppers timing the real visit, including rendering, under that load."
+      },
+      {
+        "title": "Timing just the lap",
+        "scenario": "A coach starts the stopwatch when the runner **crosses the start line**, not while they're **tying their laces**, and stops it at the **finish**.",
+        "code": "import org.openqa.selenium.By\n// Tying laces: opening the login page isn't timed\nWDS.browser.get(\"http://localhost:3000/#/login\")\nWDS.sampleResult.sampleStart()   // crosses the start line\nWDS.browser.findElement(By.id(\"loginButton\")).click()\nWDS.browser.findElement(By.cssSelector(\".basket-icon\"))\nWDS.sampleResult.sampleEnd()     // the finish line\n// Sample time = only the login click until the basket shows",
+        "why": "`sampleStart()` is crossing the start line and `sampleEnd()` the finish. Anything before, like loading the login page, is tying laces and isn't counted."
+      },
+      {
+        "title": "Only so many seats",
+        "scenario": "A cinema has **2 seats** in the premium row and 500 normal seats. Premium seats are **expensive**, so you only sell a few, but they show the best view.",
+        "detail": "Why only a few browser users:\n1. A protocol user: about 5 MB of memory and a little CPU.\n2. A browser user: a real Chrome, about 300 MB and most of a CPU core.\n3. One load generator with 8 GB: 500 protocol users = 2.5 GB, plus 2 browsers = 0.6 GB. Fits.\n4. 20 browsers would need 6 GB on their own and would slow the generator, spoiling the results.",
+        "why": "The premium seats are browser users: costly in memory and CPU, so you run a couple for the real view while protocol users fill the rest of the house."
+      }
+    ],
     "context": [
       {
         "term": "Selenium",
@@ -347,6 +407,26 @@
         "why": "Some apps add Server-Timing to responses to report how long parts of the work, such as the database, took."
       }
     ],
+    "examples": [
+      {
+        "title": "The receipt's line items",
+        "scenario": "A restaurant bill shows the total, but one **line** says \"Kitchen: 12 min\". You **read that line** to know how much of your wait was the kitchen.",
+        "code": "// The bill's line: Server-Timing: app;dur=40, db;dur=310\ndef bill = prev.getResponseHeaders()\ndef line = (bill =~ /db;dur=(\\d+)/)      // find the kitchen line\nif (line.find()) {\n    int kitchen = line.group(1) as int\n    long total = prev.getTime()           // the whole wait\n    log.info(\"${prev.getSampleLabel()} db ${kitchen} of ${total} ms\")\n}\n// /api/search db 310 of 420 ms",
+        "why": "The Server-Timing header is the itemised bill and `db;dur=310` is the kitchen line; the regex reads it so you see 310 of the 420 ms was the database."
+      },
+      {
+        "title": "Spotting the slow cook",
+        "scenario": "The manager **writes down** each cook's time on a tally sheet, by dish. At the end of the night, the **soup** is always the slow one.",
+        "code": "// Same regex, kept per label in a running tally\ndef m = (prev.getResponseHeaders() =~ /db;dur=(\\d+)/)\nif (m.find()) {\n    String dish = \"db_\" + prev.getSampleLabel()\n    long sum = (props.get(dish) ?: 0L) + (m.group(1) as long)\n    props.put(dish, sum)          // add to that dish's tally\n}\n// End of night: db_search 31,000 ms over 100 samples = 310 ms each\n//               db_home    1,200 ms over 100 samples =  12 ms each",
+        "why": "Each label is a dish and `props` the tally sheet. Adding up the db time per label shows search, the soup, spends 310 ms a request in the database."
+      },
+      {
+        "title": "No line on the bill",
+        "scenario": "Some restaurants just print the **total**. You can't find a kitchen line that **isn't there**, so you don't guess one.",
+        "code": "// Response headers: Content-Type, Cache-Control, no Server-Timing\ndef m = (prev.getResponseHeaders() =~ /db;dur=(\\d+)/)\nif (m.find()) {\n    log.info(\"db time ${m.group(1)} ms\")\n} else {\n    log.debug(\"No Server-Timing on ${prev.getSampleLabel()}\")  // don't guess\n}",
+        "why": "Without the header there's no kitchen line. `m.find()` is false, so the script logs nothing as db time instead of inventing a number."
+      }
+    ],
     "context": [
       {
         "term": "Server-Timing header",
@@ -422,6 +502,20 @@
         "why": "Protocol time leaves out download, parsing, JavaScript and rendering. The difference shows how much the browser adds."
       }
     ],
+    "examples": [
+      {
+        "title": "A test drive in traffic",
+        "scenario": "A car feels quick on an **empty road**. You test it again in **rush hour** to see how it really handles when the roads are full.",
+        "code": "# Lighthouse on the home page\n                    No load    100-user step\nLCP                 1.8 s      3.9 s     # empty road vs rush hour\nTotal Blocking Time 210 ms     230 ms\nTTFB                0.3 s      2.4 s\n# TBT barely moved; TTFB grew 2.1 s, about all of LCP's 2.1 s rise\n# -> the slowdown is on the server, not in the browser",
+        "why": "The empty road is the no-load run and rush hour the 100-user step. Comparing them shows LCP's extra 2.1 s came almost all from the server (TTFB)."
+      },
+      {
+        "title": "Courier time vs your time",
+        "scenario": "The courier logs **\"delivered: 20 min\"**. You log the **whole job**, from ordering to having the shelf up: 50 minutes. The gap is the part the courier never sees.",
+        "code": "# During the 100-user step\nLabel                       Avg      p95\nhome (protocol)             0.4 s    0.7 s    # the courier's log\nproduct (protocol)          0.5 s    0.9 s\nhome -> product (browser)   3.1 s    4.2 s    # your whole job\n# Protocol total: 0.4 + 0.5 = 0.9 s; browser: 3.1 s\n# 3.1 - 0.9 = 2.2 s of download, JavaScript and rendering",
+        "why": "Protocol times are the courier's log; the WebDriver time is your whole job. The 2.2 s gap is the browser's work that protocol users never measure."
+      }
+    ],
     "context": []
   },
   {
@@ -489,6 +583,26 @@
         ],
         "correct": 1,
         "why": "Running JavaScript happens in the browser after the response. The others happen on the server."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Kitchen time vs table time",
+        "scenario": "A restaurant's **kitchen** time is how fast the dish is cooked when the place is full. **Table** time is what happens after: carrying it, serving, the diner cutting in.",
+        "detail": "\"Server-side vs client-side performance?\"\n1. Kitchen (server-side): time to produce the response under load. Measured with JMeter: home page p95 400 ms at 300 users.\n2. Table (client-side): what the browser does after: download, parse, run JavaScript, render. Measured with Lighthouse: LCP 2.9 s.\n3. Together: 400 ms of 2,900 ms is server; 2,500 ms is client side.",
+        "why": "The kitchen is the server, measured with JMeter under load; the table is the browser's work, measured with Lighthouse and Core Web Vitals."
+      },
+      {
+        "title": "Reading the recipe aloud",
+        "scenario": "Someone **reads a recipe aloud** in 30 seconds and says \"dinner's quick!\" But nobody has **cooked** it — that takes an hour.",
+        "detail": "\"Why can JMeter look fast while users complain?\"\n1. Reading aloud: JMeter downloads the HTML in 300 ms.\n2. Not cooking: it doesn't run the page's JavaScript or render anything.\n3. Real users cook it: their browser runs 900 KB of scripts and draws the page, so they wait 4 s.\nAnswer: JMeter measures the server's reply, not the page the user sees.",
+        "why": "Reading the recipe is JMeter fetching the HTML; cooking it is the browser running JavaScript and rendering, which JMeter skips."
+      },
+      {
+        "title": "Three checks at the cinema",
+        "scenario": "A good cinema visit: the **film starts** soon after you sit, the **staff respond** fast when you wave, and **nobody moves your seat** halfway through.",
+        "detail": "\"Name the Core Web Vitals and their good thresholds.\"\n1. Film starts: LCP, Largest Contentful Paint, under 2.5 s.\n2. Staff respond: INP, Interaction to Next Paint, under 200 ms.\n3. Seat stays put: CLS, Cumulative Layout Shift, under 0.1.",
+        "why": "The film starting is LCP, the staff responding is INP and the seat staying put is CLS, with the three thresholds the interviewer expects."
       }
     ],
     "context": []

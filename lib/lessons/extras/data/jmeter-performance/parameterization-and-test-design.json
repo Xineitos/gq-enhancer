@@ -91,6 +91,26 @@
       }
     ],
     "watchOut": "Recycling reuses rows. With 20 accounts and 50 users, several users end up logged in with the same account at once.",
+    "examples": [
+      {
+        "title": "Numbered raffle tickets",
+        "scenario": "At a raffle, every ticket has its **own number**. However many are sold, no two people ever hold the same ticket.",
+        "code": "# Every sign-up gets its own raffle number, so no email is used twice\nPOST /api/register\n{\"email\": \"perf_${__UUID()}@example.test\", \"password\": \"Test1234!\"}\n\n# Sent as, for example (a fresh number each request):\n# perf_3f2b9c1e-8a4d-4e7a-9b1f-2c6d0e5a7b13@example.test",
+        "why": "`__UUID` is the raffle printer: it makes a new number on every request, so thousands of sign-ups never collide on an email that already exists."
+      },
+      {
+        "title": "Everyone asks for one book",
+        "scenario": "If every library visitor asks for the **same book**, the librarian keeps it on the desk. You never learn how long the **shelves** take to search.",
+        "code": "# The visitors' requests: 30 different books, one per row\n# search.csv\nrunning shoes\nwinter jacket\nphone case\n...\n\n# CSV Data Set Config: search.csv, variable: term,\n#   recycle on EOF: True, sharing: All threads\nGET /search?q=${__urlencode(${term})}",
+        "why": "Searching only `shoes` is the book on the desk: one cached answer. Feeding 30 terms from a CSV sends the database to the shelves."
+      },
+      {
+        "title": "Cloakroom tickets on a roll",
+        "scenario": "A cloakroom hands out **numbered tickets** from a roll. A used ticket is **never handed out again**, and when the roll runs out, the cloakroom closes.",
+        "detail": "Each test order uses a single-use coupon from coupons.csv (the roll, 3,000 rows):\n1. Recycle on EOF: False, so no code is handed out twice.\n2. Stop thread on EOF: True, so a thread stops cleanly when codes run out (the cloakroom closes).\n3. Sharing mode: All threads, so every read takes the next unused row.\nAt 50 orders a minute, the 3,000 codes last exactly one hour.",
+        "why": "The coupons are the tickets. Recycling off means none is reused, so any errors come from the system, not from a code used twice."
+      }
+    ],
     "context": [
       {
         "term": "EOF (recycle on EOF)",
@@ -174,6 +194,26 @@
         ],
         "correct": 3,
         "why": "Pacing controls how often each iteration starts, which keeps throughput steady."
+      }
+    ],
+    "examples": [
+      {
+        "title": "A stadium turnstile",
+        "scenario": "A stadium turnstile lets through exactly **10 fans a second**, however long the queue. But it can only hold fans back: if just 3 turn up, it can't make 10 pass.",
+        "code": "Constant Throughput Timer\n  # The turnstile's rate: 10 a second × 60 = 600 a minute\n  Target throughput (samples per MINUTE): 600\n  # One turnstile shared by everyone in the queue\n  Calculate throughput based on: all active threads (shared)\n\n# Enough fans in the queue: 10/s × 1 s response = 10 busy threads → run 20",
+        "why": "The timer is the turnstile and the threads are the fans. It holds orders at 10 a second, as long as 20 threads keep the queue full."
+      },
+      {
+        "title": "A timetabled bus",
+        "scenario": "A bus leaves **every 30 minutes**. If traffic slows the trip, the driver takes a **shorter break** at the end, but the buses still leave every 30 minutes.",
+        "detail": "100 users run a 20 s journey; under load it slows to 28 s.\nThink time only (no timetable):\n1. Normal: 100 ÷ 20 s = 5 iterations a second.\n2. Slower: 100 ÷ 28 s ≈ 3.6 a second, so the load quietly drops.\nPacing of 30 s (the timetable):\n1. Normal: 20 s of work plus a 10 s break: 100 ÷ 30 ≈ 3.3 a second.\n2. Slower: 28 s of work plus a 2 s break: still 3.3 a second.",
+        "why": "Pacing is the timetable and the wait is the driver's break. The break shrinks when the trip is slow, so iterations still start every 30 seconds."
+      },
+      {
+        "title": "Traffic lights can't speed cars",
+        "scenario": "A traffic light can **hold cars back**, but it can't make them faster. If the road only carries 25 cars a minute, a longer green won't get 50 through.",
+        "detail": "You set a Constant Throughput Timer to 3,000 a minute (50 TPS), but the report shows 25 TPS.\n1. The test has 20 threads (the road).\n2. Each request takes 0.8 s, with no think time.\n3. Most it can carry: 20 ÷ 0.8 = 25 TPS.\n4. The timer only adds delay, so it can't push past 25.\n5. Fix: at least 50 × 0.8 = 40 threads; say 60 for headroom.",
+        "why": "The timer is the traffic light and the threads are the road. When the rate is too low, widen the road with more threads; the timer can't help."
       }
     ],
     "context": [
@@ -263,6 +303,26 @@
       }
     ],
     "watchOut": "A misspelt `-J` name gives no error. `__P` quietly uses its default, so the test runs with the wrong load.",
+    "examples": [
+      {
+        "title": "One card for the house sauce",
+        "scenario": "A kitchen keeps **one recipe card** for its house sauce, used in three dishes. Change the card once and **every dish** gets the new sauce.",
+        "code": "# One recipe card (fragment), used by three dishes (thread groups)\nTest Plan\n├─ Thread Group: Browse\n│   └─ Module Controller → Fragments/Login\n├─ Thread Group: Search\n│   └─ Module Controller → Fragments/Login\n├─ Thread Group: Buy\n│   └─ Module Controller → Fragments/Login\n└─ Test Fragment: Login   ← the only card, changed once",
+        "why": "The Login fragment is the recipe card and each Module Controller is a dish that uses it. When the login form changes, you fix one place."
+      },
+      {
+        "title": "A pilot's read-back",
+        "scenario": "A pilot **reads back** air traffic control's instructions. If a number sounds wrong, it's caught **before take-off**, not in the air.",
+        "code": "// setUp Thread Group → JSR223 Sampler: read back every setting\n[\"host\", \"users\", \"rampup\", \"duration\"].each { k ->\n    log.info(\"${k} = ${props.getProperty(k, '(not set, using default)')}\")\n}\n\n// Run with a typo: jmeter -n -t shop.jmx -Juser=300\n// The read-back catches it before take-off:\n// INFO users = (not set, using default)",
+        "why": "The setUp sampler is the read-back. Logging each property shows the misspelt `-Juser` before the test runs for an hour with 10 users."
+      },
+      {
+        "title": "A spinner split three ways",
+        "scenario": "A game spinner has slices of **60%, 25% and 15%**. Each spin lands on **one slice**, and over many spins the slices come up in those proportions.",
+        "code": "# The spinner: three slices, sized by weight\nWeighted Switch Controller\n├─ Browse flow   weight 60\n├─ Search flow   weight 25\n└─ Buy flow      weight 15\n\n# Each iteration is one spin: it runs ONE child, picked by weight.\n# Over 1,000 spins: about 600 / 250 / 150",
+        "why": "The controller is the spinner and each iteration a spin. One visit runs one flow, and across 1,000 iterations the mix comes out about 60/25/15."
+      }
+    ],
     "context": [
       {
         "term": "Property (`-J` and `__P`)",
@@ -350,6 +410,26 @@
         "why": "A Once Only Controller runs its children once per user, on the first iteration. A login per iteration would need a different design."
       }
     ],
+    "examples": [
+      {
+        "title": "Spot the difference",
+        "scenario": "In a **spot-the-difference** puzzle, two photos look the same. The few bits that **changed** are exactly the ones to look at.",
+        "code": "# Two recordings side by side: the changed lines are the differences\n- Authorization: Bearer eyJhbGciOiJSUzI1NiJ9.eyJzdGF0dXMi...\n+ Authorization: Bearer eyJhbGciOiJSUzI1NiJ9.eyJpZCI6MjIs...\n- POST /api/BasketItems {\"ProductId\":1,\"BasketId\":\"6\",\"quantity\":1}\n+ POST /api/BasketItems {\"ProductId\":1,\"BasketId\":\"7\",\"quantity\":1}\n\n# Both come from the login response:\n# $.authentication.token  and  $.authentication.bid",
+        "why": "The two recordings are the two photos. The lines that differ, the token and `BasketId`, are the dynamic values to correlate from the login response."
+      },
+      {
+        "title": "Gym card or day pass",
+        "scenario": "A member **scans a card once** on the way in; a visitor **buys a day pass** at every visit. Same gym, but a very different queue at reception.",
+        "detail": "20 users, 10 minutes, 40 s per iteration:\n1. Iterations per user: 600 ÷ 40 = 15.\n2. Once Only Controller (scan once): 20 logins in total. Models long sessions; the login service is barely tested.\n3. Login every iteration (day pass each visit): 20 × 15 = 300 logins. Models short visits and loads the login service.\nPick the one that matches how real users behave.",
+        "why": "Reception is the login service. Logging in once or every iteration means 20 or 300 logins, so the choice must match how real users visit."
+      },
+      {
+        "title": "Checking the toolbox first",
+        "scenario": "Before climbing the ladder, you **open the toolbox** and check every tool is there, instead of finding the missing spanner halfway up.",
+        "code": "# The open toolbox: Debug Sampler output in View Results Tree\nJMeterVariables:\ntoken=eyJhbGciOiJSUzI1NiJ9.eyJzdGF0dXMi...\nbasketId=7\nusername=perf01@juice.test\nterm=apple\nproductId=PRODUCT_NOT_FOUND   ← the missing spanner: extractor didn't match",
+        "why": "The variables are the tools. Seeing them all with one user finds the failed `productId` extractor before 20 users multiply the problem."
+      }
+    ],
     "context": [
       {
         "term": "Diff (text compare)",
@@ -433,6 +513,26 @@
         ],
         "correct": 2,
         "why": "Pacing sets how often iterations start, which controls the rate. Think time only sets pauses between steps."
+      }
+    ],
+    "examples": [
+      {
+        "title": "One recipe, three party sizes",
+        "scenario": "The same recipe is cooked for **5, 200 or 800** people. The steps never change, only the **quantities and the kitchen**.",
+        "code": "# The same recipe (shop.jmx); only the kitchen and quantities change\n# dev: a dinner for 5\njmeter -n -t shop.jmx -Jhost=dev.shop.test -Jusers=5 -Jduration=120 -l dev.jtl\n\n# staging: a party of 200\njmeter -n -t shop.jmx -Jhost=staging.shop.test -Jusers=200 -Jduration=1800 -l stg.jtl\n\n# pre-prod: a banquet for 800\njmeter -n -t shop.jmx -Jhost=preprod.shop.test -Jusers=800 -Jduration=3600 -l pre.jtl",
+        "why": "`shop.jmx` is the recipe, `-Jhost` the kitchen and `-Jusers` the quantity. Reading them with `__P()` lets one unchanged script serve every environment."
+      },
+      {
+        "title": "Browsing shelves, weekly shops",
+        "scenario": "You pause about **8 seconds at each shelf** while shopping, and you go shopping **once a week**. One is the pause between steps; the other is how often the whole trip starts.",
+        "detail": "Example interview answer:\n1. \"Think time is the pause between steps, like 8 seconds reading a product page.\" (the shelf)\n2. \"Pacing is how often a user starts a new journey, like one every 60 seconds.\" (the weekly shop)\n3. \"Think time makes each step realistic; pacing keeps the overall rate steady.\"\n4. \"With 300 users and 60 s pacing, I get 300 ÷ 60 = 5 journeys a second.\"",
+        "why": "The shelf pause is think time; the weekly trip is pacing. The worked 300 ÷ 60 shows pacing is what controls throughput."
+      },
+      {
+        "title": "Dealing from one deck",
+        "scenario": "Dealing from **one shared deck** round the table, everyone gets a different card. Give each player **their own fresh deck** and everyone draws the same first card.",
+        "code": "# users.csv is the deck: alice, bob, carol, dave\n\nAll threads (one shared deck), 1st reads:  t1=alice  t2=bob    t3=carol\n  next read:                                t1=dave\nCurrent thread (a deck each):              t1=alice  t2=alice  t3=alice\n  (each thread opens its own copy from row 1)",
+        "why": "The CSV is the deck and threads are players. \"All threads\" deals from one deck, so each read takes the next row and every user gets a different account."
       }
     ],
     "context": [

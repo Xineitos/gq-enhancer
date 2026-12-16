@@ -96,6 +96,26 @@
         "why": "Because the broker holds messages, A does not need B to be fast at the moment it sends."
       }
     ],
+    "examples": [
+      {
+        "title": "The bakery's letterbox",
+        "scenario": "Customers drop **order slips** through a bakery's **letterbox** all night. The baker **reads the pile** when she opens at 7. Nobody had to stand at the door waiting for her.",
+        "code": "from queue import Queue\n\nletterbox = Queue()  # the message broker\n\n# Overnight: only the shop is running, dropping slips through the box\nfor order_id in [101, 102, 103]:\n    letterbox.put({\"order\": order_id, \"item\": \"mug\"})\nprint(\"waiting:\", letterbox.qsize())  # waiting: 3\n\n# 7am: the warehouse app (the baker) opens up and reads the pile\nwhile not letterbox.empty():\n    slip = letterbox.get()\n    print(\"packing order\", slip[\"order\"])\n# packing order 101\n# packing order 102\n# packing order 103",
+        "why": "The broker is the letterbox: the shop puts three orders in overnight without the warehouse app running, and the warehouse collects them when it's ready."
+      },
+      {
+        "title": "The prescription tray",
+        "scenario": "The doctor's surgery keeps sending prescriptions while the pharmacist is **on a break**. They sit **in the tray, in order**, until she's back.",
+        "detail": "A lab analyser sends blood results to the patient record system, which is down for a 40-minute upgrade (the break):\n1. 01:00: the record system goes offline.\n2. 01:05–01:40: the analyser sends 18 results; each goes to the broker's `LAB.RESULTS` queue (the tray), not to the record system.\n3. 01:40: the record system comes back and reads the queue.\n4. 01:42: all 18 results are filed against the right patients, in the order sent. The queue is empty again.",
+        "why": "`LAB.RESULTS` is the prescription tray: the analyser keeps sending while the record system is away, and nothing has to be re-typed by hand."
+      },
+      {
+        "title": "Handing letters over the counter",
+        "scenario": "You **hand 2,000 letters** over a post office counter in a minute and **leave**. The sorting team **works through them at its own pace** afterwards.",
+        "detail": "On payday, HR's payroll app produces 2,000 salary payments:\n1. 16:00: payroll puts 2,000 messages on the queue in 10 seconds and finishes its run (you leave the counter).\n2. The bank's gateway takes 50 a minute, so it needs 2,000 ÷ 50 = 40 minutes (the sorting team's pace).\n3. 16:40: the queue is empty and every salary is paid.\n\nWithout the queue, payroll would sit connected to the gateway for 40 minutes, retrying whenever it was too busy to answer.",
+        "why": "Payroll is you at the counter and the gateway is the sorting team: the producer finishes in seconds, and the consumer works through the queue at its own speed."
+      }
+    ],
     "context": [
       {
         "term": "Middleware / message broker",
@@ -176,6 +196,26 @@
         ],
         "correct": 2,
         "why": "Each step processes the message independently, so a slow step does not hold up the others."
+      }
+    ],
+    "examples": [
+      {
+        "title": "A three-copy order ticket",
+        "scenario": "A restaurant's ticket printer makes **three copies**: kitchen, delivery desk, till. A **slow delivery desk** doesn't stop the chef reading theirs.",
+        "detail": "A food app publishes one `OrderPlaced` message: order 5531, 2 × pad thai, Thai Garden.\n1. Restaurant tablet (the kitchen copy): shows the ticket; cooking starts in 2 seconds.\n2. Driver dispatch (the delivery desk): finding a free driver takes 90 seconds today because it's raining.\n3. Notifications (the till copy): the customer gets \"Thai Garden is preparing your order\" in 3 seconds.\n\nThe kitchen started 88 seconds before a driver was found; nothing waited for the slowest step.",
+        "why": "One `OrderPlaced` message is the three-copy ticket: each system acts on its own copy, so slow driver dispatch never delays the cooking."
+      },
+      {
+        "title": "The office noticeboard",
+        "scenario": "HR pins **\"Priya starts Monday\"** on the noticeboard once. IT, payroll and security **each read it**. Security being away doesn't stop IT setting up her laptop.",
+        "code": "notice = {\"name\": \"Priya Shah\", \"start\": \"2026-03-02\"}  # pinned once\n# Who reads the noticeboard, and who is in today\nreaders = {\"it_accounts\": True, \"payroll\": True, \"badges\": False}\n\ndone, waiting = [], []\nfor reader, in_today in readers.items():\n    # Each reader acts on the notice independently\n    (done if in_today else waiting).append(reader)\n\nprint(\"done now:\", done)         # done now: ['it_accounts', 'payroll']\nprint(\"still queued:\", waiting)  # still queued: ['badges']",
+        "why": "The new-hire message is the notice: IT and payroll act on it now, and the down badge service only delays badges, which get done when it's back."
+      },
+      {
+        "title": "A wedding announcement",
+        "scenario": "A **wedding announcement** goes in the newspaper. Friends, the florist and the caterer **all read the same notice** and act in their own time, **without phoning each other**.",
+        "detail": "An airline publishes one `BookingConfirmed` message (the announcement): passenger Lopez, flight 412, seat 14C.\n1. E-ticket email: sent at 10:00:03.\n2. Catering: meals for flight 412 go from 151 to 152 at 10:00:05.\n3. Loyalty: its database is under heavy load, so it adds 1,200 points at 10:06.\n\nThe passenger has their ticket six minutes before the points appear, and nobody notices the loyalty slowdown.",
+        "why": "`BookingConfirmed` is the announcement and each system is a reader acting in its own time, so slow loyalty never holds up the e-ticket."
       }
     ],
     "context": [
@@ -260,6 +300,26 @@
       }
     ],
     "watchOut": "Not every message survives an outage: non-persistent messages are kept only in memory, so a broker restart during the outage loses them.",
+    "examples": [
+      {
+        "title": "Opening more tills",
+        "scenario": "The supermarket queue gets long, so the manager **opens more tills**. The shoppers don't change; there are just **more cashiers** taking the next person in line.",
+        "code": "shoppers_waiting = 12_000    # orders in the queue at 9am, Black Friday\nper_till_per_minute = 100    # one consumer's speed\n\n# Open more tills (start more consumers on the same queue)\nfor tills in [1, 2, 4, 8]:\n    minutes = shoppers_waiting / (tills * per_till_per_minute)\n    print(tills, \"consumers ->\", minutes, \"minutes\")\n# 1 consumers -> 120.0 minutes\n# 2 consumers -> 60.0 minutes\n# 4 consumers -> 30.0 minutes\n# 8 consumers -> 15.0 minutes",
+        "why": "Each consumer is a till on the same queue: eight of them clear 12,000 orders in 15 minutes instead of 120, with no change to the producer."
+      },
+      {
+        "title": "Pen pals, different languages",
+        "scenario": "Two **pen pals** speak **different languages** but both use the **postal service**. Neither visits the other; they just post letters to an agreed address.",
+        "detail": "An insurer's mainframe and its new .NET customer portal (the two pen pals):\n1. A customer changes their address in the portal.\n2. The portal puts a message on `POLICY.UPDATE` (the agreed address): policy number, new address, date.\n3. A mainframe program reads `POLICY.UPDATE` and updates the policy.\n4. The mainframe puts \"updated\" on `POLICY.REPLY`; the portal shows \"Address changed\".\n\nNeither calls the other directly; both only put and get messages, which both platforms support.",
+        "why": "The messaging layer is the postal service: the mainframe and the .NET portal integrate through agreed queues without learning each other's platform."
+      },
+      {
+        "title": "A dry cleaner's drop box",
+        "scenario": "When the dry cleaner is closed, you leave clothes in a **locked drop box**. Even a **power cut** overnight doesn't make them disappear.",
+        "detail": "A claims database is offline every Sunday 02:00–02:30 (the shop is closed):\n1. 02:00: the claims consumer stops.\n2. 02:00–02:30: the app keeps putting claims on the queue as **persistent** messages (into the locked box); 37 pile up on disk.\n3. 02:15: the broker server is patched and restarted (the power cut). The 37 claims are still there.\n4. 02:30: the consumer restarts and processes all 37 by 02:33.\n\nCustomers saw \"Claim received\" every time.",
+        "why": "The persistent queue is the locked drop box: the outage only delays processing (resilience), and disk storage survives even a broker restart (reliability)."
+      }
+    ],
     "context": [
       {
         "term": "Decoupling",
@@ -351,6 +411,26 @@
         "why": "The lesson says messaging queues are the most common way to make communication asynchronous."
       }
     ],
+    "examples": [
+      {
+        "title": "Card machine, then coffee",
+        "scenario": "At a café you **wait at the till** for the card machine to say **approved**, but you **don't wait at the till for your coffee**: you take a ticket and sit down.",
+        "detail": "One checkout uses both:\n1. Card authorisation, **synchronous** (the card machine): the site waits 1.2 seconds for \"approved\" or \"declined\"; it can't show a result without it.\n2. Receipt email, **asynchronous** (the coffee): the site puts a `SendReceipt` message on a queue and moves on.\n3. The customer sees \"Thank you\" after 1.3 seconds. The email service sends the receipt 40 seconds later.\n\nMaking the email synchronous would have added its 40 seconds to the checkout.",
+        "why": "Authorisation is the card machine you wait for; the receipt is the coffee you don't. Only the answer needed right now stays synchronous."
+      },
+      {
+        "title": "Leaving a photo for framing",
+        "scenario": "A framing shop doesn't make you **stand at the counter** while they frame your photo. They **take the order**, give you a **ticket**, and call you when it's ready.",
+        "code": "import uuid\nfrom queue import Queue\n\nworkshop = Queue()  # the back room where the slow work happens\n\ndef leave_for_framing(user, year):\n    ticket = str(uuid.uuid4())[:8]  # your ticket number\n    workshop.put({\"job\": ticket, \"user\": user, \"year\": year})\n    return \"We'll email your statement when it's ready.\"  # instant\n\n# A four-minute PDF export of last year's transactions\nprint(leave_for_framing(\"ana\", 2025))  # We'll email your statement when it's ready.\nprint(\"jobs waiting:\", workshop.qsize())  # jobs waiting: 1",
+        "why": "The export request is the photo left at the counter: it goes on the queue (the workshop) and the customer gets an instant reply instead of four minutes of waiting."
+      },
+      {
+        "title": "Asking the taxi fare",
+        "scenario": "You **ask the taxi driver the fare** before getting in, and wait for the answer. The **receipt is emailed later**; you don't wait around for it.",
+        "detail": "A ride-hailing app:\n1. Price quote, **synchronous** (asking the fare): the app asks the pricing service and waits about 0.5 seconds for \"£14.20\".\n2. Trip ends: the app puts one `TripCompleted` message on a queue and immediately shows \"Rate your driver\".\n3. In the background (the emailed receipt): the receipt is sent and the driver's weekly earnings go up by £11.36.\n\nIf the earnings service is slow at that moment, the rider never notices.",
+        "why": "The fare is the one answer the rider must have before confirming, so it's synchronous; the after-trip work is queued because nobody is waiting on it."
+      }
+    ],
     "context": [
       {
         "term": "Synchronous vs asynchronous",
@@ -428,6 +508,26 @@
       }
     ],
     "watchOut": "Using pub/sub for a payment job gives every subscriber its own copy — and could charge the customer several times.",
+    "examples": [
+      {
+        "title": "The deli ticket machine",
+        "scenario": "At a deli, each **ticket number is called once**, by **whichever server is free**. Three servers share the line, and **no customer is served twice**.",
+        "code": "from collections import deque\nfrom itertools import cycle\n\ntickets = deque([\"INV-1\", \"INV-2\", \"INV-3\", \"INV-4\", \"INV-5\", \"INV-6\"])\nservers = cycle([\"worker-a\", \"worker-b\", \"worker-c\"])  # 3 PDF workers\nserved = {}\nwhile tickets:\n    ticket = tickets.popleft()  # called once: nobody else can take it\n    served.setdefault(next(servers), []).append(ticket)\nprint(served)\n# {'worker-a': ['INV-1', 'INV-4'], 'worker-b': ['INV-2', 'INV-5'], 'worker-c': ['INV-3', 'INV-6']}",
+        "why": "Each invoice is a ticket and each worker a server: point-to-point with competing consumers shares six invoices across three workers, and every PDF is produced once."
+      },
+      {
+        "title": "A school newsletter",
+        "scenario": "A school sends the **same newsletter to every parent**: each family gets **its own copy**, and adding a family to the list **doesn't change** how it's written.",
+        "code": "# The mailing list: each subscriber has its own inbox\nfamilies = {\"web_cache\": [], \"mobile_app\": [], \"search_index\": []}\n\ndef send_newsletter(news):\n    for inbox in families.values():\n        inbox.append(dict(news))  # every family gets its own copy\n\nsend_newsletter({\"sku\": \"KETTLE-2\", \"old\": 40, \"new\": 32})\nfor name, inbox in families.items():\n    print(name, inbox[0][\"new\"])\n# web_cache 32\n# mobile_app 32\n# search_index 32",
+        "why": "The kettle price drop is the newsletter: publish/subscribe gives the cache, app and search index their own copy, and a fourth subscriber needs no producer change."
+      },
+      {
+        "title": "Cashing a cheque",
+        "scenario": "**One teller** handles your cheque at the counter. Then the branch **announces \"cheque cleared\"** to everyone who needs to know: your statement, the audit team and your phone.",
+        "detail": "1. The mobile app sends `Transfer £250 to J. Brown` to the `PAYMENTS.REQUEST` **queue** (point-to-point).\n2. Four payment engines (tellers) compete; engine 3 takes it, so the £250 moves exactly once.\n3. Engine 3 publishes `PaymentCompleted` to a **topic** (the announcement).\n4. Statements, fraud analytics and push notifications each get their own copy.\n\nIf step 1 used pub/sub, all four engines would get the transfer, and J. Brown could be paid four times.",
+        "why": "The teller is point-to-point: the money moves once. The announcement is pub/sub: every interested system hears that it happened."
+      }
+    ],
     "context": [
       {
         "term": "Competing consumers",
@@ -511,6 +611,26 @@
       }
     ],
     "watchOut": "An acknowledgement can mean \"received\" or \"processed successfully\" — which one depends on the technology, so check before relying on it.",
+    "examples": [
+      {
+        "title": "Sending a registered parcel",
+        "scenario": "A **registered parcel** has a **sender**, a **courier company**, a **depot shelf**, its **contents**, a **recipient** and a **signature** on delivery, each with a name everyone in the chain uses.",
+        "detail": "Bank A sends a payment instruction to Bank B over IBM MQ:\n- **Producer** (sender): Bank A's payments app.\n- **Broker** (courier company): the IBM MQ queue managers.\n- **Queue** (depot shelf): `BANKB.PAYMENTS.IN`.\n- **Payload** (contents): 5,000.00 EUR, debtor and creditor accounts, reference INV-7781.\n- **Consumer** (recipient): Bank B's payment engine.\n- **Persistence**: on disk, so a restart doesn't lose 5,000 euros.\n- **Acknowledgement** (signature): Bank B confirms only after booking, so MQ can then remove it.",
+        "why": "Each parcel role maps to one messaging term, so \"check the consumer\" or \"look in the queue\" means the same thing to everyone on an incident call."
+      },
+      {
+        "title": "Knocking three times",
+        "scenario": "A postman **tries a door up to three times**. If the person was **just out**, a later try works. If the **address doesn't exist**, the parcel goes to the **returns shelf**.",
+        "code": "MAX_KNOCKS = 3\n# How many knocks fail before someone answers (order-3: no such address)\nnobody_home = {\"order-1\": 1, \"order-2\": 0, \"order-3\": 99}\ndelivered, returns_shelf = [], []  # returns shelf = dead-letter queue\n\nfor parcel, fails in nobody_home.items():\n    for knock in range(1, MAX_KNOCKS + 1):\n        if knock > fails:  # someone answered: retry worked\n            delivered.append(parcel); break\n    else:\n        returns_shelf.append(parcel)  # three knocks, give up\nprint(\"processed:\", delivered)        # processed: ['order-1', 'order-2']\nprint(\"dead-letter:\", returns_shelf)  # dead-letter: ['order-3']",
+        "why": "Each knock is a retry: order-1's stock-database timeout clears on the second try, while corrupt order-3 goes to the dead-letter queue instead of blocking the rest."
+      },
+      {
+        "title": "No signature, no delivery",
+        "scenario": "A courier **goes home sick** before the customer **signs for the parcel**. With no signature, the depot **sends it out again** with another driver.",
+        "detail": "A shipping-label consumer crashes mid-message:\n1. 09:01:10: consumer A gets message 812 (parcel P-4410) but hasn't acknowledged it (no signature).\n2. 09:01:11: consumer A crashes (goes home sick).\n3. 09:01:41: the broker sees A's connection is gone; 812 goes back on the queue.\n4. 09:01:42: consumer B (another driver) gets 812, prints the label and acknowledges it.\n5. The broker now deletes 812.\n\nNothing is lost, but B may repeat work A had partly done, so consumers should be safe to run twice.",
+        "why": "The acknowledgement is the signature: the broker keeps message 812 until it gets one, so a crash means redelivery to consumer B, not a lost label."
+      }
+    ],
     "context": [
       {
         "term": "Queue vs topic",
@@ -601,6 +721,26 @@
         ],
         "correct": 2,
         "why": "The application that creates and sends messages is the producer."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Waiting for a table",
+        "scenario": "At a restaurant you **wait at the door** to hear if there's a table, but you **don't stand at the kitchen** while your food cooks.",
+        "detail": "Four gym app features, sorted:\n1. Checking a class has a free spot before booking: **synchronous** (waiting at the door); the member needs yes or no now.\n2. Booking confirmation email: **asynchronous** (the food cooking); a minute later is fine.\n3. Monthly attendance report: **asynchronous**; nobody is waiting on it.\n4. Logging in: **synchronous**; the app can't continue without knowing the password is right.\n\nTwo of four go through a queue; the member only waits for the answers they need.",
+        "why": "The table is the answer you need before you can do anything else, so it's synchronous; the cooking is work you can leave to be done, so it's asynchronous."
+      },
+      {
+        "title": "Taxi booking or announcement",
+        "scenario": "A **taxi booking** goes to **one driver**. A **lost-property announcement** is read out to the **whole station**. Send a taxi booking to every driver and ten taxis turn up.",
+        "detail": "Three messages in a parcel company's system:\n1. `PrintLabel` for parcel P-77: **point-to-point** (the taxi booking). Exactly one label printer should print it; two labels would confuse the courier.\n2. `ParcelDelivered`: **publish/subscribe** (the announcement). Notifications, billing and the tracking page each need their own copy.\n3. `ChargeCard` for a redelivery fee: **point-to-point**. With pub/sub, each subscriber would charge the card.",
+        "why": "\"Must exactly one handle this?\" means a taxi booking: point-to-point. \"Must many hear about it?\" means an announcement: publish/subscribe."
+      },
+      {
+        "title": "The office suggestion box",
+        "scenario": "Staff drop slips in a **suggestion box**; a manager **empties it**. If nothing changes, look in the box: **full** means the manager isn't reading, **empty** means nobody is writing.",
+        "detail": "A supermarket sends every sale to head office:\n- Producer (the staff): each of the 12 self-checkout tills.\n- Queue (the box): `STORE42.SALES`.\n- Consumer (the manager): the head office stock system.\n- One message: till 7 sold 2 × milk 2L at 10:14.\n\nIf the stock system shows nothing new since 10:00, check whether `STORE42.SALES` is growing. Growing: the tills are fine and the consumer is the problem. Empty: look at the tills or the network.",
+        "why": "The tills are the staff writing slips and the stock system is the manager, so the queue's depth tells you which side to investigate first."
       }
     ],
     "context": []

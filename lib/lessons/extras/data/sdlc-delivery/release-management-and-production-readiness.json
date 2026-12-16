@@ -95,6 +95,26 @@
         "why": "Quality gates check things like tests and security scans, and stop the release if they fail."
       }
     ],
+    "examples": [
+      {
+        "title": "No boarding pass, no gate",
+        "scenario": "An airport gate **won't open without a valid boarding pass**. However **late you're running**, the gate **doesn't bend the rule**.",
+        "detail": "Thursday afternoon, a retailer's sale starts Friday (running late). The pipeline's security scan finds a known vulnerability in a library (no valid pass).\n1. The quality gate blocks the release automatically.\n2. A manager asks to \"just ship it this once\".\n3. The gate is a rule, not a judgement call, so the library is updated to a patched version.\n4. Tests and scan pass in 40 minutes; the release goes out Thursday evening.",
+        "why": "The boarding pass is a passing security scan; the gate is the quality gate. Because it's a rule, deadline pressure can't push a known problem through."
+      },
+      {
+        "title": "The daily commute",
+        "scenario": "**Driving to work every day** is so familiar **nothing surprises you**. A trip **once a year** means **hunting for the keys and the route**.",
+        "detail": "A council's app was released quarterly in a 6-hour manual procedure with a 40-step document (the yearly trip). Things often went wrong.\n1. The team automates build, tests and deployment.\n2. Every passing change is kept releasable.\n3. They release weekly, in 15 minutes, at the press of a button (the daily commute).\n4. Each release has a handful of changes, so problems are small and easy to trace.\nFailed releases fell from one in three to almost none.",
+        "why": "The daily commute is continuous delivery: releasing so often, and so automated, that it becomes a routine step instead of a rare, risky event."
+      },
+      {
+        "title": "Passport control, then the gate",
+        "scenario": "At an airport you pass **passport control, security and the boarding gate** **in order**, and **failing any one means you don't fly**.",
+        "code": "# Release pipeline: payments-api (the airport)\n1. Build                       must succeed\n2. Unit + integration tests    100% pass\n3. Security scan               no high/critical issues\n4. Deploy to staging           automatic\n5. Smoke tests on staging      must pass\n6. Production approval         release manager\n7. Deploy to production        automatic\n# Fail any check -> the change doesn't fly",
+        "why": "Each checkpoint is a quality gate in the pipeline, passed in order. Failing one stops the release, so only verified changes reach users."
+      }
+    ],
     "context": [
       {
         "term": "Continuous integration and delivery",
@@ -182,6 +202,26 @@
       }
     ],
     "watchOut": "Big bang gives no early warning — if it breaks, it breaks for everyone at once.",
+    "examples": [
+      {
+        "title": "Tasting a spoonful of soup",
+        "scenario": "You **taste a spoonful of soup** before **serving the whole pot**. If it's too salty, **only one spoon is wasted**.",
+        "detail": "A clothing site releases a new checkout to 5% of customers first (the spoonful).\n1. Hour 1: monitoring compares completed orders with the old version.\n2. Completions are 8% lower on Safari (too salty).\n3. Everyone goes back to the old checkout; a Safari issue is fixed.\n4. Next day: 5%, then 25%, then 100% (the whole pot), with no drop.\nThe bug hit a small slice of customers for an hour, not everyone all evening.",
+        "why": "The spoonful is a canary release to a small share of users. A problem shows there first, before the whole pot is served to everyone."
+      },
+      {
+        "title": "A second stage behind the curtain",
+        "scenario": "A theatre has **a second stage fully set up behind the curtain**. If the new set wobbles, you **swing the old one back in front in seconds**.",
+        "detail": "A ticketing company runs two identical production environments, \"blue\" (live) and \"green\" (idle, behind the curtain). The new version goes to green.\n1. Green is smoke-tested while blue serves customers.\n2. Traffic switches to green.\n3. Ten minutes later, seat-selection errors rise (the wobbly set).\n4. Traffic switches back to blue in under a minute.\n5. Green is fixed at leisure.\nThe cost: paying for two full environments all the time.",
+        "why": "The two stages are blue and green environments. Switching traffic back is almost instant, at the price of keeping two full sets."
+      },
+      {
+        "title": "A light already wired in",
+        "scenario": "A new light on **a switch already wired into the room**: you can **turn it on, try it**, and **switch it off again** without calling the electrician back.",
+        "detail": "A bank deploys \"spending insights\" behind a feature flag (wired in, switched off).\n1. Monday: deployed, flag off. No one sees it.\n2. Tuesday: on for staff; two bugs fixed (trying it).\n3. Thursday: on for all customers.\n4. Friday: slow page loads spike, so the flag goes off in seconds, no redeploy (no electrician).\n5. Fixed and re-enabled Monday. Two months later, the flag is removed from the code.",
+        "why": "The wiring is the deployed code; the switch is the feature flag. Deploying and releasing are separate, and a broken feature turns off in seconds."
+      }
+    ],
     "context": [
       {
         "term": "Traffic",
@@ -275,6 +315,26 @@
       }
     ],
     "watchOut": "Dropping or renaming a column in the same release as the code change — the old version can't run against the new schema.",
+    "examples": [
+      {
+        "title": "Moving house in stages",
+        "scenario": "You **move house in stages**: get the new keys, **move your things across**, start living there, and **only then hand back the old keys**.",
+        "code": "# Renaming phone -> mobile, safely (moving in stages)\n# Release 1: add mobile, copy data across   (new keys)\n#   old code reads phone; new code reads mobile\n# Release 2: all code uses mobile only     (living there)\n# Release 3: drop phone                    (hand back old keys)\n# At every step the previous code version still works,\n# so rollback is always possible",
+        "why": "Keeping the old keys is keeping `phone` until nothing reads it. Each migration stays backward compatible, so old code can still run during rollout or rollback."
+      },
+      {
+        "title": "Binning the old keys first",
+        "scenario": "You **change the front-door lock** and **throw away the old keys** before checking the new key works. If it doesn't, **you can't get back in either way**.",
+        "detail": "A grocery store renames `postcode` to `postalCode` in the same release as the code change (binning the old keys).\n1. During rollout, old servers still query `postcode` and fail.\n2. Delivery slots won't load for half the customers.\n3. The code is rolled back, but the database has `postalCode`, so old code fails too (locked out either way).\n4. They write an emergency migration back, under pressure.\nA 15-minute release becomes a 2-hour outage.",
+        "why": "The old keys are the old column. Renaming it with the code change leaves no working version to roll back to."
+      },
+      {
+        "title": "Post still redirected",
+        "scenario": "You move into a new house but **leave the post redirected to your old address**. **Everything about the house is fine**, yet **your letters go elsewhere**.",
+        "detail": "A pension release passes everything in staging. In production, members see test members' accounts.\n1. Production config was copied from staging and still pointed at the staging database (post redirected).\n2. The code was correct (the house is fine); the configuration wasn't.\n3. Fix: each environment's settings come from its own store; the database password lives in a secrets manager, never in files or logs.\n4. A release check confirms production points at production.",
+        "why": "The redirect is environment configuration pointing at the wrong place. Correct code still fails if config isn't right for the target environment."
+      }
+    ],
     "context": [
       {
         "term": "Schema",
@@ -366,6 +426,26 @@
         "why": "Rehearsing the plan reveals gaps like a missing password before it's needed in a real outage."
       }
     ],
+    "examples": [
+      {
+        "title": "A fire escape never practised",
+        "scenario": "Nobody has **practised the fire escape plan**. When the alarm goes, people discover **the side door is padlocked** and **nobody knows where the key is**.",
+        "detail": "A logistics release breaks label printing. The rollback plan is a page written a year ago, never tried (the unpractised plan).\n1. Step 4 says \"restore the database backup\", but nobody knows where backups live now (the padlocked door).\n2. The admin password in the plan has changed (the missing key).\n3. A ten-minute rollback takes 90 minutes.\nNow the team rehearses rollback in staging before every major release.",
+        "why": "The fire escape plan is the rollback strategy. Unrehearsed, it fails at the moment it's needed; practising finds the padlocks first."
+      },
+      {
+        "title": "Running the hot tap",
+        "scenario": "After a plumber fixes the boiler, you **run a hot tap before they leave**, **not the next morning in the shower**.",
+        "code": "# Smoke tests: production, 07:04 (running the hot tap)\n[pass] Home page loads           0.6 s\n[FAIL] Log in with test account  error 500\n[skip] View balance\n[skip] Make a £1 transfer\n# Result: FAIL -> rollback started 07:06\n# (the plumber is still here)",
+        "why": "Running the tap is the smoke test right after deployment. The broken login is caught in minutes, while rolling back is simple, not when customers wake up."
+      },
+      {
+        "title": "Practising the walk out",
+        "scenario": "A bride and groom **practise the walk out of church**. On the day, they **know which door to use without thinking**.",
+        "detail": "A hospital booking team rehearses rolling back 5.0 to 4.9 in staging the week before release (practising the walk).\n1. The rehearsal reveals a migration that can't be undone, so they make it backward compatible.\n2. They time the rollback: 8 minutes.\n3. Release day: a reporting bug appears.\n4. The release manager follows the rehearsed steps; patients are on 4.9 in 8 minutes (without thinking).",
+        "why": "The practice walk is a rehearsed rollback. It exposes gaps early and makes the real rollback quick and calm."
+      }
+    ],
     "context": [
       {
         "term": "Rollback",
@@ -452,6 +532,26 @@
         "why": "Incident management defines how problems are reported, handled and communicated during an outage."
       }
     ],
+    "examples": [
+      {
+        "title": "The sign still says \"Closed\"",
+        "scenario": "A restaurant has **the lights on and the kitchen ready**, but **the front-door sign still says \"Closed\"**.",
+        "detail": "After a release, a holiday-cottage site shows normal CPU and no errors (lights on, kitchen ready). Bookings have dropped to zero.\n1. Monitoring includes bookings per hour, a business metric.\n2. An alert fires 20 minutes after the release.\n3. On mobile, \"Book now\" is hidden behind a new cookie banner (the \"Closed\" sign).\n4. Fixed within the hour.\nError and performance monitoring alone showed a healthy system.",
+        "why": "The lights and kitchen are server health; customers walking in is a business metric. Monitoring it catches what server checks miss."
+      },
+      {
+        "title": "A fire crew at work",
+        "scenario": "At a house fire, **one person is in charge**, **each firefighter has a job**, and **someone keeps the residents informed**.",
+        "detail": "Saturday morning, a takeaway platform's payments fail; six engineers pile into the chat.\n1. An incident lead is named (in charge); she assigns one engineer to payments, one to recent releases (each has a job).\n2. A communications owner updates restaurants and customers every 30 minutes (informing residents).\n3. Others stay out of the way unless asked.\n4. Restored in 40 minutes; a review next week records causes and actions.",
+        "why": "The fire chief, crew jobs and resident updates are incident management: one lead, clear tasks and communication, so nobody duplicates work or leaves customers guessing."
+      },
+      {
+        "title": "Keys and the boiler manual",
+        "scenario": "Handing over a new house, the builder gives you **the keys**, **the boiler manual**, **where the stopcock is**, and **who to call** if something breaks.",
+        "code": "# Operational handover: Expenses v1 (the house handover)\n- How to reset a user's approval chain   (the manual)\n- Common errors and what they mean\n- Dashboards and alerts to watch\n- How to restart the export job         (the stopcock)\n- Known issues + workarounds\n- Escalation: dev on-call rota and contacts (who to call)",
+        "why": "The keys, manual and stopcock are what support needs to run the system day to day; \"who to call\" is escalation, so questions don't all land on developers."
+      }
+    ],
     "context": [
       {
         "term": "Business metric",
@@ -536,6 +636,26 @@
         ],
         "correct": 2,
         "why": "The practical asks you to prepare, validate and execute the release, then simulate a failure and roll back."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Setting off a fire drill",
+        "scenario": "In a fire drill you **set off the alarm on purpose** to **prove the exits and the roll call work** **before a real fire**.",
+        "detail": "A trainee releases v2 of a library-loans app in a practice environment.\n1. Prepare: release notes, migration checked, rollback steps written.\n2. Validate: pipeline tests and staging smoke tests pass.\n3. Execute: deploy v2; production smoke tests pass.\n4. The mentor breaks a setting and loans fail (the alarm on purpose).\n5. She follows her rollback steps; v1 is back in 6 minutes and smoke tests pass again (the exits work).",
+        "why": "The deliberate alarm is the simulated failure. It proves the rollback works, so the first real rollback isn't also the first attempt."
+      },
+      {
+        "title": "Keys already handed in",
+        "scenario": "You try to **go back to your old flat** after the move, only to find **you already handed in the keys**.",
+        "detail": "Another trainee's practice rollback fails: v1 crashes on start-up (trying to go back).\n1. His migration removed a column v1 still reads (keys handed in).\n2. Rolling back the code doesn't restore the column.\n3. The mentor explains this is exactly what the practical is for.\n4. He redoes it additively: add the new column, keep the old.\n5. Second attempt: rollback works in 5 minutes.",
+        "why": "The handed-in keys are the dropped column. Practising rollback exposes migrations that would trap you on the new version in a real incident."
+      },
+      {
+        "title": "Remembering the tent pegs",
+        "scenario": "You write **a packing list for camping** **after the time you forgot the tent pegs**.",
+        "code": "# Release checklist (the camping list)\n[ ] Pipeline green (tests, security scan)\n[ ] Migration backward compatible\n[ ] Config + secrets set for production\n[ ] Rollback steps rehearsed this week\n[ ] Smoke tests ready to run after deploy\n[ ] Monitoring: errors, speed, loans per hour\n[ ] Support briefed",
+        "why": "Each line is something a practice release showed can be forgotten, like the tent pegs. The checklist makes every future release controlled and repeatable."
       }
     ],
     "context": [

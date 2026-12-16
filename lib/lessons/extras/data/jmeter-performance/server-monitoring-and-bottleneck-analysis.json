@@ -90,6 +90,26 @@
         "why": "An exhausted connection pool, lock waits and full table scans all make requests wait. A high cache hit ratio is good."
       }
     ],
+    "examples": [
+      {
+        "title": "Every till is busy",
+        "scenario": "On Saturday **every till** in the supermarket is busy and a **queue** forms at the end of the aisles, even though the shop floor itself is half empty.",
+        "code": "# The tills: Tomcat thread pool at 120 users\nbusyThreads=200  maxThreads=200   ← every till busy\nqueue=57                          ← shoppers waiting at the end of the aisle\n\n# The shop floor\nCPU 45%   DB active connections 20/50   ← half empty\n\n# The limit is the number of tills (threads), not the building",
+        "why": "The tills are the app server's threads and the queue is waiting requests. A full pool with idle CPU and database means the pool size is the bottleneck."
+      },
+      {
+        "title": "A desk that's too small",
+        "scenario": "Your **desk is full**, so you keep putting papers in a **filing cabinet across the room** and walking back for them. You look busy, but work crawls.",
+        "code": "# vmstat 5 on the app host (columns trimmed)\n r  b    swpd   free   si   so  us sy id wa\n 3  6 2048000 112000  850  920  12  8 19 61\n\n# free 112 MB:       the desk is full\n# si/so 850/920:     walking to the filing cabinet (swapping)\n# wa 61%:            CPU waiting for the walk, not working",
+        "why": "The desk is RAM and the filing cabinet is swap on disk. High `si`/`so` with high `wa` means memory ran out, so the CPU sits waiting on disk."
+      },
+      {
+        "title": "The bath that won't drain",
+        "scenario": "Each time you **pull the plug**, the bath drains, but the water left afterwards is **higher than last time**. Soon it will overflow.",
+        "code": "# Old gen heap right AFTER each full GC (water left after the plug is pulled)\n10:00  full GC → old gen 1.2 GB\n11:00  full GC → old gen 1.6 GB\n12:00  full GC → old gen 2.0 GB\n13:00  full GC → old gen 2.4 GB   (max 3 GB)\n\n# +0.4 GB an hour that never drains: a memory leak\n# At this rate it overflows (OutOfMemoryError) around 14:30",
+        "why": "Pulling the plug is a full GC and the water left is old gen after it. Rising 0.4 GB an hour is the leak; 2.4 + 0.6 hits the 3 GB limit by 14:30."
+      }
+    ],
     "context": [
       {
         "term": "Load average and run queue",
@@ -183,6 +203,26 @@
         "why": "APM tools trace requests through the code. OS tools like `vmstat` and `iostat` only show machine-level numbers."
       }
     ],
+    "examples": [
+      {
+        "title": "Glancing at the dashboard",
+        "scenario": "A car's **dashboard** shows speed, fuel and engine temperature **every moment**, so you glance at it while driving instead of stopping to open the bonnet.",
+        "code": "# Glance at the dashboard every 5 seconds while the test drives\nvmstat 5\n#  r  b  swpd  free   us sy id wa\n#  2  0     0  1840   38  6 55  1\n#  9  0     0  1790   81  9  9  1   ← run queue 9 on 4 cores: engine running hot",
+        "why": "`vmstat 5` is the dashboard: a fresh line every 5 seconds. A run queue `r` of 9 on 4 cores with 90% CPU busy is the temperature needle in the red."
+      },
+      {
+        "title": "The mechanic's reader",
+        "scenario": "A mechanic plugs a **diagnostic reader** into the engine to see **inside** it, things the dashboard never shows, like which cylinder is misfiring.",
+        "code": "# Plug the reader into the JVM (pid 4182), one reading every 5 s\njstat -gcutil 4182 5000\n#   S0    S1     E      O      M    YGC   YGCT   FGC   FGCT    GCT\n#  0.00 41.20  63.15  88.40  95.10  512  6.210    14  9.870  16.080\n\n# O = 88% full and 14 full GCs (9.9 s): the old gen is the bad cylinder",
+        "why": "`jstat` is the reader plugged into the JVM. It shows the old gen (`O`) nearly full and full GCs adding up, which OS tools can't see."
+      },
+      {
+        "title": "Thermometer, then scan",
+        "scenario": "A **thermometer** tells you a patient has a fever. A **scan** shows **which organ** is causing it.",
+        "detail": "1. Thermometer: `top` on the app host shows CPU at 85% during the test.\n2. That says the app is busy, not why.\n3. Scan: the APM trace of a slow /checkout takes 1,900 ms in total.\n4. 1,600 ms of it is one SQL query: SELECT ... FROM orders WHERE email = ?\n5. Diagnosis: orders.email has no index, so every checkout scans the table.",
+        "why": "OS tools are the thermometer: something is wrong. APM is the scan: it points at the one query (the organ) that caused the fever."
+      }
+    ],
     "context": [
       {
         "term": "`<pid>` (process ID)",
@@ -268,6 +308,26 @@
         "why": "The JMeter dashboard draws response times, throughput and errors. Server graphs come from monitoring tools."
       }
     ],
+    "examples": [
+      {
+        "title": "The pit wall screen",
+        "scenario": "During a race the **pit crew** watches **live lap times** and engine readings on one screen, sent by radio from the car, not read out after the finish.",
+        "code": "# Backend Listener: the car's radio link to the pit wall\nImplementation: org.apache.jmeter.visualizers.backend.influxdb.InfluxdbBackendListenerClient\ninfluxdbUrl:    http://influx:8086/write?db=jmeter\napplication:    shop-load\nmeasurement:    jmeter\nsummaryOnly:    false\npercentiles:    90;95;99\n\n# Grafana (imported JMeter dashboard) is the pit wall screen",
+        "why": "The Backend Listener is the radio, InfluxDB stores the readings and Grafana is the pit screen, so response times and errors are visible while the test runs."
+      },
+      {
+        "title": "Two witnesses, one clock",
+        "scenario": "Two **witnesses** describe a crash. Only when their stories are lined up **on the same clock** can you see the lights changed first.",
+        "code": "# One Grafana timeline, two witnesses (JMeter and the database)\n14:05:00  JMeter  users 100, p95 0.8 s\n14:06:30  DB      active connections 50/50   ← pool full\n14:06:40  JMeter  p95 4.2 s, errors 3%\n\n# On one clock: the pool filled 10 s before response times jumped",
+        "why": "JMeter and the server graphs are the two witnesses. Sharing one timeline shows the full pool came 10 seconds before the slowdown, so it's the cause."
+      },
+      {
+        "title": "The oven window",
+        "scenario": "You watch the cake through the **oven window** and spot it burning at **20 minutes**, instead of finding out when the 60-minute timer rings.",
+        "detail": "1. A 60-minute soak test starts at 09:00.\n2. At 09:20 the Grafana panel shows errors climbing to 15%: the cake is burning.\n3. You stop the test and check the logs: the payment stub ran out of connections.\n4. Fix it and restart at 09:35.\nYou found it 40 minutes before the HTML report would have shown it at 10:00.",
+        "why": "Grafana is the oven window: live results let you stop a broken run at 09:20 instead of reading the report after the full hour."
+      }
+    ],
     "context": [
       {
         "term": "Grafana",
@@ -341,6 +401,26 @@
         ],
         "correct": 0,
         "why": "Active Threads Over Time shows how many users were running at each moment of the test."
+      }
+    ],
+    "examples": [
+      {
+        "title": "The grades table first",
+        "scenario": "Reading a school report, you look at the **grades table** first, to see which subject is **failing**, before reading anything else.",
+        "code": "# The grades table: Statistics (first stop), times in ms\nLabel         Samples  Error%    p90     p95     p99\n01_Home         9,000   0.00%    210     260     410\n02_Search       6,000   0.10%    640     820   1,450\n03_Checkout     1,500   4.20%  2,900   3,800   7,600\n\n# 03_Checkout is the failing subject: read its errors next",
+        "why": "The Statistics table is the grades table: p90, p95, p99 and errors per transaction show at a glance that checkout is the one to dig into."
+      },
+      {
+        "title": "The teacher's comments",
+        "scenario": "After the grades, you read the **teacher's comments** on the failing subject: they say **what went wrong**, not just the mark.",
+        "code": "# Teacher's comments: Top 5 errors by sampler\n03_Checkout   63 errors (1,500 × 4.2%)\n  1. 504/Gateway Timeout    51\n  2. 500/Internal Error     12\n\n# 51 + 12 = 63: mostly timeouts, so checkout is too slow,\n# not crashing",
+        "why": "Top 5 errors is the teacher's comment: it splits checkout's 63 errors into 51 timeouts and 12 server errors, which says slow, not broken."
+      },
+      {
+        "title": "The term-by-term chart",
+        "scenario": "The **term chart** shows the grades were steady until **more subjects were added** mid-term, then dropped. Now you know when it started.",
+        "code": "# Response Time vs Threads (03_Checkout)\nthreads   avg response\n   25        0.9 s\n   50        1.0 s\n   75        1.1 s\n  100        2.6 s   ← more subjects added: the drop starts here\n  125        5.3 s",
+        "why": "Threads are the extra subjects and response time is the grade. Response Time vs Threads shows checkout holds steady up to 75 users and breaks at 100."
       }
     ],
     "context": [
@@ -418,6 +498,26 @@
         "why": "With X stuck, R = N ÷ X − Z grows with every added user. The extra requests just queue."
       }
     ],
+    "examples": [
+      {
+        "title": "Motorway at rush hour",
+        "scenario": "At rush hour, more cars join the motorway. Once **all lanes are full**, the cars **passing per minute** stop rising, and each extra car just makes everyone's **journey longer**.",
+        "code": "# Motorway traffic: checkout API, think time Z = 0.8 s\nusers   TPS   avg response\n  40     40     0.2 s\n  80     80     0.2 s\n 100    100     0.2 s\n 120    100     0.4 s   ← the knee: all lanes full\n 160    100     0.8 s\n 200    100     1.2 s   ← twice the cars, same flow, 6× the journey\n\n# Check: R = N ÷ X − Z = 200 ÷ 100 − 0.8 = 1.2 s",
+        "why": "Users are the cars, TPS is cars passing per minute and response time is journey time. Once TPS is stuck at 100, Little's Law turns every extra user into waiting."
+      },
+      {
+        "title": "The lift is the limit",
+        "scenario": "A lift takes **20 people** a trip. At 9 a.m. the lobby queue keeps growing, yet the stairs and corridors are half empty. **The lift** is what's full.",
+        "code": "# The knee in JMeter: 14:12, 120 users, TPS stuck at 100\n# What was full at 14:12? (server graphs, same timeline)\nApp CPU              62%\nDB CPU               40%\nTomcat threads       140/200\nDB connection pool   20/20   ← the lift: full on every trip\n\n# First bottleneck: the 20-connection DB pool",
+        "why": "The lift is the 20-connection pool. Matching the knee's time to the server graphs shows it's the only resource at 100%, so it saturated first."
+      },
+      {
+        "title": "A busy Friday kitchen",
+        "scenario": "On a busy Friday the kitchen can send out **one meal a minute**, however many diners walk in. Each extra table just **waits longer** for its food.",
+        "detail": "Little's Law: N = X × (R + Z), so R = N ÷ X − Z.\n1. The kitchen's limit: X = 1 meal per minute.\n2. Each diner spends Z = 30 minutes eating and chatting.\n3. 60 diners: R = 60 ÷ 1 − 30 = 30 minutes waiting for food.\n4. 90 diners: R = 90 ÷ 1 − 30 = 60 minutes waiting.\nSame kitchen, 30 more diners, 30 more minutes of waiting each.",
+        "why": "Diners are users, the kitchen's meals per minute is throughput and waiting for food is response time. Once X is capped, extra users only add R."
+      }
+    ],
     "context": [
       {
         "term": "Saturation and the knee",
@@ -492,6 +592,26 @@
         ],
         "correct": 2,
         "why": "State one hypothesis, change one thing and retest, so the result clearly confirms or rejects it."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Is the thermometer broken",
+        "scenario": "Before diagnosing a fever, a nurse checks the **thermometer isn't broken**. A faulty reading would send the whole diagnosis the wrong way.",
+        "code": "# Step 1: is the thermometer working? (JMeter host during the test)\nJMeter host CPU     97%   ← broken thermometer\nJMeter heap         92%   long GC pauses\nScript errors       0\nApplied load        150 users planned, 150 running\n\n# Verdict: result invalid. Fix the generator and rerun before analysing",
+        "why": "The JMeter machine is the thermometer. At 97% CPU it measures its own delays, so step 1 rejects the result before anyone blames the servers."
+      },
+      {
+        "title": "One ingredient at a time",
+        "scenario": "A cook whose soup tastes off **changes one ingredient** per batch. Change the salt, stock and herbs at once and you never learn which one fixed it.",
+        "detail": "Hypothesis: checkout is slow because orders.email has no index.\n1. Baseline: checkout p95 3.8 s at 100 users.\n2. Change one ingredient: add the index, nothing else.\n3. Retest with the same load and data: p95 0.9 s.\n4. Hypothesis confirmed.\nHad you also doubled the pool and upgraded the JVM, you couldn't say which change fixed it.",
+        "why": "Each ingredient is one change to the system. Changing only the index between two identical runs proves the 3.8 s to 0.9 s gain came from it."
+      },
+      {
+        "title": "Tracing a leaking pipe",
+        "scenario": "A plumber traces a leak from the **wet ceiling**, to the **room above**, to the **one pipe joint** that drips.",
+        "detail": "1. Wet ceiling: 03_Checkout p95 is 3.8 s against a 2 s NFR.\n2. Room above: at the knee, database CPU hits 95%.\n3. Under the floorboards: an APM trace of a slow checkout spends 3,100 ms of 3,500 ms in one query.\n4. The joint: the DB slow log shows SELECT * FROM orders WHERE email = ? scanning 2.1 million rows.\n5. One hypothesis: a missing index on orders.email.",
+        "why": "The ceiling is the NFR breach, the room is the saturated server and the joint is the query. Each step narrows the search until one hypothesis is left."
       }
     ],
     "context": [
@@ -581,6 +701,26 @@
         "why": "A short report gives the outcome against NFRs, the evidence, the bottleneck and what to do next."
       }
     ],
+    "examples": [
+      {
+        "title": "Out of breath on stairs",
+        "scenario": "You climb a building **floor by floor**, resting a few minutes on each, and note the **floor** where you start to get out of breath.",
+        "code": "# Step load: 3 minutes on each floor\nusers   TPS    p95     app CPU\n  10     12    0.3 s    12%\n  25     30    0.3 s    25%\n  50     60    0.4 s    48%\n 100    105    1.6 s    91%   ← out of breath: the knee\n 150    108    4.9 s    98%\n\n# Knee at ~100 users, 105 TPS, p95 1.6 s; app CPU saturated",
+        "why": "Each floor is a load step. TPS barely rises from 105 to 108 while p95 triples, so the knee is near 100 users, where app CPU reached 91%."
+      },
+      {
+        "title": "A five-line doctor's note",
+        "scenario": "A **doctor's note** says in a few lines what's wrong, the **evidence**, and **what to do next**. Nobody needs the whole medical file.",
+        "code": "# Finding (5 lines)\n1. Knee at 100 users: 105 TPS, checkout p95 1.6 s (NFR 2 s).\n2. At the same minute app CPU hit 91%; DB CPU and pool stayed under 50%.\n3. jstat shows GC under 2% of time, so it's not the JVM heap.\n4. Hypothesis: JSON serialisation on the app tier is CPU-bound.\n5. Next: profile 03_Checkout, then add a second app node and retest.",
+        "why": "The five lines are the note: what happened (1), the evidence (2, 3), the diagnosis (4) and the next step (5), without the whole Grafana file."
+      },
+      {
+        "title": "A newspaper front page",
+        "scenario": "A newspaper's **front page** gives a **headline**, a table of facts, one **picture** and a short story. Busy readers get it in a minute.",
+        "code": "# Test report (1 page), laid out like a front page\nHeadline:  FAIL at 150 users: checkout p95 4.9 s (NFR ≤ 2 s)\nTable:     NFR           Target   Actual   Result\n           p95 @ 100     ≤ 2 s    1.6 s    PASS\n           p95 @ 150     ≤ 2 s    4.9 s    FAIL\n           Error rate    < 1%     0.3%     PASS\nPicture:   Response Time vs Threads with app CPU, one timeline\nStory:     App CPU saturates at ~100 users: the bottleneck\nNext:      Profile checkout serialisation; add an app node; retest",
+        "why": "The headline is the summary, the table is the NFR pass/fail, the picture is the key graph and the story is the bottleneck with recommendations."
+      }
+    ],
     "context": [
       {
         "term": "Docker Compose",
@@ -654,6 +794,26 @@
         ],
         "correct": 2,
         "why": "A stable environment is one of the checks. A deployment mid-test changes the system, so the numbers mix two setups."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Finding the hose kink",
+        "scenario": "Water barely trickles from the garden hose. You turn the tap up, then walk along the hose from the tap until you find the **kink** squeezing the flow.",
+        "detail": "1. Turn the tap up in steps: 25, 50, 100, 150 users.\n2. Watch the nozzle: at 100 users TPS flattens and p95 climbs. That's the knee.\n3. Walk the hose: at the same minute, DB connections are 50/50 while every CPU is under 60%.\n4. Find the kink: APM traces show threads waiting in getConnection().\n5. Answer: the database connection pool is the first bottleneck.",
+        "why": "The tap is the load steps, the nozzle is JMeter's results and walking the hose is matching server metrics. The kink is the one resource that saturated first."
+      },
+      {
+        "title": "Check the speed camera",
+        "scenario": "A **speed camera** that's lagging makes every car look slow. You check the **camera** before ticketing any drivers.",
+        "code": "# Check the camera before blaming the drivers (JMeter host, mid-test)\ntop -b -n 1 | head -3\n# %Cpu(s): 62.0 us, 6.0 sy, 32.0 id   ← 68% busy: under ~70%, camera fine\n\n# Run headless, and add more cameras if one isn't enough\njmeter -n -t shop.jmx -l results.jtl\njmeter -n -t shop.jmx -R gen1,gen2 -l results.jtl",
+        "why": "The camera is the JMeter machine. Keeping it under about 70% CPU, in CLI mode or spread over `-R` generators, means slow results are the server's, not JMeter's."
+      },
+      {
+        "title": "The pre-flight checklist",
+        "scenario": "Before take-off, a pilot ticks every box on the **pre-flight checklist**. **One unticked box** and the plane stays on the ground.",
+        "code": "# Pre-flight checklist before trusting the result\n[x] Generator healthy: CPU 55%, no long GC pauses\n[x] Errors: 0.2%, all real server 503s, none from the script\n[x] Applied load: 150 users planned, 150 reached, 100 TPS as modelled\n[ ] Environment stable: a deploy ran at 14:20, mid-test   ← not cleared\n\n# One box unticked: don't take off. Rerun the test",
+        "why": "The checklist is the four things to check: generator health, errors, applied load and a stable environment. The mid-test deploy alone makes the result untrustworthy."
       }
     ],
     "context": []

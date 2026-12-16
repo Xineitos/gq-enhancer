@@ -90,6 +90,26 @@
         "why": "Drafts can invent facts or overstate results. Check tone, accuracy and every claim before it goes out."
       }
     ],
+    "examples": [
+      {
+        "title": "The new kitchen assistant",
+        "scenario": "A new kitchen assistant **preps** the vegetables fast, but the head chef still **tastes** the sauce before it goes out. Speed comes from the assistant; the final say stays with the chef.",
+        "detail": "Workload model from a week of access logs:\n1. Prep: the AI reads the logs and says \"peak hour 14:00–15:00, 30,000 requests: 60% product, 25% search, 10% cart, 5% checkout\".\n2. Taste: you count the peak hour yourself with `grep` and `wc -l`: 30,000. Match.\n3. Taste again: you count `/checkout` lines: 1,500. 1,500 ÷ 30,000 = 5%. Match.\n4. Only now does the mix go into the test plan.",
+        "why": "The AI's summary is the prepped vegetables; your two counts against the raw log are the chef tasting the sauce before the numbers are served."
+      },
+      {
+        "title": "A translated menu",
+        "scenario": "A tourist uses a phone app to **translate** a menu. It's quick, but before ordering they **check** the one word that matters, \"peanuts\", with the waiter.",
+        "detail": "Scripting from a HAR file:\n1. Translate: AI converts the checkout HAR into JMeter samplers in two minutes.\n2. The word that matters: dynamic values. You search the HAR for the `csrfToken` and `cartId` the server returned and confirm both have extractors.\n3. Ask the waiter: run 1 user. All 8 samplers pass and the order appears in the database.\n4. Only then do you raise the load.",
+        "why": "The AI's conversion is the translated menu. The correlation check and the clean 1-user run are asking the waiter about the word that could hurt you."
+      },
+      {
+        "title": "A confident witness",
+        "scenario": "A witness **swears** the car was red. The detective still checks the **camera footage** before naming a suspect — confidence isn't evidence.",
+        "detail": "RCA from thread dumps:\n1. The witness: AI reads three dumps and says \"the database pool is exhausted\".\n2. The footage: Hikari metrics show 20 of 20 connections busy and 140 threads waiting in `getConnection`.\n3. The fix: pool raised to 40.\n4. The retest at the same 150 users: p95 drops from 4.2 s to 1.1 s.\nNow the cause is proven.",
+        "why": "The AI's diagnosis is the witness statement. The pool metrics and the retest are the camera footage: the cause is only named once evidence confirms it."
+      }
+    ],
     "context": [
       {
         "term": "HAR file",
@@ -168,6 +188,26 @@
         ],
         "correct": 0,
         "why": "It learns what normal looks like, a baseline plus how much it usually varies, and flags values far outside that."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Your usual heart rate",
+        "scenario": "A fitness watch learns your **usual** resting heart rate, about 60, give or take 5. When it reads 95 while you're sitting still, it **alerts** you — that's far outside your normal range.",
+        "detail": "Anomaly detection on p95 response time:\n1. Usual range: for the last 4 weeks, checkout p95 at 10:00 averages 800 ms, with a deviation of 100 ms.\n2. Band: alert above 800 + 3 × 100 = 1,100 ms.\n3. Today 10:00: p95 is 1,450 ms.\n4. 1,450 is above 1,100, so the APM tool raises an anomaly.\nA fixed \"alert above 2 s\" rule would have said nothing.",
+        "why": "Your usual heart rate is the baseline, \"give or take\" is the deviation, and 95 at rest is today's 1,450 ms: outside the band, so it's flagged."
+      },
+      {
+        "title": "Filling the wardrobe",
+        "scenario": "Your wardrobe gains about **3 shirts a month** and has room for 12 more. You don't wait for it to burst: at that **trend**, it's full in 4 months, so you plan a clear-out now.",
+        "detail": "Forecasting disk capacity:\n1. Trend: the log volume grows about 30 GB a month.\n2. Room left: 120 GB free.\n3. Forecast: 120 ÷ 30 = 4 months until full.\n4. Plan: order more storage or add log rotation in month 2, not on the night it fills.",
+        "why": "Shirts per month is the growth trend and free hangers are the free disk; dividing one by the other forecasts when you run out, before it happens."
+      },
+      {
+        "title": "Sorting the post",
+        "scenario": "You **sort** a pile of post into heaps: bills, adverts, letters. One envelope fits **no heap** — that's the one to open first.",
+        "code": "# 50,000 error log lines, grouped by pattern\n# Heap (cluster)                          Lines\nConnection reset by peer                 31,200\nTimeout waiting for <URL>                18,650\nInvalid token for user <ID>                 147\n# New this release — fits no earlier heap:\nNullPointerException in PriceService          3\n# 31,200 + 18,650 + 147 + 3 = 50,000",
+        "why": "Each pattern is a heap of post. Clustering shrinks 50,000 lines to four heaps, and the new 3-line heap is the odd envelope worth opening first."
       }
     ],
     "context": [
@@ -258,6 +298,26 @@
       }
     ],
     "watchOut": "Logs and dumps often contain tokens and personal data. Mask them before pasting anything into an AI tool.",
+    "examples": [
+      {
+        "title": "Briefing a builder",
+        "scenario": "\"Fix my kitchen\" gets you a vague quote. Tell the builder the **room size**, the **budget** and the **deadline**, hand over the **measurements**, and ask for an itemised quote — then you can compare it.",
+        "code": "# The builder's brief, written for an AI assistant\nContext: Node.js API, 4 pods, MongoDB, pool 50.   # room size\nNFRs: p95 < 800 ms, errors < 0.5%.                # budget\nTest: load test, 300 users, 30 min.               # deadline\nData: (statistics.json pasted below)              # measurements\nAnswer as a table: label | p95 | error % | NFR met?  # itemised quote",
+        "why": "Each prompt line is one thing the builder needs: the stack is the room, the NFRs the budget, the data the measurements, and the table is the itemised quote."
+      },
+      {
+        "title": "Phoning the doctor",
+        "scenario": "Telling a doctor \"I feel bad\" gets a guess. Reading out your **temperature: 38.9** gets a real answer. And a good doctor says what they're **not sure** about.",
+        "detail": "Data, not screenshots:\n1. \"I feel bad\": a screenshot of the dashboard. The AI reads blurry pixels and guesses p95 is \"around 2 seconds\".\n2. \"38.9\": you paste the `statistics.json` lines. It quotes the exact p95 for `/search`: 2,340 ms.\n3. Show working: you ask it to explain each figure, and to say what it can't tell. It replies that without CPU data it can't say whether the server or the database is the limit.",
+        "why": "The thermometer reading is the pasted `statistics.json`: exact numbers in, exact numbers out. Asking what it's unsure about is the doctor admitting what needs more tests."
+      },
+      {
+        "title": "Blacking out the bank statement",
+        "scenario": "Before showing a bank statement to a friend for budgeting advice, you **black out** the account number. They can still see where the money goes.",
+        "code": "# Before: a log line, straight from the server\nPOST /pay user=ana.lopez@mail.com card=4111111111111111 token=eyJhbGciOi...\n# After masking: still useful, nothing secret\nPOST /pay user=<EMAIL> card=<CARD> token=<TOKEN> 2340 ms 500",
+        "why": "The email, card number and token are the account number to black out. The request, time and status stay visible, so the AI can still give useful advice."
+      }
+    ],
     "context": [
       {
         "term": "Masking data",
@@ -334,6 +394,26 @@
       }
     ],
     "watchOut": "Treat agent output as a junior's draft. Never let it change systems without a human approving first.",
+    "examples": [
+      {
+        "title": "A robot vacuum",
+        "scenario": "A robot vacuum **moves**, **bumps** into something, **decides** to turn, and moves again — in a loop. It has a **boundary strip** it won't cross and **stops** when the battery is low.",
+        "code": "# One agent loop, as its action log shows it\n1  ACT    run jmeter -n -t shop.jmx (50 users)     # move\n2  READ   p95 = 900 ms, errors 0.1%                # bump\n3  DECIDE fine, keep polling                       # turn\n4  READ   p95 = 3,800 ms, jumped x4                # bump\n5  ACT    jstack <pid> > dump1.txt                 # turn and move\n6  DECIDE draft RCA: 140 threads BLOCKED on lock   # decide\n7  STOP   duration limit 30 min reached            # battery low",
+        "why": "Each step is the vacuum's loop: act, read the result, decide. The 30-minute limit is the low battery, and the log shows every move it made."
+      },
+      {
+        "title": "Hotel staff key cards",
+        "scenario": "A cleaner's key card **opens rooms** but not the safe. The **manager signs off** before any room is moved, and the door system **logs** every card swipe.",
+        "detail": "Guardrails for a performance agent:\n1. Opens rooms, not the safe: read-only Prometheus and Grafana credentials; it can read metrics but not restart a server.\n2. Manager signs off: \"run 500 users on shared UAT\" waits until a human approves it.\n3. Card swipes logged: every command, time and result goes into an audit log.\n4. A hard limit: the tool refuses any run above 100 users or 60 minutes, whatever the LLM asks for.",
+        "why": "The key card's limits are the read-only credentials and hard limits; the manager's sign-off is human approval, and the swipe log is the audit trail."
+      },
+      {
+        "title": "One plug, many appliances",
+        "scenario": "Any appliance with a **standard plug** works in any socket in the house. You don't rewire the kettle for the kitchen and again for the bedroom.",
+        "detail": "MCP in a performance setup:\n1. The standard plug: MCP, one way for an assistant to discover and call tools.\n2. Sockets: a Grafana MCP server, a GitHub MCP server, a cloud-console MCP server.\n3. Plug in: the assistant asks Grafana for last night's p95 panel, then reads the latest commit on GitHub.\n4. No rewiring: adding Prometheus later means adding one more server, not changing the assistant.",
+        "why": "MCP is the standard plug: each tool's server is a socket, so the same assistant connects to Grafana, GitHub and more without custom wiring for each."
+      }
+    ],
     "context": [
       {
         "term": "AI agent",
@@ -427,6 +507,26 @@
         "why": "It writes the payload into the connection's output stream, which is the body of the POST request."
       }
     ],
+    "examples": [
+      {
+        "title": "Ordering a cake by post",
+        "scenario": "You **post** a baker your order form with the photo of the cake, **keep your bank PIN** out of the letter (you pay at collection), and wait for the **reply**.",
+        "code": "// The order form: what you want, with the photo attached\ndef stats = new File(\"report/statistics.json\").text\ndef order = groovy.json.JsonOutput.toJson([model: System.getenv(\"LLM_MODEL\"),\n    max_tokens: 400,\n    messages: [[role: \"user\", content: \"Is p95 under 1500 ms?\\n\" + stats]]])\n// Your PIN stays out of the letter: it's read from the environment\nString pin = System.getenv(\"LLM_API_KEY\")\ndef post = new URL(System.getenv(\"LLM_API_URL\")).openConnection()\npost.setRequestMethod(\"POST\"); post.setDoOutput(true)\npost.setRequestProperty(\"Content-Type\", \"application/json\")\npost.setRequestProperty(\"Authorization\", \"Bearer \" + pin)\npost.outputStream.withWriter { it << order }\n// The baker's reply\nprintln new groovy.json.JsonSlurper().parse(post.inputStream)",
+        "why": "The JSON body is the order form and `statistics.json` the photo. The key, like your PIN, comes from the environment, never written into the script."
+      },
+      {
+        "title": "A word limit for the essay",
+        "scenario": "A teacher sets a **400-word limit** on homework. The student still answers, just shorter — and the teacher's marking time stays predictable.",
+        "detail": "`max_tokens` in the request:\n1. The limit: `max_tokens: 400` caps the reply at 400 tokens, roughly 300 words.\n2. The answer: the LLM returns a short table of failing labels and one paragraph of findings.\n3. Predictable marking: each pipeline run's reply is at most 400 tokens, so 20 runs a day cost at most 8,000 output tokens.\n4. Too tight (say 50) and the table gets cut off mid-row.",
+        "why": "The word limit is `max_tokens`: it caps how long the reply can be, which keeps the cost and the log size predictable, as long as it isn't set too low."
+      },
+      {
+        "title": "Same café, new owner",
+        "scenario": "A café changes hands. Same building, but now you order at the **counter** instead of the **table**, and the menu has new **section names**. Your order is the same; how you ask changes.",
+        "detail": "Switching LLM providers:\n1. Same order: the stats file and the question don't change.\n2. Counter instead of table: the new provider wants a different auth header, for example `x-api-key` instead of `Authorization: Bearer`.\n3. New section names: the body might need `input` instead of `messages`, and the reply text sits in a different field.\n4. You read the provider's API docs and change three lines; the rest of the script stays.",
+        "why": "Header names and body shape are how you order at that café; the question you ask stays the same, which is why the lesson says to check your provider's docs."
+      }
+    ],
     "context": [
       {
         "term": "Environment variable",
@@ -507,6 +607,26 @@
         "why": "A simple statistical rule gives you something to compare AI results against."
       }
     ],
+    "examples": [
+      {
+        "title": "The bus that's always late",
+        "scenario": "Your bus usually arrives **10 minutes late, give or take 2**. One day it's 25 minutes late. You don't need an app to know that's **unusual** — it's way past your usual range.",
+        "code": "// Your record of how late the bus is, per route (label)\ndef key = \"stats_\" + prev.getSampleLabel()\ndef s = props.get(key) ?: [n: 0, mean: 0d, m2: 0d]\ndouble x = prev.getTime()   // today's lateness\n// Update the usual lateness and the give-or-take\ns.n++; double d = x - s.mean; s.mean += d / s.n; s.m2 += d * (x - s.mean)\nprops.put(key, s)\nif (s.n > 30) {   // only judge after a month of rides\n    double sd = Math.sqrt(s.m2 / (s.n - 1))\n    // usual 10, give or take 2: anything over 10 + 3 x 2 = 16 is unusual\n    if (x > s.mean + 3 * sd) log.warn(\"Unusual: ${x} ms\")\n}",
+        "why": "Each sample is a bus ride: `mean` is its usual lateness and `sd` the give-or-take. Above mean plus 3 × sd, the ride is flagged, no AI needed."
+      },
+      {
+        "title": "Judging a new waiter",
+        "scenario": "You don't judge a new waiter's speed after **two tables**. One slow table could be bad luck. After **30 tables** you know their normal pace and can spot a truly slow one.",
+        "detail": "Why the listener waits for 30 samples:\n1. Sample 1: 400 ms. Sample 2: 1,200 ms. With 2 samples the mean is 800 ms and the deviation is huge, so the band means nothing.\n2. By sample 30 the mean has settled near 500 ms, with a deviation of about 60 ms.\n3. Band: 500 + 3 × 60 = 680 ms.\n4. Sample 31 at 1,200 ms is now clearly flagged; at sample 2 it was \"normal\".",
+        "why": "The first tables are the first samples: too few to know a normal pace. `s.n > 30` waits until the mean and deviation are trustworthy before flagging anything."
+      },
+      {
+        "title": "A cheap smoke alarm",
+        "scenario": "Before buying a **smart** fire system, you fit a **cheap** smoke alarm. If the smart one can't beat it, it isn't worth the money.",
+        "detail": "The 3-sigma listener as a baseline:\n1. Cheap alarm: the listener flags 12 samples in a 1-hour test.\n2. Smart system: an AI tool flags 14 for the same run.\n3. Compare: 11 of them are the same samples. The AI's 3 extra flags were all during the planned ramp-up, so they're noise.\n4. Verdict: the AI added nothing here. Keep the listener, and try the AI again on harder data.",
+        "why": "The listener is the cheap smoke alarm: a simple baseline. Comparing the AI's flags against it shows whether the AI actually catches more."
+      }
+    ],
     "context": [
       {
         "term": "Running mean and standard deviation",
@@ -580,6 +700,26 @@
         ],
         "correct": 0,
         "why": "AI drafts from numbers you have already checked, and you edit the result before it goes anywhere."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Sat-nav in a new city",
+        "scenario": "In a new city you follow the **sat-nav**, but you glance at the **road signs** at each big junction. When the sat-nav says turn into a closed road, the signs win.",
+        "detail": "Checking the AI's workload model:\n1. Sat-nav: the AI says the peak hour has 18,000 requests, with 1,200 checkouts.\n2. Road sign 1: `grep \"15/Dec/2026:14:\" access.log | wc -l` gives 18,000. Match.\n3. Road sign 2: the same filter plus `grep -c /checkout` gives 900, not 1,200.\n4. The signs win: checkout is 900 ÷ 18,000 = 5%, not the AI's 6.7%.\nYou fix the mix before building the test.",
+        "why": "The AI's numbers are the sat-nav; your two `awk`/`grep` counts are the road signs. One of the two didn't match, so the raw log wins."
+      },
+      {
+        "title": "A teenager's first chores",
+        "scenario": "A teenager can **mow the lawn** alone, but you set the rule: **never** use the hedge trimmer on the top step. Even a willing helper gets a hard limit.",
+        "code": "// The agent's run step, with its hard limit\nint maxUsers = 50                       // the rule that never bends\nint requested = (args ? args[0] : \"20\") as int\nif (requested > maxUsers) {\n    println \"Refused: ${requested} users is over the ${maxUsers} limit\"\n    System.exit(1)\n}\n// Within the limit: mow the lawn\nprintln \"jmeter -n -t shop.jmx -Jusers=${requested}\".execute().text",
+        "why": "The lawn is the normal JMeter run; `maxUsers = 50` is the rule about the hedge trimmer. Asking for 80 users is refused before anything starts."
+      },
+      {
+        "title": "Marking your own homework",
+        "scenario": "A student checks an answer key **someone else** wrote, then notes which answers in the key were **wrong** and how they spotted it.",
+        "detail": "The reflection page:\n1. Saved time: the HAR-to-JMeter conversion took 10 minutes instead of 2 hours.\n2. Wrong: the AI's checkout share was 6.7%; the log said 5%.\n3. Wrong: its thread-dump diagnosis blamed GC; the dumps showed 140 threads blocked on one lock.\n4. Caught by: the `grep` count, and reading the dumps yourself.\nOne page, three honest lines each.",
+        "why": "The AI's work is the answer key. Writing down where it was wrong, and which check caught it, is the reflection step: it tells you which checks to keep."
       }
     ],
     "context": [
@@ -660,6 +800,26 @@
         ],
         "correct": 1,
         "why": "Masking secrets and personal data and sticking to approved tools keeps sensitive data out of AI services."
+      }
+    ],
+    "examples": [
+      {
+        "title": "A calculator in an exam",
+        "scenario": "You're allowed a **calculator** in the maths exam, but you still write down the working. If the answer looks odd, you **redo** it by hand.",
+        "detail": "\"How do you use AI in performance testing?\"\n1. The calculator: \"I use it for drafts — workload models from logs, converting HAR files, Groovy, summaries, RCA ideas and reports.\"\n2. The working: \"Every number it gives me I check against the raw JTL or log.\"\n3. Redo by hand: \"If it suggests a cause, I prove it with evidence and a retest before it goes in the report.\"",
+        "why": "The calculator is AI for speed and drafts; showing the working and redoing odd answers are the checks against raw data and the retest the interviewer wants to hear."
+      },
+      {
+        "title": "The confident tour guide",
+        "scenario": "A tour guide tells every story with **total confidence** — including the made-up ones. You also don't hand them your **passport**, and you choose the **licensed** guide.",
+        "detail": "\"What are the risks of AI here?\"\n1. Total confidence: wrong numbers stated as fact — for example a p95 of 1.2 s when the JTL says 2.3 s.\n2. Your passport: data leakage, when tokens or customer emails end up in a public tool. Mask first.\n3. The licensed guide: use the company's approved tools.\n4. And you still lead the tour: a human approves any action.",
+        "why": "The guide's confidence is AI's wrong-but-sure numbers; keeping your passport is masking data, and choosing the licensed guide is using approved tools with humans in charge."
+      },
+      {
+        "title": "A trainee night nurse",
+        "scenario": "A trainee nurse does the night **rounds**, checks each patient's **readings**, writes notes, and **wakes the doctor** before giving any new medicine.",
+        "detail": "\"Describe an AI agent for performance engineering.\"\n1. Rounds: a loop that runs the test and polls results every minute.\n2. Readings: tools to read metrics, logs and thread dumps.\n3. Notes: every action is logged, and it drafts an RCA.\n4. Wake the doctor: hard limits on users and duration, and a human approves any change.",
+        "why": "The nurse's rounds are the agent's loop and the readings its tools. The notes are the logs and draft RCA, and waking the doctor is the approval step."
       }
     ],
     "context": []

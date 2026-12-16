@@ -94,6 +94,26 @@
         "why": "Indexing is what makes a log searchable. A log kept out of the index won't show up in search."
       }
     ],
+    "examples": [
+      {
+        "title": "\"Door still locked\" notes",
+        "scenario": "A security guard writes **\"door still locked\"** in the logbook every five minutes. The notes are true, but **nobody will ever read them** — so stop filing them.",
+        "detail": "1. The guard: a load balancer pinging `GET /actuator/health` on every instance every 5 seconds.\n2. Log Explorer: 41% of indexed logs are these notes.\n3. Stop filing: an exclusion filter on the main index, `@http.url_details.path:/actuator/health`.\n4. They're still ingested, so a logs-to-metrics count still tracks them.\n5. Indexed volume drops about 40% from the next day.",
+        "why": "Health-check lines are the \"door still locked\" notes. The exclusion filter stops paying to index (file) them, while ingest keeps them for metrics."
+      },
+      {
+        "title": "One cake in ten",
+        "scenario": "A quality inspector checks **one cake in ten** on a normal day — but **every single cake** that comes out burnt.",
+        "detail": "1. The search service writes millions of `INFO` lines a day.\n2. One cake in ten: exclusion filter `service:search status:info`, exclude 90%.\n3. Every burnt cake: no filter on `status:error`, so every error is indexed.\n4. 10% of info lines remain as examples for debugging.\n5. Indexed volume: 12 million → 1.3 million lines a day.",
+        "why": "Info lines are normal cakes, sampled at 10%; errors are burnt cakes, all kept. Exclusion filters can drop a percentage, not just everything."
+      },
+      {
+        "title": "Turnstile, no photos",
+        "scenario": "A **turnstile counts every visitor** without taking a **photo of each one**. You get the numbers without the storage.",
+        "code": "# The turnstile: Logs > Generate Metrics\n# query:    @http.status_code:404\n# metric:   shop.http.not_found\n# group by: service\n\n# No photos: an exclusion filter drops these bot 404s from the index\n\n# Know if they suddenly triple:\n# sum(last_10m):sum:shop.http.not_found{*}.as_count() > 50000",
+        "why": "The generated metric is the turnstile and indexing is the photos. Metrics come from ingested logs before exclusion, so dropped lines still count."
+      }
+    ],
     "context": [
       {
         "term": "Ingest vs index",
@@ -173,6 +193,26 @@
         ],
         "correct": 3,
         "why": "A status remapper takes the level from an attribute such as `lvl` and uses it as the log's status."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Stamped on the back",
+        "scenario": "A post room only looks at the **\"Urgent\" stamp in one corner**. Your urgent letters are **stamped on the back**, so they're all treated as routine.",
+        "detail": "1. A Python service logs JSON with a `severity` field; in Datadog every line shows `INFO`.\n2. The corner: Datadog looks for the level in attributes like `status` or `level`.\n3. Your stamp is on the back: in `severity`.\n4. Add a pipeline with filter `service:billing` and a status remapper on `severity`.\n5. New lines show `ERROR` in red; `status:error` searches work.",
+        "why": "`severity` is the stamp on the back. The status remapper tells Datadog to read it as the status, without changing the app."
+      },
+      {
+        "title": "A form with labelled boxes",
+        "scenario": "Filling in a **form with labelled boxes** beats writing a letter: the office reads \"Name\" and \"Amount\" **straight off it**, no interpreting needed.",
+        "code": "# One line from Logback + logstash encoder: a form, not a letter\n{\"@timestamp\":\"2024-11-14T10:02:11Z\",\"level\":\"WARN\",\n \"logger_name\":\"PaymentClient\",\"message\":\"Bank slow\",\n \"order_id\":981,\"duration_ms\":2300}\n\n# Each labelled box is an attribute at once: @order_id, @duration_ms\n# No Grok rule needed. Search: @duration_ms:>2000",
+        "why": "A JSON log is the form: each key is a labelled box Datadog reads as an attribute. Plain text is the letter that needs Grok to interpret."
+      },
+      {
+        "title": "\"Mum\" in the call log",
+        "scenario": "Your phone's **call log** stores numbers, but you see **\"Mum\"** because the phone looks the number up in your contacts.",
+        "detail": "1. Payment logs contain only `merchant_id:4417` — the number.\n2. The contacts: upload a lookup table `merchant_id,merchant_name`.\n3. Add a lookup processor to the payments pipeline: source `merchant_id`, target `merchant_name`.\n4. New logs show `merchant_name:Kingston Coffee Co` — \"Mum\".\n5. Support searches `@merchant_name:\"Kingston Coffee Co\"`.",
+        "why": "The lookup table is the contact list and the lookup processor the phone looking it up, so people search by names instead of IDs."
       }
     ],
     "context": [
@@ -267,6 +307,26 @@
       }
     ],
     "watchOut": "With log injection off (`dd.logs.injection=false`), logs have no trace ID, so you can't jump from a trace to its logs.",
+    "examples": [
+      {
+        "title": "The locked HR cabinet",
+        "scenario": "Everyone uses the shared filing room, but the **HR cabinet is locked** — only HR holds **that cabinet's key**.",
+        "detail": "1. Payment logs include customer names and billing details.\n2. The locked cabinet: a restriction query `service:payment`.\n3. The key: assign it to the `Payments` role only.\n4. Other engineers still see every other service's logs — the shared room.\n5. A search developer sees no `service:payment` logs, even in a dashboard widget.",
+        "why": "The restriction query is the cabinet lock and the role holds its key. Everyone shares one log platform; sensitive logs stay with their team."
+      },
+      {
+        "title": "The shredder by the printer",
+        "scenario": "A **shredder by the office printer**: anything with a card number goes through it **before** it lands in the shared tray.",
+        "code": "# A debug log ships to production with the full card number:\nDEBUG Charging card 4111 1111 1111 1111 for order 981\n\n# The shredder: Sensitive Data Scanner rule\n#   Credit Card (Visa), action: redact\n\n# What lands in the shared tray (Log Explorer):\nDEBUG Charging card [REDACTED_CARD] for order 981",
+        "why": "Sensitive Data Scanner is the shredder: it masks card numbers on the way in, so a coding mistake never reaches the shared tray of logs."
+      },
+      {
+        "title": "Monthly totals, shredded receipts",
+        "scenario": "You keep a **monthly summary** of your spending after **shredding the old receipts**. The details are gone, but the totals still tell the story.",
+        "code": "# The monthly summary: Logs > Generate Metrics\n# name:     shop.logs.errors\n# query:    status:error\n# group by: service\n\n# Receipts (raw logs) shredded after 15 days\n# Summary (metric) kept 15 months: this December vs last\n# sum:shop.logs.errors{*} by {service}.as_count().rollup(sum, 86400)",
+        "why": "Raw logs are the receipts, expiring with the index. The generated metric is the monthly summary, kept 15 months for long-term trends."
+      }
+    ],
     "context": [
       {
         "term": "Trace ID in logs",
@@ -358,6 +418,26 @@
         "why": "`service: order-service` tags every tailed line with that service name."
       }
     ],
+    "examples": [
+      {
+        "title": "A letter torn into strips",
+        "scenario": "A letter **torn into strips** before posting: every strip arrives, but you need **tape** to read it as one letter.",
+        "code": "# conf.d/java.d/conf.yaml\nlogs:\n  - type: file\n    path: /var/log/shop/*.log\n    service: order-service\n    source: java\n    # The tape: a new entry starts only at a date\n    log_processing_rules:\n      - type: multi_line\n        name: new_log_starts_with_date\n        pattern: \\d{4}-\\d{2}-\\d{2}\n\n# Before: 30 strips (one per \"at com.shop...\" line)\n# After: one stack trace, one log",
+        "why": "Each stack-trace line is a strip. The multi-line rule is the tape: lines join until the next date, so an exception stays one log."
+      },
+      {
+        "title": "One postman, two letterboxes",
+        "scenario": "One **postman** covers **two letterboxes** on the same house, and sorts each into the right person's pile.",
+        "code": "logs:\n  # Letterbox 1: the shop API\n  - type: file\n    path: /var/log/shop/*.log\n    service: order-service\n    source: java\n  # Letterbox 2: the nightly report job\n  - type: file\n    path: /var/log/reports/report-*.log\n    service: report-job\n    source: java",
+        "why": "The Agent is the postman and each `path` a letterbox. Its own `service` puts logs from the same server in the right owner's pile."
+      },
+      {
+        "title": "Binned at the depot",
+        "scenario": "You ask the post office to **bin junk mail at the depot**, so it **never comes through your door** at all.",
+        "code": "logs:\n  - type: file\n    path: /var/log/legacy/app.log\n    service: legacy\n    source: java\n    # Bin it at the depot (on the host, before sending)\n    log_processing_rules:\n      - type: exclude_at_match\n        name: drop_heartbeats\n        pattern: Heartbeat OK\n\n# \"Heartbeat OK\" every second never leaves the host",
+        "why": "The host is the depot. `exclude_at_match` drops lines before they're sent, saving ingest too — an index exclusion filter only stops them at your door."
+      }
+    ],
     "context": [
       {
         "term": "Tail a file",
@@ -443,6 +523,26 @@
         "why": "The part after the colon is the attribute name. `integer` is the matcher and must stay."
       }
     ],
+    "examples": [
+      {
+        "title": "A receipt template",
+        "scenario": "You read handwritten receipts with a **template**: \"shop name, then date, then total\". Once you know the layout, **every receipt** gives the same fields.",
+        "code": "# A receipt (log line):\naccess 10.0.3.7 GET /cart 200 84ms\n\n# The template (Grok rule):\naccess_line access %{ip:client_ip} %{word:method} %{notSpace:path} %{integer:status} %{integer:duration}ms\n\n# The fields it gives:\n# @client_ip 10.0.3.7  @method GET  @path /cart  @status 200  @duration 84",
+        "why": "The Grok rule is the template; each `%{matcher:name}` is a field on the receipt. One rule turns every line of that layout into searchable attributes."
+      },
+      {
+        "title": "Highlighting the guest book",
+        "scenario": "With a **highlighter**, you mark the **name and home town** in every guest-book entry — then count visitors by town.",
+        "code": "# A guest-book entry:\n# User alice failed login from 203.0.113.9\n\n# The highlighter (Grok rule):\nlogin_failed User %{notSpace:user} failed login from %{ip:client_ip}\n\n# Count by town: top list grouped by @client_ip\n# 203.0.113.9   1,204 failures\n# 198.51.100.4      3 failures",
+        "why": "The Grok matchers are the highlighter: `user` and `client_ip` become attributes, so you can group and count failures by IP."
+      },
+      {
+        "title": "One notch different",
+        "scenario": "A key cut for a lock that's **one notch different** won't turn. Close isn't enough — it **fits exactly** or not at all.",
+        "code": "# The key (rule):\npayment_failed Payment failed for order %{integer:order_id} in %{integer:duration} ms\n\n# Turns:      Payment failed for order 1234 in 812 ms\n# Won't turn: Payment failed for order 1234 in 812ms   (one notch: no space)\n\n# Cut a second key:\npayment_failed_nospace Payment failed for order %{integer:order_id} in %{integer:duration}ms",
+        "why": "The fixed words and spaces in the rule are the notches. The missing space stops the match, so a second rule handles that layout."
+      }
+    ],
     "context": [
       {
         "term": "Grok matcher",
@@ -516,6 +616,26 @@
         ],
         "correct": 3,
         "why": "A restriction query tied to a role limits which logs that role can see."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Receipt to CCTV",
+        "scenario": "You find a **receipt**, then use its **order number** to pull up the **CCTV** of that exact till at that exact minute.",
+        "detail": "1. Support: \"order 981 failed at 10:02\".\n2. The receipt: search `service:order-service status:error @order_id:981`.\n3. One line: `Payment declined by bank`.\n4. The CCTV: click it, then View Trace (the log carries `dd.trace_id`).\n5. The trace shows `payment-service` waited 4.8 s on the bank before giving up.",
+        "why": "The log line is the receipt and the trace the CCTV. The injected trace ID is the order number linking them in one click."
+      },
+      {
+        "title": "Standard and oversized bins",
+        "scenario": "A post office sorts parcels into **\"standard\" and \"oversized\" bins** by weight, so you can just **count the bins**.",
+        "code": "# Category processor in the payments pipeline: the bins\n#   slow  <- @duration:>500\n#   ok    <- @duration:<=500\n# target attribute: speed\n\n# Count the bin:\n# service:payment-service @speed:slow\n# 312 slow payments today",
+        "why": "Each category is a bin and `@duration` the weight. The processor stamps `speed` on every log, so anyone can count slow payments without knowing the threshold."
+      },
+      {
+        "title": "Complaints at the till",
+        "scenario": "A shop counts **complaints at the till**. When **more than 50** come in within five minutes, the manager is called.",
+        "code": "# Count the complaints (the generated metric), by service\nsum(last_5m):sum:shop.logs.errors{env:prod} by {service}.as_count() > 50\n\n# Call the manager: fires for service:payment-service at 10:03\n# The message links back to: service:payment-service status:error",
+        "why": "`shop.logs.errors` is the tally of complaints and the monitor calls the manager. Watching the metric is cheaper and steadier than querying raw logs."
       }
     ],
     "context": [

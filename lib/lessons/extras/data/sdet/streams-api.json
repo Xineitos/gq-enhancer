@@ -96,6 +96,26 @@
       }
     ],
     "watchOut": "Keep the collection, not the stream: call `list.stream()` again whenever you need a new pipeline.",
+    "examples": [
+      {
+        "title": "Sorting the post",
+        "scenario": "The building's **post pile** arrives. You **keep only flat 4's letters**, **read the names** on them, put them in **alphabetical order** and hand over the list.",
+        "code": "record Letter(String flat, String name) {}\nList<Letter> postPile = List.of(new Letter(\"4\", \"Zoe\"),\n    new Letter(\"2\", \"Max\"), new Letter(\"4\", \"Ana\"));\n\nList<String> flat4 = postPile.stream()        // source: the post pile\n    .filter(l -> l.flat().equals(\"4\"))      // keep flat 4's letters\n    .map(Letter::name)                      // read the names\n    .sorted()                               // alphabetical order\n    .toList();                              // hand over the list\n\nSystem.out.println(flat4);                  // [Ana, Zoe]",
+        "why": "The pile is the source; keeping, reading and sorting are intermediate steps; `toList()` is the one terminal step that hands over the result."
+      },
+      {
+        "title": "Filtering coffee beans",
+        "scenario": "You tip beans through a **sieve into your cup** to drop the burnt ones. The **bag itself still holds every bean** — the sieve only decides what reaches the cup.",
+        "code": "List<String> bag = List.of(\"good\", \"burnt\", \"good\");\n\nList<String> cup = bag.stream()               // tip the bag through the sieve\n    .filter(bean -> bean.equals(\"good\"))    // burnt ones don't get through\n    .toList();\n\nSystem.out.println(cup);   // [good, good]\nSystem.out.println(bag);   // [good, burnt, good] — the bag is untouched",
+        "why": "The stream is the sieve: it builds a new result (`cup`) and never changes its source (`bag`)."
+      },
+      {
+        "title": "A single-use train ticket",
+        "scenario": "A **paper ticket** is **stamped at the barrier** and can't be used again. For the next trip you **buy a new one** from the machine.",
+        "code": "List<String> stops = List.of(\"Leeds\", \"York\");\n\nStream<String> ticket = stops.stream();     // buy a ticket\nticket.forEach(System.out::println);        // ride: Leeds, York\n\nticket.count();   // IllegalStateException: stream has already\n                  // been operated upon or closed\n\nlong n = stops.stream().count();            // new ticket: 2",
+        "why": "A stream is the ticket: one terminal operation uses it up. Keep the list (the machine) and call `stream()` again for a new pipeline."
+      }
+    ],
     "context": [
       {
         "term": "Intermediate vs terminal operation",
@@ -188,6 +208,26 @@
       }
     ],
     "watchOut": "Don't rely on `peek` or `map` for side effects — without a terminal operation they never run.",
+    "examples": [
+      {
+        "title": "A recipe nobody cooks",
+        "scenario": "A recipe card says **chop, fry, serve**. Until someone actually **sits down to eat**, no onion gets chopped — the card is only a plan.",
+        "code": "// The recipe card: steps written down, nobody eating yet\nStream.of(\"chop\", \"fry\", \"serve\")\n      .peek(System.out::println);      // prints nothing\n\n// Someone sits down to eat: now the steps run\nStream.of(\"chop\", \"fry\", \"serve\")\n      .peek(System.out::println)\n      .toList();                       // chop, fry, serve",
+        "why": "`peek` is a step on the card. With no terminal operation (nobody eating) the pipeline never runs; `toList()` makes it happen."
+      },
+      {
+        "title": "Picking two ripe apples",
+        "scenario": "You need **two ripe apples**. You check them **one at a time** from the crate and **stop as soon as you have two** — the rest stay unchecked.",
+        "code": "List<String> ripe = Stream.of(\"green\", \"ripe\", \"ripe\", \"green\", \"ripe\")\n    .peek(a -> System.out.println(\"Check \" + a))  // look at one apple\n    .filter(a -> a.equals(\"ripe\"))\n    .limit(2)                                     // two is enough\n    .toList();\n// Check green\n// Check ripe\n// Check ripe\nSystem.out.println(ripe);   // [ripe, ripe] — last two never checked",
+        "why": "Each apple flows through the whole pipeline before the next one. Once `limit(2)` has two, it stops pulling apples from the crate."
+      },
+      {
+        "title": "Folding paper in half",
+        "scenario": "Each **fold doubles** the paper's thickness, and in theory you could fold **forever**. You **stop after five folds**.",
+        "code": "// Endless folding: 1, 2, 4, 8, ... sheets thick\nStream.iterate(1, sheets -> sheets * 2)\n      .limit(5)                              // stop after five folds\n      .forEach(s -> System.out.print(s + \" \"));\n// 1 2 4 8 16",
+        "why": "`iterate` is the endless folding. Because the stream is lazy, `limit(5)` stops it after five values instead of looping forever."
+      }
+    ],
     "context": [
       {
         "term": "Lazy",
@@ -272,6 +312,26 @@
         ],
         "correct": 1,
         "why": "`reduce` starts from an identity value and uses an accumulator to combine each element into the result."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Cashing up the till",
+        "scenario": "At closing time you **add up every receipt** in the till to get **one total** for the day.",
+        "code": "record Receipt(int pounds) {}\nList<Receipt> till = List.of(new Receipt(12), new Receipt(30), new Receipt(8));\n\nint total = till.stream()\n    .mapToInt(Receipt::pounds)   // read each receipt's amount\n    .sum();                      // one total for the day\n\nSystem.out.println(total);       // 50",
+        "why": "`mapToInt` turns receipts into plain numbers (an `IntStream`), and its terminal `sum()` gives the till's one total."
+      },
+      {
+        "title": "Lining up for the class photo",
+        "scenario": "For the photo, children stand **shortest to tallest**. The photographer walks along checking **each child is no taller than the next**, and **stops at the first** one out of place.",
+        "code": "List<Integer> heights = List.of(120, 125, 125, 131, 128);\n\n// Is each child no taller than the one after them?\nboolean inOrder = IntStream.range(1, heights.size())\n    .allMatch(i -> heights.get(i - 1) <= heights.get(i));\n\nSystem.out.println(inOrder);  // false — 131 stands before 128",
+        "why": "Each `i` is a pair of neighbours. `allMatch` stops at the first pair out of order (the photographer stops walking) and returns a boolean."
+      },
+      {
+        "title": "Is there a doctor on board?",
+        "scenario": "The crew asks: \"**Is there a doctor** on board?\" They take the **first doctor who answers**. If nobody answers, they **know there isn't one** — they don't invent a name.",
+        "code": "record Passenger(String name, boolean doctor) {}\nList<Passenger> plane = List.of(new Passenger(\"Ana\", false),\n    new Passenger(\"Raj\", true), new Passenger(\"Li\", true));\n\nOptional<String> doctor = plane.stream()\n    .filter(Passenger::doctor)          // \"Is there a doctor?\"\n    .map(Passenger::name)\n    .findFirst();                       // the first to answer\n\nSystem.out.println(doctor);             // Optional[Raj]\n// No doctors? Optional.empty — never null",
+        "why": "`findFirst` returns the first match wrapped in an `Optional`. When nobody answers, it's `Optional.empty`, not `null`."
       }
     ],
     "context": [
@@ -360,6 +420,26 @@
         "why": "Plain `groupingBy` builds a `Map<K, List<V>>`. Add `counting()` if you want counts instead."
       }
     ],
+    "examples": [
+      {
+        "title": "Sorting the laundry",
+        "scenario": "Before washing you **sort the basket by colour** and count each pile: **two whites, one dark, one red**.",
+        "code": "record Load(String colour) {}\nList<Load> basket = List.of(new Load(\"white\"), new Load(\"dark\"),\n    new Load(\"white\"), new Load(\"red\"));\n\nMap<String, Long> piles = basket.stream()\n    .collect(Collectors.groupingBy(Load::colour,   // pile by colour\n                                   Collectors.counting())); // count each pile\n\nSystem.out.println(piles);   // {red=1, white=2, dark=1}",
+        "why": "`groupingBy(Load::colour)` makes the piles; adding `counting()` stores how many are in each pile instead of the clothes themselves."
+      },
+      {
+        "title": "Driving test results",
+        "scenario": "The examiner splits the day's learners into **two lists: passed and failed**. Fifteen faults or fewer is a **pass**.",
+        "code": "record Learner(String name, int faults) {}\nList<Learner> today = List.of(new Learner(\"Ana\", 3),\n    new Learner(\"Bo\", 17), new Learner(\"Cy\", 15));\n\nMap<Boolean, List<String>> result = today.stream()\n    .collect(Collectors.partitioningBy(\n        l -> l.faults() <= 15,                         // passed?\n        Collectors.mapping(Learner::name, Collectors.toList())));\n\nSystem.out.println(result);  // {false=[Bo], true=[Ana, Cy]}",
+        "why": "`partitioningBy` always gives two lists keyed `true` (passed) and `false` (failed); `mapping` keeps just the names."
+      },
+      {
+        "title": "Two coats, one ticket",
+        "scenario": "The cloakroom hands out **numbered tickets**. By mistake two coats get **ticket 7**. Either the attendant **refuses**, or a rule says **hang both on peg 7**.",
+        "code": "record Coat(int ticket, String owner) {}\nList<Coat> coats = List.of(new Coat(7, \"Ana\"), new Coat(8, \"Bo\"),\n    new Coat(7, \"Cy\"));\n\ncoats.stream().collect(Collectors.toMap(Coat::ticket, Coat::owner));\n// IllegalStateException: Duplicate key 7\n\nMap<Integer, String> pegs = coats.stream().collect(Collectors.toMap(\n    Coat::ticket, Coat::owner,\n    (a, b) -> a + \" & \" + b));         // the rule: share the peg\nSystem.out.println(pegs);              // {7=Ana & Cy, 8=Bo}",
+        "why": "Ticket numbers are the map's keys. Plain `toMap` throws on the duplicate 7; the merge function is the rule that combines both owners."
+      }
+    ],
     "context": [
       {
         "term": "`Map`",
@@ -443,6 +523,26 @@
         ],
         "correct": 0,
         "why": "Side effects in `map` or `filter` may run fewer times or in any order. Use `forEach` or `collect` for results."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Inviting friends mid-roll-call",
+        "scenario": "You're **reading the guest list** at the door and, halfway down, someone **adds names to it**. You lose your place and have to stop.",
+        "code": "List<String> guests = new ArrayList<>(List.of(\"Ana\", \"Bo\"));\n\n// Reading the list while adding to it\nguests.stream()\n      .forEach(g -> guests.add(g + \"'s friend\"));\n// ConcurrentModificationException\n\n// Read first, then add the new names in one go\nList<String> friends = guests.stream().map(g -> g + \"'s friend\").toList();\nguests.addAll(friends);   // [Ana, Bo, Ana's friend, Bo's friend]",
+        "why": "Adding to `guests` while its stream reads it is changing the list mid-roll-call. Collect the new names first, then add them."
+      },
+      {
+        "title": "Unpacking boxes of boxes",
+        "scenario": "After a move you have **boxes inside a big crate**. You **tip every box out** onto one table so you see a **single row of items**.",
+        "code": "List<List<String>> crate = List.of(\n    List.of(\"mug\", \"plate\"),    // box 1\n    List.of(\"lamp\"),            // box 2\n    List.of());                 // an empty box\n\nList<String> table = crate.stream()\n    .flatMap(List::stream)      // tip each box out\n    .toList();\n\nSystem.out.println(table);      // [mug, plate, lamp]",
+        "why": "The crate is a list of lists. `flatMap` tips each inner list into one stream, so you get one flat row and the empty box adds nothing."
+      },
+      {
+        "title": "Four cashiers, one notepad",
+        "scenario": "Four cashiers **share one notepad** to write sales down. When two write at once, **lines get lost or scribbled over**. Better: each keeps **their own slip** and they're combined at the end.",
+        "code": "// Shared notepad: several threads write to one ArrayList\nList<Integer> notepad = new ArrayList<>();\nIntStream.range(0, 1000).parallel()\n         .forEach(notepad::add);    // may lose sales or throw\n\n// Own slips, combined safely by the stream itself\nList<Integer> sales = IntStream.range(0, 1000).parallel()\n         .boxed().toList();\nSystem.out.println(sales.size());   // 1000, every time",
+        "why": "The cashiers are parallel threads and the notepad is shared mutable state. Letting `toList()` collect the results avoids the clash."
       }
     ],
     "context": [

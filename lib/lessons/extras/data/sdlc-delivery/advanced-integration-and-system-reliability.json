@@ -97,6 +97,26 @@
       }
     ],
     "watchOut": "Splitting into services by default — the independence costs network failures and complexity.",
+    "examples": [
+      {
+        "title": "One café kitchen",
+        "scenario": "A family runs a small café **from one kitchen**: everyone can **shout across the room**. Building **three separate kitchens linked by phone** would only add **calls that go unanswered**.",
+        "detail": "A five-person team builds booking for three dental practices. Someone suggests eight microservices (three kitchens).\n1. One team, one deploy a week, modest traffic.\n2. A monolith (one kitchen) means one codebase, one deploy, and function calls that can't get lost (shouting across the room).\n3. Splitting would add network calls, timeouts and logs spread across eight services (unanswered phones).\nThey keep the monolith with clear modules, and revisit at fifty practices.",
+        "why": "The one kitchen is a monolith; phones between kitchens are network calls. A small, simple system doesn't need to pay distribution's price."
+      },
+      {
+        "title": "Extra checkouts at rush hour",
+        "scenario": "A supermarket **opens extra checkouts at rush hour** **without hiring more people for the stock room**.",
+        "detail": "A delivery platform's menu browsing gets 50 times more traffic on Friday nights than its admin pages (the rush hour).\n1. As a monolith, the whole app scaled up, admin included (hiring for the stock room too).\n2. Menu browsing becomes its own service.\n3. On Fridays only that service runs extra copies (extra checkouts).\n4. The menu team deploys several times a day on its own.\nThe cost: menu calls to the order service need timeouts and error handling.",
+        "why": "The checkouts are a separate service scaled on its own; the stock room stays as it is. Independent scaling and deploys pay off when one part is far busier."
+      },
+      {
+        "title": "Did the cheque arrive?",
+        "scenario": "You **post a cheque and hear nothing back**. Did it **get lost**, or has it **been cashed and the receipt is what's lost**? You can't tell from your side.",
+        "detail": "A hotel's booking service calls the payment service over the network (posting the cheque). The call times out.\n1. In a monolith, this would be a function call that ran or didn't.\n2. Over the network, there are three possibilities: the payment never arrived, it failed, or it succeeded and the reply was lost (the lost receipt).\n3. The booking service must check the payment's status before trying again.\n4. Tracing it means reading both services' logs.",
+        "why": "The cheque is a network call and the receipt its reply. A timeout can mean any outcome, so distributed code must check before acting again."
+      }
+    ],
     "context": [
       {
         "term": "Monolith vs distributed",
@@ -181,6 +201,26 @@
         ],
         "correct": 1,
         "why": "Services publish events such as \"order placed\", and other services react to them."
+      }
+    ],
+    "examples": [
+      {
+        "title": "The waiter moves on",
+        "scenario": "A waiter **takes your order and moves on**, **leaving the ticket for the kitchen**, rather than **standing at your table** until the food is cooked.",
+        "detail": "An online bookshop sent the confirmation email during checkout. When the email provider slowed, so did every purchase (the waiter stuck at the table).\n1. Before: checkout called the email service synchronously and waited.\n2. After: checkout puts an \"order confirmed\" message on a queue (the ticket) and responds at once.\n3. An email worker (the kitchen) sends it a few seconds later.\n4. During an email outage, orders carry on.",
+        "why": "Standing at the table is a synchronous call; leaving the ticket is an asynchronous message on a queue. The caller carries on; the result comes a bit later."
+      },
+      {
+        "title": "A newspaper wedding announcement",
+        "scenario": "A wedding is **announced once in the newspaper**, and **the florist, the caterer and distant relatives** **each react in their own way**.",
+        "code": "# Event published once by the order service (the announcement)\n{\n  \"type\": \"order.placed\",\n  \"orderId\": \"G-77120\",\n  \"customerId\": \"C-512\",\n  \"totalPence\": 4380\n}\n# Warehouse: starts picking      (the florist)\n# Loyalty: adds 43 points        (the caterer)\n# Analytics: records the sale    (the relatives)",
+        "why": "The announcement is the `order.placed` event. The order service publishes it once without knowing who reads it; each listening service reacts in its own way."
+      },
+      {
+        "title": "Text me when it's ready",
+        "scenario": "Instead of **ringing the dry cleaner every hour** to ask if your coat is ready, you **leave your number** and **they text you** when it is.",
+        "detail": "A charity's site asked its payment provider every 30 seconds whether each payment had cleared (ringing every hour).\n1. Thousands of calls a day, mostly \"not yet\".\n2. The team registers a webhook URL (leaving their number).\n3. When a payment clears, the provider sends an HTTP request to it (the text).\n4. The site marks the donation paid and sends a thank-you.\nThey also handle the same webhook arriving twice, as providers warn can happen.",
+        "why": "Ringing every hour is polling; the text is the webhook. You're told when it happens, but must cope with getting the same text twice."
       }
     ],
     "context": [
@@ -276,6 +316,26 @@
       }
     ],
     "watchOut": "Removing or renaming a field in place — keep the old shape working or release a new version.",
+    "examples": [
+      {
+        "title": "Keeping the old street signs",
+        "scenario": "A council **renames a street** but **keeps the old name signs up alongside the new ones** for a while, because **not everyone's satnav has been updated**.",
+        "detail": "A bank wants to rename `name` to `fullName` in its accounts API. Many customers haven't updated their app (old satnavs).\n1. Renaming in place would show blank names in old apps.\n2. The API returns both `name` and `fullName` for now (both signs).\n3. New app versions read `fullName`.\n4. Once old versions are nearly gone, `name` is dropped in `/v2/accounts`, while `/v1/` keeps running until retired.",
+        "why": "The old signs are the old field kept for backward compatibility; the satnavs are clients you can't update at once. Breaking changes go into a new version."
+      },
+      {
+        "title": "Add a room, keep the bedroom",
+        "scenario": "**Adding a new room** to a house is fine for the people already living there; **knocking down the room they sleep in** isn't.",
+        "code": "# Proposed changes to the \"parcel\" response\nChange                                Safe for old clients?\nAdd optional field \"deliveryWindow\"   Yes  (a new room)\nAdd endpoint /parcels/{id}/photo      Yes  (a new room)\nRename \"eta\" to \"estimatedArrival\"    No -> new version\nChange \"weight\" from number to text   No -> new version\nMake \"phone\" required in requests     No -> new version\n# The \"No\" rows knock down a room someone sleeps in",
+        "why": "Adding optional fields or endpoints is a new room; renaming, changing types or tightening rules knock down a room old clients rely on, so they need a new version."
+      },
+      {
+        "title": "The regulars' shopping list",
+        "scenario": "A shop **keeps a list of what each regular always buys**. Before **dropping a product**, it **checks the list** and sees someone still relies on it.",
+        "detail": "A delivery app (consumer) relies on the restaurant API (provider) returning `openingHours`. A provider developer removes it as \"unused\" (dropping a product).\n1. The app team published a Pact contract listing the fields it reads (the regular's list).\n2. The provider's pipeline checks every change against it (checking the list).\n3. It fails: the consumer still reads `openingHours`.\n4. The developer keeps the field and talks to the app team.\nCustomers never saw \"closed\" restaurants.",
+        "why": "The regular's list is the consumer's contract. Contract testing checks it in the provider's pipeline, so a breaking change fails there, not in production."
+      }
+    ],
     "context": [
       {
         "term": "Provider and consumer",
@@ -368,6 +428,26 @@
       }
     ],
     "watchOut": "Adding retries without idempotency turns a temporary failure into duplicate orders or charges.",
+    "examples": [
+      {
+        "title": "Pressing the lift button twice",
+        "scenario": "**Pressing a lift button twice doesn't call two lifts**: the system knows it's **the same request**. A payment needs **the same kind of protection**.",
+        "detail": "A cinema app retries payment calls that time out. One evening the payment service is slow but working.\n1. The first charge succeeds, but its response is lost.\n2. The app retries and charges again (a second lift).\n3. 400 customers are charged twice.\n4. Fix: each payment carries an idempotency key, such as `booking-55102`. A repeated key returns the original result instead of charging again (same request, one lift).",
+        "why": "The second press is a retry; recognising it as the same request is idempotency. Without it, retries turn a timeout into duplicate charges."
+      },
+      {
+        "title": "A crowd at a jammed door",
+        "scenario": "When a **shop door is jammed by a crowd**, **everyone shoving at once keeps it jammed**; **waiting a little longer each time** lets it clear.",
+        "detail": "A retailer's stock service briefly returns `503` in a busy sale; thousands of app servers call it.\n1. Old: every caller retried instantly, again and again (everyone shoving), so it never recovered.\n2. New: retry after 1 second, then 2, then 4, then give up with \"stock check unavailable\" (waiting longer each time).\n3. `400` errors are never retried; they'd fail the same way.\nThe next sale's hiccup cleared in under a minute.",
+        "why": "Shoving at once is instant retries from many callers; waiting longer each time is retrying with increasing delays, which gives the service room to recover."
+      },
+      {
+        "title": "A fuse cuts off",
+        "scenario": "When a **faulty appliance** draws too much, **the fuse cuts it off at once**, so **the rest of the house keeps working**, and you **try again later**.",
+        "detail": "A travel site calls a car-hire partner for quotes. The partner hangs for twenty minutes (the faulty appliance).\n1. Each call waits 5 seconds before failing.\n2. After 10 failures in a row, the circuit breaker opens (the fuse cuts off): calls fail instantly with \"car hire quotes unavailable\".\n3. Flight and hotel searches carry on at full speed (the rest of the house).\n4. Every 30 seconds one test call checks if the partner is back (trying again).",
+        "why": "The fuse is the circuit breaker: it stops calls to the failing service, gives users a fast error and lets the service recover."
+      }
+    ],
     "context": [
       {
         "term": "Timeout",
@@ -460,6 +540,26 @@
         "why": "Logging records what happened. Monitoring raises alerts, and tracing follows a request across services."
       }
     ],
+    "examples": [
+      {
+        "title": "A parcel's depot scans",
+        "scenario": "You **track a parcel through each depot**. The **scan history** shows exactly **which depot held it for two days**.",
+        "code": "# Trace 4f2a... POST /checkout   total 9.1 s  (the scan history)\n  api-gateway                  0.1 s\n  basket-service               0.3 s\n  pricing-service              0.4 s\n  stock-service                8.0 s  <- the depot that held it\n    db query: reserve items    7.8 s\n  payment-service              0.3 s",
+        "why": "Each service is a depot and the trace is the scan history of one request. It shows which one held things up, when each team's own logs say \"we're fast\"."
+      },
+      {
+        "title": "Lights on, door locked",
+        "scenario": "A shop's **lights are on and the tills work**, but **nobody is coming in** because **the front door is locked**.",
+        "detail": "A takeaway platform's servers show normal CPU and no errors (lights on, tills working). But orders per minute have dropped by 70% (nobody coming in).\n1. Monitoring tracks orders per minute, not just server health.\n2. An alert fires when orders fall far below normal for the time.\n3. Logs show the payment page loading an expired partner script (the locked door).\n4. The fix ships within 30 minutes.\nServer metrics alone would have stayed green all evening.",
+        "why": "The lights and tills are server health; customers coming in is a business metric. Monitoring and alerting on it spots what server metrics hide."
+      },
+      {
+        "title": "Checking your own doctors",
+        "scenario": "A hospital pharmacy **double-checks every prescription**, **even ones written by its own doctors**, because **a tired doctor can still make a mistake**.",
+        "detail": "An appointment service takes patient updates from the internal records service, unchecked: \"it's our own system\" (our own doctors).\n1. A records bug sends a date of birth in 3024 (the tired doctor's mistake).\n2. The appointment service calculates a negative age.\n3. That patient's slots break.\n4. Fix: every input is validated wherever it comes from (double-checking every prescription), and calls between services are authenticated and encrypted.",
+        "why": "The pharmacy's double-check is input validation. Internal services are the hospital's own doctors: they can still send harmful data, so check everything."
+      }
+    ],
     "context": [
       {
         "term": "Metric",
@@ -549,6 +649,26 @@
         ],
         "correct": 2,
         "why": "A timeout means you never wait forever for a response, so a hung service doesn't hang your integration too."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Check tracking, don't resend",
+        "scenario": "You send a parcel with **a tracking number**. If you're **unsure it arrived**, you **check the tracking** instead of **sending a second parcel**.",
+        "detail": "A trainee builds a shop-to-payment integration. The mentor's test makes the payment succeed but drops the response (unsure it arrived).\n1. The shop's call times out after 3 seconds.\n2. It retries with the same idempotency key, `order-1042` (the tracking number).\n3. The payment service recognises the key and returns the original success (checking the tracking).\n4. The customer is charged once.\n5. The log shows both attempts with the same key.",
+        "why": "The tracking number is the idempotency key. Timeout, retry and key together let the shop recover without a second parcel: a duplicate charge."
+      },
+      {
+        "title": "Van breaks down mid-move",
+        "scenario": "Moving house with a checklist: if **the van breaks down halfway**, you know **exactly which boxes are at the new house** and **which still need to go**.",
+        "detail": "The mentor's second test: the stock service crashes after payment succeeds but before stock is reserved (the van breaks down).\n1. The order is saved as \"paid, stock pending\" (the checklist), not left in a muddle.\n2. A retry job picks up pending orders every minute.\n3. When stock returns, the job reserves items and marks the order complete (the rest of the boxes go).\n4. Each step is logged with the order ID.",
+        "why": "The checklist is each order's recorded state. A failure partway through can be finished later, without corrupting data or forgetting a paid order."
+      },
+      {
+        "title": "A ship's logbook",
+        "scenario": "A **ship's logbook**: **each entry has a time and what happened**, so **anyone can reconstruct the voyage** afterwards.",
+        "code": "# order-1042 (the logbook for one voyage)\n10:02:01 payment attempt 1, key=order-1042\n10:02:04 payment timeout after 3s\n10:02:06 payment attempt 2, key=order-1042\n10:02:06 payment ok (duplicate key, original result)\n10:02:06 stock reserve failed: 503, will retry\n10:03:00 stock reserve ok, order complete",
+        "why": "Each line is a logbook entry: a time, what happened and the order ID. Anyone can reconstruct the failed order's story afterwards."
       }
     ],
     "context": [

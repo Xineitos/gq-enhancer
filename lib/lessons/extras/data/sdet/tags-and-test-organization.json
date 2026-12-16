@@ -95,6 +95,26 @@
         "why": "A Feature tag is inherited by every scenario in it, so all 12 scenarios are selected."
       }
     ],
+    "examples": [
+      {
+        "title": "Labelling a moving box",
+        "scenario": "You write **KITCHEN** on the outside of a moving box. Every mug and pan **inside** counts as kitchen stuff — you don't label each one.",
+        "code": "# A Feature tag is inherited by every scenario inside\n@kitchen\nFeature: Kitchen orders\n\n  Scenario: Order a kettle\n    # tagged @kitchen too\n    When I order a kettle\n    Then it is added to my basket\n\n  Scenario: Order a toaster\n    # also tagged @kitchen\n    When I order a toaster\n    Then it is added to my basket",
+        "why": "`@kitchen` on the Feature is the label on the box: both scenarios inherit it, so `--tags @kitchen` runs them both."
+      },
+      {
+        "title": "Stickers on a parcel",
+        "scenario": "A parcel can carry **several stickers** side by side: **FRAGILE** and **EXPRESS**. Each sticker tells a different person how to handle it.",
+        "code": "# Several tags on one line, above the scenario\nFeature: Checkout\n\n  @smoke @critical @payments\n  Scenario: Pay with a saved card\n    Given I have a saved Visa card\n    When I pay for my basket\n    Then I see \"Payment successful\"",
+        "why": "The three tags are three stickers on one scenario. A smoke run, a critical-only run and a payments run will each pick it up."
+      },
+      {
+        "title": "A sticker on one shelf",
+        "scenario": "A **\"Reduced\"** sticker on **one supermarket shelf** applies only to the items on that shelf, not to the whole aisle.",
+        "code": "# An Examples tag applies only to the rows in that block\nScenario Outline: Apply a coupon\n  When I apply coupon \"<code>\"\n  Then I see \"<message>\"\n\n  Examples: working coupons\n    | code     | message       |\n    | SPRING10 | 10% off       |\n\n  @negative\n  Examples: broken coupons\n    | code     | message       |\n    | EXPIRED  | Coupon expired |",
+        "why": "`@negative` is the shelf sticker: only the EXPIRED row carries it. The SPRING10 row, in the other block, is untagged."
+      }
+    ],
     "context": [
       {
         "term": "Tag inheritance",
@@ -169,6 +189,26 @@
         ],
         "correct": 1,
         "why": "`not @wip` excludes scenarios tagged as work in progress, so unfinished work doesn't break the build."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Packing for a holiday",
+        "scenario": "You pack clothes that are **for summer or spring**, **but not the formal ones** — there's no wedding on this trip.",
+        "code": "# Tag expressions use and, or, not and brackets\n#   (@summer or @spring) and not @formal\n\n# In practice: the regression or smoke run, minus slow scenarios\nmvn test -Dcucumber.filter.tags=\"(@smoke or @regression) and not @slow\"",
+        "why": "The brackets work like the packing rule: first \"summer or spring\" (`@smoke or @regression`), then remove anything \"formal\" (`not @slow`)."
+      },
+      {
+        "title": "Skipping rooms being painted",
+        "scenario": "On a house viewing the agent **skips the rooms still being decorated**. Every finished room is shown.",
+        "code": "# junit-platform.properties: every run skips unfinished work\ncucumber.filter.tags=not @wip\n\n# A scenario still being painted:\n@wip\nScenario: Pay with Apple Pay\n  When I pay with Apple Pay\n  Then I see \"Payment successful\"",
+        "why": "`@wip` marks a room being painted, and `not @wip` skips it, so unfinished scenarios don't break the build while every finished one still runs."
+      },
+      {
+        "title": "Quick and vegetarian",
+        "scenario": "Tonight you want a recipe that is **both quick and vegetarian**. A quick steak or a slow lentil stew won't do.",
+        "code": "@RunWith(Cucumber.class)\n@CucumberOptions(\n    features = \"src/test/resources/features\",\n    glue = \"com.shop.steps\",\n    // only scenarios with BOTH tags: quick AND vegetarian\n    tags = \"@smoke and @critical\")\npublic class CriticalSmokeTest {}",
+        "why": "`and` needs both labels on a scenario, like a recipe that's both quick and vegetarian. A scenario with only `@smoke` is left out."
       }
     ],
     "context": [
@@ -250,6 +290,26 @@
         ],
         "correct": 2,
         "why": "A tagged hook starts the mock server only for the 5 scenarios that need it, keeping the other 195 fast."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Ovens on for cooking class",
+        "scenario": "At a community centre the caretaker **turns the ovens on only before cooking classes**. The yoga class doesn't wait for ovens to heat.",
+        "code": "public class BrowserHooks {\n    @Before(\"@ui\")                        // only before cooking classes\n    public void openBrowser() {\n        driver = new ChromeDriver();      // heating the ovens is slow\n    }\n\n    @After(\"@ui\")                         // ovens off after them\n    public void closeBrowser() { driver.quit(); }\n}\n// @api scenarios run with no browser at all",
+        "why": "The `@ui` scenarios are the cooking classes: only they pay for starting a browser. API scenarios skip the slow setup entirely."
+      },
+      {
+        "title": "Clearing up after painting",
+        "scenario": "After the **painting club** someone **washes the brushes and covers the tables**. After chess club nobody needs to.",
+        "code": "public class UploadHooks {\n    @After(\"@uploads\")                    // only after painting club\n    public void deleteUploadedFiles() {\n        storage.deleteFolder(\"test-uploads/\" + runId);\n    }\n}\n\n# Feature file:\n#   @uploads\n#   Scenario: Upload a profile photo",
+        "why": "Only scenarios tagged `@uploads` leave files behind, so only they trigger the clean-up hook. Other scenarios end without it."
+      },
+      {
+        "title": "Stage lights for stage plays",
+        "scenario": "The theatre turns **stage lights on** for plays performed **on stage**, but **not for radio plays** recorded there — they don't need to be seen.",
+        "code": "public class StageHooks {\n    // a tag expression inside the hook\n    @Before(\"@ui and not @headless\")\n    public void showBrowserWindow() {\n        driver = new ChromeDriver();       // visible window: lights on\n    }\n\n    @Before(\"@ui and @headless\")\n    public void hiddenBrowser() {\n        driver = new ChromeDriver(new ChromeOptions().addArguments(\"--headless=new\"));\n    }\n}",
+        "why": "A hook's filter can be a full tag expression. UI scenarios get a visible browser (lights on) unless they're also `@headless`, like the radio plays."
       }
     ],
     "context": [
@@ -340,6 +400,26 @@
       }
     ],
     "watchOut": "Without an agreed tag list, `@smoke`, `@Smoke` and `@smoke-test` appear and filters silently miss scenarios.",
+    "examples": [
+      {
+        "title": "Sci-Fi, scifi or SF",
+        "scenario": "One librarian files books under **Sci-Fi**, another under **scifi**. Search for \"Sci-Fi\" and **half the shelf is missing** — nobody agreed the labels.",
+        "code": "# Three spellings of the same idea\n@smoke\nScenario: Sign in\n  ...\n@Smoke\nScenario: Sign out\n  ...\n@smoke-test\nScenario: Reset password\n  ...\n\n# Filter \"@smoke\" runs only \"Sign in\" — tags are case-sensitive",
+        "why": "`@Smoke` and `@smoke-test` are the misfiled books: an exact, case-sensitive filter skips them silently. A documented tag list prevents it."
+      },
+      {
+        "title": "Labels on a food packet",
+        "scenario": "A food packet carries **several kinds of label**: which **aisle**, a **\"bestseller\" star**, an **allergy** warning, a **batch number**. Each answers a different question.",
+        "code": "# One tag from each family:\n#   suite (when it runs), priority (how much it matters),\n#   type (what kind of test), traceability (which story it proves)\n@regression @critical @api @JIRA-1234\nScenario: Refund a cancelled order\n  Given order 5521 was paid and then cancelled\n  When the refund job runs\n  Then £40.00 is returned to the original card",
+        "why": "Each tag answers one question, like the packet's labels: when to run it, how important it is, what type it is, and which story it traces to."
+      },
+      {
+        "title": "Off sick, still on the register",
+        "scenario": "A pupil **off sick** stays home until they're better, but they're **still on the class register** — nobody crosses them off for good.",
+        "code": "# Quarantined, not deleted\n@flaky @JIRA-1311\nScenario: Order confirmation email arrives\n  When I place an order\n  Then I receive a confirmation email within 30 seconds\n\n# Main CI run:   -Dcucumber.filter.tags=\"not @flaky\"\n# Nightly job:   -Dcucumber.filter.tags=\"@flaky\"   (track and fix)",
+        "why": "`@flaky` sends the scenario home sick: the main build skips it, but it stays in the suite, runs nightly and is linked to a ticket to fix it."
+      }
+    ],
     "context": [
       {
         "term": "Tag families",

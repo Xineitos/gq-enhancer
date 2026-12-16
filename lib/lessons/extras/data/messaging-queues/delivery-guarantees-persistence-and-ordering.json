@@ -91,6 +91,26 @@
       }
     ],
     "watchOut": "Choosing at-most-once to avoid duplicates just swaps one problem for another: messages that are quietly lost.",
+    "examples": [
+      {
+        "title": "Glancing at a scoreboard",
+        "scenario": "You glance at a **live scoreboard** and miss one update. No problem: **the next update** arrives a moment later, and nobody re-sends the old score.",
+        "code": "# A delivery van's GPS pings: each one is a scoreboard update\npings = [\"51.501,-0.141\", \"51.502,-0.140\", \"51.503,-0.139\", \"51.504,-0.138\"]\non_the_map = []\n\nfor i, ping in enumerate(pings):\n    # at-most-once: acknowledge (remove) first, then process\n    if i == 2:\n        continue  # consumer crashed here: that update is simply missed\n    on_the_map.append(ping)\n\nprint(len(pings), \"sent,\", len(on_the_map), \"shown\")  # 4 sent, 3 shown\nprint(on_the_map[-1])  # 51.504,-0.138  (the next update still arrived)",
+        "why": "Each GPS ping is a scoreboard update. At-most-once loses ping 3 when the consumer crashes, and that's fine because the next position arrives seconds later."
+      },
+      {
+        "title": "Printing a second receipt",
+        "scenario": "The till jams and the assistant **isn't sure the receipt printed**, so they **print another one**. Two receipts are a small nuisance; no receipt would be a real problem.",
+        "code": "queue = [\"receipt-502\", \"receipt-503\", \"receipt-504\"]\nemails_sent = []\ncrash_once = True\n\nwhile queue:\n    msg = queue[0]\n    emails_sent.append(msg)   # 1. do the work: send the receipt\n    if msg == \"receipt-503\" and crash_once:\n        crash_once = False\n        continue              # crashed before the ack: not sure it went\n    queue.pop(0)              # 2. acknowledge\nprint(emails_sent)  # receipt 503 goes out twice\n# ['receipt-502', 'receipt-503', 'receipt-503', 'receipt-504']",
+        "why": "Acknowledging only after sending is at-least-once: a crash before the ack means receipt 503 is sent again. A duplicate email is the nuisance; a lost receipt never happens."
+      },
+      {
+        "title": "Moving money between your accounts",
+        "scenario": "You move money from **savings to current**: it leaves one and lands in the other **as one step**. But the **text alert** the bank sends you isn't part of that step.",
+        "code": "# converter.properties (Kafka Streams)\n# Read card payments, convert to euros, write to another topic:\n# the read and the write are one step, like a transfer between accounts\napplication.id=payment-converter\nbootstrap.servers=kafka1:9092,kafka2:9092,kafka3:9092\nprocessing.guarantee=exactly_once_v2\n# Downstream readers only see completed transfers:\n#   isolation.level=read_committed\n# An email sent along the way is the text alert: NOT covered",
+        "why": "`exactly_once_v2` makes the read-convert-write inside Kafka one step, so revenue isn't double-counted. Anything outside Kafka, like an email, still needs its own protection."
+      }
+    ],
     "context": [
       {
         "term": "The three delivery models",
@@ -177,6 +197,26 @@
         "why": "Duplicate processing there sends two parcels, a real business cost. The others are harmless if repeated."
       }
     ],
+    "examples": [
+      {
+        "title": "Tearing a cinema ticket",
+        "scenario": "At the cinema door, your ticket is **stamped and torn in one movement**. Come back with the same ticket and the tear shows it's **already been used**.",
+        "code": "import sqlite3\ndb = sqlite3.connect(\":memory:\")  # stands in for the real database\ndb.execute(\"CREATE TABLE processed (msg_id TEXT PRIMARY KEY)\")  # torn tickets\ndb.execute(\"CREATE TABLE charges (msg_id TEXT, amount REAL)\")\n\ndef handle(msg_id, amount):\n    try:\n        with db:  # stamp and tear in one movement: both rows, or neither\n            db.execute(\"INSERT INTO processed VALUES (?)\", (msg_id,))\n            db.execute(\"INSERT INTO charges VALUES (?, ?)\", (msg_id, amount))\n    except sqlite3.IntegrityError:\n        print(\"duplicate ignored:\", msg_id)  # already torn\n\nhandle(\"m-77\", 49.99); handle(\"m-77\", 49.99)  # duplicate ignored: m-77\nprint(db.execute(\"SELECT COUNT(*) FROM charges\").fetchone()[0])  # 1",
+        "why": "Recording `m-77` and charging happen in one transaction, like stamp and tear together, so the redelivered payment is recognised and the card is charged once."
+      },
+      {
+        "title": "Ticking the guest list",
+        "scenario": "At a party door the host **ticks your name** as you come in. Try again with the same name and the tick says you're **already inside**, even with two hosts on the door.",
+        "code": "-- shipped_orders is the guest list: order_id is the PRIMARY KEY\nINSERT INTO shipped_orders (order_id, shipped_at)\nVALUES ('4410', now())\nON CONFLICT (order_id) DO NOTHING   -- name already ticked: do nothing\nRETURNING order_id;\n-- first delivery:  returns 1 row  -> print label, ship the parcel\n-- redelivery:      returns 0 rows -> already inside: just acknowledge",
+        "why": "The `shipped_orders` table is the guest list. Its unique key ticks order 4410 once, so a redelivered `ShipOrder 4410` ships nothing, even with several consumers running."
+      },
+      {
+        "title": "Remembering refunds in your head",
+        "scenario": "A cashier **remembers in her head** which receipts she's refunded. At **shift change** the new cashier doesn't know, and refunds the same receipt again.",
+        "detail": "A refunds consumer kept processed IDs in an in-memory Python set (the cashier's head):\n1. 11:00:00: refunds £30 for message `r-19`, adds `r-19` to the set.\n2. 11:00:01: the pod is killed before it acknowledges `r-19`.\n3. 11:00:20: a new pod starts (shift change) with an empty set.\n4. 11:00:21: the broker redelivers `r-19`. The empty set says \"never seen it\", so £30 is refunded again.\n\nFix: write `r-19` to a database table in the same transaction as the refund. The new pod would find it and skip.",
+        "why": "The in-memory set is the cashier's memory and the pod restart is the shift change. Processed IDs must be stored durably, because restarts are exactly when redeliveries arrive."
+      }
+    ],
     "context": [
       {
         "term": "Idempotent consumer",
@@ -256,6 +296,26 @@
         ],
         "correct": 0,
         "why": "The broker retains it according to its persistence and retention configuration."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Whiteboard and filing cabinet",
+        "scenario": "The office is cleaned overnight. The cleaners **wipe the whiteboard**, but whatever is **filed in the cabinet** is still there in the morning.",
+        "code": "queue = [\n    {\"id\": \"pay-1\", \"persistent\": True},  {\"id\": \"tick-1\", \"persistent\": False},\n    {\"id\": \"pay-2\", \"persistent\": True},  {\"id\": \"tick-2\", \"persistent\": False},\n    {\"id\": \"pay-3\", \"persistent\": True},\n]\n# Persistent = filed in the cabinet (disk); the rest is on the whiteboard (memory)\nfiling_cabinet = [m for m in queue if m[\"persistent\"]]\n\nqueue = filing_cabinet  # midnight restart: the whiteboard is wiped\nprint([m[\"id\"] for m in queue])  # ['pay-1', 'pay-2', 'pay-3']",
+        "why": "Payments were written to disk (the cabinet) and price ticks were only in memory (the whiteboard), so after the restart the money is still there and the throwaway ticks are gone."
+      },
+      {
+        "title": "Copies of your passport",
+        "scenario": "You keep **copies of your passport in three places**. Losing one copy doesn't matter, because **the other two** are still safe.",
+        "code": "# Persistence alone = one copy on one disk. Make three copies:\n$ kafka-topics.sh --bootstrap-server kafka1:9092 --create \\\n    --topic payments --partitions 6 --replication-factor 3 \\\n    --config min.insync.replicas=2 \\\n    --config retention.ms=604800000\nCreated topic payments.\n# Each record is on 3 brokers' disks (three places).\n# With acks=all, a write succeeds only once at least 2 have it.\n# retention.ms = 7 days",
+        "why": "`--replication-factor 3` is the three passport copies: losing one broker's disk, which persistence alone can't survive, still leaves two copies of every payment."
+      },
+      {
+        "title": "Parcels held for 7 days",
+        "scenario": "The post office **holds parcels for 7 days**. Come back from a 9-day holiday and the **first two days' parcels** have already been sent back.",
+        "detail": "A reporting consumer on a topic with 7-day retention:\n1. 20 December: the consumer stops (the holiday). It last read 19 December's records.\n2. Every day the topic deletes records older than 7 days.\n3. 29 December: it restarts. Records from 20–21 December are gone (sent back); 22–29 December are still there.\n4. Its saved position points at deleted data, so it jumps to the oldest record left (`auto.offset.reset=earliest`). The report is missing two days.\n\nFix: longer retention for this topic, or an alert when a consumer stops for more than a day.",
+        "why": "Retention is the 7-day holding period: persistence keeps messages only that long, so a consumer away for 9 days misses the oldest two days."
       }
     ],
     "context": [
@@ -345,6 +405,26 @@
       }
     ],
     "watchOut": "Don't assume \"sent first, processed first\" — check what ordering your technology actually promises.",
+    "examples": [
+      {
+        "title": "Same customer, same counter",
+        "scenario": "A deli has three counters and each customer **always goes to the same counter**. One customer's orders are served **in sequence**; different customers are served side by side.",
+        "code": "import zlib  # Kafka really uses murmur2; crc32 stands in here\nCOUNTERS = 3  # the topic's 3 partitions\nevents = [(\"A100\", \"created\"), (\"B200\", \"created\"), (\"A100\", \"paid\"),\n          (\"B200\", \"paid\"), (\"A100\", \"dispatched\")]\n\nfor customer, event in events:\n    # Same customer (order ID key) -> always the same counter\n    counter = zlib.crc32(customer.encode()) % COUNTERS\n    print(customer, event, \"-> partition\", counter)\n# A100 created -> partition 1\n# B200 created -> partition 0\n# A100 paid -> partition 1\n# B200 paid -> partition 0\n# A100 dispatched -> partition 1",
+        "why": "The order ID key is the customer and each partition is a counter: A100's events always land on partition 1, so they stay in sequence while B200 is served alongside."
+      },
+      {
+        "title": "Two clerks, two forms",
+        "scenario": "You send **two change-of-address forms**, a second apart. Two clerks each take one, and **the slower clerk files the older form last**, so your post goes to the old house.",
+        "detail": "Two consumers (clerks) compete on one queue:\n1. 09:00:00.1: message 1, address → `12 Oak St`. Consumer A takes it.\n2. 09:00:00.9: message 2, address → `7 Elm Rd`. Consumer B takes it.\n3. Consumer A is slow (a long database lock); B saves `7 Elm Rd` at 09:00:01.0.\n4. A saves `12 Oak St` at 09:00:01.5.\n\nThe database holds the older address. The parcel goes to Oak St, though the customer's last choice was Elm Rd.",
+        "why": "The consumers are the two clerks. One queue doesn't guarantee processing order once several consumers compete, so order-sensitive updates need one consumer per key or a version check."
+      },
+      {
+        "title": "Dated newspaper editions",
+        "scenario": "Wednesday's paper turns up **after** Thursday's. You don't believe its news over Thursday's: you **check the date** and put it aside.",
+        "code": "stock = {\"version\": 0, \"qty\": None}  # the latest edition we've read\n# (edition date, news): version 2 was retried, so it's late\narrivals = [(1, 50), (3, 47), (2, 49)]\n\nfor version, qty in arrivals:\n    if version <= stock[\"version\"]:  # older than what we have? put it aside\n        print(\"skip stale v\", version)  # skip stale v 2\n        continue\n    stock = {\"version\": version, \"qty\": qty}\n\nprint(stock)  # {'version': 3, 'qty': 47}",
+        "why": "The version number is the date on the paper. Checking it means the late version 2 can't overwrite version 3, whatever order the retries deliver them in."
+      }
+    ],
     "context": [
       {
         "term": "Partition",
@@ -426,6 +506,26 @@
         "why": "The exercise's goal is to understand decoupling, persistence, asynchronous processing and retry mechanisms."
       }
     ],
+    "examples": [
+      {
+        "title": "A checkout reopens",
+        "scenario": "A checkout reopens after a break with **100 people waiting** and **10 more joining** every minute. The till serves **40 a minute**, so the line is gone in a few minutes.",
+        "code": "waiting = 100      # 10 minutes of outage x 10 orders a minute\njoining = 10       # new orders still arriving each minute\ntill_speed = 40    # inventory processes 40 a minute\n\n# The line shrinks by (till speed - new arrivals) each minute\nminutes = waiting / (till_speed - joining)\nprint(round(minutes, 1), \"minutes to catch up\")  # 3.3 minutes to catch up",
+        "why": "The 100 queued orders are the people waiting. Because the queue held them, inventory clears the backlog in 3.3 minutes instead of 100 orders failing."
+      },
+      {
+        "title": "A waiter's memory",
+        "scenario": "A waiter **memorises orders instead of writing them down**. When he's called away mid-shift, **every order in his head** is lost.",
+        "detail": "A first design buffered orders in a list inside the order app (the waiter's head):\n1. 14:00: inventory goes down. The app starts holding orders in memory.\n2. 14:06: 63 orders are in the list. The platform restarts the app after a memory alert (called away).\n3. 14:06: the list is gone, and with it 63 orders customers believe were accepted.\n4. 14:10: inventory returns, but only orders from 14:06 onwards are processed.\n\nWith a persistent queue (the order pad), all 100 orders would have been on the broker's disk.",
+        "why": "The in-app list is the waiter's memory and the broker's persistent queue is the order pad: where messages are stored decides whether they survive a restart."
+      },
+      {
+        "title": "Redialling a busy line",
+        "scenario": "A phone line is busy. You **wait a little before redialling**, then **a bit longer** each time, and after a few tries you **leave a message** instead of calling all day.",
+        "code": "waits = [1, 2, 4, 8]              # seconds before each redial\nanswers = [\"timeout\", \"timeout\", \"ok\"]  # inventory warming up\n\nfor attempt, answer in enumerate(answers, start=1):\n    print(\"attempt\", attempt, answer)\n    if answer == \"ok\":\n        break  # got through\n    print(\"  wait\", waits[attempt - 1], \"s\")  # a bit longer each time\n# attempt 1 timeout\n#   wait 1 s\n# attempt 2 timeout\n#   wait 2 s\n# attempt 3 ok",
+        "why": "Each retry is a redial with a growing wait, giving inventory time to recover; after the limit, the message would be dead-lettered, like leaving a message."
+      }
+    ],
     "context": [
       {
         "term": "Backlog",
@@ -500,6 +600,26 @@
         ],
         "correct": 1,
         "why": "Orders are stored on the queue, so the order application keeps working while inventory is down."
+      }
+    ],
+    "examples": [
+      {
+        "title": "When the kitchen breaks",
+        "scenario": "The kitchen breaks down. One waiter makes diners **stand and wait, then sends them home**. Another **takes their orders, seats them**, and serves everyone once the kitchen is back.",
+        "detail": "The 100 customers during the 10-minute inventory outage:\n\n**Synchronous calls** (the first waiter), 5-second timeout:\n- Each customer waits 5 seconds, then sees \"Sorry, try again\".\n- 100 failed checkouts; some never come back.\n\n**Queue** (the second waiter), persistent messages:\n- Each customer sees \"Order received\" in under a second.\n- 100 orders wait on disk; inventory clears them about 3 minutes after it returns.\n- Failed checkouts: 0.",
+        "why": "Synchronous calls are the waiter who sends diners home; the queue takes every order and serves it later, turning a visible failure into a short, invisible delay."
+      },
+      {
+        "title": "The unreadable parcel",
+        "scenario": "A post office is clearing a backlog. One parcel has an **unreadable address**, so it goes on a **side shelf** and the other 99 still go out today.",
+        "detail": "When inventory returns, 99 orders go through, but order 57 fails every time:\n1. Order 57 fails: `unknown SKU KTL-OLD` (the unreadable address).\n2. Retried at +1 s and +2 s; it fails each time.\n3. After the third failure it moves to `ORDERS.DLQ` (the side shelf) with the reason attached.\n4. Orders 58–100 carry on; the backlog is clear 3 minutes after recovery.\n5. Support finds the product was renamed `KTL-2`, corrects order 57 and sends it back to the main queue.",
+        "why": "`ORDERS.DLQ` is the side shelf: a few retries, then the bad order steps aside so it can't hold up the other 99."
+      },
+      {
+        "title": "The lost-and-found shelf",
+        "scenario": "Items on a **lost-and-found shelf** go back to their owners once their **details are confirmed**. The one nobody can identify **stays on the shelf**.",
+        "code": "lost_and_found = [{\"order\": 57, \"reason\": \"price missing\"},  # the DLQ\n                  {\"order\": 61, \"reason\": \"price missing\"},\n                  {\"order\": 70, \"reason\": \"price missing\"},\n                  {\"order\": 88, \"reason\": \"customer blocked\"}]\nmain_queue = []\n\nfor item in list(lost_and_found):\n    if item[\"reason\"] == \"price missing\":  # owner confirmed: the bug is fixed\n        lost_and_found.remove(item)\n        main_queue.append(item[\"order\"])     # back out it goes\nprint(\"replayed:\", main_queue)  # replayed: [57, 61, 70]\nprint(\"still parked:\", [i[\"order\"] for i in lost_and_found])  # still parked: [88]",
+        "why": "The dead-letter queue is the shelf: once the pricing bug is fixed, orders 57, 61 and 70 are replayed, while 88, with a different problem, stays parked."
       }
     ],
     "context": [

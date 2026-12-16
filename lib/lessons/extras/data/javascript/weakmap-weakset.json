@@ -137,6 +137,26 @@
       }
     ],
     "watchOut": "\"Eligible for collection\" doesn't mean \"collected now\" — you can't control or predict when it happens.",
+    "examples": [
+      {
+        "title": "A note in a library book",
+        "scenario": "You tuck a **note inside a book**. The note doesn't keep the book on the shelf: when the library **throws the book out**, the **note goes with it**.",
+        "code": "const notes = new WeakMap();\nlet book = { title: \"Old Atlas\" };\n\n// Tuck a note inside the book\nnotes.set(book, \"Great maps on page 12\");\nconsole.log(notes.get(book)); // Great maps on page 12\n\n// The library throws the book out: nothing else points at it\nbook = null;\n// The note can now be cleared away with the book (no leak)",
+        "why": "The book is the key and the note is the value. The `WeakMap` holds the book weakly, so once `book = null` it can be garbage collected, note and all."
+      },
+      {
+        "title": "The tag on a balloon",
+        "scenario": "A **name tag** on a balloon doesn't hold it down; only the **string in your hand** does. **Let go** of the string and the balloon floats away, **tag and all**.",
+        "code": "const nameTags = new WeakMap();\n\n// The string in your hand: a normal (strong) reference\nlet balloon = { colour: \"red\" };\n\n// The tag is tied on, but it doesn't hold the balloon down\nnameTags.set(balloon, \"Mia's balloon\");\nconsole.log(nameTags.has(balloon)); // true\n\n// Let go of the string\nballoon = null;\n// Only the tag points at it now, so it may float away, tag and all",
+        "why": "The variable `balloon` is the string, a strong reference. The `WeakMap` entry is the tag, a weak one, which can't keep the object alive on its own."
+      },
+      {
+        "title": "Bin day isn't today",
+        "scenario": "Putting the old sofa **out on the kerb** means it **can** be taken away. The **bin lorry decides when**; you can't make it come now, or even check.",
+        "code": "const forCollection = new WeakSet();\nlet oldSofa = { item: \"sofa\" };\nforCollection.add(oldSofa);\n\n// Out on the kerb: nothing else of yours points at it\noldSofa = null;\n\n// Can be collected, but not \"collected now\":\n// the garbage collector picks its own moment,\n// and you have no way left to ask about the sofa\nconsole.log(\"Sofa on the kerb\"); // Sofa on the kerb",
+        "why": "After `oldSofa = null` the object is eligible for garbage collection, the kerb. When it's actually collected is up to the engine, the lorry, and can't be predicted."
+      }
+    ],
     "context": [
       {
         "term": "Strong vs weak reference",
@@ -260,6 +280,26 @@
       }
     ],
     "watchOut": "`wm.set(1, x)` throws a `TypeError` — keys must be objects, because a number can never be \"cleaned up\".",
+    "examples": [
+      {
+        "title": "Luggage tags need a suitcase",
+        "scenario": "A luggage tag can only be **tied to an actual suitcase**. You can't tie a tag to the **word** \"suitcase\".",
+        "code": "const luggageTags = new WeakMap();\nconst suitcase = { colour: \"green\" };\n\n// Tied to an actual suitcase: fine\nluggageTags.set(suitcase, \"LHR → JFK\");\nconsole.log(luggageTags.get(suitcase)); // LHR → JFK\n\n// Tied to the word \"suitcase\": not allowed\ntry { luggageTags.set(\"suitcase\", \"LHR → JFK\"); }\ncatch (err) { console.log(err.name); } // TypeError",
+        "why": "`WeakMap` keys must be objects, real suitcases. A string can never be garbage collected, so using one as a key throws a `TypeError`."
+      },
+      {
+        "title": "No coat count",
+        "scenario": "The coat check gives back **your coat when you show it**, but won't tell you **how many coats** are hanging there, or **list them**: coats may be collected at any moment.",
+        "code": "const coatCheck = new WeakMap();\nconst ana = { name: \"Ana\" };\ncoatCheck.set(ana, \"red coat\");\n\n// Show who you are, get your coat\nconsole.log(coatCheck.get(ana)); // red coat\n\n// No count, no list\nconsole.log(coatCheck.size); // undefined\ntry { [...coatCheck]; }\ncatch (err) { console.log(err.name); } // TypeError",
+        "why": "A `WeakMap` has only `get`, `set`, `has` and `delete`. With no `.size` and no looping, nothing can depend on entries the garbage collector might remove at any time."
+      },
+      {
+        "title": "Scanning the pet's microchip",
+        "scenario": "The vet **scans the actual pet** to find its owner's details. They can **add a record**, **check for one**, or **remove it** when the pet changes hands.",
+        "code": "const microchips = new WeakMap();\nconst rex = { species: \"dog\" };\n\nmicrochips.set(rex, \"Owner: Leo, 07700 900123\"); // add a record\nconsole.log(microchips.has(rex)); // true: scan finds a chip\nconsole.log(microchips.get(rex)); // Owner: Leo, 07700 900123\n\nmicrochips.delete(rex);            // rehomed: remove the record\nconsole.log(microchips.has(rex)); // false",
+        "why": "The pet object is the key you scan with. `set`, `has`, `get` and `delete` all need the actual pet in hand, the same four methods a `WeakMap` offers."
+      }
+    ],
     "context": [
       {
         "term": "Why keys must be objects",
@@ -383,6 +423,26 @@
       }
     ],
     "watchOut": "A `WeakSet` can tell you whether an object is in it, but can never list what's in it.",
+    "examples": [
+      {
+        "title": "Ticking off parcels",
+        "scenario": "A courier **ticks off each parcel** as it's delivered. If the same parcel comes up again, they **skip it**. Nobody asks for a full list of ticked parcels.",
+        "code": "const delivered = new WeakSet();\n\nfunction deliver(parcel) {\n  if (delivered.has(parcel)) return console.log(`${parcel.to}: already delivered`);\n  delivered.add(parcel); // tick it off\n  console.log(`${parcel.to}: delivered`);\n}\n\nconst box = { to: \"12 Elm St\" };\ndeliver(box); // 12 Elm St: delivered\ndeliver(box); // 12 Elm St: already delivered",
+        "why": "The `WeakSet` is the tick list: `.add` ticks a parcel and `.has` checks it. It holds the parcels weakly, so delivered ones aren't kept in memory forever."
+      },
+      {
+        "title": "That mug, not a lookalike",
+        "scenario": "The dishwasher **washed Mia's blue mug**. A brand-new blue mug that **looks the same** hasn't been washed: it's a **different mug**.",
+        "code": "const washed = new WeakSet();\nconst miasMug = { colour: \"blue\" };\nwashed.add(miasMug);\n\n// That exact mug\nconsole.log(washed.has(miasMug)); // true\n\n// A new mug that looks the same\nconst lookalike = { colour: \"blue\" };\nconsole.log(washed.has(lookalike)); // false",
+        "why": "A `WeakSet` remembers objects by identity. `lookalike` has the same contents but is a different object, so `.has` says `false`."
+      },
+      {
+        "title": "Tearing ticket stubs",
+        "scenario": "The usher **tears actual ticket stubs** at the door. Calling out a **seat number** isn't a ticket, so there's **nothing to tear**.",
+        "code": "const torn = new WeakSet();\nconst ticket = { seat: \"B12\" };\n\n// An actual ticket stub: tear it\ntorn.add(ticket);\nconsole.log(torn.has(ticket)); // true\n\n// Just calling out a seat number\ntry { torn.add(\"B12\"); }\ncatch (err) { console.log(err.name); } // TypeError",
+        "why": "A `WeakSet` stores objects only, the ticket stubs. A string like `\"B12\"` is a plain value, not an object, so `.add` throws."
+      }
+    ],
     "context": [
       {
         "term": "WeakSet as a \"done\" marker",
@@ -502,6 +562,26 @@
         "explain": "For visited-tracking, mark a node as soon as you reach it. Marking it after recursing means a cycle never sees the mark and loops until the stack overflows."
       }
     ],
+    "examples": [
+      {
+        "title": "The school nurse's files",
+        "scenario": "The school nurse keeps **each pupil's medical notes in her own cabinet**. Pupils can't read the file, and when a pupil **leaves the school**, their file goes too.",
+        "code": "const nurseFiles = new WeakMap(); // the nurse's cabinet\n\nclass Pupil {\n  constructor(name, allergy) {\n    this.name = name;\n    nurseFiles.set(this, { allergy }); // filed under this pupil\n  }\n  canEat(food) {\n    return food !== nurseFiles.get(this).allergy;\n  }\n}\n\nconst kai = new Pupil(\"Kai\", \"peanuts\");\nconsole.log(kai.canEat(\"peanuts\")); // false\nconsole.log(kai.allergy);           // undefined: not on the pupil",
+        "why": "The `WeakMap` is the cabinet and each pupil object is a key. The data is private to the class, and is cleaned up when the pupil is."
+      },
+      {
+        "title": "Measuring a suit once",
+        "scenario": "A tailor **measures each suit once**, which takes a while, and **pins the measurements to it**. Next time, they just **read the pinned note**. Throw the suit out, and the note goes with it.",
+        "code": "const pinnedNotes = new WeakMap();\n\nfunction measure(suit) {\n  if (!pinnedNotes.has(suit)) {\n    console.log(\"Measuring...\");              // the slow part, once\n    pinnedNotes.set(suit, { chest: 102, sleeve: 64 });\n  }\n  return pinnedNotes.get(suit);              // read the pinned note\n}\n\nconst navySuit = { colour: \"navy\" };\nmeasure(navySuit);                        // Measuring...\nconsole.log(measure(navySuit).sleeve);    // 64",
+        "why": "The `WeakMap` is a cache tied to each suit's lifetime: the result is computed once, then read back, and disappears when the suit object does."
+      },
+      {
+        "title": "Exploring the museum",
+        "scenario": "The museum's rooms **connect in a loop**. You **mark each room** as you visit, so you **don't walk in circles**.",
+        "code": "const hall = { name: \"Hall\", doors: [] };\nconst gallery = { name: \"Gallery\", doors: [] };\nconst cafe = { name: \"Café\", doors: [] };\nhall.doors.push(gallery); gallery.doors.push(cafe); cafe.doors.push(hall); // a loop\n\nconst visited = new WeakSet();\nfunction explore(room) {\n  if (visited.has(room)) return; // been here: don't go round again\n  visited.add(room);             // mark the room\n  console.log(\"Visiting\", room.name);\n  room.doors.forEach(explore);\n}\nexplore(hall); // Visiting Hall / Visiting Gallery / Visiting Café",
+        "why": "The `WeakSet` marks visited rooms, so the loop back to the hall stops. It doesn't keep the rooms alive after the tour is over."
+      }
+    ],
     "context": [
       {
         "term": "Per-instance data",
@@ -619,6 +699,26 @@
       }
     ],
     "watchOut": "Setting your variable to `null` doesn't free an object a `Map` still holds — the `Map` keeps it alive.",
+    "examples": [
+      {
+        "title": "Left luggage, kept forever",
+        "scenario": "A hotel's **left-luggage room keeps every bag forever**, even after the guest has checked out and gone home. It just keeps filling up.",
+        "code": "const leftLuggage = new Map(); // a regular Map\nlet guest = { name: \"Ana\" };\nleftLuggage.set(guest, \"blue suitcase\");\n\n// The guest checks out and leaves\nguest = null;\n\n// ...but the room still holds on to her\nconsole.log(leftLuggage.size); // 1\nconsole.log([...leftLuggage.keys()][0].name); // Ana",
+        "why": "A `Map` holds its keys strongly, so after `guest = null` the guest object is still kept alive by the `Map`: a memory leak."
+      },
+      {
+        "title": "The overflowing card drawer",
+        "scenario": "A café files a **loyalty card for every customer** in a drawer, and **never throws any out**, even for people who moved away years ago.",
+        "code": "const cardDrawer = new Map();\n\nfunction serve(customer) {\n  cardDrawer.set(customer, { stamps: 1 }); // file their card\n}\n\n// 1,000 one-off customers come and go\nfor (let i = 0; i < 1000; i++) {\n  serve({ id: i }); // nothing else keeps these customers\n}\n\n// Every card is still in the drawer\nconsole.log(cardDrawer.size); // 1000",
+        "why": "Each customer object is only referenced by the `Map`, yet all 1,000 stay in memory. With a `WeakMap` they could be cleaned up once the customers are gone."
+      },
+      {
+        "title": "The price sticker",
+        "scenario": "A **price sticker on the item** goes out with the item. A **separate price list** has to be **crossed out by hand**, or it grows forever.",
+        "code": "const priceList = new Map();     // separate list\nconst stickers = new WeakMap();  // stuck on the item\nlet lamp = { item: \"lamp\" };\npriceList.set(lamp, 25);\nstickers.set(lamp, 25);\n\n// Selling the lamp: the list needs crossing out by hand\npriceList.delete(lamp);\nconsole.log(priceList.size); // 0\n\n// The sticker needs nothing: it goes with the lamp\nlamp = null;",
+        "why": "With a `Map` you must `delete` entries yourself or they leak. The `WeakMap` sticker needs no clean-up: once `lamp` is unreachable, its entry can go too."
+      }
+    ],
     "context": [
       {
         "term": "Metadata",

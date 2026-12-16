@@ -90,6 +90,26 @@
         "why": "`Accept` states which format the client wants in the response. `Content-Type` is about the request body."
       }
     ],
+    "examples": [
+      {
+        "title": "Posting a parcel",
+        "scenario": "At the post office you say **what you're doing** (sending, collecting), give the **address**, hand over the **parcel**, and fill in the **label**: what's inside, and that you want a receipt back.",
+        "code": "# HTTP Request \"Create order\"\nMethod:  POST                    # what you're doing: sending\nPath:    /api/orders             # the address\nBody Data:                       # the parcel\n  {\"productId\": 42, \"qty\": 2}\n\n# HTTP Header Manager            # the label\nContent-Type:  application/json  # what's inside\nAccept:        application/json  # the receipt you want back\nAuthorization: Bearer ${token}   # proof it's you",
+        "why": "`POST` is \"sending\", the path is the address and the Body Data is the parcel. The Header Manager is the label: what's inside, what reply you want, and who you are."
+      },
+      {
+        "title": "Copying a friend's recipe",
+        "scenario": "A friend texts you a recipe. You **paste it** into your cookbook app in one go, then **tidy it**: swap their \"my usual flour\" for the real flour you use.",
+        "code": "# Pasted into Tools > Import from cURL\ncurl -X POST https://shop.test/api/cart \\\n  -H 'Content-Type: application/json' \\\n  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.abc' \\\n  -H 'sec-ch-ua: \"Chromium\";v=\"120\"' \\\n  -d '{\"productId\": 42}'\n\n# Tidy it after import:\n# Bearer eyJhbGciOiJIUzI1NiJ9.abc  ->  Bearer ${token}\n# https://shop.test                ->  ${host}\n# sec-ch-ua header                 ->  delete (browser noise)",
+        "why": "The cURL command is the pasted recipe. Replacing the hard-coded token and host with variables, and deleting browser noise, is swapping \"my usual flour\" for yours."
+      },
+      {
+        "title": "The library's opening hours",
+        "scenario": "A library **redecorates** every few months, moving shelves and signs around. But the **opening hours** and the **borrowing rules** stay the same, so regulars rely on those, not on the layout.",
+        "detail": "Why script the API instead of the UI:\n1. Redecorating: the checkout page's buttons and HTML change every sprint, and a recorded UI script broke 3 times this quarter.\n2. Opening hours: `POST /api/orders` with the same JSON has not changed in a year.\n3. The API script: 4 HTTP Requests and one Header Manager, written in an hour.\n4. Result: the same test runs every sprint without being re-recorded.",
+        "why": "The changing layout is the UI; the fixed opening hours are the API contract. Scripting against the API means redecorating doesn't break your test."
+      }
+    ],
     "context": [
       {
         "term": "HTTP methods",
@@ -181,6 +201,26 @@
       }
     ],
     "watchOut": "A token fetched once at the start won't last a long test. Plan the refresh before a soak test finds the problem for you.",
+    "examples": [
+      {
+        "title": "A festival wristband",
+        "scenario": "At a festival you show your **ticket once** at the gate and get a **wristband**. All weekend you just flash the wristband. Each person gets their own.",
+        "code": "# Once Only Controller        <- the gate, once per person\n#   POST /api/login  {\"user\": \"${user}\", \"pass\": \"${pass}\"}\n#   JSON Extractor:  token = $.accessToken    <- the wristband\n\n# Every later request: flash the wristband\nGET  /api/basket    Authorization: Bearer ${token}\nPOST /api/checkout  Authorization: Bearer ${token}\n\n# 100 users -> 100 logins, then 0 more\n# Each user keeps their own ${token}",
+        "why": "The login inside the Once Only Controller is showing your ticket at the gate; `${token}` is your wristband, flashed on every request, and each user has their own."
+      },
+      {
+        "title": "The office door code",
+        "scenario": "An office has **one door code** for the whole team. The manager **looks it up once** in the morning and pins it on the noticeboard; everyone reads it from there.",
+        "code": "// setUp Thread Group: the manager fetches the code once\n// (after POST /oauth/token, JSON Extractor: accessToken = $.access_token)\nprops.put(\"sharedToken\", vars.get(\"accessToken\"))   // pin it on the noticeboard\nlog.info(\"Shared token stored for all users\")\n\n// Every user in the main Thread Group reads the noticeboard:\n// Authorization: Bearer ${__P(sharedToken)}",
+        "why": "The setUp group is the manager arriving first. `props` is the noticeboard every thread can read, so one OAuth2 call serves the whole team."
+      },
+      {
+        "title": "A hotel key card expires",
+        "scenario": "Your hotel key card stops working on day 3 — it was only set for 2 nights. You don't sleep in the corridor: you go to **reception**, get it **re-coded**, and carry on.",
+        "code": "// JSR223 PostProcessor: the door didn't open?\nif (prev.getResponseCode() == \"401\") {\n    vars.put(\"needLogin\", \"true\")   // go to reception\n    log.info(\"Token expired, logging in again\")\n}\n// If Controller: ${__groovy(vars.get(\"needLogin\") == \"true\")}\n//   POST /api/login -> new ${token}       (card re-coded)\n//   then set needLogin back to \"false\"",
+        "why": "The 401 is the card failing at the door. Setting `needLogin` sends the user to reception (the login call in the If Controller), so a 2-hour soak test doesn't fail at minute 61."
+      }
+    ],
     "context": [
       {
         "term": "HTTP 401",
@@ -265,6 +305,26 @@
         ],
         "correct": 2,
         "why": "A tearDown Thread Group runs after the test, so it is the place for cleanup. setUp runs before the test."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Checking a delivery",
+        "scenario": "When the food delivery arrives you check **it came** at all, that the **right dish** is inside, that it's **not cold**, and that the bag isn't **suspiciously light**.",
+        "code": "# Assertions on GET /api/orders/${id}\nResponse Code Assertion:  200             # it came\nJSON Assertion:   $.status == \"PAID\"     # the right dish\nDuration Assertion:  1500 ms              # not cold\nSize Assertion:   >= 200 bytes            # not suspiciously light\n\n# A 200 with {\"status\":\"FAILED\"} fails the JSON Assertion",
+        "why": "Each assertion is one thing you check at the door. A 200 alone only proves something arrived; the JSON, Duration and Size checks prove it's right, quick and complete."
+      },
+      {
+        "title": "Borrowing a library book",
+        "scenario": "You **borrow** a book and get a loan number. You **look it up** by that number, **renew** it, and finally **return** it, so the shelf is as you found it.",
+        "code": "# One user's chain, using the id from the first step\n1. POST   /api/loans  {\"book\": \"B-17\"}   -> 201, JSON Extractor: id = $.id\n                                          # borrow: you get loan 7731\n2. GET    /api/loans/${id}               -> 200  # look it up\n3. PUT    /api/loans/${id}  {\"days\": 14}  -> 200  # renew\n4. DELETE /api/loans/${id}               -> 204  # return it\n\n# Data afterwards: same as before the test",
+        "why": "The loan number is the `id` from the `POST`. Each later call uses it, and the `DELETE` returns the book, so a 1,000-iteration test leaves no junk rows behind."
+      },
+      {
+        "title": "Tidying up after a party",
+        "scenario": "Guests don't clear their own plates during the party. When **everyone has gone**, one person goes round and **clears every table** at once.",
+        "code": "// tearDown Thread Group: runs after all users have finished\n// GET /api/orders?tag=perftest  -> JSON Extractor: ids = $..id (Match No. -1)\nint count = vars.get(\"ids_matchNr\") as int   // every table to clear\nlog.info(\"Clearing ${count} test orders\")\n// ForEach Controller over ids_1 .. ids_${count}:\n//   DELETE /api/orders/${id}",
+        "why": "The tearDown group is the person clearing up after everyone leaves: it finds every order the test created and deletes them all once, after the load is finished."
       }
     ],
     "context": [
@@ -353,6 +413,26 @@
         "why": "SOAP responses are XML, and XPath2 is built to read XML."
       }
     ],
+    "examples": [
+      {
+        "title": "A formal letter",
+        "scenario": "Some offices only accept **formal letters** in a fixed layout. You post them the same way, but the reply is formal too, and you find the answer by looking for the **\"Reference:\" line**.",
+        "code": "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\">\n  <!-- HTTP Request POST /ws/quote: the formal letter -->\n  <soap:Body>\n    <getQuote><policy>P-4410</policy></getQuote>\n  </soap:Body>\n</soap:Envelope>\n<!-- XPath2 Extractor on the reply: the \"Reference:\" line -->\n<!--   quoteId = //quoteResponse/quoteId -->",
+        "why": "The SOAP envelope is the fixed-layout formal letter, still sent with a normal HTTP Request. The XPath2 Extractor finds the one line you need in the formal reply."
+      },
+      {
+        "title": "Skipping the waiter",
+        "scenario": "To test how fast the **kitchen** really is, you walk past the waiters and hand order slips **straight to the chef**.",
+        "code": "# JDBC Connection Configuration: pool \"shopDb\", 20 connections\n# JDBC Request (Select Statement), straight to the chef:\nQuery:  SELECT id, total FROM orders\n        WHERE customer_id = ${customerId}\n        ORDER BY created_at DESC LIMIT 10\n# 50 users -> the database alone, no web server in between",
+        "why": "The waiters are the web and app tiers. A JDBC Request skips them and loads the database (the chef) directly, so slow queries show up on their own."
+      },
+      {
+        "title": "Phone calls and a post box",
+        "scenario": "Some conversations are a **phone call** that stays open both ways. Others are letters dropped in a **post box** to be picked up later. A normal letter-writing kit can't do either.",
+        "detail": "Choosing the JMeter tool:\n1. Phone call that stays open: a live chat uses WebSocket, so you install the WebSocket Samplers plugin.\n2. Phone call in a fast, binary language: the price service uses gRPC, so you add the gRPC Request plugin.\n3. Post box: orders go onto a queue for a worker, so JMS Publisher puts 500 messages a minute on the queue and JMS Subscriber reads them off.\n4. Plain HTTP Request covers none of these.",
+        "why": "The open phone call is WebSocket or gRPC, both needing plugins; the post box is a message queue, tested with JMS. The basic letter kit is the plain HTTP Request."
+      }
+    ],
     "context": [
       {
         "term": "Message queue (JMS)",
@@ -432,6 +512,26 @@
         ],
         "correct": 3,
         "why": "The REST API changes far less than the UI, so API-level scripts keep working across sprints."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Testing the engine",
+        "scenario": "A mechanic tests an engine **on a stand** before the body panels and paint are on. It's quicker, the paint colour can't break the test, and engine faults show up clearly.",
+        "detail": "\"Why test at API level?\"\n1. Quicker: the checkout API script took a morning; the UI script took 3 days.\n2. Paint can't break it: UI redesigns don't change `POST /api/orders`.\n3. Faults show clearly: no browser time mixed in, so a slow p95 points at the backend.\n4. Earlier: the API is ready in sprint 2, the UI in sprint 5, so you can test 3 sprints sooner.",
+        "why": "The engine on a stand is the API. The interview answer lists the same four points: quicker, stable to UI change, isolates the backend, and can run earlier."
+      },
+      {
+        "title": "A gym membership card",
+        "scenario": "You sign up **once** and get a card. You **show it** every visit. When it **expires**, the turnstile beeps red and you renew at the desk before going in.",
+        "detail": "\"How do you handle OAuth tokens in JMeter?\"\n1. Sign up once: get the token in a setUp group (shared) or a Once Only Controller (per user).\n2. Get the card: a JSON Extractor saves `$.access_token` as `${token}`.\n3. Show it: the Header Manager sends `Authorization: Bearer ${token}`.\n4. Renew: on a 401, or before the 60-minute expiry, an If Controller calls the token endpoint again.",
+        "why": "Signing up is the token call, the card is the extracted `${token}`, showing it is the header, and renewing at the desk is the 401 refresh."
+      },
+      {
+        "title": "Camping without a trace",
+        "scenario": "Good campers **pack out** what they bring in: tent up, tent down, rubbish taken home. If the group forgets, someone **sweeps the site** before leaving.",
+        "detail": "\"How do you keep test data clean?\"\n1. Pack out what you bring: each iteration creates an order with `POST`, reads and updates it, then `DELETE`s it.\n2. After 10,000 iterations: 10,000 created, 10,000 deleted, 0 left over.\n3. Sweep the site: a tearDown Thread Group deletes anything tagged `perftest` that a failed iteration left behind.",
+        "why": "Packing out is chaining create, read, update and delete in one flow; sweeping the site is the tearDown group catching anything left behind."
       }
     ],
     "context": []

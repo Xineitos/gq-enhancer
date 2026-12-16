@@ -133,6 +133,26 @@
       }
     ],
     "watchOut": "Calling `resolve` or `reject` a second time does nothing — the first call wins, so later errors there go unnoticed.",
+    "examples": [
+      {
+        "title": "The pizza buzzer",
+        "scenario": "When you order a pizza, the restaurant hands you a **buzzer** straight away, before the pizza exists. You go and sit down, and when it **buzzes** you collect the pizza.",
+        "code": "function orderPizza() {\n  // The buzzer: handed over now, before the pizza exists\n  return new Promise((resolve) => {\n    setTimeout(() => resolve(\"Pizza ready for pickup\"), 30); // the buzz\n  });\n}\n\nconst buzzer = orderPizza();\nconsole.log(\"Sitting down...\");          // Sitting down...\nbuzzer.then((msg) => console.log(msg)); // Pizza ready for pickup",
+        "why": "The buzzer is the Promise, pending while the pizza bakes. Calling `resolve` is the buzz: the Promise becomes fulfilled and `.then` collects the pizza."
+      },
+      {
+        "title": "The card machine",
+        "scenario": "You tap your card. The screen says **\"Processing…\"**, then ends on either **\"Approved\"** or **\"Declined\"**, never both.",
+        "code": "function tapCard(balance, amount) {\n  // \"Processing…\" = pending\n  return new Promise((resolve, reject) => {\n    if (amount <= balance) resolve(`Approved: $${amount}`); // fulfilled\n    else reject(new Error(\"Declined\"));                      // rejected\n  });\n}\n\ntapCard(50, 20).then((msg) => console.log(msg));          // Approved: $20\ntapCard(50, 80).catch((err) => console.log(err.message)); // Declined",
+        "why": "\"Processing…\" is the pending state. `resolve` is \"Approved\" (fulfilled) and `reject` is \"Declined\" (rejected), the only two ways it can end."
+      },
+      {
+        "title": "The quiz show buzzer",
+        "scenario": "Two teams race to **hit the buzzer**. **Only the first press counts**; the second team's press still clicks, but nobody changes the answer because of it.",
+        "code": "const buzzer = new Promise((resolve, reject) => {\n  resolve(\"Team A buzzed first\");  // the first press counts\n  resolve(\"Team B buzzed\");        // ignored\n  reject(new Error(\"Too late\"));   // ignored too\n});\n\nbuzzer.then((who) => console.log(who)); // Team A buzzed first",
+        "why": "The first `resolve` settles the Promise. Once settled it never changes, so the second `resolve` and the `reject` are silently ignored, like late presses."
+      }
+    ],
     "context": [
       {
         "term": "The three Promise states",
@@ -258,6 +278,26 @@
       }
     ],
     "watchOut": "`.catch(fn)` is just `.then(null, fn)` — it only runs when something fails, never to check a normal value.",
+    "examples": [
+      {
+        "title": "Unlocking after the move",
+        "scenario": "You lock the front door while carrying boxes in. **Whether it goes smoothly or you drop a box**, you **always unlock the door** at the end.",
+        "code": "const carryBoxes = (dropOne) =>\n  dropOne ? Promise.reject(new Error(\"Dropped a box!\")) : Promise.resolve(\"All boxes in\");\n\nfunction move(dropOne) {\n  return carryBoxes(dropOne)\n    .then((msg) => console.log(msg))           // it went smoothly\n    .catch((err) => console.log(err.message))  // you dropped one\n    .finally(() => console.log(\"Door unlocked\")); // always, either way\n}\n\nawait move(false); // All boxes in, then: Door unlocked\nawait move(true);  // Dropped a box!, then: Door unlocked",
+        "why": "`.then` handles the smooth move and `.catch` the dropped box. Unlocking the door is `.finally`: it runs after either outcome."
+      },
+      {
+        "title": "The bouncer checks IDs",
+        "scenario": "A bouncer checks IDs. With a **valid ID you walk in**; without one you're **sent to the side desk**, which explains why.",
+        "code": "function checkId(age) {\n  return age >= 18 ? Promise.resolve(\"valid ID\") : Promise.reject(new Error(\"Under 18\"));\n}\n\nfunction arrive(name, age) {\n  return checkId(age)\n    .then(() => console.log(`${name} walks in`))                 // valid ID\n    .catch((err) => console.log(`${name} → side desk: ${err.message}`)); // no entry\n}\n\nawait arrive(\"Ana\", 25); // Ana walks in\nawait arrive(\"Leo\", 16); // Leo → side desk: Under 18",
+        "why": "The ID check is the Promise. Walking in is `.then`, which runs on success; the side desk is `.catch`, which runs only when it's rejected."
+      },
+      {
+        "title": "Returning the hanger",
+        "scenario": "Leaving the changing room, you **always hand the hanger back**, whether you buy the clothes or not. The attendant doesn't need to know **what you decided**.",
+        "code": "const tryOn = (fits) =>\n  fits ? Promise.resolve(\"Bought the jeans\") : Promise.reject(new Error(\"Didn't fit\"));\n\ntryOn(true)\n  .then((msg) => console.log(msg)) // Bought the jeans\n  // The attendant isn't told what you decided\n  .finally((decision) => console.log(\"Hanger returned:\", decision));\n  // Hanger returned: undefined",
+        "why": "Handing back the hanger is `.finally`: it always runs but receives no value, so `decision` is `undefined` whatever you bought."
+      }
+    ],
     "context": [
       {
         "term": "Callback",
@@ -380,6 +420,26 @@
       }
     ],
     "watchOut": "Forget to `return` inside a `.then()` and the next step receives `undefined` instead of your value.",
+    "examples": [
+      {
+        "title": "The relay race",
+        "scenario": "In a relay race, each runner **can only start once the previous one hands over the baton**. The baton travels down the line to the finish.",
+        "code": "Promise.resolve(\"baton\")\n  .then((baton) => {\n    console.log(\"Runner 1 has the\", baton); // Runner 1 has the baton\n    return baton;                            // hand it over\n  })\n  .then((baton) => {\n    console.log(\"Runner 2 has the\", baton); // Runner 2 has the baton\n    // forgot to hand it over: no return\n  })\n  .then((baton) => console.log(\"Runner 3 has\", baton)); // Runner 3 has undefined",
+        "why": "Each `.then` is a runner and the returned value is the baton. Runner 2 forgets to `return`, so runner 3 receives `undefined`."
+      },
+      {
+        "title": "Airport security",
+        "scenario": "At the airport you go through the **ID check**, then the **bag scanner**. Fail the ID check and you're **taken aside** straight away; you never reach the scanner.",
+        "code": "Promise.resolve({ passport: false, bag: \"ok\" })\n  .then((traveller) => {\n    if (!traveller.passport) throw new Error(\"No passport\"); // fail ID check\n    return traveller;\n  })\n  .then(() => console.log(\"Bag scanned\"))   // never reached\n  .then(() => console.log(\"Boarding!\"))     // never reached\n  .catch((err) => console.log(`Taken aside: ${err.message}`));\n// Taken aside: No passport",
+        "why": "Throwing in the ID-check `.then` rejects the chain, so it skips the scanner and boarding steps and jumps straight to `.catch`, being taken aside."
+      },
+      {
+        "title": "Waiting for parts",
+        "scenario": "On an assembly line, most stations work instantly, but one has to **wait for a delivery of parts**. The line **pauses at that station** until the parts arrive.",
+        "code": "const deliverParts = () =>\n  new Promise((resolve) => setTimeout(() => resolve(\"wheels\"), 30));\n\nPromise.resolve(\"frame\")\n  .then((bike) => `${bike} + paint`)    // instant: a plain value\n  .then((bike) =>\n    deliverParts().then((parts) => `${bike} + ${parts}`) // a Promise: the line waits\n  )\n  .then((bike) => console.log(bike));  // frame + paint + wheels",
+        "why": "Returning a plain value passes it straight on. Returning the `deliverParts()` Promise makes the next station wait until the wheels arrive."
+      }
+    ],
     "context": [
       {
         "term": "Chaining",
@@ -504,6 +564,26 @@
       }
     ],
     "watchOut": "`Promise.all` rejects as soon as any one fails — you get that error and lose every successful result.",
+    "examples": [
+      {
+        "title": "Dinner with three friends",
+        "scenario": "You text three friends at once and only **order when everyone has arrived**. If **one cancels**, the whole dinner plan falls apart.",
+        "code": "const arrive = (name, ms) => new Promise((ok) => setTimeout(() => ok(name), ms));\nconst cancel = (name) => Promise.reject(new Error(`${name} cancelled`));\n\n// Order only when everyone is here\nconst here = await Promise.all([arrive(\"Ana\", 30), arrive(\"Leo\", 10), arrive(\"Mia\", 20)]);\nconsole.log(\"Ordering for\", here); // Ordering for [ \"Ana\", \"Leo\", \"Mia\" ]\n\n// One cancels: the plan falls apart\nawait Promise.all([arrive(\"Ana\", 10), cancel(\"Leo\")])\n  .catch((err) => console.log(\"No dinner:\", err.message)); // No dinner: Leo cancelled",
+        "why": "`Promise.all` waits for every friend and keeps them in order. One rejection, Leo cancelling, rejects the whole thing and loses the others' results."
+      },
+      {
+        "title": "Posting the invitations",
+        "scenario": "You post party invitations. Most arrive, but **one comes back \"address unknown\"**. You still get a **full report on every letter**, good or bad.",
+        "code": "const post = async (address) => {\n  if (!address.includes(\"St\")) throw new Error(\"address unknown\");\n  return `delivered to ${address}`;\n};\n\nconst addresses = [\"1 Elm St\", \"Nowhere\", \"9 Oak St\"];\nconst report = await Promise.allSettled(addresses.map(post));\n\n// A report on every letter\nreport.forEach((r) => console.log(r.status, \"-\", r.value ?? r.reason.message));\n// fulfilled - delivered to 1 Elm St\n// rejected - address unknown\n// fulfilled - delivered to 9 Oak St",
+        "why": "`Promise.allSettled` waits for every letter and never rejects. Each entry in the report has a `status`, plus a `value` or a `reason`."
+      },
+      {
+        "title": "The egg timer",
+        "scenario": "You order a sandwich and **set an egg timer**. If the food isn't ready **when the timer rings**, you leave and eat the snack you brought. **Whichever comes first** decides.",
+        "code": "const sandwich = new Promise((ok) => setTimeout(() => ok(\"Sandwich!\"), 100)); // slow\nconst eggTimer = new Promise((_, fail) =>\n  setTimeout(() => fail(new Error(\"Timer rang\")), 30));\n\ntry {\n  // Whichever finishes first decides\n  console.log(await Promise.race([sandwich, eggTimer]));\n} catch (err) {\n  console.log(`${err.message}, eating my snack`); // Timer rang, eating my snack\n}",
+        "why": "`Promise.race` settles with the first to finish. The egg timer rejects after 30 ms, before the sandwich at 100 ms, so the race rejects."
+      }
+    ],
     "context": [
       {
         "term": "Combinator",
@@ -628,6 +708,26 @@
       }
     ],
     "watchOut": "`await` only works inside an `async` function or at the top level of a module — anywhere else it's a `SyntaxError`.",
+    "examples": [
+      {
+        "title": "Following a recipe",
+        "scenario": "Making an omelette: **crack the eggs**, then **wait for the pan to heat**, then cook. Each step **waits for the one before**, in the order you'd say it.",
+        "code": "const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));\nconst crackEggs = async () => \"eggs cracked\";\nconst heatPan = async () => { await wait(20); return \"pan hot\"; };\n\nasync function makeOmelette() {\n  const eggs = await crackEggs(); // step 1\n  const pan = await heatPan();    // step 2: wait for the pan\n  return `${eggs}, ${pan}, omelette done`;\n}\n\nmakeOmelette().then(console.log); // eggs cracked, pan hot, omelette done",
+        "why": "Each `await` is \"wait for this step before the next\". The `async` function reads like the recipe, and it returns a Promise of the finished omelette."
+      },
+      {
+        "title": "Calling with bad signal",
+        "scenario": "You call a friend with **bad signal**: it drops, you **try again**, it drops, and the **third call gets through**.",
+        "code": "let attempts = 0;\nconst callFriend = async () => {\n  attempts++;\n  if (attempts < 3) throw new Error(\"call dropped\");\n  return \"Hi, it's Mia!\";\n};\n\nfor (let i = 1; i <= 5; i++) {\n  try {\n    console.log(await callFriend()); // Hi, it's Mia!\n    break;                           // got through: stop redialling\n  } catch (err) {\n    console.log(`Call ${i}: ${err.message}`); // Call 1: call dropped / Call 2: call dropped\n  }\n}",
+        "why": "Each dropped call is a rejection caught by `catch`, and the loop is you redialling. With `await` inside `try`, async errors are handled like normal ones."
+      },
+      {
+        "title": "The referee's countdown",
+        "scenario": "A referee counts down a race start. While the **referee pauses** between numbers, the **crowd keeps cheering**. Only the referee waits.",
+        "code": "const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));\n\nasync function referee() {\n  for (const n of [3, 2, 1]) {\n    console.log(n);\n    await wait(20); // only the referee pauses\n  }\n  console.log(\"Go!\");\n}\n\nreferee();\nconsole.log(\"Crowd cheers\"); // the crowd carries on\n// 3, Crowd cheers, 2, 1, Go!",
+        "why": "`await` pauses only the `referee` function. The rest of the code, the crowd, keeps running, which is why \"Crowd cheers\" prints right after 3."
+      }
+    ],
     "context": [
       {
         "term": "Main thread",
@@ -755,6 +855,26 @@
       }
     ],
     "watchOut": "Log a result without `await` and you see `Promise { <pending> }`, not your data.",
+    "examples": [
+      {
+        "title": "The wrapped gift card",
+        "scenario": "You're given a **gift card in a box**. You can't spend it while it's **still wrapped**; first you **unwrap** it and take the card out.",
+        "code": "async function giveGiftCard() {\n  return 50; // a $50 card, inside a box\n}\n\nconst box = giveGiftCard();\nconsole.log(box);     // Promise { <pending> }: a box, not 50\nconsole.log(box * 2); // NaN: can't spend the box\n\n// Unwrap it first\nconst card = await giveGiftCard();\nconsole.log(card * 2); // 100",
+        "why": "The box is the Promise the `async` function returns. `await` unwraps it, so `card` is the number itself and can be used."
+      },
+      {
+        "title": "Delivered, then unpacked",
+        "scenario": "A parcel arrives: first the **box reaches your door**, then you still have to **open it and unpack** what's inside. **Two separate waits.**",
+        "code": "// Shaped like fetch: deliver → box, box.unpack() → contents\nconst deliver = async () => ({\n  label: \"Delivered\",\n  unpack: async () => ({ item: \"teapot\", colour: \"blue\" }),\n});\n\nconst box = await deliver();          // wait 1: the box at the door\nconst contents = await box.unpack();  // wait 2: what's inside\nconsole.log(box.label);              // Delivered\nconsole.log(contents.item);          // teapot",
+        "why": "The box is like fetch's `Response`, and `unpack()` is like `res.json()`: each returns its own Promise, so each needs its own `await`."
+      },
+      {
+        "title": "The sealed envelope",
+        "scenario": "You ask \"is the shop open?\" and get a **sealed envelope** with the answer. Holding an envelope isn't a \"yes\"; you have to **open it** to read the real answer.",
+        "code": "async function isShopOpen() {\n  return false; // the answer, sealed in an envelope\n}\n\n// Holding the envelope looks like a \"yes\"\nif (isShopOpen()) console.log(\"Unopened: off to the shop!\"); // Unopened: off to the shop!\n\n// Open it first\nif (await isShopOpen()) console.log(\"Open\");\nelse console.log(\"Opened: it's closed\"); // Opened: it's closed",
+        "why": "A Promise is an object, so in an `if` it's always truthy. `await` opens the envelope and the `if` checks the real `false`."
+      }
+    ],
     "context": [
       {
         "term": "Unwrapping",
@@ -877,6 +997,26 @@
       }
     ],
     "watchOut": "Skip the `res.ok` check and `res.json()` fails with a confusing `SyntaxError` on an HTML error page — or treats an error body as real data.",
+    "examples": [
+      {
+        "title": "Returned to sender",
+        "scenario": "Your letter comes back stamped **\"No one by that name lives here\"**. The post office **did deliver a reply**; the news is just bad. You have to **read the stamp**.",
+        "code": "// Stands in for fetch: a reply always comes back\nconst fetch = async (url) => url.endsWith(\"/99\")\n  ? { ok: false, status: 404 }   // stamped: no one by that name\n  : { ok: true, status: 200, json: async () => ({ name: \"Ana\" }) };\n\nasync function findFriend(id) {\n  const res = await fetch(`/api/people/${id}`);\n  if (!res.ok) throw new Error(`HTTP ${res.status}`); // read the stamp\n  return res.json();\n}\n\nconsole.log((await findFriend(1)).name); // Ana\nawait findFriend(99).catch((err) => console.log(err.message)); // HTTP 404",
+        "why": "A 404 is the stamped reply: the Promise still resolves. `res.ok` is reading the stamp, and throwing turns the bad news into a rejection."
+      },
+      {
+        "title": "Two signs on the door",
+        "scenario": "One shop door says **\"Members only, show your card\"**; another says **\"Closed for stocktaking\"**. Both are answers from the shop, but each tells you to **do something different**.",
+        "code": "// Stands in for fetch: each shop answers with a sign\nconst fetch = async (url) => ({ ok: false, status: url === \"/club\" ? 401 : 503 });\n\nfunction whatToDo(status) {\n  if (status === 401) return \"Show your membership card\"; // members only\n  if (status >= 500) return \"Come back later\";           // closed for now\n  return \"Something went wrong\";\n}\n\nasync function visit(url) {\n  const res = await fetch(url);\n  return res.ok ? \"Come in\" : whatToDo(res.status);\n}\nconsole.log(await visit(\"/club\")); // Show your membership card\nconsole.log(await visit(\"/shop\")); // Come back later",
+        "why": "Both replies resolve, so `res.status` is the sign on the door: 401 means log in, 503 means try later."
+      },
+      {
+        "title": "No signal versus out of stock",
+        "scenario": "Phoning a shop: with **no signal**, the call **never goes through**. If the shop answers and says **\"we don't have that\"**, the call **worked**; the news is just bad.",
+        "code": "let signal = false;\nconst fetch = async () => {                 // stands in for fetch\n  if (!signal) throw new TypeError(\"Failed to fetch\"); // no signal: rejects\n  return { ok: false, status: 404 };                    // shop answered: resolves\n};\n\ntry { await fetch(\"/shop/umbrellas\"); }\ncatch (err) { console.log(\"No signal:\", err.message); } // No signal: Failed to fetch\n\nsignal = true;\nconst res = await fetch(\"/shop/umbrellas\");\nconsole.log(\"Call worked, status\", res.status); // Call worked, status 404",
+        "why": "Only a failed connection, no signal, makes `fetch` reject. \"We don't have that\" is a 404 reply, which resolves and must be checked with `res.ok`."
+      }
+    ],
     "context": [
       {
         "term": "HTTP status code",
@@ -1001,6 +1141,26 @@
       }
     ],
     "watchOut": "`setTimeout(fn, 0)` doesn't mean \"now\" — it still waits behind every Promise callback.",
+    "examples": [
+      {
+        "title": "The café queue first",
+        "scenario": "Café staff **finish serving everyone already in the queue** before they **answer the next phone order**.",
+        "code": "// The phone order: a timer (macrotask)\nsetTimeout(() => console.log(\"Phone order taken\"), 0);\n\n// People already in the queue: Promise callbacks (microtasks)\nPromise.resolve().then(() => console.log(\"Served Ana\"));\nPromise.resolve().then(() => console.log(\"Served Leo\"));\n\nconsole.log(\"Opening the till\"); // normal code runs first\n// Opening the till → Served Ana → Served Leo → Phone order taken",
+        "why": "Normal code runs first, then the whole queue of microtasks, Ana and Leo. Only then does the macrotask, the `setTimeout` phone order, get its turn."
+      },
+      {
+        "title": "The waiter's routine",
+        "scenario": "A waiter **finishes talking to you first**, then **serves dishes already plated**, then **takes the next new order**.",
+        "code": "function waiter() {\n  console.log(\"Chatting with table 4\");              // normal code\n  setTimeout(() => console.log(\"Taking table 7's order\"), 0); // next new order\n  Promise.resolve(\"soup\").then((dish) => console.log(`Serving ${dish}`)); // plated\n}\n\nwaiter();\nconsole.log(\"Saying goodbye to table 4\");\n// Chatting with table 4 → Saying goodbye to table 4 → Serving soup → Taking table 7's order",
+        "why": "The chat is synchronous code, so it all runs first. The plated soup is a microtask; table 7's new order is a macrotask, so it comes last."
+      },
+      {
+        "title": "Changing your sandwich order",
+        "scenario": "At a sandwich counter you **change your mind three times**. The server **waits until you've finished talking**, then makes **one sandwich** with your final choice.",
+        "code": "let choice = null;\nlet waiting = false;\nfunction say(filling) {\n  choice = filling;\n  if (waiting) return;\n  waiting = true; // the server waits until you've finished talking\n  Promise.resolve().then(() => console.log(\"Making:\", choice));\n}\n\nsay(\"ham\"); say(\"cheese\"); say(\"tuna\");\nconsole.log(\"Done talking\"); // Done talking\n// Making: tuna (one sandwich, after you finish)",
+        "why": "The microtask is queued on the first change but runs only after the synchronous code finishes, so it sees the final `choice`. Frameworks batch updates this way."
+      }
+    ],
     "context": [
       {
         "term": "Microtask vs macrotask",
@@ -1124,6 +1284,26 @@
         "explain": "Calling `cook()` hands you the receipt straight away. Awaiting it at once is like standing at the counter. Keep the Promise and await it only when you need the value."
       }
     ],
+    "examples": [
+      {
+        "title": "Waiting for your latte",
+        "scenario": "You get a **numbered receipt** for your latte, find a table, check your phone, and walk up **when your number is called**.",
+        "code": "function orderLatte() {\n  console.log(\"Receipt #42\");\n  // The receipt: the latte doesn't exist yet\n  return new Promise((resolve) => setTimeout(() => resolve(\"Latte for #42!\"), 30));\n}\n\nconst receipt = orderLatte();            // Receipt #42\nconsole.log(\"Finding a table...\");       // Finding a table...\nconsole.log(\"Checking messages...\");     // Checking messages...\nreceipt.then((call) => console.log(call)); // Latte for #42!",
+        "why": "The receipt is the Promise and the latte is the value. You carry on with other code, and `.then` runs when your number is called."
+      },
+      {
+        "title": "One cloakroom ticket",
+        "scenario": "You show your **cloakroom ticket** to two friends. Both can see which coat it's for, but there's **still only one coat**, hung up **once**.",
+        "code": "let timesHungUp = 0;\nconst ticket = new Promise((resolve) => {\n  timesHungUp++; // the coat is hung up once\n  resolve(\"red coat\");\n});\n\n// Two friends look at the same ticket\nticket.then((coat) => console.log(`Ana sees: ${coat}`)); // Ana sees: red coat\nticket.then((coat) => console.log(`Leo sees: ${coat}`)); // Leo sees: red coat\nticket.then(() => console.log(\"Hung up:\", timesHungUp)); // Hung up: 1",
+        "why": "The ticket is one Promise; each `.then` is a friend reading it. The work inside runs once, and every reader gets the same settled value."
+      },
+      {
+        "title": "Sorry, it's sold out",
+        "scenario": "You order the pie and the waiter comes back with **\"Sorry, we're out\"**. You **did get an answer**, just a \"no\".",
+        "code": "const kitchen = { soup: 2, pie: 0 };\n\nfunction order(dish) {\n  return new Promise((resolve, reject) =>\n    kitchen[dish] > 0\n      ? resolve(`${dish} served`)                          // the food arrives\n      : reject(new Error(`Sorry, we're out of ${dish}`))); // sold out\n}\n\norder(\"soup\").then(console.log);                       // soup served\norder(\"pie\").catch((err) => console.log(err.message)); // Sorry, we're out of pie",
+        "why": "The soup order fulfils with the food. The pie order is rejected, sold out, and `.catch` is where you hear that \"no\"."
+      }
+    ],
     "context": []
   },
   {
@@ -1232,6 +1412,26 @@
       }
     ],
     "watchOut": "An already-resolved Promise doesn't make `.then()` run straight away — code after it still runs first.",
+    "examples": [
+      {
+        "title": "The collection point",
+        "scenario": "A takeaway **always hands food over at the collection point**, even when it's **already cooked**. Because the routine never changes, you can **plan around it**.",
+        "code": "const ready = { 7: \"curry\" }; // already cooked\nfunction collect(order) {\n  if (ready[order]) return Promise.resolve(ready[order]); // ready now\n  return new Promise((r) => setTimeout(() => r(\"noodles\"), 10)); // still cooking\n}\n\nlet where = \"at the table\";\ncollect(7).then((food) => console.log(`${food} collected, I was`, where));\nwhere = \"at the counter\"; // this still happens first\n// curry collected, I was at the counter",
+        "why": "Even the already-cooked curry is handed over by a `.then`, which runs later as a microtask, so `where` is always updated first, ready or not."
+      },
+      {
+        "title": "Tidying before the doorbell",
+        "scenario": "You book a delivery for **\"after I get home\"**. You can still **tidy the hallway after booking**, because the doorbell won't ring until you're done.",
+        "code": "const delivery = Promise.resolve(\"sofa\"); // already on the van\nlet hallway = \"messy\";\n\n// Booked: the doorbell rings later\ndelivery.then((item) => console.log(`${item} arrives, hallway is ${hallway}`));\n\n// Tidying after booking still happens first\nhallway = \"tidy\";\n// sofa arrives, hallway is tidy",
+        "why": "The Promise is already resolved, but its `.then` still waits until the current code finishes, so the tidying always happens before the doorbell."
+      },
+      {
+        "title": "Paying at the till",
+        "scenario": "Even when the sandwich is **already made** on the shelf, you **pay at the till first** and **eat it after**. The order never changes.",
+        "code": "const shelf = Promise.resolve(\"sandwich\"); // already made\n\nshelf.then((food) => console.log(`Eating the ${food}`));\nconsole.log(\"Paying at the till\");\n\n// Paying at the till\n// Eating the sandwich",
+        "why": "The shelf Promise is already fulfilled, yet the `.then` callback is still scheduled as a microtask, so the synchronous \"Paying\" line runs first."
+      }
+    ],
     "context": [
       {
         "term": "Why `.then()` never runs straight away",

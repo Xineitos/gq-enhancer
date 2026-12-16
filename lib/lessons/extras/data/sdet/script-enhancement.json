@@ -90,6 +90,26 @@
         "why": "Settings decide both how the next row is chosen and when it updates: each iteration, each occurrence or once."
       }
     ],
+    "examples": [
+      {
+        "title": "Hotel room keys",
+        "scenario": "At a hotel, each guest gets the **key to their own room**. Hand everyone the key to **room 12** and only the first guest gets in.",
+        "code": "Action()\n{\n    // Each guest gets their own key: {GuestUser} comes from guests.dat\n    // Select next row = Unique, Update = Once -> no two guests share a room\n    web_submit_data(\"Login\", \"Action=https://bank.example.com/login\", \"Method=POST\",\n        ITEMDATA,\n        \"Name=user\", \"Value={GuestUser}\", ENDITEM,    // not \"room12\" for everyone\n        \"Name=pass\", \"Value={GuestPassword}\", ENDITEM,\n        LAST);\n    return 0;\n}",
+        "why": "Each row of `guests.dat` is one room key. Unique selection gives every Vuser its own account, so the server doesn't reject the second guest's login."
+      },
+      {
+        "title": "Every customer orders croissants",
+        "scenario": "A bakery is tested by 100 customers who **all order the same croissant**. The staff have a tray ready, so it **looks quicker** than a real morning.",
+        "code": "Action()\n{\n    // Each customer orders something different: {Pastry} from pastries.dat\n    // Select next row = Random, Update = Each iteration\n    web_url(\"Search\",\n        \"URL=https://bakery.example.com/search?q={Pastry}\",   // croissant, bagel, scone...\n        LAST);\n    lr_output_message(\"Ordered: %s\", lr_eval_string(\"{Pastry}\"));\n    // Ordered: scone   (a different pastry each iteration)\n    return 0;\n}",
+        "why": "`{Pastry}` changes every iteration, so the server can't serve one cached answer like the ready tray — the test sees real search work."
+      },
+      {
+        "title": "Your usual branch",
+        "scenario": "A regular customer always shops at **their local branch**. They don't pick a **new shop every time** they buy milk.",
+        "code": "Action()\n{\n    // Each Vuser has a home branch: {HomeStore} from stores.dat\n    // Select next row = Random, Update = Once -> kept for the whole run\n    web_url(\"StoreStock\",\n        \"URL=https://grocer.example.com/stores/{HomeStore}/stock?item=milk\",\n        LAST);\n    lr_output_message(\"Buying milk at store %s\", lr_eval_string(\"{HomeStore}\"));\n    // Buying milk at store 0412   (same store on every iteration)\n    return 0;\n}",
+        "why": "Update = Once is the regular habit: each Vuser picks its branch once and keeps `{HomeStore}` for every iteration, like a real customer."
+      }
+    ],
     "context": [
       {
         "term": "Parameterisation",
@@ -182,6 +202,26 @@
       }
     ],
     "watchOut": "Correlation functions are registered before the request, not after — they watch the response that comes next.",
+    "examples": [
+      {
+        "title": "A cloakroom ticket",
+        "scenario": "At the cloakroom you get a **numbered ticket tonight**. To get your coat back you must show **tonight's number** — last week's ticket won't work.",
+        "code": "Action()\n{\n    // Watch the next response for tonight's ticket number\n    web_reg_save_param_ex(\"ParamName=OrderId\",\n        \"LB=\\\"orderId\\\":\\\"\", \"RB=\\\"\", SEARCH_FILTERS, \"Scope=Body\", LAST);\n    web_custom_request(\"PlaceOrder\", \"URL=https://shop.example.com/api/orders\",\n        \"Method=POST\", \"Body={\\\"sku\\\":\\\"SKU-55\\\"}\", LAST);   // ticket handed over here\n\n    // Show tonight's ticket, not the number from the recording\n    web_url(\"TrackOrder\", \"URL=https://shop.example.com/api/orders/{OrderId}\", LAST);\n    return 0;\n}",
+        "why": "The order ID is the ticket: it's captured from this run's response into `{OrderId}` and shown back, instead of the stale recorded number."
+      },
+      {
+        "title": "A car park ticket",
+        "scenario": "At the car park barrier **each car takes its own ticket**, and must **hand that same ticket back** at the exit. Another car's ticket won't open it.",
+        "code": "Action()\n{\n    // Take this car's ticket at the entry barrier\n    web_reg_save_param_ex(\"ParamName=ViewState\",\n        \"LB=id=\\\"__VIEWSTATE\\\" value=\\\"\", \"RB=\\\"\", SEARCH_FILTERS, \"Scope=Body\", LAST);\n    web_url(\"BookingForm\", \"URL=https://travel.example.com/Book.aspx\", LAST);\n\n    // Hand the same ticket back at the exit\n    web_submit_data(\"Book\", \"Action=https://travel.example.com/Book.aspx\", \"Method=POST\",\n        ITEMDATA,\n        \"Name=__VIEWSTATE\", \"Value={ViewState}\", ENDITEM,\n        \"Name=seats\", \"Value=2\", ENDITEM,\n        LAST);\n    return 0;\n}",
+        "why": "The ASP.NET view state is the car park ticket: captured from the form page, it's sent back on the POST, so each Vuser uses its own."
+      },
+      {
+        "title": "Yesterday's day pass",
+        "scenario": "You show a **day pass with yesterday's date**. It was valid when it was printed — but **not today**, so the gate stays shut.",
+        "detail": "Script recorded Monday, replayed Tuesday:\n1. Replay sends SessionId=8F2A1C, copied from the recording (yesterday's pass)\n2. Server answers 401 \"Invalid session\"\n3. Compare recording and replay snapshots: SessionId is different on every login → a dynamic value\n4. Register a save-param before the Login request (left boundary \"sessionId\":\" and right boundary \")\n5. Replace 8F2A1C with {SessionId} everywhere → replay passes for every Vuser.",
+        "why": "The hard-coded session ID is yesterday's pass. Correlation fetches today's value from the login response, so the gate opens."
+      }
+    ],
     "context": [
       {
         "term": "Correlation",
@@ -266,6 +306,26 @@
         ],
         "correct": 3,
         "why": "If you can't keep think time out, exclude it in Analysis so the response times aren't inflated."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Timing a pit stop",
+        "scenario": "A pit crew is timed from when the **car stops** to when it **leaves** — the whole stop, not each mechanic's wheel separately.",
+        "code": "Action()\n{\n    // Car stops: start the clock for the whole checkout\n    lr_start_transaction(\"04_Checkout\");\n    web_url(\"Cart\", \"URL=https://shop.example.com/cart\", LAST);\n    web_url(\"Address\", \"URL=https://shop.example.com/checkout/address\", LAST);\n    web_url(\"Payment\", \"URL=https://shop.example.com/checkout/pay\", LAST);\n    // Car leaves: stop the clock\n    lr_end_transaction(\"04_Checkout\", LR_AUTO);\n    return 0;\n}",
+        "why": "The transaction is the pit-stop clock: it wraps all three requests, so Analysis reports one checkout time — the number the business asks about."
+      },
+      {
+        "title": "The courier's signature",
+        "scenario": "A courier marks a parcel **delivered** only after checking **the right person signed** — not just that someone opened the door.",
+        "code": "Action()\n{\n    int signed_ok;\n    web_reg_find(\"Text=Order confirmed\", \"SaveCount=ConfirmCount\", LAST);\n    lr_start_transaction(\"05_PlaceOrder\");\n    web_url(\"PlaceOrder\", \"URL=https://shop.example.com/order/submit\", LAST);\n\n    // Door opened (HTTP 200) - but did the right person sign?\n    signed_ok = atoi(lr_eval_string(\"{ConfirmCount}\")) > 0;\n    if (signed_ok)\n        lr_end_transaction(\"05_PlaceOrder\", LR_PASS);   // delivered\n    else\n        lr_end_transaction(\"05_PlaceOrder\", LR_FAIL);   // wrong page came back\n    return 0;\n}",
+        "why": "`LR_PASS` is the signature check: the transaction only counts as passed when the confirmation text came back, not just any page."
+      },
+      {
+        "title": "Boiling the kettle",
+        "scenario": "You time **how long the kettle takes to boil**. You don't keep the stopwatch running while you **choose a mug** afterwards.",
+        "code": "Action()\n{\n    lr_start_transaction(\"02_Search\");\n    web_url(\"Search\", \"URL=https://shop.example.com/search?q=laptop\", LAST);\n    lr_end_transaction(\"02_Search\", LR_AUTO);   // kettle boiled: stop the stopwatch\n\n    lr_think_time(8);   // choosing a mug - outside the measured time\n\n    lr_start_transaction(\"03_Product\");\n    web_url(\"Product\", \"URL=https://shop.example.com/p/55\", LAST);\n    lr_end_transaction(\"03_Product\", LR_AUTO);\n    return 0;\n}",
+        "why": "Each transaction stops before `lr_think_time(8)`, so Search reports about 1 s, not 9 s — the pause is the mug choice, not the boil."
       }
     ],
     "context": [
@@ -354,6 +414,26 @@
         "why": "Think time recreates real users' pauses, keeping the load pattern close to production."
       }
     ],
+    "examples": [
+      {
+        "title": "Reading the labels",
+        "scenario": "In a shop, customers don't grab items non-stop. They **pick something up, read the label, think** — and only then move on.",
+        "code": "Action()\n{\n    web_url(\"Category\", \"URL=https://shop.example.com/c/coffee\", LAST);\n    lr_think_time(5);    // looks along the shelf\n\n    web_url(\"Product\", \"URL=https://shop.example.com/p/arabica-1kg\", LAST);\n    lr_think_time(12);   // reads the label and thinks\n\n    web_url(\"AddToCart\", \"URL=https://shop.example.com/cart/add?sku=ARB1\", LAST);\n    return 0;\n}",
+        "why": "Each `lr_think_time` is the customer pausing at the shelf, so every Vuser sends requests at a human pace, like real shoppers."
+      },
+      {
+        "title": "A bus timetable",
+        "scenario": "A bus leaves **every 10 minutes**, whatever the traffic. So the number of buses **per hour is fixed**, even if one trip is quicker than another.",
+        "detail": "Goal: 300 orders per minute. One iteration = one order.\n1. Run-time Settings → Pacing: start a new iteration every 60 s (the timetable)\n2. 300 Vusers × 1 order per 60 s = 300 orders per minute\n3. An iteration that takes 25 s waits 35 s before the next one starts\n4. If iterations start taking 70 s, the timetable slips and the rate drops — so check iteration time stays below the pacing.",
+        "why": "Pacing is the timetable: iterations start at fixed intervals, so the order rate stays at 300 a minute however fast each trip runs."
+      },
+      {
+        "title": "A finger stuck on the button",
+        "scenario": "Twenty people each **pressing a lift button nonstop** is not twenty people using a lift. It's a **stuck finger**, and the lift behaves nothing like a normal day.",
+        "detail": "Same script, 20 Vusers:\n1. Think time ignored → each Vuser fires the next request the moment the last returns → about 400 requests/s (the stuck finger)\n2. Think time of about 10 s per page, like real users → about 2 requests/s\n3. To reach a realistic 400 requests/s you'd need about 4,000 Vusers\nResults from step 1 said \"20 users break the site\" — but no real 20 users behave that way.",
+        "why": "Without think time each Vuser is a stuck finger. With it, each sends far fewer requests, so you need more Vusers for the same realistic load."
+      }
+    ],
     "context": [
       {
         "term": "Think time vs pacing",
@@ -433,6 +513,26 @@
         ],
         "correct": 2,
         "why": "`lr_output_message` and `lr_log_message` write messages to help you debug a script."
+      }
+    ],
+    "examples": [
+      {
+        "title": "An empty plate",
+        "scenario": "The waiter says **\"here's your order\"** and puts down **an empty plate**. Something arrived — but it's not what you asked for.",
+        "code": "Action()\n{\n    // Check the plate: the page must say the item was added\n    web_reg_find(\"Text=Added to your basket\", LAST);\n\n    // Server answers 200 OK even when the page says \"Out of stock\"\n    web_url(\"AddToBasket\", \"URL=https://shop.example.com/basket/add?sku=SKU-55\", LAST);\n    // Error: \"Added to your basket\" not found -> step fails (empty plate)\n    return 0;\n}",
+        "why": "HTTP 200 is the waiter saying \"here's your order\". `web_reg_find` looks at the plate itself and fails the step when the right text isn't there."
+      },
+      {
+        "title": "Counting tins on the shelf",
+        "scenario": "A shelf-stacker doesn't just check **the shelf exists** — they **count the tins** on it, because a shelf with only one tin needs restocking.",
+        "code": "Action()\n{\n    int tins;\n    // Count the results instead of failing on the first miss\n    web_reg_find(\"Text=class=\\\"result\\\"\", \"SaveCount=ResultCount\", LAST);\n    web_url(\"Search\", \"URL=https://shop.example.com/search?q=soup\", LAST);\n\n    tins = atoi(lr_eval_string(\"{ResultCount}\"));\n    if (tins < 10)\n        lr_error_message(\"Only %d soup results, expected 10+\", tins);\n    // Only 3 soup results, expected 10+\n    return 0;\n}",
+        "why": "`SaveCount` counts the tins: it stores how many results matched, and your own `if` decides whether that count is enough."
+      },
+      {
+        "title": "Failing the pre-flight check",
+        "scenario": "A pilot who **fails the pre-flight check** doesn't take off and hope. They **stop** and report the one real problem.",
+        "code": "Action()\n{\n    int welcome;\n    web_reg_find(\"Text=Welcome back\", \"SaveCount=WelcomeCount\", LAST);\n    web_submit_data(\"Login\", \"Action=https://air.example.com/login\", \"Method=POST\",\n        ITEMDATA, \"Name=user\", \"Value={Username}\", ENDITEM, LAST);\n\n    welcome = atoi(lr_eval_string(\"{WelcomeCount}\"));\n    if (welcome == 0) {\n        // Pre-flight failed: report it and don't take off\n        lr_error_message(\"Login failed for %s\", lr_eval_string(\"{Username}\"));\n        lr_exit(LR_EXIT_ITERATION_AND_CONTINUE, LR_FAIL);\n    }\n    web_url(\"Bookings\", \"URL=https://air.example.com/bookings\", LAST);\n    return 0;\n}",
+        "why": "The text check is the pre-flight check. When it fails, `lr_error_message` reports the real cause and `lr_exit` stops this iteration before misleading errors pile up."
       }
     ],
     "context": [

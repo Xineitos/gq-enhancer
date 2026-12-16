@@ -95,6 +95,26 @@
         "why": "Real or realistic dependencies reveal problems, such as a rejected query or a different date format, that mocks can't."
       }
     ],
+    "examples": [
+      {
+        "title": "Childproofing in one afternoon",
+        "scenario": "You have **one afternoon to childproof a house**. You **cover the sockets and gate the stairs** before worrying about **the towel cupboard**.",
+        "detail": "A food-delivery platform has 14 service connections and time to test about five (one afternoon). They rank by cost of failure:\n1. Orders to payment provider: lost money. First (the sockets).\n2. Orders to restaurant tablets: food not cooked. Second (the stairs).\n3. Rider app to location service: late deliveries. Third.\n4. Reviews to email: harmless. Later (the towel cupboard).\nWeek one found refunds over £100 rejected by the payment sandbox.",
+        "why": "The sockets and stairs are the connections where failure costs most. You can't test every combination, so start there."
+      },
+      {
+        "title": "Parking between cardboard boxes",
+        "scenario": "You practise **parallel parking between cardboard boxes** that **slide away when you bump them**. **Real cars won't be so forgiving**.",
+        "detail": "A clinic's booking API was tested against a mock database that accepted any query (the sliding boxes).\n1. The mock returned success for every save, as programmed.\n2. The real database (real cars) limited patient names to 50 characters.\n3. A patient with a long double-barrelled name couldn't book.\n4. Tests now use a real database in a container, with realistic names.\nThe next run caught a similar limit on addresses.",
+        "why": "The cardboard boxes are a mock that forgives everything; real cars are the real database. Realistic dependencies reveal rules a mock never will."
+      },
+      {
+        "title": "A cardboard sofa",
+        "scenario": "Before delivery day you **carry a cardboard cut-out the exact size of the new sofa** through **your doorway**.",
+        "detail": "A payroll system sends salary files to a bank. The bank provides a sandbox that behaves like its real system (the exact-size cut-out).\n1. Integration tests send a sample file to the sandbox.\n2. It's rejected: the bank expects DDMMYYYY, the file uses YYYY-MM-DD (doesn't fit the doorway).\n3. Fixed in a day, a month before go-live.\nAgainst their own fake bank, the first real payday would have failed.",
+        "why": "The exact-size cut-out is the partner's realistic sandbox. Testing with it finds format mismatches before real money (the real sofa) moves."
+      }
+    ],
     "context": [
       {
         "term": "Integration test",
@@ -174,6 +194,26 @@
         ],
         "correct": 2,
         "why": "API tests should check error cases too, making sure invalid input gets the right error response."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Tickets straight to the kitchen",
+        "scenario": "You check a kitchen by **sending order tickets straight in**, including **ones for dishes not on the menu**, without waiting for waiters and diners.",
+        "code": "# API tests: pizza order API (tickets straight to the kitchen)\nPOST /orders {items:[margherita], address:valid}\n  -> 201 Created, orderId returned   PASS\nPOST /orders {items:[]}    (an empty ticket)\n  -> 400 \"Order has no items\"        PASS\nPOST /orders {address:outside area}  (not on the menu)\n  -> 422 \"We don't deliver there\"    PASS\nPOST /orders (no login token)\n  -> 401 Unauthorized                PASS\n# 4 tests, 0.8 seconds",
+        "why": "Each ticket is a request sent straight to the backend, skipping the app (waiters). Fast checks, including the bad tickets: the error cases."
+      },
+      {
+        "title": "A mystery shopper",
+        "scenario": "A **mystery shopper** walks in, orders, pays and leaves: the only way to know **the whole visit works**, including **the door that sticks**.",
+        "detail": "A cinema chain keeps one end-to-end test for buying a ticket (the mystery shopper). It drives a real browser:\n1. Open the site and choose a film.\n2. Pick two seats.\n3. Pay with a test card.\n4. Check the confirmation page and email.\nIt takes 90 seconds, and once failed because a cookie banner covered \"Pay\" (the sticking door), which no API test could notice.",
+        "why": "The mystery shopper is the end-to-end test: slow, but the only check that the whole journey works, sticking doors and all."
+      },
+      {
+        "title": "Walking every room nightly",
+        "scenario": "You check every bulb by **walking through every room each night**, when **a quick tester at the fuse box** would cover most of it.",
+        "detail": "A retailer automated 400 end-to-end tests (walking every room). The suite takes three hours and fails randomly most nights.\n1. A redesign moves the search box; 120 tests break.\n2. People stop trusting red results.\n3. Most checks (prices, stock, validation) move to API tests that run in 6 minutes (the fuse-box tester).\n4. 15 end-to-end tests stay for key journeys.\nFailures become rare and meaningful.",
+        "why": "Walking every room is a big end-to-end suite: slow and brittle. The fuse-box tester is fast API tests, with a few end-to-end walks kept for key journeys."
       }
     ],
     "context": [
@@ -263,6 +303,26 @@
       }
     ],
     "watchOut": "Tests that share and change the same data pass or fail depending on run order.",
+    "examples": [
+      {
+        "title": "Two bakers, one bowl",
+        "scenario": "Two bakers **share one bowl of dough**. Whether your loaf works depends on **whether the other baker took half first**.",
+        "detail": "Two bank-app tests both use \"Test User 1\" (one bowl). One closes the account; the other checks its balance.\n1. One order: both pass.\n2. The other order: the balance test fails, the account already closed (half the dough gone).\n3. The failure isn't about the code, so people start ignoring failures.\n4. Fix: each test creates its own customer and removes it after (a bowl each).\nResults are the same in any order.",
+        "why": "The shared bowl is shared test data. Giving each test its own makes results repeatable, so a failure really means something."
+      },
+      {
+        "title": "Does the door still open?",
+        "scenario": "You **move a bookshelf** to fit a new desk, then **check the door still opens fully**.",
+        "detail": "A developer changes price rounding for a new currency, the yen (moving the bookshelf).\n1. Yen prices look right.\n2. The regression suite re-runs 180 existing tests (checking the door).\n3. Three fail: euro prices now round to whole numbers, so €49.99 shows as €50.\n4. Fixed before merging.\nThe change looked unrelated to euros, but shared the rounding code.",
+        "why": "The bookshelf is the change; the door is existing behaviour. Regression testing re-checks it, because a change often breaks something that looks unrelated."
+      },
+      {
+        "title": "Setting up a board game",
+        "scenario": "You **set up a board game the same way before every game**. Each game **starts from a known position**, so results can be compared.",
+        "code": "# Test data set: rent-tests v3 (set up fresh before each run)\nT01  single tenant, 1-bed flat       rent £420\nT02  couple, 2-bed house, benefits   rent £510\nT03  tenant in arrears £1,200        rent £395\nT04  new tenancy starting mid-month  rent £210 (part)\nT05  tenancy ended last month        no rent due",
+        "why": "Setting up the board is reloading this known data before every run; each tenant is a deliberate piece placed to test one rent case."
+      }
+    ],
     "context": [
       {
         "term": "Test data",
@@ -345,6 +405,26 @@
       }
     ],
     "watchOut": "Treating 90% coverage as proof of quality — tests can run code without checking the result is right.",
+    "examples": [
+      {
+        "title": "Ticking homework unread",
+        "scenario": "A teacher **ticks every homework as \"handed in\"** **without reading it**: 100% submitted, and **no idea whether any answer is right**.",
+        "detail": "A payroll team reports 92% code coverage (100% handed in). Then a tax bug reaches payslips.\n1. The tax function was \"covered\": a test called it.\n2. The test never checked the result, only that nothing crashed (not reading it).\n3. A wrong tax band shipped; the test still passed.\n4. Tests now assert real results: \"£30,000 salary gives £3,486 tax\".\nCoverage dipped slightly; real checks went up a lot.",
+        "why": "\"Handed in\" is coverage: code that ran. Reading the answers is assertions. High coverage can hide tests that never check anything."
+      },
+      {
+        "title": "Garage pipe or invitations?",
+        "scenario": "A **cracked pipe in the garage** versus **a typo on wedding invitations being posted today**: the bigger problem waits, **the invitations get fixed first**.",
+        "detail": "Release morning for a supermarket app; time to fix one defect.\n1. Defect A (the garage pipe): the app crashes exporting a 3-year order history. High severity, but a handful of users a month. Low priority.\n2. Defect B (the invitation typo): the home banner says \"Chirstmas deliveries\". Low severity, seen by every customer today. High priority.\nB is fixed first; A goes in the next sprint.",
+        "why": "The pipe does more damage (severity); the invitations are more urgent (priority). They often differ, and priority decides what's fixed first."
+      },
+      {
+        "title": "No eggs on the list",
+        "scenario": "You **check your shopping list against the recipe** and notice **nothing on it covers the eggs**, before you start baking.",
+        "detail": "A tester checks which of a loan form's 12 acceptance criteria have a test (list against recipe).\n1. She lists each criterion next to its tests.\n2. Ten have tests.\n3. Two have none (the eggs): \"save and continue later\" and \"warn if income is under £10,000\".\n4. She writes tests for both; one fails.\nCode coverage was 85%, but it couldn't show a whole requirement was untested.",
+        "why": "The recipe is the requirements and the list is the tests. Requirements coverage finds the missing eggs that code coverage can't see."
+      }
+    ],
     "context": [
       {
         "term": "Coverage percentage",
@@ -430,6 +510,26 @@
         "why": "Without tests on every change, broken code can sit in the main branch for days before anyone notices."
       }
     ],
+    "examples": [
+      {
+        "title": "A doorman at the party",
+        "scenario": "A **doorman checks each guest on arrival**: trouble is **stopped at the door** instead of being **found inside the party later**.",
+        "detail": "A developer opens a pull request on a parcel-tracking service; CI runs unit and integration tests (the doorman).\n1. 8 minutes later: one integration test fails, \"tracking number missing from response\".\n2. The PR can't merge until green (stopped at the door).\n3. She sees she renamed a field; fixed in 5 minutes.\nThe broken change never reached the main branch (the party).",
+        "why": "The doorman is the CI pipeline checking each change (guest). Problems are caught before merging, while the cause is one small, fresh change."
+      },
+      {
+        "title": "A once-a-year bank statement",
+        "scenario": "You **check your bank statement once a year**. Something's wrong, but **which of 300 transactions** caused it?",
+        "detail": "A school-meals team runs its test suite by hand before each fortnightly release (once a year).\n1. Release day: 9 tests fail.\n2. Twenty changes have merged since the last run (300 transactions).\n3. It takes a day and a half to find which broke what.\n4. The release slips.\nThe suite moves into CI on every push; failures now point at one change.",
+        "why": "The yearly statement is a suite run \"when someone remembers\". Running it on every change ties each failure to one transaction."
+      },
+      {
+        "title": "Airport security steps",
+        "scenario": "At **airport security**, every passenger goes through **the same steps in the same order**, and **nobody boards if a check fails**.",
+        "code": "# CI pipeline: online-banking API (the security lane)\npipeline:\n  on: every push and pull request   # every passenger\n  steps:                            # same order, every time\n    1. install dependencies\n    2. run unit tests\n    3. start test database + API\n    4. run integration tests\n    5. if all pass on main -> deploy to staging\n    6. run smoke tests on staging\n# Any step fails -> stop (nobody boards)",
+        "why": "Each passenger is a change and each scanner a pipeline step. The pipeline runs tests every time, and a failed check stops the release boarding."
+      }
+    ],
     "context": [
       {
         "term": "CI/CD pipeline",
@@ -512,6 +612,26 @@
       }
     ],
     "watchOut": "Assuming green technical tests mean the business is satisfied.",
+    "examples": [
+      {
+        "title": "Built to plan, no ramp",
+        "scenario": "A builder **follows the plans perfectly**, but **nobody wrote down** that the owner **needs a ramp** to the front door.",
+        "detail": "An expenses app passes all unit, integration and end-to-end tests (built to plan).\n1. The requirement said \"employees can claim mileage\".\n2. Every test checked mileage claims work.\n3. Finance needed claims over £500 to go to a second approver; that rule was never written down (the ramp).\n4. UAT is where it surfaced.\nNo technical test can check a need that isn't in the requirements.",
+        "why": "The plans are the written requirements the tests check against; the ramp is the unwritten need. UAT is where the owner points out it's missing."
+      },
+      {
+        "title": "Lights, taps, boiler",
+        "scenario": "After moving in, you **flick the lights**, **run the taps** and **fire up the boiler** **before unpacking a single box**.",
+        "detail": "Friday evening, a ticketing site deploys to production. A 3-minute smoke test runs straight after (lights, taps, boiler):\n1. Home page loads: pass.\n2. Log in: pass.\n3. Search for an event: pass.\n4. Reach the payment page: FAIL, a missing production payment key (no hot water).\n5. Rolled back within 10 minutes, before most customers notice.",
+        "why": "Flicking the lights is a smoke test: a few critical checks right after deployment, before anyone relies on the system (unpacks)."
+      },
+      {
+        "title": "From bolts to road trip",
+        "scenario": "Building a car: **check each bolt**, **then the engine**, **then the whole car on a track**, then **a road trip**, then **let the owner drive it**.",
+        "code": "# \"Schedule for later\": which layer checks what\nLayer        What it checks\nUnit         time-slot function rejects past times (a bolt)\nIntegration  order service saves the slot in the DB (engine)\nSystem       whole app: schedule, pay, see \"Upcoming\" (track)\nEnd-to-end   browser: log in, schedule for 7pm (road trip)\nRegression   existing \"order now\" still works\nUAT          owners agree slots match kitchen hours (owner)\nSmoke        after deploy: scheduling page loads",
+        "why": "Bolts, engine, track, road trip and owner map to unit, integration, system, end-to-end and UAT: each layer checks a bigger piece."
+      }
+    ],
     "context": [
       {
         "term": "Smoke test",
@@ -596,6 +716,26 @@
         ],
         "correct": 2,
         "why": "Unhappy paths check the system fails safely and clearly when things go wrong, which happy paths never test."
+      }
+    ],
+    "examples": [
+      {
+        "title": "A fire drill, stairwell blocked",
+        "scenario": "A fire drill that **doesn't only practise the normal exit**, but also **what happens when one stairwell is blocked**.",
+        "detail": "A trainee's first integration suite for a gym booking API has five tests, all successful bookings (the normal exit). The reviewer asks what happens when things go wrong. She adds (blocked stairwells):\n1. Class full: 409 \"Class is full\".\n2. Subscription expired: 403.\n3. Class already started: 422.\n4. Database unavailable: 503, nothing half-saved.\nTest 4 fails: a booking was half-saved, the bug users would have hit.",
+        "why": "The normal exit is the happy path; blocked stairwells are unsuccessful scenarios, which is where integration bugs hide."
+      },
+      {
+        "title": "Leftovers in your fridge",
+        "scenario": "A recipe **only works in your kitchen** thanks to **leftovers in the fridge**, and **fails in a friend's empty kitchen**.",
+        "detail": "The trainee's suite passes on her laptop (your kitchen).\n1. First CI run: 3 tests fail. Her laptop had data left from earlier runs (leftovers); CI starts empty (the friend's kitchen).\n2. She makes each test create its own data.\n3. CI goes green.\n4. A week later, a colleague's change breaks the \"class full\" rule; the pipeline blocks the merge.",
+        "why": "The leftovers are stale local data. Running in CI's empty kitchen proves the suite is repeatable, and then it guards every future change."
+      },
+      {
+        "title": "An alarm that names the room",
+        "scenario": "A **smoke alarm** that tells you **which room** the smoke is in and **when it started**, not just that something is burning.",
+        "code": "# CI report: label API integration suite (the alarm)\nIntegration suite: 42 tests\n  41 passed\n  1 failed:\n    create label for international parcel   (which room)\n    expected: 201 with customsForm\n    actual:   201 without customsForm\n  Commit: a3f9c2 \"simplify label payload\"  (when it started)",
+        "why": "The failing test names the room; the commit says when the smoke started. Checking response details per commit shows what broke and which change did it."
       }
     ],
     "context": [

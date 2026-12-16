@@ -90,6 +90,26 @@
         "why": "With embedded resources off, static files are not fetched, and the Cache Manager handles caching like a browser would."
       }
     ],
+    "examples": [
+      {
+        "title": "A post room that copies letters",
+        "scenario": "An office **post room** copies every letter that passes through it. Anyone who routes mail through it gets recorded, whether they send from **a desk or a phone**.",
+        "detail": "The shop's Android app talks to its own API; there's no browser to point at the proxy.\n1. Start the recorder on your laptop, port 8888 (the post room).\n2. On the phone, set the Wi-Fi proxy to the laptop's IP and port 8888 (route the mail through it).\n3. Install JMeter's root certificate on the phone.\n4. Use a debug build that trusts user certificates; newer Android apps ignore them by default.\n5. Log in, browse and order; the API calls appear in the Recording Controller.",
+        "why": "The recorder is the post room: it records whatever is routed through it. So a phone app can be recorded too, not only a desktop browser."
+      },
+      {
+        "title": "Skipping the adverts",
+        "scenario": "Copying a recipe from a **cooking show**, you write down the **cooking steps** and **skip the adverts** in between.",
+        "code": "# The cooking steps: keep only the shop's own traffic\n# URL Patterns to Include\n.*shop\\.test.*\n\n# The adverts: third-party hosts you don't own\n# URL Patterns to Exclude\n.*google-analytics\\.com.*\n.*doubleclick\\.net.*\n.*hotjar\\.com.*",
+        "why": "The shop's requests are the cooking steps; analytics and ad calls are the adverts. Include and exclude patterns keep load off systems you don't own."
+      },
+      {
+        "title": "Labelling albums as you go",
+        "scenario": "On holiday you **name each album as you take the photos** — \"Beach\", then \"Dinner\" — instead of sorting 600 photos into albums afterwards.",
+        "detail": "A five-step journey records as 60 requests in one long list unless you group them:\n1. Set the recorder's Grouping to \"Put each group in a new transaction controller\".\n2. Before each step, type its name, such as 02_Search, in the recorder's floating window (name the album).\n3. Click through that step in the browser (take the photos).\n4. Pause a few seconds before the next step.\nThe Recording Controller ends up with one Transaction Controller per step.",
+        "why": "Each Transaction Controller is an album and each request a photo. Naming steps while recording saves sorting dozens of requests by hand."
+      }
+    ],
     "context": [
       {
         "term": "Proxy",
@@ -182,6 +202,26 @@
       }
     ],
     "watchOut": "Disable View Results Tree before a real run. Listeners use up memory and CPU and distort the results.",
+    "examples": [
+      {
+        "title": "Setting the slow cooker",
+        "scenario": "You set the **slow cooker** before bed. It runs **with nobody watching**, and dinner is ready in the morning.",
+        "code": "# Set it before bed: no screen, keeps running after you log out\nnohup jmeter -n -t checkout.jmx \\\n  -l night-$(date +%F).jtl \\\n  -e -o report-$(date +%F)/ > run.log 2>&1 &\n\n# Dinner is ready: next morning open report-2026-12-16/index.html",
+        "why": "Non-GUI mode with `nohup` is the slow cooker: the test runs unattended on a headless server, and a dated report is waiting in the morning."
+      },
+      {
+        "title": "Reprinting from the memory card",
+        "scenario": "The printer jams on your holiday photos. You **reprint from the memory card** instead of going back to the beach to retake them.",
+        "code": "# The printer jams: report/ already has files\njmeter -n -t plan.jmx -l results.jtl -e -o report/\n\n# Reprint from the memory card (the results you already have)\njmeter -g results.jtl -o report-v2/\n\n# Or clear the old prints first: -f deletes old results and report\njmeter -n -t plan.jmx -l results.jtl -f -e -o report/",
+        "why": "`results.jtl` is the memory card and the dashboard is the prints. `-g` rebuilds the report without rerunning an hour-long test."
+      },
+      {
+        "title": "A juggling timekeeper",
+        "scenario": "A timekeeper **juggles** while timing a race. The times come out slow — but it's the **timekeeper** who's slow, not the runner.",
+        "detail": "A tester ran 200 users from the GUI with View Results Tree open (the juggling) and reported slow checkout.\n1. GUI run: checkout p95 2.8 s; generator CPU at 100%.\n2. CLI run, View Results Tree disabled: checkout p95 0.9 s; generator CPU at 40%.\n3. Server CPU was about 55% in both runs (the runner didn't change).\nThe extra 1.9 s came from the overloaded load generator, not the server.",
+        "why": "JMeter is the timekeeper and the server is the runner. CLI mode stops the juggling, so the 0.9 s really describes the server."
+      }
+    ],
     "context": [
       {
         "term": "CLI (command line)",
@@ -262,6 +302,26 @@
         "why": "This setting sizes the load generator itself, not anything on the system under test."
       }
     ],
+    "examples": [
+      {
+        "title": "A waiter's small tray",
+        "scenario": "A waiter with a tray for **10 plates** tries to carry **30**. A **bigger tray** solves it, not a better kitchen.",
+        "code": "# The tray was too small: 1,500 threads → OutOfMemoryError: Java heap space\n# A bigger tray for this run (Linux / macOS)\nexport HEAP=\"-Xms2g -Xmx6g\"\njmeter -n -t big.jmx -l big.jtl\n\n# Windows\nset HEAP=-Xms2g -Xmx6g\njmeter.bat -n -t big.jmx -l big.jtl",
+        "why": "The heap is the tray and the 1,500 threads are the plates. Raising `-Xmx` lets JMeter carry them all, without changing the server (the kitchen)."
+      },
+      {
+        "title": "Packing the car boot",
+        "scenario": "When packing a car, you fill **the boot**, but leave room for **the driver and passengers** — or nobody can get in.",
+        "detail": "The load generator VM has 8 GB of RAM:\n1. Leave about 2 GB for the operating system and JVM overhead outside the heap (the driver).\n2. Thread stacks also live outside the heap: 1,000 threads need several hundred MB more (the passengers).\n3. That leaves about 5 GB for the heap (the boot): `-Xms5g -Xmx5g`.\n4. Setting `-Xms` equal to `-Xmx` stops the heap resizing during the test.",
+        "why": "The heap is the boot; the OS and thread stacks are the people. Sizing it to the machine avoids pushing the operating system into swapping."
+      },
+      {
+        "title": "An official ties a shoelace",
+        "scenario": "A race official **stops the stopwatch to tie a shoelace**. Every runner's time looks **3 seconds slower at the same moment**.",
+        "code": "# Watch the official: log JMeter's own garbage collection\nJVM_ARGS=\"-Xlog:gc*:file=jmeter-gc.log\" \\\n  jmeter -n -t plan.jmx -l run.jtl\n\n# jmeter-gc.log: the shoelace, 3 seconds of stopped watch\n# [612.4s] Pause Full (G1 Compaction Pause) 3790M->3610M(4096M) 3012.5ms",
+        "why": "The 3,012 ms full GC pause is the shoelace. It delays every request in flight at once, proving the spikes came from JMeter, not the servers."
+      }
+    ],
     "context": [
       {
         "term": "Heap (`-Xms` / `-Xmx`)",
@@ -336,6 +396,26 @@
         ],
         "correct": 1,
         "why": "View Results Tree holds every response in memory. Turning it off and writing a JTL keeps memory use low for the whole run."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Receipts in your pockets",
+        "scenario": "During an **8-hour shift**, you keep **every customer's receipt** in your pockets. By mid-shift your pockets burst.",
+        "detail": "An 8-hour soak at 50 requests a second dies at hour 3; View Results Tree was left enabled.\n1. Planned samples: 50 × 3,600 × 8 = 1,440,000.\n2. View Results Tree keeps every request and response in memory (the receipts).\n3. At about 3 KB each, 1,440,000 samples would need over 4 GB.\n4. The 4 GB heap (the pockets) fills at about hour 3 and JMeter throws OutOfMemoryError.\nWriting a JTL to disk instead uses almost no heap.",
+        "why": "The samples are the receipts and the heap is your pockets. Leaving heavy listeners out means a long test is limited by the server, not JMeter's memory."
+      },
+      {
+        "title": "The live scoreboard",
+        "scenario": "A football **scoreboard** shows the score **as it changes**, instead of handing out a match report at the final whistle.",
+        "code": "# The scoreboard feed: small numbers sent live to InfluxDB\nBackend Listener implementation:\n  org.apache.jmeter.visualizers.backend.influxdb.InfluxdbBackendListenerClient\n\ninfluxdbUrl:   http://influx:8086/write?db=jmeter\napplication:   shop\nmeasurement:   jmeter\nsummaryOnly:   false\npercentiles:   90;95;99",
+        "why": "Grafana is the scoreboard and the HTML report is the match report. The Backend Listener streams small aggregates, not every sample, so watching live costs little."
+      },
+      {
+        "title": "A logbook, not a video",
+        "scenario": "You keep a **logbook** of journey times and distances instead of **a video of every trip**, so it all fits on one shelf.",
+        "code": "# The logbook: times and status only, no video of each response\njmeter.save.saveservice.output_format=csv\njmeter.save.saveservice.response_data=false\njmeter.save.saveservice.response_data.on_error=false\njmeter.save.saveservice.samplerData=false\njmeter.save.saveservice.requestHeaders=false\njmeter.save.saveservice.responseHeaders=false",
+        "why": "Response bodies are the video that made a 9 GB JTL. A CSV with timings and status is the logbook: small, and still all the dashboard needs."
       }
     ],
     "context": [
@@ -417,6 +497,26 @@
         ],
         "correct": 2,
         "why": "The lab asks for the 95th percentile and error percentage per transaction, the core KPIs from the dashboard."
+      }
+    ],
+    "examples": [
+      {
+        "title": "The name on the parcel",
+        "scenario": "When a box arrives, you check **the name on the label**, not just that a box arrived. It might be someone else's parcel.",
+        "code": "# The name on each label: text only the right page contains\n01_Home     contains  OWASP Juice Shop\n02_Search   contains  \"status\":\"success\"\n03_Product  contains  \"name\":\"Apple Juice (1000ml)\"",
+        "why": "An HTTP 200 is a box arriving; the asserted text is the name on the label. It catches error pages that still return 200."
+      },
+      {
+        "title": "A fussy spell checker",
+        "scenario": "A spell checker rejects \"**london**\" because it expects \"**London**\". The word is there, just with different capitals.",
+        "detail": "With 1 user, 03_Product is red, yet the body clearly shows the product:\n1. The assertion looks for `apple juice`.\n2. The response contains `Apple Juice`.\n3. Response Assertion \"Contains\" is case-sensitive unless \"Ignore case\" is ticked (the fussy checker).\n4. Fix the text or tick Ignore case, rerun with 1 user, and it turns green.\nFinding this at 1 user beats thousands of false errors at 20.",
+        "why": "The assertion is the spell checker and the capitals are the only difference. Debugging with 1 user makes that easy to see before load multiplies it."
+      },
+      {
+        "title": "A school report",
+        "scenario": "A **school report** gives **a mark per subject**, so you see which subject needs work instead of one overall grade.",
+        "code": "# The report card: one row (subject) per transaction\nTransaction  Samples  Error %  p95 (ms)\n01_Home      488      0.00     240\n02_Search    487      0.00     180\n03_Product   485      0.41     310\n\n# The subject to work on: 0.41% of 485 = 2 failed product samples",
+        "why": "Each transaction is a subject and p95 and error % are its marks. Reading them per row shows 03_Product needs attention."
       }
     ],
     "context": [
@@ -502,6 +602,26 @@
         ],
         "correct": 0,
         "why": "Real tests run in CLI mode with no heavy listeners. Results go to a JTL file and the HTML dashboard is built from it."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Describing houses brick by brick",
+        "scenario": "Asked to describe **three houses**, you list **every brick**. You only needed the rooms.",
+        "detail": "\"You recorded 3 pages and got 300 samplers. What went wrong?\" Example answer:\n1. \"Every image, CSS, JS and font file was recorded as its own sampler\" (the bricks).\n2. \"I'd add exclude patterns for static files, so only about 3 to 10 real requests remain\" (the rooms).\n3. \"If static files matter, I'd use embedded resources with a Cache Manager, because browsers mostly serve them from cache.\"",
+        "why": "Static files are the bricks and real page requests the rooms. Giving both fixes shows you know why static files distort load."
+      },
+      {
+        "title": "A commentating judge",
+        "scenario": "A race judge **commentates on TV** while timing the race. They fall behind, and the runners' times look **slower than they were**.",
+        "detail": "\"Why must real tests run in non-GUI mode?\" Example answer:\n1. \"The GUI redraws tables and graphs, and listeners like View Results Tree keep every response in memory\" (the commentating).\n2. \"On one project, a GUI run at 300 users hit 100% CPU on the generator and doubled the reported p95.\"\n3. \"In CLI mode with a JTL only, the generator stayed under 50% and the numbers matched the server metrics.\"",
+        "why": "JMeter's GUI is the commentating judge. Your before-and-after numbers show the tool can distort its own results."
+      },
+      {
+        "title": "The photo booth strip",
+        "scenario": "A **photo booth** prints your strip **as you leave**, and the shop pins it on the board for everyone to see.",
+        "code": "# The booth: prints the dashboard as the test ends\njmeter -n -t api.jmx -l results.jtl -e -o report/\n\n# -e  print the HTML dashboard when the test ends (the strip)\n# -o  put it in report/ (must be empty or new)\n# Pinned on the board: CI saves report/ as a build artifact,\n# so anyone can open report/index.html from the build page",
+        "why": "`-e` prints the strip when the run ends and `-o` says where; the CI artifact is the board. It shows you've used it in a real pipeline."
       }
     ],
     "context": [

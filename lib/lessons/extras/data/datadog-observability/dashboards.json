@@ -96,6 +96,26 @@
       }
     ],
     "watchOut": "Mixing on-call, team lead and executive widgets on one dashboard produces clutter, so nobody can quickly find the part meant for them.",
+    "examples": [
+      {
+        "title": "The car dashboard",
+        "scenario": "A car dashboard puts **speed and warning lights** right in front of the driver. The **detailed trip computer** is one menu deeper — and there's no fuel-price chart for the accountant.",
+        "detail": "1. The driver: on-call engineers, the one audience.\n2. Row 1, the speedometer: request rate, error %, p95 latency, SLO status as big numbers.\n3. Row 2, the warning lights' history: the same as timeseries with deploy overlays.\n4. Row 3, the trip computer: errors and latency by endpoint.\n5. Row 4: hosts, JVM, database.\n6. Revenue charts go on the team lead's board.",
+        "why": "Row 1 is the speedometer: healthy or not in five seconds. Lower rows are the trip computer. One audience keeps clutter out."
+      },
+      {
+        "title": "One remote, many channels",
+        "scenario": "One **TV remote** with a **channel button** beats a separate remote for every channel. Same screen; you just switch what it shows.",
+        "code": "# The channel buttons: template variables $env and $service\nsum:trace.http.request.hits{$env,$service}.as_rate()\nsum:trace.http.request.errors{$env,$service}.as_count()\np95:trace.http.request{$env,$service}\n\n# Press service:payment-service, env:prod\n# -> every widget switches channel\n# Before: 40 hand-edited copies (40 remotes)",
+        "why": "`$env` and `$service` are the channel buttons. One maintained dashboard serves every service, so a fix is made once instead of forty times."
+      },
+      {
+        "title": "Green and red on the thermometer",
+        "scenario": "A thermometer with **\"normal\" in green** and **\"fever\" in red** needs no medical training to read. You just look where the line is.",
+        "detail": "1. A new on-call engineer sees p95 at 280 ms and isn't sure whether to worry.\n2. The green band: a Notes widget says \"Healthy = p95 < 300 ms, errors < 1%. Runbook: link\".\n3. A deploy overlay shows a release 3 minutes ago.\n4. 280 ms is in the green, but climbing since the deploy.\n5. They watch and ping the deploying team rather than paging everyone.",
+        "why": "The Notes widget is the green and red marking; the deploy overlay adds what changed. Together they let anyone read the graph without tribal knowledge."
+      }
+    ],
     "context": [
       {
         "term": "Golden signals",
@@ -187,6 +207,26 @@
         "why": "The SLO widget shows status and error budget left, which is what an executive needs."
       }
     ],
+    "examples": [
+      {
+        "title": "The league table",
+        "scenario": "A football **league table** skips every match result and just shows **who's top and who's bottom**.",
+        "code": "# Top list widget: the league table of endpoints\ntop(avg:trace.http.request.duration{service:shop-api} by {resource_name}, 10, 'mean', 'desc')\n\n# Bottom of the league (slowest first):\n# GET /search          1.9 s\n# POST /checkout       1.2 s\n# GET /orders/history  0.9 s",
+        "why": "The top list is the league table: ten endpoints ranked, instead of a timeseries with 80 lines you'd have to compare by eye."
+      },
+      {
+        "title": "Half scored 100",
+        "scenario": "A class average of **50%** could mean everyone scored 50 — or **half scored 100 and half scored 0**. Only the **spread of marks** tells you which.",
+        "detail": "1. Product page average: a steady 400 ms; some users say instant, others slow.\n2. A heatmap of request duration (the spread of marks) shows two bands.\n3. Band A, the 100s: ~40 ms, cache hits.\n4. Band B, the 0s: ~900 ms, cache misses hitting the database.\n5. The 400 ms average describes nobody.\n6. Warm the cache for popular products; band B shrinks.",
+        "why": "The average is the class average; the heatmap is the spread of marks. It reveals two groups of requests that the single number hides."
+      },
+      {
+        "title": "A traffic light",
+        "scenario": "Nobody reads the details of a **traffic light** from across the road. They just see **green or red**.",
+        "code": "# Query value widget for the office wall screen\nsum:trace.http.request.errors{service:checkout,env:prod}.as_count() /\nsum:trace.http.request.hits{service:checkout,env:prod}.as_count() * 100\n\n# The traffic light (conditional format):\n#   < 1  green | 1-5  yellow | > 5  red\n# Shows: 0.4 %  (green)",
+        "why": "A query value with colour rules is the traffic light: one key number, readable from across the room as green, yellow or red."
+      }
+    ],
     "context": [
       {
         "term": "Query value and top list",
@@ -270,6 +310,26 @@
         ],
         "correct": 0,
         "why": "Bits AI is only available where your plan includes it."
+      }
+    ],
+    "examples": [
+      {
+        "title": "The spare-room smoke detector",
+        "scenario": "A **smoke detector in the spare room** nobody uses still goes off. It doesn't need you to **remember the room exists**.",
+        "detail": "1. The spare room: `POST /export`, rarely used, no alert on it.\n2. 14:10 — its p95 jumps from 2 s to 21 s.\n3. 14:25 — Watchdog shows a story: latency anomaly on `shop-api`, resource `POST /export`.\n4. It links the affected traces: a new query without an index.\n5. Nobody configured anything for this.",
+        "why": "Watchdog is the smoke detector already in every room: it learns normal behaviour everywhere and flags the endpoint nobody wrote an alert for."
+      },
+      {
+        "title": "Asking the concierge",
+        "scenario": "In a strange city at night, you ask the **hotel concierge** \"where's the nearest pharmacy?\" instead of studying the map yourself. Then you **walk there and check**.",
+        "detail": "1. Paged at 3 a.m., you can't remember the payment service's metric names.\n2. Ask Bits AI: \"Which services had the most errors in the last hour?\"\n3. It answers: `payment-service`, 3.2% errors, mostly `BankTimeoutException`.\n4. Walk there: open the linked service page and investigate as normal.\n5. Only where your plan includes it.",
+        "why": "Bits AI is the concierge: a plain-English question gets you to the right page fast, and you still check the data yourself."
+      },
+      {
+        "title": "Wrong turn, no warning light",
+        "scenario": "A car's **engine warning light** stays off when you take a **wrong turn**. The car is fine — you're just heading the wrong way.",
+        "detail": "1. A pricing change; orders fall 30%.\n2. Latency and errors are normal, so Watchdog stays quiet — the engine is fine.\n3. The business dashboard's `shop.orders.placed` widget shows the drop — the wrong turn.\n4. A product manager spots it the same afternoon.",
+        "why": "Watchdog is the engine light: it watches technical health. Your own business dashboards show you're heading the wrong way, so AI complements them."
       }
     ],
     "context": [
@@ -356,6 +416,26 @@
         ],
         "correct": 3,
         "why": "Cloning an out-of-the-box dashboard lets you see how Datadog lays one out before you build your own."
+      }
+    ],
+    "examples": [
+      {
+        "title": "A friend's tested recipe",
+        "scenario": "You **copy a friend's tried-and-tested recipe**, then add your own spice — instead of inventing a cake from scratch.",
+        "detail": "1. You need a Postgres dashboard and don't know which of 200 metrics matter.\n2. The friend's recipe: clone the out-of-the-box Postgres dashboard.\n3. It already shows connections, locks, rows fetched and replication lag.\n4. Your spice: add `shop.orders.placed`, so DB load sits next to business load.\n5. Remove the sections you don't use.",
+        "why": "The out-of-the-box dashboard is the tested recipe: it shows what experienced people watch. Cloning teaches layout and metric choice for free."
+      },
+      {
+        "title": "Changing the channel",
+        "scenario": "You **change the channel** instead of buying another TV. Same screen, a different programme.",
+        "detail": "1. An alert: payment-service is slow. \"Orders: Service Health\" is open on order-service.\n2. Change the channel: set the `service` variable to `payment-service`.\n3. Every widget — query values, timeseries, top list — redraws for payment.\n4. Row 1 shows p95 at 1.4 s; the top list shows `POST /charge` worst.\n5. Twenty seconds, no new dashboard.",
+        "why": "The `service` template variable is the channel button: the same well-designed layout instantly shows whichever service is in trouble."
+      },
+      {
+        "title": "The speed-limit sign",
+        "scenario": "A **speed-limit sign** ends the debate. Nobody argues whether 50 is too fast — it's **posted right there**.",
+        "detail": "1. Two engineers argue whether a 350 ms p95 is a problem.\n2. Agree the limit: \"Healthy = p95 < 300 ms, errors < 1%\".\n3. Post the sign: a Notes widget at the top of the dashboard.\n4. Paint the line: a red marker at 300 ms on the p95 widget.\n5. Next week's debate takes five seconds.",
+        "why": "The Notes widget and marker line are the posted sign: healthy thresholds written on the dashboard turn opinions into a shared standard."
       }
     ],
     "context": [

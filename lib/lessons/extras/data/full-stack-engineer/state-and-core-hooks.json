@@ -141,6 +141,26 @@
       }
     ],
     "watchOut": "Calling the setter doesn't change `count` straight away — it asks React to re-render with the new value.",
+    "examples": [
+      {
+        "title": "A light switch that remembers",
+        "scenario": "The house **remembers whether the switch is on or off**, and **flipping it** changes **what you see** in the room.",
+        "code": "function PasswordField() {\n  // The house remembers the switch position\n  const [visible, setVisible] = useState(false);\n  return (<>\n    <input type={visible ? \"text\" : \"password\"} defaultValue=\"s3cret\" />\n    {/* Flipping the switch changes what you see */}\n    <button onClick={() => setVisible(!visible)}>{visible ? \"Hide\" : \"Show\"}</button>\n  </>);\n}",
+        "why": "`visible` is the remembered switch position. `setVisible` flips it, React re-renders, and the input's type — what you see — changes with it."
+      },
+      {
+        "title": "Coins in a parking meter",
+        "scenario": "You drop **three coins** in a row. The meter adds each coin **to whatever it's showing by then**, so three coins buy three times the minutes.",
+        "code": "function ParkingMeter() {\n  const [minutes, setMinutes] = useState(0);\n  function dropThreeCoins() {\n    // Each coin adds to whatever the meter shows by then\n    setMinutes((m) => m + 20);\n    setMinutes((m) => m + 20);\n    setMinutes((m) => m + 20);\n    // ✗ setMinutes(minutes + 20) three times would add only 20\n  }\n  return <button onClick={dropThreeCoins}>Minutes paid: {minutes}</button>;\n}",
+        "why": "Each `m => m + 20` is a coin added to the latest total, so one click adds 60. Using `minutes + 20` would read the same old value three times."
+      },
+      {
+        "title": "A photo of the whiteboard",
+        "scenario": "You **take a photo of the whiteboard**, then **wipe the board**. Wiping it **doesn't change the photo** you're holding.",
+        "code": "function ChatBox() {\n  const [draft, setDraft] = useState(\"See you at 6\");\n  const [sent, setSent] = useState(\"\");\n  function send() {\n    setDraft(\"\");   // wipe the board (for the next render)...\n    setSent(draft); // ...but this render's photo still shows the text\n  }\n  return (<>\n    <input value={draft} onChange={(e) => setDraft(e.target.value)} />\n    <button onClick={send}>Send</button>\n    <p>Sent: {sent}</p>\n  </>);\n}",
+        "why": "`draft` is the photo: a snapshot for this render. `setDraft(\"\")` wipes the board for the next render, so `setSent(draft)` still sends the text."
+      }
+    ],
     "context": [
       {
         "term": "State",
@@ -274,6 +294,26 @@
         "explain": "`filter` returns a new array and leaves the original alone, which is exactly why it's safe for state. You have to pass that new array to the setter."
       }
     ],
+    "examples": [
+      {
+        "title": "Reprinting a checklist",
+        "scenario": "You **reprint the checklist with one box ticked**, instead of **scribbling on the old copy** everyone is already looking at.",
+        "code": "function Checklist() {\n  const [tasks, setTasks] = useState([\n    { id: 1, text: \"Pack bag\", done: false },\n    { id: 2, text: \"Book taxi\", done: false },\n  ]);\n  // Reprint: a new list, with a new copy of the ticked item\n  const tick = (id) =>\n    setTasks(tasks.map((t) => (t.id === id ? { ...t, done: !t.done } : t)));\n  // ✗ tasks[0].done = true; setTasks(tasks) scribbles on the old copy\n  return tasks.map((t) => (\n    <p key={t.id} onClick={() => tick(t.id)}>{t.done ? \"☑\" : \"☐\"} {t.text}</p>\n  ));\n}",
+        "why": "`map` prints a new list and `{ ...t, done }` a new item. React sees a different array and re-renders; scribbling keeps the same array, which may not redraw."
+      },
+      {
+        "title": "A new address card",
+        "scenario": "When you move, the post office **issues a new card**: your **name and phone are copied over** unchanged, and only the **address** is new.",
+        "code": "function DeliveryCard() {\n  const [customer, setCustomer] = useState({ name: \"Ana\", phone: \"555-0101\", city: \"Lisbon\" });\n  // A new card: name and phone copied over, only the city changes\n  const move = () => setCustomer({ ...customer, city: \"Porto\" });\n  // ✗ customer.city = \"Porto\"; setCustomer(customer) is the same card\n  return (<>\n    <p>{customer.name} ({customer.phone}) lives in {customer.city}</p>\n    <button onClick={move}>Move to Porto</button>\n  </>);\n}",
+        "why": "`{ ...customer, city }` is the new card: every field is copied and `city` replaced. Editing the old object in place hands React the same card, so it may not redraw."
+      },
+      {
+        "title": "Photocopy before the scissors",
+        "scenario": "You **photocopy a list before rearranging it** with scissors, so the **original sheet on the noticeboard** stays as it was.",
+        "code": "function Leaderboard() {\n  const [players, setPlayers] = useState([\n    { name: \"Ana\", pts: 7 }, { name: \"Ben\", pts: 12 }, { name: \"Cy\", pts: 9 },\n  ]);\n  // Photocopy first ([...players]), then rearrange the copy\n  const rank = () => setPlayers([...players].sort((a, b) => b.pts - a.pts));\n  // ✗ players.sort(...) cuts up the noticeboard sheet itself\n  return (<>\n    <button onClick={rank}>Rank</button>\n    <ol>{players.map((p) => <li key={p.name}>{p.name}: {p.pts}</li>)}</ol>\n  </>);\n}",
+        "why": "`sort` rearranges in place, so `[...players]` makes the photocopy first. The state array is never changed, and React gets a new array to render."
+      }
+    ],
     "context": [
       {
         "term": "Reference",
@@ -397,6 +437,26 @@
         "hint": "While the function body runs, the `<h1>` hasn't been put on the page yet. When does React run code after the screen is updated?",
         "solution": "function Page() {\n  useEffect(() => {\n    console.log(\"Title: \" + document.getElementById(\"title\").textContent);\n  }, []);\n  return <h1 id=\"title\">Orders</h1>;\n}",
         "explain": "`useEffect` runs after React has rendered and updated the screen, so the element exists by then. During rendering it doesn't exist yet."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Flipping the Open sign",
+        "scenario": "A shop owner **flips the \"Open/Closed\" sign** only when the **opening status actually changes** — not every time **a customer walks in**.",
+        "code": "function Shop() {\n  const [open, setOpen] = useState(true);\n  const [customers, setCustomers] = useState(0);\n  // Flip the sign only when \"open\" changes\n  useEffect(() => {\n    document.title = open ? \"Open\" : \"Closed\";\n    console.log(\"sign flipped to\", document.title);\n  }, [open]);\n  return (<>\n    <button onClick={() => setOpen(!open)}>{open ? \"Close shop\" : \"Open shop\"}</button>\n    <button onClick={() => setCustomers(customers + 1)}>Customer walks in ({customers})</button>\n  </>);\n}",
+        "why": "The effect is flipping the sign and `[open]` says when to do it. A customer walking in re-renders the shop, but `open` didn't change, so the effect doesn't run."
+      },
+      {
+        "title": "A weather app switching city",
+        "scenario": "A weather app **re-checks the forecast when you switch city**, but **not when you merely scroll** the screen.",
+        "code": "function Weather() {\n  const [city, setCity] = useState(\"Lisbon\");\n  const [forecast, setForecast] = useState(\"…\");\n  useEffect(() => { // re-check only when the city changes\n    setForecast(\"checking…\");\n    const t = setTimeout(() => setForecast(city === \"Lisbon\" ? \"Lisbon: sunny\" : \"London: rain\"), 500);\n    return () => clearTimeout(t);\n  }, [city]);\n  return (<>\n    <select value={city} onChange={(e) => setCity(e.target.value)}>\n      <option>Lisbon</option><option>London</option>\n    </select>\n    <p>{forecast}</p>\n  </>);\n}",
+        "why": "`city` is the only thing the forecast depends on, so it's the only value in the array. Any other re-render — the scroll — leaves the effect alone."
+      },
+      {
+        "title": "Signing the guest book",
+        "scenario": "You **sign the guest book once** when you arrive at a party — **not every time you refill your glass**.",
+        "code": "function Party() {\n  const [refills, setRefills] = useState(0);\n  useEffect(() => {\n    console.log(\"Ana signed the guest book\"); // [] = once, on arrival (mount)\n  }, []);\n  useEffect(() => {\n    console.log(`Refill number ${refills}`);   // [refills] = whenever it changes\n  }, [refills]);\n  return <button onClick={() => setRefills(refills + 1)}>Refill glass ({refills})</button>;\n}",
+        "why": "An empty array means the guest book is signed once, after the first render. The second effect lists `refills`, so it runs again on every refill."
       }
     ],
     "context": [
@@ -525,6 +585,26 @@
       }
     ],
     "watchOut": "A `setInterval` with no cleanup keeps ticking after the component is gone — and a new one is added every time the effect re-runs.",
+    "examples": [
+      {
+        "title": "Sending the doorman home",
+        "scenario": "You **hire a doorman for the evening** of a party. When the party ends, you **send him home** rather than leaving him at the door forever.",
+        "code": "function Dropdown() {\n  const [open, setOpen] = useState(true);\n  useEffect(() => {\n    if (!open) return;\n    const doorman = () => setOpen(false); // closes the menu on any outside click\n    document.addEventListener(\"click\", doorman);                // hire him\n    return () => document.removeEventListener(\"click\", doorman); // send him home\n  }, [open]);\n  return (<div onClick={(e) => e.stopPropagation()}>\n    <button onClick={() => setOpen(!open)}>Menu</button>\n    {open && <ul><li>Profile</li><li>Log out</li></ul>}\n  </div>);\n}",
+        "why": "The click listener is the doorman, hired while the menu is open. The cleanup removes him when the menu closes or the component goes, so no leftover listeners pile up."
+      },
+      {
+        "title": "Hanging up before dialling",
+        "scenario": "You **hang up one phone call before dialling the next**, so you're **never on two calls** at once.",
+        "code": "function connect(room) {\n  console.log(`dial #${room}`);\n  return { hangUp: () => console.log(`hang up #${room}`) };\n}\nfunction ChatRoom() {\n  const [room, setRoom] = useState(\"general\");\n  useEffect(() => {\n    const call = connect(room);\n    return () => call.hangUp(); // runs before dialling the next room\n  }, [room]);\n  return <button onClick={() => setRoom(room === \"general\" ? \"random\" : \"general\")}>\n    In #{room}: switch room\n  </button>;\n}\n// Switching logs: hang up #general, then dial #random",
+        "why": "Each room is a call. When `room` changes, React runs the cleanup (hang up) from the old effect before running the new one (dial), so only one connection is ever open."
+      },
+      {
+        "title": "Cancelling an earlier courier order",
+        "scenario": "You change your mind and tell the courier **\"cancel my earlier order\"**, so the **wrong parcel never turns up after the right one**.",
+        "code": "// A slow courier: one-letter searches take the longest\nconst courier = (q) => new Promise((r) => setTimeout(() => r(`results for \"${q}\"`), q.length === 1 ? 1500 : 300));\nfunction Search() {\n  const [query, setQuery] = useState(\"\");\n  const [results, setResults] = useState(\"\");\n  useEffect(() => {\n    if (!query) return;\n    let cancelled = false;\n    courier(query).then((parcel) => { if (!cancelled) setResults(parcel); });\n    return () => { cancelled = true; }; // \"cancel my earlier order\"\n  }, [query]);\n  return (<>\n    <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder=\"Type fast…\" />\n    <p>{results}</p>\n  </>);\n}",
+        "why": "Every keystroke places an order. The cleanup marks the earlier order cancelled, so when its slow parcel arrives late it's ignored and only the latest results show."
+      }
+    ],
     "context": [
       {
         "term": "Cleanup function",
@@ -654,6 +734,26 @@
         "hint": "React matches hooks to their state by call order. A hook inside an `if` changes that order between renders.",
         "solution": "function Greeting() {\n  const [loggedIn, setLoggedIn] = useState(false);\n  const [name] = useState(\"Ana\");\n  if (loggedIn) console.log(\"Hello\", name);\n  useEffect(() => { setLoggedIn(true); }, []);\n}",
         "explain": "Hooks must run at the top level, in the same order on every render. Call the hook unconditionally and put the condition around how you use its value."
+      }
+    ],
+    "examples": [
+      {
+        "title": "A cloakroom ticket in your pocket",
+        "scenario": "You keep a **cloakroom ticket in your pocket**. You **don't display it** — you just keep it safe so you can **hand it back later**.",
+        "code": "function Stopwatch() {\n  const [secs, setSecs] = useState(0);\n  const ticket = useRef(null); // in your pocket: kept, never displayed\n  function start() {\n    if (ticket.current) return;\n    ticket.current = setInterval(() => setSecs((s) => s + 1), 1000);\n  }\n  function stop() {\n    clearInterval(ticket.current); // hand the ticket back\n    ticket.current = null;\n  }\n  return (<>\n    <p>{secs}s</p>\n    <button onClick={start}>Start</button> <button onClick={stop}>Stop</button>\n  </>);\n}",
+        "why": "The interval ID is the ticket. `useRef` keeps it across renders without showing it or causing a re-render, so `stop` can hand it back to `clearInterval`."
+      },
+      {
+        "title": "A bookmark at the last page",
+        "scenario": "You keep **a bookmark at the last page**, so you can **flip straight to it** every time **a new page is added**.",
+        "code": "function Chat() {\n  const [messages, setMessages] = useState([\"Hi!\", \"How are you?\"]);\n  const lastPage = useRef(null); // the bookmark\n  useEffect(() => {\n    lastPage.current.scrollIntoView({ block: \"nearest\" }); // flip straight to it\n  }, [messages]);\n  return (<>\n    <div style={{ height: 80, overflowY: \"auto\", border: \"1px solid #ccc\" }}>\n      {messages.map((m, i) => <p key={i}>{m}</p>)}\n      <div ref={lastPage} />\n    </div>\n    <button onClick={() => setMessages([...messages, `Message ${messages.length + 1}`])}>New message</button>\n  </>);\n}",
+        "why": "`ref={lastPage}` puts the bookmark on the last element. After each new message, the effect uses `lastPage.current` to scroll straight to it."
+      },
+      {
+        "title": "Numbered gym lockers",
+        "scenario": "At the gym you always use **lockers 1 and 2**. If you **skip locker 1 on some visits**, you end up **opening someone else's locker** for your stuff.",
+        "code": "function Profile({ user }) {\n  // ✗ if (!user) return <p>Log in</p>;  here would skip the lockers on some visits\n  const [tab, setTab] = useState(\"posts\"); // locker 1, every visit\n  const [likes, setLikes] = useState(0);   // locker 2, every visit\n  if (!user) return <p>Please log in</p>;  // ✓ return early AFTER all hooks\n  return (<>\n    <p>{user}: {tab}</p>\n    <button onClick={() => setTab(\"photos\")}>Photos</button>\n    <button onClick={() => setLikes(likes + 1)}>Likes {likes}</button>\n  </>);\n}\nfunction App() { return <Profile user=\"Ana\" />; }",
+        "why": "React finds each hook's state by its locker number — the call order. An early return before the hooks skips lockers on some renders, so the order breaks."
       }
     ],
     "context": [
@@ -786,6 +886,26 @@
       }
     ],
     "watchOut": "Don't just delete values from the dependency array to stop a loop — the effect then works with old values. Fix what the effect depends on instead.",
+    "examples": [
+      {
+        "title": "An alarm that re-arms itself",
+        "scenario": "An alarm clock that, **every time you switch it off**, **sets itself to ring again** a second later — you never get any peace.",
+        "code": "function Profile() {\n  const [profile, setProfile] = useState(null);\n  // ✗ useEffect(() => { setProfile({...}); });  no array: re-arms forever\n  // ✓ [] switches it off once, and it stays off\n  useEffect(() => {\n    setProfile({ name: \"Ana\", city: \"Lisbon\" }); // pretend this came from the API\n  }, []);\n  if (!profile) return <p>Loading…</p>;\n  return <p>{profile.name} from {profile.city}</p>;\n}",
+        "why": "Setting state is switching the alarm off, but it causes a re-render — and an effect with no array runs after every render, re-arming it. `[]` runs it once."
+      },
+      {
+        "title": "Last week's bus timetable",
+        "scenario": "You keep reading **last week's printed bus timetable**, because **nobody handed you the new sheet** — so you keep getting the old times.",
+        "code": "function Clock() {\n  const [secs, setSecs] = useState(0);\n  useEffect(() => {\n    // ✗ setSecs(secs + 1) reads last week's sheet: secs is 0 forever, stuck at 1\n    // ✓ the updater function is always handed the current sheet\n    const id = setInterval(() => setSecs((s) => s + 1), 1000);\n    return () => clearInterval(id);\n  }, []);\n  return <p>{secs} seconds</p>;\n}",
+        "why": "The effect ran once, so it holds the first render's `secs` — the old timetable. `s => s + 1` gets the current value from React each tick."
+      },
+      {
+        "title": "A new library card every visit",
+        "scenario": "You get **a new library card each time you visit**. The details are identical, but the librarian **sees a \"new\" card** and **re-registers you** every time.",
+        "code": "function MapView() {\n  const [zoom, setZoom] = useState(10);\n  // ✗ const options = { city: \"Lisbon\" };  → a \"new\" card every render\n  const city = \"Lisbon\"; // ✓ depend on the plain value instead\n  useEffect(() => {\n    console.log(\"registering with the map server for\", city);\n  }, [city]); // same value each render: registers once\n  return <button onClick={() => setZoom(zoom + 1)}>Zoom {zoom}</button>;\n}",
+        "why": "An object made during render is a new card every time, so `[options]` would re-run the effect on each zoom. A plain string with the same value counts as unchanged."
+      }
+    ],
     "context": [
       {
         "term": "Infinite render loop",

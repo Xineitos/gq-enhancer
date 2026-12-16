@@ -100,6 +100,26 @@
         "why": "Finding the root cause uses the profiler and traces to reach the method or query responsible."
       }
     ],
+    "examples": [
+      {
+        "title": "The doctor's method",
+        "scenario": "A doctor doesn't guess. They **notice the fever**, ask **since when** and who else is ill, check **what changed**, run **the test**, then **confirm** the medicine worked.",
+        "detail": "1. Notice the fever (detect): checkout p99 alert, 450 ms → 950 ms, Monday 9:40.\n2. Since when, who (scope): only `version:3.8.0`; hosts on 3.7.2 are fine.\n3. What changed (correlate): the deploy marker at 09:12 lines up with the jump.\n4. The test (root cause): CPU profile — `TaxCalculator.round()` now uses `BigDecimal` with a huge precision.\n5. Did it work (verify): 3.8.1 ships; p99 back to 460 ms.",
+        "why": "Each step of the doctor's method is one step of the loop: detect, scope, correlate, root cause, fix and verify — from a scary graph to one method."
+      },
+      {
+        "title": "One freezing classroom",
+        "scenario": "The school's **average temperature** is a bit low. Walking round shows **one classroom** is freezing — the fix is that room's open window, not the boiler.",
+        "detail": "1. Detect: search service CPU average up to 70%; restarting everything is tempting.\n2. Scope: group by `host` — 9 hosts at 45%, one at 99% (the freezing room).\n3. Correlate: only that host shows `system.cpu.steal` climbing.\n4. Root cause: a noisy neighbour on the same physical machine — the open window, not your code (the boiler).\n5. Fix: replace the instance; the average returns to 45%.",
+        "why": "Grouping by `host` is walking round the classrooms. Scoping before digging into code found one bad machine and saved a pointless code investigation."
+      },
+      {
+        "title": "The neighbour's microwave",
+        "scenario": "Your Wi-Fi drops **every night at the same time**. Lining it up with the house next door shows their **microwave** runs exactly then.",
+        "detail": "1. Detect: order-service timeouts for 10 minutes every night at 02:00.\n2. Scope: all versions, all hosts — so not one release or machine.\n3. Correlate on one time range: DB `postgresql.locks` spikes, and a backup job logs \"VACUUM FULL started\" — the microwave.\n4. Root cause: that job locks the orders table.\n5. Fix: switch to plain `VACUUM`; the 02:00 drops stop.",
+        "why": "The backup job is the neighbour's microwave. Putting metrics and logs on one time range exposed a cause outside the service that was failing."
+      }
+    ],
     "context": [
       {
         "term": "The debugging loop",
@@ -189,6 +209,26 @@
         ],
         "correct": 1,
         "why": "The CPU profile shows methods using CPU time. Regex in a hot path is one of its typical bugs."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Re-reading the manual",
+        "scenario": "Imagine **re-reading the whole manual** every time you press a button on the washing machine, instead of **learning it once**.",
+        "code": "// CPU profile: Pattern.compile = 41% of CPU\n// Re-reading the manual on every button press (every request)\npublic boolean isValid(String email) {\n  return Pattern.compile(\"^[\\\\w.+-]+@[\\\\w-]+\\\\.[\\\\w.]+$\")\n      .matcher(email).matches();\n}\n\n// Learn it once: compile the pattern a single time\nprivate static final Pattern EMAIL = Pattern.compile(\"^[\\\\w.+-]+@[\\\\w-]+\\\\.[\\\\w.]+$\");\n\npublic boolean isValidFast(String email) {\n  return EMAIL.matcher(email).matches();\n}",
+        "why": "`Pattern.compile` on each call is re-reading the manual. The CPU profile names it as the hot method; compiling once into `EMAIL` removes the wasted work."
+      },
+      {
+        "title": "The fridge nobody empties",
+        "scenario": "In a fridge where **nobody ever throws anything out**, it fills a bit more every day — until the **door won't close**.",
+        "detail": "1. The pricing service restarts with `OutOfMemoryError` around 4 a.m. — the door won't close.\n2. `jvm.heap_memory` climbs in a straight line after every restart.\n3. Live heap profile: 1.6 GB held by `HashMap$Node` inside `PriceCache` — what's in the fridge.\n4. It adds an entry per product-and-currency pair and never removes one.\n5. Fix: a bounded cache with a size limit and expiry; heap levels off at 400 MB.",
+        "why": "`PriceCache` is the fridge nobody empties. The live heap profile shows what stays in memory, which is exactly how a leak or unbounded cache looks."
+      },
+      {
+        "title": "Waiting for the oven",
+        "scenario": "A chef is **slow but not tired**. They aren't cooking too hard — they're **waiting for the one shared oven**.",
+        "detail": "1. Reports take 8 seconds, but CPU is only 15%; the CPU profile shows nothing much.\n2. Wall-time profile: 85% of the time is in `SocketInputStream.read` under JDBC — waiting.\n3. Lock profile: threads queue on `HikariPool.getConnection` — the shared oven.\n4. The pool has 10 connections; 40 report requests wait for them.\n5. Fix: a faster query plus a bigger pool; reports drop to 2 seconds.",
+        "why": "Low CPU is the chef not tired; the connection pool is the oven. Wall-time and lock profiles show the waiting a CPU profile can't."
       }
     ],
     "context": [
@@ -285,6 +325,26 @@
       }
     ],
     "watchOut": "If the fix isn't shipped with a new `dd.version` tag, the Comparison view can't tell before from after.",
+    "examples": [
+      {
+        "title": "The smart meter's room",
+        "scenario": "The electricity bill doubles in winter. A **smart meter** shows it's the **heater in one room** using most of it.",
+        "detail": "1. Black Friday morning: the catalogue service jumps to 95% CPU — the doubled bill.\n2. Endpoint Profiling (the smart meter) ranks endpoints by CPU.\n3. `GET /search` uses 68% — the heater's room; `GET /product` 12%.\n4. Inside `/search`: `FacetBuilder.countAll()` is 52% of the endpoint's CPU.\n5. Cache facet counts for 60 seconds; CPU drops to 55%.",
+        "why": "Endpoint Profiling is the smart meter: it links CPU to the request that used it, so you fix `/search`, the room that costs most, first."
+      },
+      {
+        "title": "One key, one queue",
+        "scenario": "Two hundred shoppers queue at **one changing room**, because the attendant **holding the only key** has stopped to take a phone call.",
+        "detail": "1. A notification service stops answering health checks under load; CPU and memory look normal.\n2. Lock profile: 190 of 200 threads blocked — the queue.\n3. All wait on the `synchronized` method `TemplateRenderer.render()` — the only key.\n4. Inside, it calls a slow template store while holding the lock — the phone call.\n5. Move the slow call outside the lock; blocked threads drop to almost zero.",
+        "why": "The `synchronized` method is the single key and the slow call is the phone call. The lock profile names exactly what every thread queues for."
+      },
+      {
+        "title": "Before-and-after kitchen photos",
+        "scenario": "**Dated before-and-after photos** of a renovated kitchen, side by side, end any argument about whether it improved.",
+        "detail": "1. Your manager asks: \"Did the optimisation actually help?\"\n2. The before photo: `version:2.3.0`. The after photo: `version:2.4.0`.\n3. Comparison view, CPU, 2.3.0 vs 2.4.0.\n4. `InvoicePdf.render()`: 38% → 9% of CPU.\n5. Hosts needed at peak drop from 12 to 8.",
+        "why": "Each version tag is a dated photo. Because the fix shipped as a new `dd.version`, the Comparison view shows a before-and-after you can prove."
+      }
+    ],
     "context": [
       {
         "term": "`-Xmx256m`",

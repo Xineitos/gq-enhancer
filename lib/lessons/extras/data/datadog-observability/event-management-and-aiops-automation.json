@@ -95,6 +95,26 @@
         "why": "Deduplication merges repeats of the same alert. Correlation groups alerts that differ but belong to one problem."
       }
     ],
+    "examples": [
+      {
+        "title": "Ten calls, one burst pipe",
+        "scenario": "A pipe bursts in the street and **ten neighbours** phone the water company. The company logs **one job** — with ten callers on it — not ten jobs.",
+        "code": "# A retrying backup job reports the same failure again and again\n# Same burst pipe = same aggregation_key\ncurl -X POST \"https://api.datadoghq.com/api/v1/events\" \\\n  -H \"DD-API-KEY: $DD_API_KEY\" -H \"Content-Type: application/json\" \\\n  -d '{\"title\":\"Backup failed on db-1\",\"text\":\"disk full\",\"alert_type\":\"error\",\n       \"aggregation_key\":\"backup-db-1\",\"tags\":[\"service:backup\"]}'\n\n# Sent 10 times (ten neighbours ringing)\n# -> shown as 1 aggregated event, 10 occurrences (one job)",
+        "why": "Each retry is a neighbour's call; `aggregation_key` names the burst pipe. Identical events are deduplicated into one, so nobody works the same job ten times."
+      },
+      {
+        "title": "Fever, cough and aches",
+        "scenario": "A patient has a **fever, a cough and aching muscles**. The doctor doesn't treat three illnesses — it's **one flu**, with three symptoms.",
+        "detail": "1. 14:02: payment-service v2.3 deploys.\n2. 14:04–14:09: 40 alerts — payment errors, checkout p95, order-queue depth, synthetic test failing — the symptoms.\n3. Event Management correlates them by service, time and the deploy event.\n4. One case: \"payment-service v2.3 deploy\" — the flu — with 40 alerts inside.\n5. One person investigates; rollback clears every alert.",
+        "why": "Each different alert is a symptom and the case is the diagnosis. Correlation groups different but related alerts, unlike deduplication, which merges identical ones."
+      },
+      {
+        "title": "The family calendar",
+        "scenario": "The **family calendar on the fridge** collects the school letters, the work rota and the dentist card in **one place**, so nobody misses a clash.",
+        "detail": "1. The school letters: Datadog monitors.\n2. The work rota: CloudWatch alarms from AWS.\n3. The dentist card: a Prometheus Alertmanager alert from another team's cluster.\n4. All three land in Event Management, the fridge calendar.\n5. A CloudWatch RDS alarm and a Datadog checkout monitor at 03:10 are correlated into one case — a clash you'd miss in two tools.",
+        "why": "Event Management is the fridge calendar: alerts from Datadog and third-party tools in one place, so related ones can be correlated across sources."
+      }
+    ],
     "context": [
       {
         "term": "Deduplicate",
@@ -182,6 +202,26 @@
       }
     ],
     "watchOut": "Never send secrets, passwords or customer personal data to an external AI model — once sent, you can't take it back.",
+    "examples": [
+      {
+        "title": "Alarm, sprinkler, text",
+        "scenario": "A **smoke alarm** goes off, the **sprinkler** in that room turns on, and you get a **text** saying what happened — while you're out.",
+        "code": "# Workflow \"restart-on-heap\" (visual builder)\n# Trigger (the smoke alarm): the heap monitor fires\nTrigger:  Monitor  JVM heap > 90% (multi-alert by host)\n# Action (the sprinkler): a safe, reversible fix\nStep 1:   AWS  Reboot EC2 instance   (connection: aws-lab-reboot)\nStep 2:   Sleep 3 minutes\n# Notify (the text): tell humans what ran\nStep 3:   Slack  Post to #shop-alerts: \"Rebooted i-0a12..., heap now 41%\"\n\n# The monitor's message calls it: @workflow-restart-on-heap",
+        "why": "The monitor is the alarm (trigger), the reboot is the sprinkler (action) and the Slack post is the text, so humans know what the workflow did."
+      },
+      {
+        "title": "Plasters, not hospital trips",
+        "scenario": "A babysitter can put a **plaster on a scraped knee** without asking. For anything serious, they **phone you first** before going to hospital.",
+        "detail": "1. Plasters (safe, reversible — automate): restart a pod, reboot a lab VM, scale a service from 3 to 5 replicas.\n2. Phone the parent (destructive — human approval): delete a volume, roll back a database migration, terminate instances.\n3. The workflow pauses at an approval step in Slack until a named engineer clicks Approve.\n4. Either way, it posts what it did.",
+        "why": "Reversible fixes are plasters: easy to undo, so automate them. Destructive ones are hospital trips: the approval step is phoning the parent first."
+      },
+      {
+        "title": "Not reading out your PIN",
+        "scenario": "A helpful stranger on the phone offers to sort out your bank problem. You describe the problem — but you **never read out your PIN**.",
+        "detail": "1. An AI step analyses a payment alert using an external model.\n2. Describe the problem: alert title, error counts, failing endpoint, exception names.\n3. Never your PIN: API keys, database passwords, tokens in headers.\n4. Nor other people's details: customer emails, card numbers, addresses in log lines.\n5. Strip those fields before the AI step; once sent, they can't be taken back.",
+        "why": "The external AI is the stranger: useful, but outside your control. Send the problem's shape, never secrets or customer personal data."
+      }
+    ],
     "context": [
       {
         "term": "Trigger and action",
@@ -271,6 +311,26 @@
         ],
         "correct": 2,
         "why": "The lab adds an approval step before the self-heal runs in production, keeping a human in the loop."
+      }
+    ],
+    "examples": [
+      {
+        "title": "A key for the shed only",
+        "scenario": "You give the gardener a key that opens **only the garden shed** — not the house. If it's lost, nothing else is at risk.",
+        "code": "# The shed key: reboot only, lab-tagged instances only\nresource \"aws_iam_role_policy\" \"dd_reboot\" {\n  role = aws_iam_role.datadog_workflow.id\n  policy = jsonencode({\n    Version = \"2012-10-17\"\n    Statement = [{\n      Effect    = \"Allow\"\n      Action    = \"ec2:RebootInstances\"                            # one door\n      Resource  = \"*\"\n      Condition = { StringEquals = { \"aws:ResourceTag/env\" = \"lab\" } }  # the shed\n    }]\n  })\n}",
+        "why": "The workflow's AWS connection is the gardener's key. Least privilege means one action on lab-tagged instances only, so a mistake can't touch production."
+      },
+      {
+        "title": "The triage nurse's note",
+        "scenario": "Before the doctor arrives, a **triage nurse** writes a short note: what's wrong, since when, the **likely cause** and a **suggested next step**.",
+        "code": "# What the AI step receives (the nurse's observations)\nalert:     Order errors at 12% on prod\nlogs:      48x \"BankTimeoutException: no response in 5000 ms\"\nendpoint:  POST /checkout (92% of errors)\n\n# What it posts to #shop-alerts (the triage note)\nLikely cause: the bank API is timing out (5 s limit).\nNext step: check the bank's status page; consider failover.\n\n# The on-call engineer (the doctor) still decides",
+        "why": "The alert, logs and endpoint are the nurse's observations; the posted message is the triage note. The engineer still makes the decision."
+      },
+      {
+        "title": "Unplug the router, or ask IT",
+        "scenario": "At home, a frozen router gets **unplugged and replugged** — done. At the office, you **ask IT first**, because everyone depends on it.",
+        "code": "# .github/workflows/restart.yml: \"unplug and replug\" a deployment\non:\n  workflow_dispatch:\n    inputs:\n      deployment: { required: true }\njobs:\n  restart:\n    runs-on: ubuntu-latest\n    environment: production   # the office: a reviewer must approve\n    steps:\n      - run: kubectl rollout restart deployment/${{ inputs.deployment }}\n      - run: kubectl rollout status deployment/${{ inputs.deployment }} --timeout=180s\n\n# Datadog workflow: pods in CrashLoopBackOff -> dispatch this",
+        "why": "`kubectl rollout restart` is unplugging the router. In the lab it runs straight away; the `production` environment's approval is asking IT first."
       }
     ],
     "context": [

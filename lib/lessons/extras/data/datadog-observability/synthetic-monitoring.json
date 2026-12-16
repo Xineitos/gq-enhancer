@@ -95,6 +95,26 @@
         "why": "Browser tests drive a real Chrome through pages, just like a user clicking."
       }
     ],
+    "examples": [
+      {
+        "title": "Checking the phone book",
+        "scenario": "After you move, you **check the phone book lists your new address correctly** — before your friends try to visit and end up at the wrong door.",
+        "code": "# DNS test: is the new address listed right?\n# domain:    shop.example.com\n# assertion: A record is 203.0.113.40\n# frequency: every 5 min, 3 locations\n\n# Friday 18:05  FAIL  resolves to 203.0.113.4   (typo: missing digit)\n# Friday 18:09  PASS  after the record is fixed",
+        "why": "DNS is the phone book and the A record your listed address. The DNS test checks it directly, catching the typo before any HTTP test can reach the app."
+      },
+      {
+        "title": "Key card, then the door",
+        "scenario": "Testing a hotel check-in properly: **get the key card** at reception, then make sure **that card actually opens** your room.",
+        "code": "# Multistep API test\n# Step 1, reception: get the key card\nPOST /oauth/token        -> extract {{ token }} from $.access_token\n\n# Step 2, the room door: use that card\nGET  /flights?from=KIN&to=MIA\n     header Authorization: Bearer {{ token }}\n     assert status 200, $.results length > 0",
+        "why": "The token is the key card and the flight search the door. Chaining the steps catches a broken token step that a single-endpoint check would miss."
+      },
+      {
+        "title": "The stand blocking the till",
+        "scenario": "A shop's **till works perfectly**, but a new **display stand blocks the path** to it. Nobody can reach it to pay.",
+        "detail": "1. Marketing adds a cookie banner.\n2. The till: HTTP tests on `/cart` and `/checkout` return 200 — all green.\n3. A browser test at mobile size walks the path: home → product → add to cart → click Buy.\n4. Step 4 fails: \"element not clickable, covered by #cookie-banner\" — the display stand.\n5. The failure's screenshot shows the banner over the button.",
+        "why": "API tests check the till; the browser test walks the path like a customer, so it finds the banner blocking the Buy button."
+      }
+    ],
     "context": [
       {
         "term": "Assertion",
@@ -187,6 +207,26 @@
       }
     ],
     "watchOut": "Alerting when just one location fails causes false alarms — a network hiccup near that one location isn't your app breaking.",
+    "examples": [
+      {
+        "title": "A mystery shopper on staff",
+        "scenario": "The shop is in a **staff-only area**, so the mystery shopper has to be someone who **works inside the building**.",
+        "code": "# Hire the inside shopper: a private location worker in your network\ndocker run -d --restart always \\\n  -v $PWD/worker-config.json:/etc/datadog/synthetics-check-runner.json \\\n  datadog/synthetics-private-location-worker:latest\n\n# Then run the HTTP test on https://hr.internal/\n# from location \"office-dc\" (inside the staff-only area)",
+        "why": "The HR portal is the staff-only shop. A private location runs tests from inside your network, where public locations can't reach."
+      },
+      {
+        "title": "One friend's doorbell report",
+        "scenario": "One friend says your **doorbell doesn't work**, but **four others rang it fine**. Probably their finger, not your doorbell.",
+        "detail": "1. The test runs from 5 locations; alert rule: 2 locations failing.\n2. 04:00 — Sydney times out (a local network blip): one friend's report.\n3. The other 4 pass: four friends rang fine.\n4. Retry a minute later: Sydney passes too.\n5. No page. With an \"any 1 location\" rule, someone would have been woken for nothing.",
+        "why": "Each location is a friend ringing the bell. Requiring two failing locations ignores one friend's bad finger while still catching a broken bell."
+      },
+      {
+        "title": "How often to check the mailbox",
+        "scenario": "Checking the mailbox **every five minutes** is thorough but exhausting. For most post, **a few times a day** is plenty.",
+        "detail": "1. Requested: 10 browser tests × every minute × 5 locations ≈ 2,160,000 runs a month.\n2. The important post: checkout flow every 5 min from 3 locations ≈ 26,000 runs.\n3. Everything else: the other 9 pages every 30 min from 2 locations ≈ 26,000 runs.\n4. About 52,000 runs — roughly 40 times fewer.",
+        "why": "Each run is a trip to the mailbox and you pay per run. Matching frequency and locations to how critical each path is keeps the bill sensible."
+      }
+    ],
     "context": [
       {
         "term": "Private location",
@@ -278,6 +318,26 @@
       }
     ],
     "watchOut": "Tests left running after the lab keep costing money — pause or delete them.",
+    "examples": [
+      {
+        "title": "Passport expiry reminder",
+        "scenario": "A **calendar reminder** about your passport expiry arrives **a month before** the trip — not at the airport check-in desk.",
+        "detail": "1. `api-old.example.com` still serves big customers; nobody remembers who renews its certificate.\n2. The reminder: an SSL test alerting when under 30 days remain.\n3. Day −30: the alert reaches the platform team's Slack.\n4. The certificate wasn't on auto-renew; they renew it.\n5. Day 0 passes quietly — no airport-desk surprise.",
+        "why": "The certificate is the passport and the SSL test the calendar reminder, turning a weekend outage into a routine ticket."
+      },
+      {
+        "title": "The coat-check ticket",
+        "scenario": "At a coat-check, you hand in your coat and get a **numbered ticket**. The real test is whether **that number** gets your coat back.",
+        "code": "# Step 1: hand in the coat, get the ticket number\nPOST /tickets  {\"subject\":\"synthetic check\"}\n  extract variable TICKET_ID from $.id\n\n# Step 2: hand back the ticket, get the same coat\nGET /tickets/{{ TICKET_ID }}\n  assert status 200\n  assert $.subject == \"synthetic check\"",
+        "why": "`TICKET_ID` is the numbered ticket. Extracting it in step 1 and using it in step 2 proves the new ticket can really be read back."
+      },
+      {
+        "title": "Tracking number on the note",
+        "scenario": "A **failed-delivery note** includes the parcel's **tracking number**, so you can see exactly **which depot** dropped it.",
+        "detail": "1. 09:14 — the `/order` HTTP test fails with a 500.\n2. Open the failed result — the delivery note.\n3. The Traces tab shows the backend trace for that very request — the tracking number.\n4. The depot: `order-service` → `payment-service` → `postgres.query` failed with \"too many connections\".\n5. Go straight to the database pool settings.",
+        "why": "The failed test is the delivery note and its trace the tracking number. Synthetic requests create real traces, so a failure leads to the backend cause."
+      }
+    ],
     "context": [
       {
         "term": "Extracting a variable",

@@ -84,6 +84,26 @@
         "why": "Durability promises that a committed change survives crashes and restarts."
       }
     ],
+    "examples": [
+      {
+        "title": "Coins between two jars",
+        "scenario": "You move coins from one **jar** to another with both hands at once. If you **trip**, you **start again** with every coin back in the first jar — **never some on the floor**.",
+        "detail": "Dev moves $500 from his current account (the first jar) to his savings (the second jar).\n1. BEGIN transaction.\n2. Current account: $2,000 → $1,500.\n3. The trip: the server crashes before the savings credit.\n4. Start again: on restart the database rolls back the unfinished transaction — current $2,000, savings still $3,000. Nothing on the floor.\n5. Dev retries; both updates commit together: $1,500 and $3,500.",
+        "why": "The jars are the two accounts and the trip is the crash. Atomicity rolls everything back to the first jar, so the $500 can never vanish in between."
+      },
+      {
+        "title": "The lift's weight limit",
+        "scenario": "A lift **beeps and won't move** when one more person would take it **over its weight limit**. The rule keeps it in a safe state, and the last person steps back out.",
+        "code": "-- the weight limit: a basic account can never go below 0\nALTER TABLE accounts ADD CONSTRAINT balance_non_negative CHECK (balance >= 0);\n\nBEGIN;\n-- one person too many: a buggy batch job debits 150 from a balance of 100\nUPDATE accounts SET balance = balance - 150 WHERE id = 'ACC-7781';\n-- ERROR: check constraint \"balance_non_negative\" violated  (the lift beeps)\nROLLBACK;\n-- balance is still 100: the lift never moved",
+        "why": "The CHECK constraint is the weight limit and the $150 debit is the person too many. Consistency means the database refuses any change that breaks the bank's rules."
+      },
+      {
+        "title": "A signed, filed contract",
+        "scenario": "Once a contract is **signed and filed** in the fireproof cabinet, a **fire** in the office the next minute doesn't undo the agreement. The **filed copy** survives.",
+        "detail": "A salary payment of $2,800 is committed at 23:59:58.\n1. Signed and filed: the database confirms the commit after writing it to its durable log on disk.\n2. The fire: the data centre loses power at 23:59:59.\n3. On restart, the database replays the filed copy — its log.\n4. The employee's account still shows the $2,800 credit.",
+        "why": "The commit is the signature and the durable log is the fireproof cabinet. Durability means a crash after commit can't quietly take the salary back."
+      }
+    ],
     "context": [
       {
         "term": "Database transaction",
@@ -163,6 +183,26 @@
         ],
         "correct": 0,
         "why": "An optimistic check detects that the data changed since it was read, so the second update is rejected."
+      }
+    ],
+    "examples": [
+      {
+        "title": "The last biscuit",
+        "scenario": "Two people reach into the **biscuit tin** at the same moment. Both **saw one biscuit left**, both grab for it, and the tin **can't give two**.",
+        "detail": "A couple share a joint account with $100 and no overdraft. Each pays $80 in a different shop at the same second.\nWithout protection:\n1. Both requests read $100 — both saw a biscuit.\n2. Both check $100 ≥ $80 and debit $80.\n3. Balance: $100 − $160 = −$60.\nWith a row lock (one hand in the tin at a time):\n1. The supermarket locks the row, writes $20, releases it.\n2. The petrol station reads $20; $20 < $80 → declined.",
+        "why": "The balance is the tin and the two card payments are the two hands. A row lock lets one in at a time, so the second sees $20 and is declined."
+      },
+      {
+        "title": "Someone else edited this",
+        "scenario": "You save your changes to a **shared document** and it warns: \"**someone else changed this** — reload?\". You **reload** and redo your edit on the **latest version** instead of wiping theirs out.",
+        "code": "-- both requests read the wallet: balance = 50, version = 7\n-- spend $20 saves first:\nUPDATE wallets SET balance = 30, version = 8\n  WHERE id = 'W-42' AND version = 7;   -- 1 row updated\n-- top-up $40 tries to save: \"someone else changed this\"\nUPDATE wallets SET balance = 90, version = 8\n  WHERE id = 'W-42' AND version = 7;   -- 0 rows: stale\n-- reload (30, version 8) and redo the top-up:\nUPDATE wallets SET balance = 70, version = 9\n  WHERE id = 'W-42' AND version = 8;   -- 1 row updated",
+        "why": "The version number is the document's \"changed\" warning. The stale top-up updates 0 rows, so it reloads and redoes its edit: $50 − $20 + $40 = $70."
+      },
+      {
+        "title": "The last bus seat",
+        "scenario": "Two people ask for the **last seat** on a bus at the same moment. The booking office must **give it to one** and **tell the other it's gone**, not sell it twice.",
+        "detail": "A ticket site has 1 seat left; two buyers click \"Buy\" within the same millisecond.\n1. Both requests read seats_left = 1.\n2. Both charge $120 and set seats to 0 — two people paid for one seat.\nThe fix makes the check and the update one step:\n`UPDATE seats SET left = left - 1 WHERE event = 'E9' AND left > 0`\n3. The first buyer's update affects 1 row: seat sold, $120 charged.\n4. The second affects 0 rows — \"it's gone\" — so no payment is taken.",
+        "why": "The seat count is the last bus seat. Folding `left > 0` into the update makes the check and the sale atomic, so only one buyer can win."
       }
     ],
     "context": [
@@ -257,6 +297,26 @@
       }
     ],
     "watchOut": "A new key on every retry defeats the point — the retry must reuse the original key.",
+    "examples": [
+      {
+        "title": "The numbered order slip",
+        "scenario": "A waiter writes your order on a **numbered slip**. If the same slip reaches the kitchen **twice**, the cook sees the number is **already cooked** and doesn't make a second meal.",
+        "code": "const cookedSlips = new Map(); // the kitchen's list of slip numbers already done\nlet balance = 100;\nfunction pay(slip, amount) {\n  if (cookedSlips.has(slip)) return cookedSlips.get(slip); // already cooked: same meal, no new debit\n  balance -= amount;\n  const result = `paid $${amount}, balance $${balance}`;\n  cookedSlips.set(slip, result);\n  return result;\n}\n// Nina taps \"Pay $45\" twice on a slow train: both taps carry slip 7f3c\nconsole.log(pay(\"7f3c\", 45)); // paid $45, balance $55\nconsole.log(pay(\"7f3c\", 45)); // paid $45, balance $55",
+        "why": "The idempotency key is the slip number and `cookedSlips` is the kitchen's list. Nina's second tap returns the stored result, so she's charged once."
+      },
+      {
+        "title": "Same tracking number",
+        "scenario": "A shop isn't sure a parcel went out, so it books it again **with the same tracking number**. The depot sees that number was **already delivered** and doesn't send a second parcel.",
+        "detail": "A payroll system sends a $1,900 salary payment.\n1. It uses key `PAY-2026-12-EMP104` — the tracking number.\n2. The bank debits the company and stores the key with result \"accepted\".\n3. The response is lost; payroll times out, unsure it went out.\n4. Payroll retries with the same key.\n5. Already delivered: the bank finds the key and returns \"accepted\" again — no second debit.\nWith a new key, the employee would have been paid twice.",
+        "why": "The idempotency key is the tracking number. Reusing it on retry is what lets the bank recognise the repeat; a new key would look like a new parcel."
+      },
+      {
+        "title": "One coupon, two tills",
+        "scenario": "Someone hands the **same coupon** to two tills at once. Unless the first till **tears it up** the moment it accepts it, both tills take it.",
+        "detail": "A $50 gift card is used in a shop and on the website at the same moment.\n1. Shop till: $50 purchase approved.\n2. Website till: $50 purchase approved.\n3. The issuer has given $100 of goods for $50 of value — double spending.\nThe fix (tearing it up): lock the card balance during each redemption. The first sets it to $0; the second sees $0 and is declined.",
+        "why": "The gift card is the coupon and the lock is tearing it up. These are two different requests, so idempotency keys can't help: only concurrency control stops the double spend."
+      }
+    ],
     "context": [
       {
         "term": "Client and server",
@@ -337,6 +397,26 @@
         "why": "Refunds and reversals may be separate linked transactions rather than changes to the original."
       }
     ],
+    "examples": [
+      {
+        "title": "Following the board's arrows",
+        "scenario": "In a board game you may only move along the **arrows printed on the board**. No arrow joins \"**Go to jail**\" to \"**Collect $200**\", so that jump just isn't allowed.",
+        "code": "// the arrows printed on the board\nconst arrows = {\n  initiated: [\"validating\"],\n  validating: [\"rejected\", \"authorized\", \"declined\"],\n  authorized: [\"processing\"],\n  processing: [\"pending\", \"failed\", \"posted\"],\n  pending: [\"processing\"],\n  posted: [\"completed\"],\n};\nfunction move(from, to) {\n  // no arrow from this square to that one? The move is blocked\n  if (!(arrows[from] || []).includes(to)) return `blocked: ${from} -> ${to}`;\n  return `ok: ${from} -> ${to}`;\n}\nconsole.log(move(\"declined\", \"posted\")); // blocked: declined -> posted\nconsole.log(move(\"processing\", \"posted\")); // ok: processing -> posted",
+        "why": "`arrows` is the board: \"declined\" has no arrow out, like jail. So a buggy retry job can't post a payment the issuer already declined."
+      },
+      {
+        "title": "A red signal",
+        "scenario": "A train **stops at a red signal** for a while, then the signal turns green and it **carries on**. Nobody calls the journey cancelled just because it waited.",
+        "detail": "A $3,000 transfer is under way when the receiving bank's system goes quiet.\n1. 10:00 initiated → validating → authorized → processing.\n2. 10:01 the red signal — no reply: processing → pending.\n3. 10:21 green again — the receiving bank is back: pending → processing.\n4. 10:22 confirmed: processing → posted → completed.\nThe customer's app showed \"Pending\" during the 20-minute wait, never \"Failed\".",
+        "why": "Pending is the red signal. The allowed pending ↔ processing arrows let the payment wait and resume without inventing a failure."
+      },
+      {
+        "title": "Returning a jumper",
+        "scenario": "You return a jumper. The **original receipt** stays exactly as it was, and the shop prints a **separate return receipt** that **points back** to it.",
+        "detail": "A customer returns $70 shoes a week after paying.\n1. Original receipt: payment TX-1001, completed, $70 — left untouched.\n2. Return receipt: a new refund TX-1088 goes initiated → … → completed, −$70.\n3. It points back: TX-1088 is linked to TX-1001.\n4. The statement shows both lines; the net is $0.",
+        "why": "TX-1001 is the original receipt and TX-1088 the return receipt. A completed payment never moves backwards; the linked refund keeps the history honest."
+      }
+    ],
     "context": [
       {
         "term": "Allowed transitions in code",
@@ -412,6 +492,26 @@
         "why": "Disputed means the transaction has been challenged."
       }
     ],
+    "examples": [
+      {
+        "title": "Sent back or refused",
+        "scenario": "A passport office **sends one form back** because a box is blank — nobody looked at the case. Another form is complete, but the application is **refused** after it's read.",
+        "detail": "Two transfers fail on the same morning.\n1. Sent back: Transfer A's account number has 7 digits instead of 8 — rejected, validation failed. Fix: correct the details.\n2. Refused: Transfer B's details are fine, but $6,000 is over the $5,000 daily limit — declined, authorization denied. Fix: wait until tomorrow or raise the limit.",
+        "why": "Rejected is the form sent back; declined is the refusal after reading. Each points to a different fix, so the right label saves a pointless retry."
+      },
+      {
+        "title": "Placed, delivered, signed for",
+        "scenario": "An online order shows **Placed** the moment you pay, **Delivered** when the parcel reaches the door, and **Signed for** once someone confirms it. \"Placed\" doesn't mean it has arrived.",
+        "detail": "A $10,000 business payment to a supplier.\n1. 15:00 Posted (placed): ledger entries recorded at the sender's bank; the balance drops by $10,000.\n2. 17:30 Settled (delivered): end-of-day settlement moves the funds between the banks.\n3. 17:35 Completed (signed for): the receiving bank confirms.\nAt 15:00 the supplier doesn't have the money yet.",
+        "why": "Posted is \"placed\", settled is \"delivered\". Reporting a posted payment as paid is like calling a placed order delivered."
+      },
+      {
+        "title": "Four parcels, four endings",
+        "scenario": "Four parcels: one **never collected**, one **cancelled by the shop**, one **sent back**, one **under complaint**. Each needs a different follow-up.",
+        "detail": "A card issuer reviews four $30 transactions from last month.\n1. Never collected: a hotel pre-authorization never captured — expired after 7 days.\n2. Cancelled by the shop: a duplicate charge the merchant cancelled the same day — reversed.\n3. Sent back: a returned book — refunded $30 to the customer.\n4. Under complaint: a subscription the customer says was cancelled — disputed, under investigation.",
+        "why": "Expired, reversed, refunded and disputed are the four parcel endings. Each status tells operations what happened afterwards and drives the right follow-up."
+      }
+    ],
     "context": [
       {
         "term": "Posted, settled and completed",
@@ -485,6 +585,26 @@
         ],
         "correct": 1,
         "why": "Because the event is saved only if the change commits, no event is sent for a change that didn't happen."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Separate holiday bookings",
+        "scenario": "You book a trip in pieces: **pay**, then **flight**, then **hotel**. If the hotel **falls through**, you **cancel the flight** and **get your money back**, undoing each piece in turn.",
+        "detail": "A travel app uses three services.\n1. Payment service: charge $1,400 — done.\n2. Flight service: seat booked — done.\n3. Hotel service: no rooms — fails.\nUndo each piece, in reverse order:\n4. Flight: cancel the seat.\n5. Payment: refund $1,400.\nThe customer ends up with no trip and no charge.",
+        "why": "Each booking is a saga step and each cancellation its compensating step. The hotel failure triggers the undos, so nobody pays for half a trip."
+      },
+      {
+        "title": "Letter in the out-tray",
+        "scenario": "You write a letter and drop it in your desk's **out-tray** in the same moment. The **post room** collects it later, but it can't get **lost between desk and tray**.",
+        "code": "BEGIN;\n-- the letter's subject: the $250 debit itself\nUPDATE accounts SET balance = balance - 250 WHERE id = 'A1';\n-- the letter goes in the out-tray, in the same transaction\nINSERT INTO outbox (event_type, payload)\n  VALUES ('TransferSent', '{\"from\":\"A1\",\"amount\":250}');\nCOMMIT;\n-- the post room: a separate publisher reads unsent outbox rows,\n-- sends them to the notification and fraud services, then marks them sent",
+        "why": "The outbox table is the out-tray and the publisher is the post room. A crash can't leave a debit without its event, or an event without its debit."
+      },
+      {
+        "title": "Sofa deposit back",
+        "scenario": "You pay a **deposit** on a sofa, then the shop finds it's **out of stock**. After **chasing the warehouse** a few times, it **gives your deposit back**.",
+        "detail": "A wallet top-up of $100 from the user's card.\n1. The deposit: card service captures $100 — done.\n2. Out of stock: the wallet service fails to credit (its database is down).\n3. Chasing the warehouse: the saga retries the credit 3 times — still failing.\n4. Deposit back: the compensating step refunds $100 to the card.\n5. The user sees \"Top-up failed, refund issued\".",
+        "why": "The card capture is the deposit and the refund is its compensating step. The saga either completes the credit or compensates, so money is never stuck in between."
       }
     ],
     "context": [
@@ -573,6 +693,26 @@
         "why": "Different services agree after a short delay rather than instantly."
       }
     ],
+    "examples": [
+      {
+        "title": "Ring before reordering",
+        "scenario": "A delivery hasn't arrived. Before **ordering a second one**, you **ring the shop** to ask whether the first was sent — otherwise you might **pay twice**.",
+        "detail": "A bank sends a $5,000 transfer to a payment rail with reference REF-88.\n1. 12:00:00 sent.\n2. 12:00:30 no answer — timeout. The system does not mark it failed.\n3. 12:00:31 ringing the shop: a status query for REF-88 returns \"accepted\".\n4. Marked processing; the customer isn't told to try again.\nHad it said \"not found\", a retry with the same idempotency key would be safe.",
+        "why": "The status query is the phone call. A timeout only means \"no answer yet\", so checking first stops the payment being declared failed or sent twice."
+      },
+      {
+        "title": "Apology before the bill",
+        "scenario": "A \"sorry, here's your refund\" letter arrives **before the bill** it refers to. You **put it aside** until the bill turns up, then deal with them **in order**.",
+        "code": "const posted = new Set();\nconst putAside = []; // refund letters waiting for their bill\nlet balance = 100;\nfunction receive(ev) {\n  if (ev.type === \"reversal\" && !posted.has(ev.ref)) {\n    putAside.push(ev); // the apology came first: put it aside\n    return `${ev.id} put aside`;\n  }\n  balance += ev.type === \"debit\" ? -ev.amount : ev.amount;\n  posted.add(ev.id);\n  return `${ev.id} posted, balance ${balance}`;\n}\nconsole.log(receive({ id: \"REV-9\", type: \"reversal\", ref: \"DEB-9\", amount: 40 })); // REV-9 put aside\nconsole.log(receive({ id: \"DEB-9\", type: \"debit\", amount: 40 })); // DEB-9 posted, balance 60\nconsole.log(receive(putAside.shift())); // REV-9 posted, balance 100",
+        "why": "REV-9 is the apology letter and DEB-9 the bill. Parking the early reversal keeps the order debit-then-reversal, and the net effect is $0."
+      },
+      {
+        "title": "The departures board lags",
+        "scenario": "The **control room** moves a train to platform 4. The **departures board** in the foyer still shows platform 2 for a few seconds, then updates — **both agree** in the end.",
+        "detail": "Ama pays $20 for lunch, then refreshes her app.\n1. 13:05:00 the control room: the payment posts in the core ledger, $480 → $460.\n2. 13:05:01 the board: the app reads a separate balance service — still $480.\n3. 13:05:03 the event reaches the balance service: $460.\n4. Ama refreshes again and sees $460.",
+        "why": "The core ledger is the control room and the balance service is the departures board. In an eventually consistent system they agree after a short delay."
+      }
+    ],
     "context": [
       {
         "term": "Eventually consistent",
@@ -650,6 +790,26 @@
       }
     ],
     "watchOut": "Storing an amount without its currency makes `1000` ambiguous — it could be US$10.00 or ¥1,000.",
+    "examples": [
+      {
+        "title": "A stretchy tape measure",
+        "scenario": "You measure a long hall with a **slightly stretchy tape**. Each reading is off by a hair, and over ten lengths the **errors add up**. A **rigid ruler** in whole centimetres gives the exact total.",
+        "code": "// the stretchy tape: ten fees of $0.10 as floating-point numbers\nlet total = 0;\nfor (let i = 0; i < 10; i++) total += 0.1;\nconsole.log(total); // 0.9999999999999999  (the errors add up)\n\n// the rigid ruler: the same fees as whole cents\nlet cents = 0;\nfor (let i = 0; i < 10; i++) cents += 10;\nconsole.log(cents / 100); // 1",
+        "why": "Floating point is the stretchy tape and integer cents are the rigid ruler. Whole cents add exactly, so the ledger keeps balancing."
+      },
+      {
+        "title": "Who gets the extra slice",
+        "scenario": "Three friends share a pizza cut into **8 slices**. 8 doesn't split evenly by 3, so they **agree who gets the extra slices** before cutting, and **no slice goes missing**.",
+        "detail": "Three friends split a $100.00 restaurant bill in an app.\n1. 10,000 cents ÷ 3 = 3,333.33… — it doesn't split evenly.\n2. The agreed rule: round each share down; the leftover goes to the payer.\n3. Shares: 3,333 + 3,333 + 3,334 = 10,000 cents.\n4. $33.33, $33.33 and $33.34 — exactly $100.00, no cent missing.",
+        "why": "The cents are the slices and the rounding rule is the agreement made before cutting. It guarantees the shares add back to the whole bill."
+      },
+      {
+        "title": "A price tag saying 1500",
+        "scenario": "An airport shop's **price tag** just says \"**1500**\". Before paying, you need to know: **dollars or yen**? The number alone doesn't tell you.",
+        "detail": "A cross-border app stores 1500 minor units for two payments.\n1. USD has 2 decimal places: 1500 = US$15.00.\n2. JPY has 0 decimal places: 1500 = ¥1,500 (about US$10).\n3. A record saved as just `1500` is the bare price tag — unreadable.\n4. Stored as `{ amount: 1500, currency: \"JPY\" }`, it's unambiguous.",
+        "why": "The bare `1500` is the price tag without a currency sign. The currency decides what the number means, so it must always travel with the amount."
+      }
+    ],
     "context": [
       {
         "term": "Floating-point number",
@@ -733,6 +893,26 @@
         ],
         "correct": 0,
         "why": "Compensation is a new step that undoes the effect, like crediting A back, rather than editing or deleting history."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Pressing the lift button twice",
+        "scenario": "You press the **lift button**, then **press it again** because nothing seems to happen. The lift still **comes only once**.",
+        "detail": "A user sends $200 to a friend; the app loses signal and retries with the same key.\n1. First press — request 1, key K-55: balance $600 → $400; the result is saved with K-55.\n2. The response is lost.\n3. Second press — request 2, key K-55: found in the keys table, so the saved result is returned.\n4. The lift comes once: balance stays $400, and one transfer row exists.",
+        "why": "Each press is a request with key K-55. The keys table recognises the repeat, which proves the first requirement: no duplicate debit."
+      },
+      {
+        "title": "One locker key",
+        "scenario": "Two people share a **locker with one key**. One **opens it**, takes what they need and **locks it** again; only then can the other open it and **see what's left**.",
+        "code": "BEGIN;\n-- take the key: lock account A7's row (balance 300)\nSELECT balance FROM accounts WHERE id = 'A7' FOR UPDATE;\n-- the first transfer has the key: 300 >= 200\nUPDATE accounts SET balance = balance - 200 WHERE id = 'A7';\nCOMMIT;  -- key handed back\n-- the second transfer waited for the key, then sees what's left: 100\n-- 100 < 200, so it's rejected with \"insufficient funds\"",
+        "why": "`FOR UPDATE` is the single locker key. The second $200 transfer sees the real $100 left, so the account never goes to −$100."
+      },
+      {
+        "title": "The removal van breaks down",
+        "scenario": "Halfway through a house move, the **van breaks down**. You either **finish the move** later or **carry everything back** inside — but you never leave **boxes on the pavement**.",
+        "detail": "A $150 transfer from a bank customer to a wallet in another service.\n1. Debit done, then the service crashes before the credit — boxes on the pavement.\n2. A recovery job finds transfers stuck like this for over 5 minutes.\n3. It retries the credit with the same idempotency key.\n4. Finish the move: if the credit succeeds, mark completed.\n5. Carry it back: if the wallet rejects it (account closed), credit $150 back to the customer and mark reversed.",
+        "why": "The stuck debit is the boxes on the pavement. Recovery pushes every half-done transfer to one clean end — completed or compensated."
       }
     ],
     "context": [

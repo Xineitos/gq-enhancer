@@ -95,6 +95,26 @@
       }
     ],
     "watchOut": "Mixed-up units give a wrong answer. Convert response time and think time to seconds before multiplying by TPS.",
+    "examples": [
+      {
+        "title": "Baristas at a coffee bar",
+        "scenario": "A coffee bar must serve **20 coffees a minute**. Each takes **half a minute** to make, and a barista starts the next one straight away, with **no break**. So **10 baristas** must be busy at once; fewer and the queue grows.",
+        "detail": "The same sum for a login API, where threads are the baristas:\n1. X = 20 logins per second (the coffees ordered).\n2. R = 0.5 s per login (the time to make one).\n3. Z = 0 s: each thread calls again straight away (no break).\n4. N = 20 × (0.5 + 0) = 10 threads (baristas at work).\nStarting 500 threads with no think time would send far more than 20 logins a second.",
+        "why": "Coffees per minute are X, making time is R and the missing break is Z = 0. Little's Law multiplies them into the 10 threads needed, no more."
+      },
+      {
+        "title": "Shoppers who dawdle",
+        "scenario": "**500 shoppers** each spend **2 minutes** at the till, then browse for **8 minutes** before buying again. That's one sale every 10 minutes each: **50 a minute** in total. If the shop needs 120, more dawdling shoppers won't get there.",
+        "detail": "Turn the law around: X = N ÷ (R + Z).\n1. N = 500 virtual users (the shoppers).\n2. R = 2 s response time (time at the till).\n3. Z = 8 s think time (the browsing).\n4. X = 500 ÷ (2 + 8) = 50 TPS.\nIf production peaks at 120 TPS, this test reaches only about 40% of the real load.",
+        "why": "The shoppers are N, the till is R and the browsing is Z. Dividing N by R + Z shows a fixed 500 users can only ever produce 50 TPS."
+      },
+      {
+        "title": "Dishes coming out slowly",
+        "scenario": "**300 diners** each chat for **5 minutes**, then wait about **1 minute** for the next dish: 300 ÷ 6 = 50 dishes a minute. Only **40** come out. The chatting hasn't changed, so the **kitchen** must be slower.",
+        "detail": "1. Expected: X = 300 ÷ (1 + 5) = 50 TPS, assuming a 1 s response.\n2. Measured: X = 40 TPS.\n3. Solve for R + Z: 300 ÷ 40 = 7.5 s.\n4. Think time (the chatting) is still 5 s, so the real response time (the kitchen) was 2.5 s, not 1 s.\nThe lower throughput is a symptom of the system slowing down, not a broken script.",
+        "why": "Dishes per minute are X, chatting is Z and the kitchen is R. Knowing N, X and Z, the law gives R: the slow kitchen explains the low throughput."
+      }
+    ],
     "context": [
       {
         "term": "Little's Law, in plain words",
@@ -174,6 +194,26 @@
         ],
         "correct": 2,
         "why": "The top 5 to 10 flows usually cover most real traffic while keeping the scripts manageable."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Counting the till receipts",
+        "scenario": "Instead of guessing, a shop counts the **till receipts** from its **busiest hour** to learn what people really buy, then stocks bread, milk and eggs **in those proportions**.",
+        "code": "# The receipts: every request in the busiest hour, 14:00 to 15:00\ngrep \"16/Dec/2026:14:\" access.log | awk '{print $7}' \\\n  | cut -d'?' -f1 | sort | uniq -c | sort -rn | head -4\n\n#  18000 /product\n#   7500 /search\n#   3000 /cart/add\n#   1500 /checkout\n# Total 30,000 → 60% / 25% / 10% / 5%  (the proportions to stock)",
+        "why": "The access log is the pile of receipts. Counting each URL in the peak hour gives the real 60/25/10/5 mix to build the test from."
+      },
+      {
+        "title": "Wedding menu choices",
+        "scenario": "**200 wedding guests** pick their meal: **60%** chicken, **25%** fish, **10%** vegetarian, **5%** vegan. The kitchen cooks 120, 50, 20 and 10 plates, so everyone gets the right dish.",
+        "detail": "200 virtual users (the guests), split by the 60/25/10/5 mix, one thread group per flow (one pan per dish):\n1. Browse: 200 × 60% = 120 users.\n2. Search: 200 × 25% = 50 users.\n3. Add to cart: 200 × 10% = 20 users.\n4. Checkout: 200 × 5% = 10 users.\nTotal: 120 + 50 + 20 + 10 = 200.",
+        "why": "The guests are the virtual users and the menu choices are the flows. Applying the mix to 200 gives each thread group its fair share of the load."
+      },
+      {
+        "title": "Payday at the cash machines",
+        "scenario": "On payday, **12,000 people** use a bank's cash machines between 8 and 9 a.m., each for **3 minutes**. At any one moment about **600** are standing at a machine — that's how many machines are needed.",
+        "detail": "The banking app's peak hour works the same way:\n1. Peak-hour sessions: 12,000 (the people in that hour).\n2. Average session: 3 minutes (time at the machine).\n3. Concurrent users = 12,000 × 3 ÷ 60 = 600.\nThe test needs about 600 virtual users, with the login and balance flows taking most of the mix.",
+        "why": "The people in the hour are sessions and the 3 minutes is session length. Multiplying and dividing by 60 turns an hour's total into users active at once."
       }
     ],
     "context": [
@@ -256,6 +296,26 @@
         "why": "Every part must pass. The p95 and error rate meet their limits, but CPU at 82% is over the 70% limit."
       }
     ],
+    "examples": [
+      {
+        "title": "A parcel delivery promise",
+        "scenario": "\"Deliver my parcel **soon**\" can't be checked. \"By **10 a.m. Tuesday**, to the front door, **undamaged**, without **blocking the street**\" can: either it happened or it didn't.",
+        "code": "# \"Soon\" can't fail. A real delivery promise can.\nVague:    Checkout must be quick on sale day.\n\nTestable: Checkout p95 ≤ 3 s          # by 10 a.m. Tuesday\n          at 400 concurrent users,    # on the busy day itself\n          error rate < 0.5%,          # undamaged\n          database CPU < 75%.         # without blocking the street",
+        "why": "\"Quick\" is the \"soon\". The p95 limit is the deadline, the error rate is \"undamaged\" and the CPU limit is the street: each part can be checked."
+      },
+      {
+        "title": "The car's MOT sheet",
+        "scenario": "At a car's MOT, the brakes **pass**, the lights **pass**, but emissions **fail**. One fail fails the car, however nicely it drives.",
+        "code": "# The MOT sheet: every check has a limit and a verdict\nNFR                       Target    Actual   Result\nLogin p95 @ 250 users     < 2.0 s   1.6 s    PASS   # brakes\nError rate                < 1 %     0.4 %    PASS   # lights\nApp server CPU            < 70 %    82 %     FAIL   # emissions\n\n# Overall: FAIL. Fast enough, but no CPU headroom left",
+        "why": "Each NFR line is one MOT check with its own limit. Fast responses are the car driving nicely, but the CPU failure still fails the whole test."
+      },
+      {
+        "title": "Cleaning an open supermarket",
+        "scenario": "A cleaning crew works overnight in a supermarket that stays open. The job only counts if it's **finished by 6 a.m.** and the **late shoppers can still get through** the aisles.",
+        "detail": "A retailer imports 2 million price updates a night while shoppers are online. Testable NFR:\n1. Metric: import duration, plus web p95.\n2. Threshold: import ≤ 45 minutes (finished on time); web p95 ≤ 2 s (shoppers get through).\n3. Load level: 2,000,000 rows, with 100 concurrent web users.\n4. Resource limit: database CPU < 80%.\nThe test fails if the import runs late or if shoppers slow down while it runs.",
+        "why": "The import is the cleaning crew and the web users are the late shoppers. One NFR covers both, so a fast import that blocks shoppers still fails."
+      }
+    ],
     "context": [
       {
         "term": "Metric, threshold and load level",
@@ -329,6 +389,26 @@
         ],
         "correct": 0,
         "why": "Analysis checks results against the agreed NFRs and looks for bottlenecks."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Checking the mechanic's fix",
+        "scenario": "After the mechanic fixes a rattle, you drive **the same road at the same speed** to check it's gone — not a different, quieter road.",
+        "detail": "Search was the bottleneck: a missing index. The DBA adds it.\n1. Retest with the same script, mix, 250 users and data (the same road, same speed).\n2. Before the fix: search p95 4.1 s, database CPU 92%.\n3. After the fix: search p95 0.9 s, database CPU 45%.\n4. Report both runs side by side against the NFR (p95 ≤ 2 s).\nOnly then is the fix marked as done.",
+        "why": "The retest is the same drive after the repair. Keeping every condition equal means the drop from 4.1 s to 0.9 s can only come from the index."
+      },
+      {
+        "title": "Running out of party cups",
+        "scenario": "A party has **1,000 paper cups**, and guests use **50 a minute**. All is fine until **minute 20**, then nobody can get a drink. The party didn't fail — the cups ran out.",
+        "detail": "A checkout test uses one one-time coupon per order (the cups):\n1. 500 users each place 6 orders an hour: 3,000 orders an hour.\n2. That's 3,000 ÷ 60 = 50 coupons a minute.\n3. Only 1,000 coupons were created.\n4. 1,000 ÷ 50 = 20 minutes until they run out, and every checkout fails.\nThe test data step should have created 3,000 coupons, plus spare.",
+        "why": "The coupons are the cups. Planning test data as its own step stops a valid test failing at minute 20 on data, not on performance."
+      },
+      {
+        "title": "A doctor with no thermometer",
+        "scenario": "You tell a doctor \"I feel unwell\", but they **can't take your temperature** or blood pressure. They know something is wrong, but not what.",
+        "detail": "A test shows response times climbing after 30 minutes, but nobody can see the servers.\n1. The environment step should include access to server metrics (the thermometer).\n2. Before the rerun, the team gets Grafana dashboards for CPU, memory, GC and database connections.\n3. The rerun shows the connection pool hitting its limit at minute 30.\n4. The diagnosis is now clear: raise the pool size or hold connections for less time.",
+        "why": "Slow responses are \"I feel unwell\"; the dashboards are the thermometer. Monitoring during execution turns a symptom into a specific bottleneck."
       }
     ],
     "context": [
@@ -415,6 +495,26 @@
         ],
         "correct": 1,
         "why": "Groovy is Java with less typing, and it is the scripting language used inside JMeter."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Grams versus kilograms",
+        "scenario": "A recipe says **750 g** of flour, but your scale shows **kilograms**. Convert first (**0.75 kg**), or the cake is a thousand times off.",
+        "code": "// The APM tool gives grams (ms); Little's Law wants kilograms (s)\ndef tps = 80\ndef responseMs = 750\ndef thinkMs = 3250\n\n// Convert before you weigh: ÷ 1000 turns ms into seconds\ndef users = tps * (responseMs + thinkMs) / 1000\nprintln \"Users needed: ${users}\"   // Users needed: 320",
+        "why": "Milliseconds are the grams. Dividing by 1000 converts them to seconds before the sum, so 80 TPS gives 320 users instead of 320,000."
+      },
+      {
+        "title": "A pie chart at 105%",
+        "scenario": "Before printing, an editor adds up the **slices of a pie chart**. They come to **105%**, so the chart goes back before thousands of copies are printed.",
+        "code": "// The pie chart: checkout was raised to 10%, nothing else lowered\ndef mix = [browse: 60, search: 25, cart: 10, checkout: 10]\n\n// The editor's check: the slices must add up to 100\nassert mix.values().sum() == 100\n\n// Assertion failed:\n// assert mix.values().sum() == 100\n//        |   |        |     |\n//        |   |        105   false",
+        "why": "The mix map is the pie chart and `assert` is the editor. It stops the script at 105%, before an hour-long test runs with the wrong load."
+      },
+      {
+        "title": "A seating-plan spreadsheet",
+        "scenario": "A wedding **seating plan** in a spreadsheet: change the **total number of guests** and every table's count updates by itself.",
+        "code": "// The total guests: change this and every table updates\ndef totalUsers = 200\ndef mix = [browse: 60, search: 25, cart: 10, checkout: 5]\n\n// One row per table: its share of the guests\nmix.each { flow, pct ->\n    println \"${flow}: ${(totalUsers * pct / 100) as int} users\"\n}\n// browse: 120 users\n// search: 50 users\n// cart: 20 users\n// checkout: 10 users",
+        "why": "`totalUsers` is the guest total and each flow is a table. The closure works out every table's count, so changing 200 updates them all."
       }
     ],
     "context": [
@@ -507,6 +607,26 @@
         "why": "Each flow gets a share of the mix and think times, which is what makes the workload realistic."
       }
     ],
+    "examples": [
+      {
+        "title": "A director's shot list",
+        "scenario": "Before filming, a director lists **which room each scene** is shot in, so the crew knows where to set up the cameras.",
+        "code": "# Shot list: each flow (scene) and the request it's filmed in (room)\nHome          GET  /\nSearch        GET  /rest/products/search?q=apple\nProduct view  GET  /api/Products/1\nLogin         POST /rest/user/login\nAdd to basket POST /api/BasketItems",
+        "why": "Flows are the scenes and requests are the rooms. The list shows what to record, which calls need login, and where test data is needed."
+      },
+      {
+        "title": "Shoppers at a rehearsal",
+        "scenario": "For a store rehearsal, each pretend shopper gets **a list and a pace**, so they don't all crowd the bread aisle at once.",
+        "detail": "The 250 virtual users (the shoppers) each follow one flow at its own pace:\n1. Home: 30%, think 3 s.\n2. Search: 25%, think 5 s.\n3. Product view: 25%, think 8 s.\n4. Login: 10%, think 4 s.\n5. Add to basket: 10%, think 6 s.\nCheck: 30 + 25 + 25 + 10 + 10 = 100%.",
+        "why": "The share is each shopper's list and the think time is their pace. Together they make 250 users behave like shoppers, not a loop hammering one page."
+      },
+      {
+        "title": "A builder's itemised quote",
+        "scenario": "A builder's quote says **why** each check is done — a damp check for leaks, a load test for the new floor — so the client sees nothing is there out of habit.",
+        "code": "# The quote: each test type with the reason it's done\n## Test types\n- Load: 250 users for 1 hour. Proves the NFRs at expected peak.\n- Stress: +50 users every 10 min until errors > 5%. Finds the breaking point.\n- Soak: 250 users for 8 hours. Exposes leaks and slow growth.",
+        "why": "Each test type is a line on the quote, with its reason beside it. A reviewer sees what question load, stress and soak each answer."
+      }
+    ],
     "context": [
       {
         "term": "`docker run -d -p 3000:3000`",
@@ -585,6 +705,26 @@
         ],
         "correct": 2,
         "why": "Without NFRs there is no agreed pass/fail line, so nobody can say whether the results are good enough."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Tape measure and floor tiles",
+        "scenario": "You measure a room with a **tape**, then check by **counting the floor tiles**. When both say 4 metres, you trust the number.",
+        "detail": "Asked how many virtual users you'd run for a shop:\n1. The tape (sessions): 9,000 peak-hour sessions × 4 minutes ÷ 60 = 600 users.\n2. The tiles (Little's Law): 60 TPS × (1 s response + 9 s think) = 600 users.\n3. Both give 600, so the sizing is consistent.\n4. \"I'd run 600 users, and check throughput reaches 60 TPS during the test.\"",
+        "why": "The workload model is the tape and Little's Law is the tiles. Two methods agreeing on 600 shows the number comes from data, not a guess."
+      },
+      {
+        "title": "The caterer's questions",
+        "scenario": "A good caterer asks for **guest numbers, dietary needs, the venue and kitchen access** before cooking anything.",
+        "code": "# Before I start scripting I need (the caterer's checklist):\n1. Agreed NFRs (metric, threshold, load level)  # what \"a good meal\" means\n2. Top 5-10 flows and their % mix              # the menu and who eats what\n3. A production-like environment               # the venue\n4. Test data: accounts, products, coupons      # the ingredients\n5. Access to server monitoring                 # into the kitchen",
+        "why": "Each item on your list matches one of the caterer's questions. Naming them shows you plan before scripting, which avoids wasted test runs."
+      },
+      {
+        "title": "A million gym visits",
+        "scenario": "A gym with **a million visits a month** doesn't need a million treadmills — only enough for the **busiest hour**.",
+        "detail": "Marketing wants a test with a million users, because the app has 1 million a month.\n1. 1,000,000 a month ÷ 30 days ≈ 33,300 a day.\n2. 15% of a day's sessions fall in the peak hour: about 5,000.\n3. Average session: 6 minutes.\n4. Concurrent users = 5,000 × 6 ÷ 60 = 500.\nThe test needs about 500 concurrent users (treadmills), not a million.",
+        "why": "Monthly visits are total users; treadmills in use are concurrent users. Working down to the peak hour sizes the test at 500, not a million."
       }
     ],
     "context": [

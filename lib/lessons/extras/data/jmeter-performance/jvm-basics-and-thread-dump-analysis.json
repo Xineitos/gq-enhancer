@@ -90,6 +90,26 @@
         "why": "It saves a heap dump to /tmp when an out-of-memory error happens, so you can investigate later. It does not prevent the error."
       }
     ],
+    "examples": [
+      {
+        "title": "A kitchen's two worktops",
+        "scenario": "A café puts **new orders** on a small front worktop that's **wiped every few minutes**. Things kept all day go on the **big back shelf**, cleared only at closing, when the **kitchen stops**.",
+        "code": "# GC log: the front worktop (young) and the back shelf (old)\n[10.2s] GC(41) Pause Young (Normal) 300M->90M(512M) 6.1ms\n[14.8s] GC(42) Pause Young (Normal) 310M->95M(512M) 5.8ms\n[19.5s] GC(43) Pause Young (Normal) 305M->98M(512M) 6.4ms\n[95.0s] GC(60) Pause Full (G1 Compaction Pause) 500M->260M(512M) 820.3ms\n\n# Young GCs: every ~5 s, ~6 ms (quick wipes)\n# Full GC: rare, 820 ms (the kitchen stops)",
+        "why": "Young GCs are the quick wipes of the front worktop where new objects land. The full GC clears the old generation, the back shelf, and pauses everything for 820 ms."
+      },
+      {
+        "title": "A bank with 200 tellers",
+        "scenario": "A bank has **200 tellers**. Customer 201 doesn't get a new teller hired on the spot. They **wait in the queue** until a teller is free.",
+        "detail": "1. Tomcat `maxThreads=200`: 200 tellers.\n2. Each request takes 0.5 s, so the pool serves at most 200 ÷ 0.5 = 400 requests a second.\n3. Traffic arrives at 500 a second.\n4. The extra 100 a second queue, like customer 201.\n5. Queue time adds to response time, so p95 climbs even though no single request got slower inside the app.",
+        "why": "The tellers are Tomcat's request threads. Once all 200 are busy, new requests queue, and the wait shows up as rising response time."
+      },
+      {
+        "title": "A fixed-size kitchen",
+        "scenario": "A restaurant builds its kitchen **the final size on day one**, instead of starting small and knocking walls down mid-service. Guests never wait for builders.",
+        "code": "# Heap fixed at its final size: no resizing mid-test\n-Xms2g -Xmx2g\n# G1 collector, aim for pauses under 200 ms\n-XX:+UseG1GC -XX:MaxGCPauseMillis=200\n# Keep a diary of every clean-up\n-Xlog:gc*:file=gc.log:time,uptime\n\n# With -Xms512m -Xmx2g the heap grows during the run,\n# and each resize costs extra GC work under load",
+        "why": "Setting `-Xms` equal to `-Xmx` builds the kitchen full size from the start, so the heap never resizes during the test. The GC log is the clean-up diary."
+      }
+    ],
     "context": [
       {
         "term": "JVM",
@@ -174,6 +194,26 @@
         ],
         "correct": 1,
         "why": "`jcmd <pid> Thread.print` prints the dump, and `>` saves it to td1.txt."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Photos of a traffic jam",
+        "scenario": "One photo of a motorway shows cars standing still, but maybe they were just braking. **Three photos, ten seconds apart**, with **the same cars in the same spots**, prove a jam.",
+        "code": "# Three photos, 10 s apart, during the slowdown\njps -l\n# 4821 com.shop.ShopApplication\njcmd 4821 Thread.print > td1.txt\nsleep 10\njcmd 4821 Thread.print > td2.txt\nsleep 10\njcmd 4821 Thread.print > td3.txt\n\n# http-nio-8080-exec-17 at OrderService.save:88 in td1, td2 and td3\n# -> stuck, not passing through",
+        "why": "Each dump is one photo of every thread. The same thread on the same line in all three dumps is the car that hasn't moved: genuinely stuck."
+      },
+      {
+        "title": "Ringing the shop bell",
+        "scenario": "Instead of walking in with a camera, you **ring the shop's bell** and the manager **pins a staff report on the noticeboard**, the shop's own wall, not yours.",
+        "code": "# Ring the bell: ask the JVM to print a thread dump\nkill -3 4821\n# Nothing appears in your terminal!\n\n# The report is pinned on the app's own noticeboard (its stdout)\ntail -n 40 /var/log/shop/catalina.out\n# Full thread dump OpenJDK 64-Bit Server VM (17.0.9+9):\n# \"http-nio-8080-exec-1\" #31 daemon prio=5 ... nid=0x1a2b waiting on condition",
+        "why": "`kill -3` is ringing the bell: the JVM writes the dump to its own stdout, the shop's noticeboard. Look in the app's log, not your terminal."
+      },
+      {
+        "title": "A doctor's ward round",
+        "scenario": "On a ward round a doctor notes **every patient's state** and **what they're doing** at one moment: asleep, eating, waiting for a scan.",
+        "code": "# One dump: every thread's state and stack at one moment\n\"http-nio-8080-exec-3\" #33 daemon prio=5 nid=0x1b04 runnable\n   java.lang.Thread.State: RUNNABLE\n\tat java.net.SocketInputStream.read(...)\n\tat com.shop.PaymentClient.charge(PaymentClient.java:57)\n\n\"http-nio-8080-exec-4\" #34 daemon prio=5 nid=0x1b05 waiting on condition\n   java.lang.Thread.State: WAITING (parking)\n\tat com.zaxxer.hikari.pool.HikariPool.getConnection(...)",
+        "why": "Each thread is a patient: its state is how they are, and its stack trace says what they're doing, here a payment call and a wait for a database connection."
       }
     ],
     "context": [
@@ -263,6 +303,26 @@
       }
     ],
     "watchOut": "WAITING isn't automatically bad: idle pool threads wait too. What matters is what the thread is waiting for.",
+    "examples": [
+      {
+        "title": "Queue for one toilet",
+        "scenario": "At a festival, **one person is inside** the only toilet, and **forty people queue** outside the same door. They're not doing anything; they're **blocked**.",
+        "code": "# 40 threads like this one\n\"exec-12\" java.lang.Thread.State: BLOCKED (on object monitor)\n\tat com.shop.PriceCache.get(PriceCache.java:31)\n\t- waiting to lock <0x00000007a1b2c3d8> (a com.shop.PriceCache)\n\n# The one inside\n\"exec-3\" java.lang.Thread.State: RUNNABLE\n\tat com.shop.PriceCache.reload(PriceCache.java:55)\n\t- locked <0x00000007a1b2c3d8> (a com.shop.PriceCache)",
+        "why": "The lock address is the toilet door. Forty BLOCKED threads are waiting to lock it, and the single thread that shows `locked` on the same address is the person inside."
+      },
+      {
+        "title": "Waiters with no tables",
+        "scenario": "Some waiters stand by the wall because **the restaurant is quiet**: fine. Others stand by the wall because **every table's taken** and diners are queuing: not fine.",
+        "code": "# Normal: an idle pool thread waiting for work (quiet restaurant)\n\"exec-150\" java.lang.Thread.State: WAITING (parking)\n\tat java.util.concurrent.LinkedBlockingQueue.take(...)\n\tat org.apache.tomcat.util.threads.TaskQueue.take(...)\n\n# A problem: waiting for a database connection (no free tables)\n\"exec-21\" java.lang.Thread.State: TIMED_WAITING (parking)\n\tat com.zaxxer.hikari.pool.HikariPool.getConnection(...)\n\tat com.shop.OrderRepo.save(OrderRepo.java:40)",
+        "why": "Both threads wait. The one in `TaskQueue.take` is the waiter with nothing to do; the one in `getConnection` is stuck because every connection, every table, is taken."
+      },
+      {
+        "title": "A hamster on a wheel",
+        "scenario": "A hamster is **always running** but **never goes anywhere**. Every time you look, it's in the same spot on the wheel.",
+        "code": "# RUNNABLE in all three dumps, same line each time\n# td1.txt\n\"exec-9\" java.lang.Thread.State: RUNNABLE\n\tat com.shop.Discounts.apply(Discounts.java:72)\n# td2.txt (10 s later)\n\"exec-9\" java.lang.Thread.State: RUNNABLE\n\tat com.shop.Discounts.apply(Discounts.java:72)\n# td3.txt (20 s later)\n\"exec-9\" java.lang.Thread.State: RUNNABLE\n\tat com.shop.Discounts.apply(Discounts.java:72)",
+        "why": "RUNNABLE is the hamster running. Being on `Discounts.java:72` in every dump is staying in the same spot on the wheel: a hot loop burning CPU."
+      }
+    ],
     "context": [
       {
         "term": "`wait` and `park`",
@@ -345,6 +405,26 @@
       }
     ],
     "watchOut": "Raising the connection pool size hides slow queries. Fix the slow queries first, then size the pool.",
+    "examples": [
+      {
+        "title": "Two drivers at a junction",
+        "scenario": "On a narrow road, **car A waits for car B** to reverse, and **car B waits for car A**. Neither will move first, so they wait forever.",
+        "code": "# Found one Java-level deadlock:\n# \"exec-5\":\n#   waiting to lock monitor 0x7f..a0 (object 0x...c1, a com.shop.Stock),\n#   which is held by \"exec-8\"\n# \"exec-8\":\n#   waiting to lock monitor 0x7f..b0 (object 0x...d2, a com.shop.Account),\n#   which is held by \"exec-5\"\n\n# Fix: always lock Account first, then Stock (the same order)",
+        "why": "Each thread is a car holding the lock the other wants. A consistent lock order is the rule that one car always reverses first, so the standoff can't happen."
+      },
+      {
+        "title": "Enough pumps, slow drivers",
+        "scenario": "A petrol station's queue is long because each driver **takes ten minutes at the pump**. Building **more pumps** helps a little, but **faster drivers** fix it.",
+        "detail": "1. Hikari pool: 10 connections (pumps).\n2. The order query takes 2 s, so the pool serves 10 ÷ 2 = 5 queries a second.\n3. Demand is 20 a second, so threads pile up in `HikariPool.getConnection`.\n4. Raising the pool to 40: 40 ÷ 2 = 20 a second, but now 40 slow queries hit the database at once and it slows down further.\n5. Adding an index takes the query to 0.1 s: 10 ÷ 0.1 = 100 a second with the original 10 connections.",
+        "why": "Connections are the pumps and query time is how long each driver takes. Fixing the slow query (0.1 s) gives far more capacity than adding connections."
+      },
+      {
+        "title": "Who's making all the noise",
+        "scenario": "A block of flats is noisy. The caretaker finds **the loudest flat number** on the meter, converts it to the **number on the door**, and knocks there.",
+        "code": "# The meter: the busiest OS thread in the Java process\ntop -H -p 4821\n#   PID USER  %CPU  COMMAND\n#  6731 app   98.7  java\n\n# Convert the flat number to the door's format (hex)\nprintf '%x\\n' 6731\n# 1a4b\n\n# Knock on that door in the dump\ngrep -A 5 'nid=0x1a4b' td1.txt\n# \"exec-9\" ... nid=0x1a4b runnable at com.shop.Discounts.apply(Discounts.java:72)",
+        "why": "`top -H` shows the noisiest thread id, 6731. In hex it's 1a4b, the dump's `nid`, which points to the exact Java method burning CPU."
+      }
+    ],
     "context": [
       {
         "term": "Thread id to hex",
@@ -431,6 +511,26 @@
         "why": "fastThread.io analyses uploaded dumps. IBM TMDA, VisualVM and JMC also help, and grep works on plain text."
       }
     ],
+    "examples": [
+      {
+        "title": "Counting the queue by type",
+        "scenario": "A theme park counts its visitors by what they're doing: **riding, queuing, eating**. Then it lists the **three longest queues**, and sounds an alarm if a ride is **stuck**.",
+        "code": "def text = new File(\"td1.txt\").text\n// Count visitors by what they're doing (thread states)\ndef states = (text =~ /java.lang.Thread.State: (\\w+)/).collect { it[1] }\nstates.countBy { it }.each { s, n -> println \"${s.padRight(15)} ${n}\" }\n// RUNNABLE        12\n// BLOCKED         41\n// WAITING         147\n\n// The longest queue at one ride (one lock)\ndef locks = (text =~ /waiting to lock <(0x[0-9a-f]+)>/).collect { it[1] }\nprintln locks.countBy { it }.max { it.value }\n// 0x00000007a1b2c3d8=41",
+        "why": "States are what visitors are doing and lock addresses are the rides. `countBy` tallies each, so 41 threads queuing at one lock stand out at once."
+      },
+      {
+        "title": "Grep as a quick headcount",
+        "scenario": "A teacher doesn't need a full report to see who's missing. She does a **quick headcount** at the door and checks **one name**.",
+        "code": "# Headcount by state with plain grep\ngrep -o 'Thread.State: [A-Z_]*' td1.txt | sort | uniq -c\n#   41 Thread.State: BLOCKED\n#   12 Thread.State: RUNNABLE\n#  120 Thread.State: TIMED_WAITING\n#   27 Thread.State: WAITING\n\n# Check one name: any deadlock?\ngrep -c 'Found one Java-level deadlock' td1.txt\n# 0",
+        "why": "`uniq -c` is the headcount: 200 threads grouped by state. The second `grep` checks one name, the deadlock line, and finds none."
+      },
+      {
+        "title": "Sending it to the lab",
+        "scenario": "Your GP takes a blood sample and **sends it to a lab**, which returns a **report with problems flagged in red**. Faster than reading every result yourself.",
+        "detail": "1. Take 3 dumps, td1 to td3, 10 s apart.\n2. Upload them to fastThread.io, the lab.\n3. The report flags in red: 41 threads BLOCKED on `PriceCache`, the same in all 3 dumps.\n4. It names the holder, exec-3 in `PriceCache.reload`.\n5. You check the code at that line and confirm the lock is held during a slow reload.",
+        "why": "fastThread is the lab: it reads all three dumps and flags the contended lock and its holder, so you go straight to the code."
+      }
+    ],
     "context": [
       {
         "term": "`countBy { it }`",
@@ -509,6 +609,20 @@
         ],
         "correct": 1,
         "why": "A root cause analysis links what was seen, the proof, the cause, the change and what happened after it."
+      }
+    ],
+    "examples": [
+      {
+        "title": "One changing room",
+        "scenario": "A shop has **one changing room** and each try-on takes **12 seconds**. However many shoppers queue, only **5 try-ons a minute** happen.",
+        "detail": "1. `synchronized (LOCK)` holds the room for `Thread.sleep(200)`: 0.2 s per request.\n2. Only one request at a time, so max throughput = 1 ÷ 0.2 = 5 TPS. (Shop: 60 s ÷ 12 s = 5 try-ons a minute.)\n3. Little's Law with 50 users and no think time: R = N ÷ X = 50 ÷ 5 = 10 s.\n4. So p95 lands around 10 s while throughput stays flat at 5 TPS.\n5. Remove the lock: 50 requests run in parallel, each 0.2 s.",
+        "why": "The lock is the single changing room and the 200 ms sleep each try-on. One at a time caps throughput at 5 TPS, and Little's Law turns 50 users into a 10 s wait."
+      },
+      {
+        "title": "Five tills, slow card machine",
+        "scenario": "A shop has **five tills**, but the card machine takes **4 seconds** per customer. Thirty customers queue. Opening more tills won't help if **every till waits on the slow card machine**.",
+        "detail": "1. Hikari `maximumPoolSize=5`: five tills.\n2. The /db query takes 4 s: the slow card machine.\n3. Capacity = 5 ÷ 4 = 1.25 requests a second.\n4. 30 users with no think time: R = 30 ÷ 1.25 = 24 s, mostly spent WAITING in `getConnection`.\n5. Raising the pool to 30 lets 30 slow queries hit the database at once. Fix the query first, then size the pool.",
+        "why": "Pool connections are the tills and the 4 s query is the card machine. The thread dump shows the queue; the real fix is the slow query."
       }
     ],
     "context": [
@@ -595,6 +709,26 @@
         ],
         "correct": 1,
         "why": "4660 = 1 × 4096 + 2 × 256 + 3 × 16 + 4, which is 0x1234 in hex."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Detective at a crime scene",
+        "scenario": "A detective takes **several photos over time**, **sorts people** by what they were doing, notes **who blocked which door**, and only then **names the suspect**.",
+        "detail": "1. Several photos: 3 to 5 dumps, 5 to 10 s apart.\n2. Sort people: group threads by state (RUNNABLE, BLOCKED, WAITING).\n3. Who blocked which door: many BLOCKED on one lock, a printed deadlock, threads waiting in `getConnection`, or the same RUNNABLE stack each time.\n4. Name the suspect: follow the stack to the class and line, e.g. `PriceCache.java:31`.",
+        "why": "The detective's steps are the interview answer in order: several dumps, group by state, look for the four patterns, then map them to code."
+      },
+      {
+        "title": "One photo of a runner",
+        "scenario": "A single photo shows a runner **at the 10 km sign**. Did they stop there, or run past? Only a **second photo** later tells you.",
+        "code": "# td1.txt, 10:00:00\n\"exec-17\" at com.shop.OrderService.save(OrderService.java:88)\n# td2.txt, 10:00:10\n\"exec-17\" at com.shop.OrderService.save(OrderService.java:88)   # same spot: stuck\n\n# td1.txt, 10:00:00\n\"exec-22\" at com.shop.OrderService.save(OrderService.java:88)\n# td2.txt, 10:00:10\n\"exec-22\" at org.apache.tomcat...TaskQueue.take(...)              # moved on: fine",
+        "why": "One dump is the single photo. exec-17 is on the same line in both dumps, stuck; exec-22 has moved on, just passing through."
+      },
+      {
+        "title": "Reading the noisy meter",
+        "scenario": "The electricity meter lists **appliance numbers in decimal**, but the labels on the plugs are in **a different number format**. You convert before you search.",
+        "code": "top -H -p 4821\n#  PID   %CPU\n# 7012   97.1\n\nprintf '%x\\n' 7012\n# 1b64\n\ngrep 'nid=0x1b64' td2.txt\n# \"report-worker-2\" ... nid=0x1b64 runnable",
+        "why": "`top` shows the thread id in decimal, 7012, like the meter. The dump labels threads in hex, so `printf` converts it to `1b64` before you search."
       }
     ],
     "context": []

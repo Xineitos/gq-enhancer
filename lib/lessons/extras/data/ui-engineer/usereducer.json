@@ -130,6 +130,26 @@
       }
     ],
     "watchOut": "Calling `fetch` or changing outside variables inside a reducer. React may call it twice, so that work can happen twice.",
+    "examples": [
+      {
+        "title": "Pressing a jukebox button",
+        "scenario": "On a jukebox you press a **labelled button** — \"next song\" — and the **machine's own mechanism** decides what happens inside. You never reach in and move the record yourself.",
+        "code": "// The machine's mechanism: decides what each button does\nfunction jukebox(state, action) {\n  switch (action.type) {\n    case \"play\":  return { ...state, playing: true };\n    case \"pause\": return { ...state, playing: false };\n    case \"next\":  return { song: state.song + 1, playing: true };\n    default: throw new Error(\"Unknown button: \" + action.type);\n  }\n}\n\nlet state = { song: 1, playing: false };\nstate = jukebox(state, { type: \"next\" }); // press \"next song\"\nconsole.log(state); // { song: 2, playing: true }",
+        "why": "The button press is the action `{ type: \"next\" }`; the mechanism is the reducer. It returns the next state instead of you changing `song` by hand."
+      },
+      {
+        "title": "The deli ticket machine",
+        "scenario": "A deli's ticket display has **Next** and **Back** buttons. Staff press them, and the **machine itself refuses** to go below ticket 0.",
+        "code": "// The machine's rules, in one place\nfunction ticketMachine(state, action) {\n  switch (action.type) {\n    case \"next\": return { ticket: state.ticket + 1 };\n    case \"back\": return { ticket: Math.max(0, state.ticket - 1) }; // never below 0\n    default:     return state;\n  }\n}\nfunction App() {\n  const [state, dispatch] = useReducer(ticketMachine, { ticket: 0 });\n  return (<>\n    <button onClick={() => dispatch({ type: \"back\" })}>Back</button>\n    <b> Now serving {state.ticket} </b>\n    <button onClick={() => dispatch({ type: \"next\" })}>Next</button>\n  </>);\n}",
+        "why": "The buttons only `dispatch` what was pressed. The \"never below 0\" rule lives in the reducer, so no button can break it."
+      },
+      {
+        "title": "Replaying the referee's notebook",
+        "scenario": "The referee **notes every goal** in order. Start from **0–0**, apply each note in turn, and you reach **exactly the same final score** — every time.",
+        "code": "// One rule for how each note changes the score\nfunction scoreboard(score, note) {\n  switch (note.type) {\n    case \"home_scored\": return { ...score, home: score.home + 1 };\n    case \"away_scored\": return { ...score, away: score.away + 1 };\n    default: return score;\n  }\n}\n\n// The referee's notebook, replayed from 0–0\nconst notebook = [{ type: \"home_scored\" }, { type: \"away_scored\" }, { type: \"home_scored\" }];\nconsole.log(notebook.reduce(scoreboard, { home: 0, away: 0 }));\n// { home: 2, away: 1 }",
+        "why": "Each note is an action, and the reducer is pure, so replaying the same notes from the same start always gives the same score — that's what makes reducers predictable."
+      }
+    ],
     "context": [
       {
         "term": "Pure function",
@@ -253,6 +273,26 @@
         "explain": "A reducer gets the previous state, so the next state can be worked out from it. And because it's just a function, you can unit test it without rendering anything."
       }
     ],
+    "examples": [
+      {
+        "title": "Just flip the switch",
+        "scenario": "A single **light switch** doesn't need a ticket machine and a rule book. You **just flip it**.",
+        "code": "function App() {\n  // One simple value on its own: useState is plenty\n  const [lightOn, setLightOn] = useState(false);\n  return (\n    <label style={{ background: lightOn ? \"#fff\" : \"#222\", color: lightOn ? \"#000\" : \"#eee\" }}>\n      <input type=\"checkbox\" checked={lightOn} onChange={(e) => setLightOn(e.target.checked)} /> Light\n    </label>\n  );\n}",
+        "why": "`lightOn` is one independent value with one obvious change — flip it. A reducer and actions would only add ceremony here."
+      },
+      {
+        "title": "Testing a calculator alone",
+        "scenario": "To test a calculator you **press its buttons and check the display**. You don't need to **build the whole office desk** it sits on.",
+        "code": "function calculator(state, action) {\n  switch (action.type) {\n    case \"digit_pressed\": return { display: state.display === \"0\" ? action.digit : state.display + action.digit };\n    case \"cleared\":       return { display: \"0\" };\n    default:              return state;\n  }\n}\n\n// Press buttons, check the display — no component, no rendering\nlet s = { display: \"0\" };\nfor (const digit of [\"4\", \"2\"]) s = calculator(s, { type: \"digit_pressed\", digit });\nconsole.log(s.display === \"42\" ? \"pass\" : \"fail\"); // pass\nconsole.log(calculator(s, { type: \"cleared\" }));     // { display: \"0\" }",
+        "why": "The reducer is the calculator and calling it is pressing buttons. It's a plain function, so you test it without rendering any component — the office desk."
+      },
+      {
+        "title": "A doorbell wired once",
+        "scenario": "A doorbell is **wired once**, when the house is built. The wiring **never needs redoing**, however many visitors come.",
+        "code": "function slides(state, action) {\n  if (action.type === \"next\") return { slide: Math.min(state.slide + 1, 9) };\n  if (action.type === \"prev\") return { slide: Math.max(state.slide - 1, 0) };\n  return state;\n}\nfunction App() {\n  const [state, dispatch] = useReducer(slides, { slide: 0 });\n  useEffect(() => {\n    // The wiring: arrow keys → dispatch\n    const onKey = (e) => dispatch({ type: e.key === \"ArrowRight\" ? \"next\" : e.key === \"ArrowLeft\" ? \"prev\" : \"none\" });\n    window.addEventListener(\"keydown\", onKey);\n    return () => window.removeEventListener(\"keydown\", onKey);\n  }, [dispatch]); // dispatch never changes → wired once\n  return <p>Slide {state.slide + 1} of 10 (click here, then use ← →)</p>;\n}",
+        "why": "The key listener is the wiring. `dispatch` is the same function every render, so having it in the dependency array never re-runs the effect: wired once."
+      }
+    ],
     "context": [
       {
         "term": "Unit test",
@@ -373,6 +413,26 @@
         "hint": "Nothing crashed, but nothing changed either. Compare the action's `type` with the `case` exactly.",
         "solution": "function cartReducer(state, action) {\n  switch (action.type) {\n    case \"item_added\": return { ...state, items: [...state.items, action.payload] };\n    default: return state;\n  }\n}\nconst next = cartReducer({ items: [] }, { type: \"item_added\", payload: \"Book\" });\nconsole.log(next.items);",
         "explain": "The action `type` must match a `case` exactly. An unknown type falls to `default: return state`, so a typo fails silently."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Make it three mugs",
+        "scenario": "You tell the shop assistant **\"make it 3 mugs\"** or **\"0 teas\"**. You say what you want; **they know the shop's rule** that 0 means taking it off the order.",
+        "code": "function order(state, action) {\n  switch (action.type) {\n    case \"quantity_changed\": {\n      const { id, qty } = action.payload; // what you told the assistant\n      const items = qty === 0\n        ? state.items.filter((i) => i.id !== id)                  // shop rule: 0 = off the order\n        : state.items.map((i) => (i.id === id ? { ...i, qty } : i));\n      return { ...state, items };\n    }\n    default: return state;\n  }\n}\nconst start = { items: [{ id: 1, name: \"Mug\", qty: 1 }, { id: 2, name: \"Tea\", qty: 2 }] };\nconst after = order(start, { type: \"quantity_changed\", payload: { id: 2, qty: 0 } });\nconsole.log(after.items.map((i) => i.name)); // [ \"Mug\" ]",
+        "why": "The payload `{ id, qty }` is what you said. The reducer is the assistant who knows the rule, so the component never has to decide what 0 means."
+      },
+      {
+        "title": "One post office form",
+        "scenario": "At the post office **one form** has two boxes: **\"which field\"** and **\"what to write\"**. The same form works for any change.",
+        "code": "function signUp(state, action) {\n  // One form type: which field, and what to write\n  if (action.type === \"field_changed\")\n    return { ...state, [action.payload.field]: action.payload.value };\n  return state;\n}\nfunction App() {\n  const [state, dispatch] = useReducer(signUp, { name: \"\", email: \"\" });\n  const fillIn = (e) => dispatch({ type: \"field_changed\", payload: { field: e.target.name, value: e.target.value } });\n  return (<>\n    <input name=\"name\" value={state.name} onChange={fillIn} placeholder=\"Name\" />\n    <input name=\"email\" value={state.email} onChange={fillIn} placeholder=\"Email\" />\n    <p>{state.name} {state.email}</p>\n  </>);\n}",
+        "why": "`field_changed` is the one form; its payload says which field and what to write. One action type covers every input."
+      },
+      {
+        "title": "Checkout at a self-service till",
+        "scenario": "You press **Checkout** at a self-service till. **One button**, and the till **prints the receipt, clears the screen and resets** for the next customer.",
+        "code": "function till(state, action) {\n  switch (action.type) {\n    case \"order_placed\": // one event, several changes at once\n      return { ...state, items: [], receipt: action.payload.orderId, status: \"confirmed\" };\n    default:\n      return state;\n  }\n}\n\nconst before = { items: [\"Book\", \"Pen\"], receipt: null, status: \"shopping\" };\n// Press Checkout\nconsole.log(till(before, { type: \"order_placed\", payload: { orderId: \"A-104\" } }));\n// { items: [], receipt: \"A-104\", status: \"confirmed\" }",
+        "why": "The action names what happened — `order_placed` — not how to set each field. The reducer then clears `items`, sets `receipt` and `status` together."
       }
     ],
     "context": [
@@ -503,6 +563,26 @@
         "explain": "Return the same state object when nothing changes and React skips the update. A new object, even with the same contents, counts as a change."
       }
     ],
+    "examples": [
+      {
+        "title": "Relabelling one jar",
+        "scenario": "To relabel one jar on a spice shelf, you **put a new jar in that spot**. Every **other jar stays exactly** where it was.",
+        "code": "const shelf = { jars: [{ id: 1, label: \"Salt\" }, { id: 2, label: \"Paprika\" }] };\n\n// A new shelf, with a new jar only in the spot that changed\nconst next = {\n  ...shelf,\n  jars: shelf.jars.map((j) => (j.id === 2 ? { ...j, label: \"Smoked paprika\" } : j)),\n};\n\nconsole.log(next.jars[1].label);             // Smoked paprika\nconsole.log(next.jars[0] === shelf.jars[0]); // true — the other jar is untouched\nconsole.log(next === shelf);                 // false — so React sees a change",
+        "why": "Only the changed jar and the levels above it (the array, the shelf) are new. The rest are reused, and `next !== shelf` tells React to re-render."
+      },
+      {
+        "title": "Check the shelf first",
+        "scenario": "A librarian **checks the shelf first**. If the book is **already there**, they **don't reprint the catalogue**.",
+        "code": "function catalogue(state, action) {\n  if (action.type === \"book_added\") {\n    // Already on the shelf? Don't reprint: hand back the same catalogue\n    if (state.books.includes(action.payload)) return state;\n    return { ...state, books: [...state.books, action.payload] };\n  }\n  return state;\n}\nconst current = { books: [\"Dune\"] };\nconsole.log(catalogue(current, { type: \"book_added\", payload: \"Dune\" }) === current); // true\nconsole.log(catalogue(current, { type: \"book_added\", payload: \"Emma\" }).books);      // [ \"Dune\", \"Emma\" ]",
+        "why": "Returning the same `state` is not reprinting: React sees the same object and skips the re-render. A real change gets a new array and object."
+      },
+      {
+        "title": "Replacing one cabinet drawer",
+        "scenario": "To change one drawer in a filing cabinet, you fit a **new drawer and a new cabinet front** — every **other drawer moves across untouched**.",
+        "code": "const cabinet = { theme: \"dark\", notifications: { email: true, sms: false } };\n\nconst next = {\n  ...cabinet,                       // new cabinet front, other drawers moved across\n  notifications: { ...cabinet.notifications, email: false }, // the new drawer\n};\n\nconsole.log(next.notifications);           // { email: false, sms: false }\nconsole.log(cabinet.notifications.email);  // true — the old cabinet is unchanged",
+        "why": "Two levels change, so both are spread: a new outer object (cabinet front) and a new `notifications` (drawer). The original stays intact."
+      }
+    ],
     "context": [
       {
         "term": "Mutating vs copying",
@@ -623,6 +703,26 @@
         "hint": "There are two contexts here. Which one holds the state?",
         "solution": "const StateContext = createContext(null), DispatchContext = createContext(null);\nfunction ItemCount() {\n  const state = useContext(StateContext);\n  console.log(\"Items:\", state.items.length);\n}\nfunction App() {\n  const [state, dispatch] = useReducer((s) => s, { items: [\"Book\", \"Pen\"] });\n  return <DispatchContext.Provider value={dispatch}><StateContext.Provider value={state}><ItemCount /></StateContext.Provider></DispatchContext.Provider>;\n}",
         "explain": "With state and dispatch in separate contexts, readers use the state context and components that only act use the dispatch one, so they don't re-render on every state change."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Unpacking the suitcase once",
+        "scenario": "You **unpack your suitcase once** when you arrive at the hotel — not every time you open the wardrobe.",
+        "code": "const suitcase = '{\"to\":\"ana@example.com\",\"body\":\"Hi Ana,\"}'; // the saved draft\nfunction unpack(json) {\n  console.log(\"unpacking\"); // logs once\n  return json ? JSON.parse(json) : { to: \"\", body: \"\" };\n}\nfunction draft(state, action) {\n  return action.type === \"body_changed\" ? { ...state, body: action.payload } : state;\n}\nfunction App() {\n  // Pass the function, not unpack(suitcase): React calls it on arrival only\n  const [state, dispatch] = useReducer(draft, suitcase, unpack);\n  return <textarea value={state.body} onChange={(e) => dispatch({ type: \"body_changed\", payload: e.target.value })} />;\n}",
+        "why": "`unpack` is the init function: React calls `unpack(suitcase)` once for the first state. Typing (opening the wardrobe) re-renders without parsing again."
+      },
+      {
+        "title": "The building's intercom",
+        "scenario": "Any flat can press the **intercom** to reach the **front desk** — no need to pass a message **through every neighbour**.",
+        "code": "const Basket = createContext(0);\nconst Intercom = createContext(null); // the line to the front desk\nfunction AddButton() {\n  const call = useContext(Intercom);  // a flat deep in the building\n  return <button onClick={() => call({ type: \"added\" })}>Add to basket</button>;\n}\nfunction Badge() { return <p>🛒 {useContext(Basket)}</p>; }\nfunction App() {\n  const [count, dispatch] = useReducer((n, a) => (a.type === \"added\" ? n + 1 : n), 0);\n  return <Intercom.Provider value={dispatch}><Basket.Provider value={count}>\n    <Badge /><div><div><AddButton /></div></div>\n  </Basket.Provider></Intercom.Provider>;\n}",
+        "why": "`dispatch` sits in the `Intercom` context, so the deeply nested button reaches it directly — no prop drilling through the neighbours (the wrapping `div`s)."
+      },
+      {
+        "title": "Setting up the board",
+        "scenario": "You **set up a board game's pieces once** before playing — not tip them out and set up again after every move.",
+        "code": "// Set up the pieces (only once)\nfunction setUpBoard(size) {\n  return Array.from({ length: size * size }, (_, i) => ({ id: i, open: false }));\n}\nfunction board(cells, action) {\n  return action.type === \"opened\" ? cells.map((c) => (c.id === action.id ? { ...c, open: true } : c)) : cells;\n}\nfunction App() {\n  // Each move re-renders; setUpBoard(9) is not called again\n  const [cells, dispatch] = useReducer(board, 9, setUpBoard);\n  return <div style={{ display: \"grid\", gridTemplateColumns: \"repeat(9, 24px)\" }}>\n    {cells.map((c) => <button key={c.id} onClick={() => dispatch({ type: \"opened\", id: c.id })}>{c.open ? \"·\" : \"■\"}</button>)}\n  </div>;\n}",
+        "why": "`setUpBoard` builds the 81 cells once, as the init function. Each move is an action; the reducer updates the existing board instead of setting it up again."
       }
     ],
     "context": [
@@ -750,6 +850,26 @@
         "hint": "`state` in this render is a snapshot. Log it on the render after the dispatch instead.",
         "solution": "function Counter() {\n  const [state, dispatch] = useReducer((s, a) => ({ count: s.count + 1 }), { count: 0 });\n  useEffect(() => { dispatch({ type: \"increment\" }); }, []);\n  useEffect(() => {\n    if (state.count > 0) console.log(\"Count:\", state.count);\n  }, [state.count]);\n}",
         "explain": "Just like `useState`, the new state arrives on the next render. Reading `state` right after `dispatch` still gives the old value."
+      }
+    ],
+    "examples": [
+      {
+        "title": "The cashier who empties trays",
+        "scenario": "Ask a cashier for something **not on the menu** and, instead of saying \"we don't do that\", they **silently empty your tray**.",
+        "code": "function cashier(tray, action) {\n  switch (action.type) {\n    case \"cleared\": return { items: [] };\n  } // no default: an unknown order empties the tray (undefined)\n}\nconsole.log(cashier({ items: [\"Book\"] }, { type: \"coupon_applied\" })); // undefined\n\nfunction politeCashier(tray, action) {\n  switch (action.type) {\n    case \"cleared\": return { items: [] };\n    default: return tray; // \"we don't do that\" — tray unchanged\n  }\n}\nconsole.log(politeCashier({ items: [\"Book\"] }, { type: \"coupon_applied\" })); // { items: [ \"Book\" ] }",
+        "why": "Without a `default`, an unknown action falls out of the `switch` and returns `undefined`, wiping state. `default: return tray` (or throwing) keeps it."
+      },
+      {
+        "title": "The till and the greeter",
+        "scenario": "The **till calculates your change**; the **greeter at the door** says hello. If the till also shouted greetings, a recount would **greet you twice**.",
+        "code": "// The till: only calculates, no greetings\nfunction till(state, action) {\n  return action.type === \"added\" ? state + 1 : state;\n}\nfunction App() {\n  const [n, dispatch] = useReducer(till, 0);\n  function handleAdd() {\n    console.log(\"analytics: add_to_cart\"); // the greeter: side effect in the handler\n    dispatch({ type: \"added\" });\n  }\n  return <button onClick={handleAdd}>Add to cart ({n})</button>;\n}",
+        "why": "The reducer is the till: pure, so a recount (Strict Mode's double call) is harmless. Logging is the greeter, so it lives in the event handler, which runs once."
+      },
+      {
+        "title": "Your balance as you pay",
+        "scenario": "You work out your **new bank balance on a calculator as you pay**, instead of waiting for **tomorrow's statement** to arrive.",
+        "code": "function tickets(state, action) {\n  return action.type === \"added\" ? { count: state.count + 1 } : state;\n}\nfunction App() {\n  const [state, dispatch] = useReducer(tickets, { count: 0 });\n  const [msg, setMsg] = useState(\"\");\n  function add() {\n    const action = { type: \"added\" };\n    dispatch(action);\n    // state.count is still the old statement here — work it out yourself\n    const next = tickets(state, action);\n    setMsg(next.count >= 4 ? \"Basket full!\" : \"\");\n  }\n  return <><button onClick={add}>Add ticket ({state.count})</button> {msg}</>;\n}",
+        "why": "`state` is the old statement until the next render. Calling the reducer yourself is the calculator: it gives the new count straight away."
       }
     ],
     "context": [

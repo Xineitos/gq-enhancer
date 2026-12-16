@@ -90,6 +90,26 @@
         "why": "Each virtual user is one Java thread, so 200 users means 200 threads."
       }
     ],
+    "examples": [
+      {
+        "title": "Flat-pack with only the leaflet",
+        "scenario": "You order a flat-pack wardrobe and receive **only the instruction leaflet**. It lists the parts to fetch, but **nobody fetches them** unless you do.",
+        "detail": "A React shop loads a tiny HTML shell, then its JavaScript calls `/api/products` to fill the page.\n1. JMeter downloads the 2 KB HTML shell (the leaflet).\n2. It never runs the JavaScript, so `/api/products` (the parts) is never called.\n3. The test shows 50 ms pages while the real product API is never loaded.\n4. Fix: add HTTP Request samplers for the API calls the browser makes, copied from the browser's Network tab.",
+        "why": "The HTML shell is the leaflet and the API calls are the parts. JMeter works at the protocol level, so you must fetch the parts yourself."
+      },
+      {
+        "title": "Kitchen fast, table slow",
+        "scenario": "The kitchen sends your plate out in **5 minutes**, but you wait **30 more** while it's garnished and carried over. Timing only the kitchen misses that wait.",
+        "detail": "JMeter reports the product page at 300 ms; users say it takes over 3 s before they can click.\n1. JMeter measures sending the request and receiving the bytes: 300 ms (the kitchen).\n2. The browser then parses the HTML, downloads scripts, runs JavaScript and draws the page (the garnish and carrying).\n3. That client-side work adds about 3 s that JMeter never sees.\n4. Use a browser tool such as Lighthouse for that part, and JMeter for server load.",
+        "why": "JMeter only times the kitchen, the server. Because it doesn't render pages, the 3 s of browser work needs a different tool."
+      },
+      {
+        "title": "Straight into the in-tray",
+        "scenario": "To test a post office **sorting room**, you drop letters **straight into its in-tray**, without any customers at the counter.",
+        "detail": "Orders go onto a message queue, `ORDERS.IN`, and a back-end service processes them.\n1. Add a JMS Point-to-Point sampler pointing at `ORDERS.IN` (the in-tray).\n2. Run 20 threads, each sending a sample order message in a loop.\n3. Pace them to 100 messages a second in total.\n4. Watch the queue depth: if it keeps growing, the consumer (the sorting room) can't keep up.\nNo web page (no counter) is involved at all.",
+        "why": "The queue is the in-tray and the consumer the sorting room. JMeter speaks JMS too, so it can load the queue directly, with no website in front."
+      }
+    ],
     "context": [
       {
         "term": "Thread",
@@ -169,6 +189,26 @@
         ],
         "correct": 2,
         "why": "View Results Tree is a Listener that shows every request and response, which is what you need while building a script."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Stations in a kitchen",
+        "scenario": "A kitchen has **stations**: the pantry for shared supplies, prep, the stove, tasting and the order book. Each job has its own place, so nothing gets mixed up.",
+        "code": "# Each job at its own station\nThread Group (50 users)\n├─ HTTP Request Defaults   server: shop.test        # pantry (config)\n├─ HTTP Cookie Manager     keeps each user's session\n├─ CSV Data Set Config     users.csv → ${username}, ${password}\n├─ 01_Login  HTTP Request  POST /login              # the stove (sampler)\n│   ├─ JSON Extractor      token                    # plating (post-processor)\n│   └─ Response Assertion  contains \"Welcome\"       # tasting (assertion)\n├─ Uniform Random Timer    3-5 s think time\n└─ Summary Report                                   # the order book (listener)",
+        "why": "Config elements are the pantry, the sampler the stove, the assertion the tasting and the listener the order book. Each element type does one job."
+      },
+      {
+        "title": "One delivery address",
+        "scenario": "A company account has **one delivery address**. Change it once and **all 40 orders** go to the new office, instead of editing each order.",
+        "code": "# The account's delivery address: HTTP Request Defaults, Server Name\n${__P(host,staging.shop.test)}\n\n# All 40 orders (samplers) leave Server Name empty and inherit it.\n# Moving office: run against the perf environment without editing the plan\njmeter -n -t shop.jmx -Jhost=perf.shop.test -l perf.jtl",
+        "why": "HTTP Request Defaults is the account address and the 40 samplers are the orders. Changing the target is one property, not 40 edits."
+      },
+      {
+        "title": "Laying and clearing tables",
+        "scenario": "A restaurant **sets the tables before it opens** and **clears them after it closes**, so every night's service starts the same.",
+        "detail": "The checkout test needs 100 test products, removed afterwards:\n1. A setUp Thread Group runs first, with 1 thread calling the admin API to create 100 products (laying the tables).\n2. The main Thread Group runs 300 users buying them (the service).\n3. A tearDown Thread Group runs last and deletes the 100 products (clearing up).\n4. Name the setUp and tearDown requests clearly so they can be filtered out of the results.",
+        "why": "setUp is laying the tables and tearDown is clearing them. Both live in the same plan, so every run starts from the same data."
       }
     ],
     "context": [
@@ -258,6 +298,26 @@
       }
     ],
     "watchOut": "Timers always run before the sampler, never after it, wherever they sit in the tree.",
+    "examples": [
+      {
+        "title": "A sign on the wrong door",
+        "scenario": "A \"**wait 3 seconds**\" sign meant for one door is stuck on the **front entrance**, so it applies to **every door** inside. The visit takes far longer than planned.",
+        "detail": "A 3 s Constant Timer is put directly under a Thread Group with 4 samplers. With 100 users and 0.5 s responses:\n1. Intended: 4 × 0.5 + 3 = 5 s per iteration, so 100 ÷ 5 = 20 iterations a second.\n2. Actual: the timer runs before every sampler (every door): 4 × 0.5 + 4 × 3 = 14 s.\n3. Throughput drops to 100 ÷ 14 ≈ 7 a second, about a third of the plan.\nMoving the timer under one sampler fixes it.",
+        "why": "The Thread Group is the front entrance, so its timer applies to every sampler inside. Scope decides how many samplers an element touches."
+      },
+      {
+        "title": "Receipts checked at the entrance",
+        "scenario": "A \"**show your receipt**\" check is placed at the **mall entrance** instead of the exit, so it stops **every shopper**, not just those leaving with goods.",
+        "code": "# The check at the entrance: it stops every shopper\nThread Group\n├─ Response Assertion \"Order confirmed\"   ✗ checks ALL 4 samplers\n├─ 01_Home\n├─ 02_Search\n├─ 03_Cart\n└─ 04_Checkout\n\n# Move it to the exit: under 04_Checkout, only that sampler is checked\n└─ 04_Checkout\n    └─ Response Assertion \"Order confirmed\"",
+        "why": "The Thread Group is the entrance and checkout the exit. An element applies to its parent and children, so under 04_Checkout it checks only that page."
+      },
+      {
+        "title": "Label first, then inspection",
+        "scenario": "At a parcel depot, the **label is always stuck on before** the inspector looks, so the **inspector** can rely on reading it.",
+        "code": "// JSR223 Assertion under 01_Login: the inspector\n// The JSON Extractor (labeller) always runs first, so token is set\nif (vars.get(\"token\") == \"NOT_FOUND\") {\n    // No label on the parcel: reject it\n    AssertionResult.setFailure(true)\n    AssertionResult.setFailureMessage(\"No token in login response\")\n}",
+        "why": "The JSON Extractor is the labeller and the assertion is the inspector. Post-Processors always run before Assertions, so the token check is safe."
+      }
+    ],
     "context": [
       {
         "term": "Parent and child (in the tree)",
@@ -332,6 +392,26 @@
         ],
         "correct": 3,
         "why": "After threads and ramp-up you choose a loop count or a duration. A duration stops the test on time whatever the loop count."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Doormen letting guests in",
+        "scenario": "At a big party, the doormen let guests in at **2 a second**, instead of 600 people pushing through at once. The room fills smoothly.",
+        "detail": "The app needs time to warm its caches. Settings: 600 threads, 300 s ramp-up, 1,800 s duration.\n1. Start rate: 600 ÷ 300 = 2 users a second (the doormen's pace).\n2. After 60 s: 120 users running.\n3. After 150 s: 300 users.\n4. After 300 s: all 600, held until the duration ends.",
+        "why": "Threads are the guests and the ramp-up is the doormen's pace. 300 s for 600 users lets the system warm up the way it would in real life."
+      },
+      {
+        "title": "Fifty bakers, twenty loaves",
+        "scenario": "**50 bakers** each bake **20 loaves**: exactly **1,000 loaves**, then everyone goes home, however long it took.",
+        "detail": "A data migration check needs exactly 1,000 test orders, one per row of a 1,000-line CSV:\n1. Threads: 50 (the bakers).\n2. Loop count: 20 (loaves each).\n3. Total iterations: 50 × 20 = 1,000.\n4. Each iteration reads the next CSV row, so every row is used once.\n5. Duration is left empty, so the test stops when the loops finish.",
+        "why": "Threads are the bakers and the loop count is loaves each. A loop count gives a fixed amount of work, which suits data jobs better than a time limit."
+      },
+      {
+        "title": "Waiting in the theatre foyer",
+        "scenario": "A theatre keeps the audience **in the foyer** until **the stage is set**, so nobody walks in during the set change.",
+        "code": "# Thread Group: the audience waits in the foyer for 2 minutes\nNumber of threads:  ${__P(threads,50)}\nRamp-up period (s): ${__P(rampup,60)}\nDuration (s):       ${__P(duration,1800)}\nStartup delay (s):  120      # the stage (deploy) takes about 2 minutes\n\njmeter -n -t api.jmx -Jthreads=200 -Jrampup=120 -l ci.jtl",
+        "why": "The startup delay is the foyer and the deploy is the set change. Holding users back 120 s keeps the first minutes free of connection errors."
       }
     ],
     "context": [
@@ -414,6 +494,26 @@
         "why": "It sends nothing itself. It groups the samplers inside it and reports their combined time as one step."
       }
     ],
+    "examples": [
+      {
+        "title": "Timing the whole check-in",
+        "scenario": "Travellers care about the **whole airport check-in**, from bag drop to boarding pass, not how long **each desk** took.",
+        "code": "# Each desk (sampler), then the whole check-in (transaction)\nLabel                Samples  Avg (ms)  p95 (ms)\nPOST /cart/validate  1000     300       450\nPOST /payment        1000     900       1600\nGET /order/confirm   1000     200       320\n03_Checkout          1000     1400      2250\n\n# The averages add up: 300 + 900 + 200 = 1400 ms",
+        "why": "The three requests are the desks; 03_Checkout is the whole check-in. Its row is the one the checkout NFR is written against."
+      },
+      {
+        "title": "A receipt by category",
+        "scenario": "A receipt that says \"**Groceries £42**\" instead of listing 60 barcodes: managers see the total, and staff can still print the itemised list.",
+        "detail": "The report goes to product managers who don't know what `/api/v2/cart/items` means.\n1. Wrap each step's samplers in a Transaction Controller named 01_Home, 02_Search, 03_Checkout (the categories).\n2. Tick \"Generate parent sample\" on each.\n3. The report now shows just the three named steps, with the requests (barcodes) rolled up inside.\n4. Engineers can untick it while debugging to see each request.",
+        "why": "Each named transaction is a category on the receipt and the requests are the barcodes. The report reads like the user journey."
+      },
+      {
+        "title": "A stopwatch that pauses",
+        "scenario": "A café stopwatch **pauses while you read the menu**. It measures how fast the barista works, not how long you took to decide.",
+        "detail": "The search step has a 3 s timer inside its Transaction Controller.\n1. The two search requests take 0.6 s together (the barista).\n2. The timer adds 3 s of waiting inside the controller (reading the menu).\n3. By default, \"Include duration of timer and pre-post processors in generated sample\" is unticked.\n4. So 02_Search reports about 0.6 s, not 3.6 s.\nTicking that box would add the 3 s.",
+        "why": "The unticked box is the paused stopwatch: think time inside the step isn't counted, so 02_Search reports the server's 0.6 s."
+      }
+    ],
     "context": [
       {
         "term": "Transaction Controller",
@@ -491,6 +591,26 @@
       }
     ],
     "watchOut": "Without a check like this, any 200 response counts as a pass, even when the page is wrong.",
+    "examples": [
+      {
+        "title": "Delivered to the wrong house",
+        "scenario": "A courier marks your parcel \"**delivered**\" — but it was left at **the wrong house**. The status says success, so you check what actually arrived.",
+        "code": "// JSR223 PostProcessor under 02_Search\n// The status says \"delivered\" (HTTP 200); look at what arrived\ndef body = prev.getResponseDataAsString()\nif (body.contains(\"Something went wrong\")) {\n    // Wrong house: mark this delivery as failed\n    prev.setSuccessful(false)\n    prev.setResponseMessage(\"Error page returned with HTTP ${prev.getResponseCode()}\")\n}",
+        "why": "HTTP 200 is the \"delivered\" status and the error page is the wrong house. Checking the body in `prev` fails samples that only look successful."
+      },
+      {
+        "title": "A speed camera",
+        "scenario": "A **speed camera** only photographs cars **over the limit**, instead of filming every car on the road.",
+        "code": "// JSR223 PostProcessor at Thread Group level: the camera\n// The limit: only requests over 2,000 ms get photographed\nif (prev.getTime() > 2000) {\n    log.warn(\"SLOW ${prev.getSampleLabel()}: ${prev.getTime()} ms, thread ${ctx.getThreadNum()}\")\n}\n// jmeter.log, the one photo taken:\n// WARN ... SLOW 03_Checkout: 3480 ms, thread 47",
+        "why": "Each sample is a passing car and 2,000 ms is the limit. Logging only those keeps `jmeter.log` small and still shows exactly which requests were slow."
+      },
+      {
+        "title": "Slow kitchen or long drive",
+        "scenario": "A pizza takes **30 minutes** to arrive. Was the **kitchen** slow, or was it a **long drive**? The time it left the shop tells you which.",
+        "code": "// JSR223 PostProcessor under 05_ExportCSV\ndef firstByte = prev.getLatency()   // when the pizza left the shop\ndef total = prev.getTime()          // when it reached your door\nlog.info(\"${prev.getSampleLabel()}: first byte ${firstByte} ms, download ${total - firstByte} ms\")\n// 05_ExportCSV: first byte 180 ms, download 2650 ms  → the long drive",
+        "why": "Latency is the time the pizza left the shop; the rest is the drive. 180 ms vs 2,650 ms shows the time goes into downloading a large file."
+      }
+    ],
     "context": [
       {
         "term": "SampleResult",
@@ -574,6 +694,26 @@
         ],
         "correct": 0,
         "why": "Pre-Processors come first, then Timers, then the Sampler. Timers never run after the sampler."
+      }
+    ],
+    "examples": [
+      {
+        "title": "One sandwich, start to finish",
+        "scenario": "One **sandwich order** from start to finish: take the ticket, prep, wait for the toaster, make it, label it, check it, log the sale. The **order never changes**.",
+        "detail": "Asked for the execution order, walk through one login request:\n1. Config: CSV Data Set Config reads the next username (the ticket).\n2. Pre-Processor: a JSR223 PreProcessor builds a request signature (prep).\n3. Timer: a Uniform Random Timer waits 3 to 5 s (the toaster).\n4. Sampler: the HTTP Request sends POST /login (make it).\n5. Post-Processor: a JSON Extractor saves the token (label it).\n6. Assertion: a Response Assertion checks for \"Welcome\" (check it).\n7. Listener: the result goes to the JTL (log the sale).",
+        "why": "Each sandwich step maps to one element, in the same fixed order. Walking through it shows you know why the order matters, not just the list."
+      },
+      {
+        "title": "A hotel with no key card",
+        "scenario": "You check in, but the hotel gives you **no key card**. Each time you come back, reception treats you as a stranger and **sends you to check in again**.",
+        "detail": "Login succeeds, but every request after it redirects back to the login page.\n1. Login returns a session cookie (the key card).\n2. Without an HTTP Cookie Manager, JMeter doesn't keep it.\n3. The next request arrives without the cookie, so the server returns a 302 to /login (check in again).\n4. Fix: add an HTTP Cookie Manager at Thread Group level.\nEach thread then keeps its own cookies, like a separate guest.",
+        "why": "The session cookie is the key card and the Cookie Manager is your pocket. Without it every request looks like a stranger, so the server sends you back to log in."
+      },
+      {
+        "title": "A badge for the back office",
+        "scenario": "Staff **badges** are handed only to people going into **the back office**, not to every visitor at reception.",
+        "code": "# Reception: public pages get no badge\nThread Group\n├─ 01_Home                 (no auth header)\n├─ 02_Login\n└─ Simple Controller \"API calls\"           # the back office\n    ├─ HTTP Header Manager  Authorization: Bearer ${token}   # the badge\n    ├─ 03_GetCart\n    └─ 04_PlaceOrder",
+        "why": "The header is the badge and the Simple Controller is the back office. Scope puts `Authorization` on the API calls only, not the public pages."
       }
     ],
     "context": []

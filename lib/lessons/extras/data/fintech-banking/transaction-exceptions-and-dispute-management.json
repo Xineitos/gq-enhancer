@@ -85,6 +85,26 @@
         "why": "A transaction pending far longer than expected is stuck and needs investigation."
       }
     ],
+    "examples": [
+      {
+        "title": "The bouncer's guest list",
+        "scenario": "A **bouncer checks the guest list**: your name isn't on it, so you're **turned away at the door** straight away. Nothing happens inside, and there's **nothing to undo** later.",
+        "detail": "Priya taps her debit card for a £62.40 grocery shop. Her balance is £48.10, with no overdraft.\n1. The terminal sends an authorization request for £62.40.\n2. Checking the list: the bank compares available funds — £48.10 < £62.40.\n3. Turned away: it replies with a decline, code 51 (insufficient funds).\n4. The till shows \"Declined\" within two seconds.\n5. Nothing to undo: no money moves and no hold is placed.",
+        "why": "The authorization check is the bouncer and the decline is being turned away at the door: a clean, final answer, so Priya simply uses another card."
+      },
+      {
+        "title": "No such address",
+        "scenario": "You post a letter with the **wrong house number**. The postman can't find it, and it **comes back marked \"no such address\"**. You **fix the address** and send it again.",
+        "detail": "A small business pays a supplier £1,200, but the clerk mistypes the account number.\n1. 09:14 — the payment goes out on the faster-payments rail.\n2. 09:14 — the receiving bank answers: account does not exist.\n3. Comes back: 09:15, the payment is marked rejected and the £1,200 debit is reversed.\n4. The business sees \"Failed — check the account details\", fixes the number and resends.",
+        "why": "The mistyped account number is the wrong house number. Labelling it rejected, not declined, tells the customer to fix the details rather than add money."
+      },
+      {
+        "title": "Five days in transit",
+        "scenario": "A parcel's tracking page has said **\"in transit\" for five days**, when delivery **normally takes one**. Something's wrong, so you **ring the courier** to find where it is.",
+        "detail": "A payroll run sends 300 salaries. 299 arrive within minutes; one £2,450 payment is still pending at 18:00, on a rail that normally completes in under an hour.\n1. Five days in transit: an alert fires — pending longer than 2 hours.\n2. Ops checks the rail log: sent, but no confirmation came back.\n3. Ringing the courier: they query the receiving bank.\n4. It was held for a sanctions name-match review.\n5. Cleared and credited at 19:40.",
+        "why": "Pending far longer than usual is the parcel stuck in transit. Treating it as stuck triggers a query instead of leaving an employee unpaid."
+      }
+    ],
     "context": [
       {
         "term": "Stuck transaction",
@@ -161,6 +181,26 @@
       }
     ],
     "watchOut": "A timeout doesn't mean failure — it means 'unknown'. Treat it as unknown until you've checked.",
+    "examples": [
+      {
+        "title": "The line drops",
+        "scenario": "You order a pizza by phone and **the line drops** before they confirm. Before ordering again, you **call back to ask** whether the first order went through, or you **get two pizzas**.",
+        "detail": "A banking app calls the payments API to pay a £95 electricity bill. The call times out after 30 seconds.\n1. The line drops: timeout — status unknown.\n2. Calling back: instead of retrying, the app queries the payment by its idempotency key, `bill-7781`.\n3. Response: payment found, status `completed`.\n4. The app shows \"Paid\" and doesn't resend.\nA blind retry could have made it two pizzas: £190.",
+        "why": "The timeout is the dropped line: unknown, not failed. Checking the status first is the call back that stops a second £95 leaving."
+      },
+      {
+        "title": "One ticket, one coat",
+        "scenario": "You hand in your **cloakroom ticket twice** by mistake. You still get **one coat** back, because the number identifies the coat; the second hand-in doesn't create another.",
+        "detail": "On a slow train connection, Leo taps Send twice on a £40 transfer.\n1. Tap 1: the app sends the transfer with idempotency key `3f9a-leo-0412` — the ticket.\n2. The bank creates transfer `tr_901` and sends the money.\n3. Tap 2: the same request arrives with the same key.\n4. The bank recognises the key and returns `tr_901` again.\n5. One coat: one £40 transfer leaves, not two.",
+        "why": "The idempotency key is the cloakroom ticket. Without it, the second tap would be a duplicate and Leo's friend would get £80."
+      },
+      {
+        "title": "Half-moved sofa",
+        "scenario": "You and a friend carry a sofa between flats. **You lift your end out** of the old flat, then your friend **drops theirs**, and the sofa **never reaches the new one**. Someone has to finish the job.",
+        "detail": "Moving £500 from current to savings, the core system crashes halfway.\n1. Your end out: current −£500 ✓.\n2. The dropped end: savings +£500 ✗ (crash).\n3. The end-of-day check finds a transfer with one leg only.\n4. Finishing the job: ops posts the missing credit (or reverses the debit).\n5. The customer's total is back to where it should be.",
+        "why": "The debit is the end that left the old flat; the missing credit is the dropped end. A partial failure makes money look lost until someone finishes the move."
+      }
+    ],
     "context": [
       {
         "term": "Partial failure",
@@ -243,6 +283,26 @@
       }
     ],
     "watchOut": "Deleting the wrong record 'fixes' the balance but destroys the audit trail.",
+    "examples": [
+      {
+        "title": "Returning one shirt",
+        "scenario": "You return **one of two shirts**. The shop gives you a **separate refund slip** for one shirt, and your **original receipt** for two still stands. Both slips together tell the full story.",
+        "detail": "Sam buys two jackets online for £120 (£60 each) and returns one.\n1. The original receipt: sale `ord-552`, £120 charged.\n2. Return received.\n3. The refund slip: new transaction `rf-118`, £60, linked to `ord-552`.\n4. Sam's statement shows both: −£120, then +£60 — net £60.\n5. The original £120 line is never changed.",
+        "why": "The refund `rf-118` is the separate slip, linked to the untouched receipt. Sam and the shop can both see what was sold and what came back."
+      },
+      {
+        "title": "The scorekeeper's correction",
+        "scenario": "A **scorekeeper adds a point twice**. They don't rub it out: they **write \"−1, scoring error\"** on the next line, so anyone checking the sheet sees the mistake and the fix.",
+        "detail": "A bug charges the £3 monthly account fee twice on 1 March to 4,000 customers.\n1. The sheet: fee £3 (correct) + fee £3 (duplicate).\n2. The \"−1\" line: the bank posts a £3 reversal against each duplicate, referencing its ID.\n3. Net per customer: £3, as intended — £12,000 in reversals in total.\n4. Auditors can see the error, the fix and when it happened.",
+        "why": "Each reversal is the scorekeeper's \"−1\" line: the duplicate fee stays visible, and so does its correction, instead of being rubbed out."
+      },
+      {
+        "title": "A cancelled concert",
+        "scenario": "A concert is **cancelled after you've paid**. The ticket office can't un-sell the ticket, so it **sends you a new payment** of the same amount, **marked with your booking number**.",
+        "detail": "A travel app charged £300 for a hotel; then the hotel cancels.\n1. Day 1: payment `pay-77`, £300, settled — it can't be un-sold.\n2. Day 4: the hotel cancels.\n3. The new payment: a compensating transaction of £300 back to the customer, reason \"supplier cancelled\", linked to `pay-77`.\n4. The ledger nets to £0 for this booking.",
+        "why": "Settled money is the ticket that can't be un-sold. The compensating transaction is the new payment back, marked with `pay-77`, so history stays intact."
+      }
+    ],
     "context": [
       {
         "term": "Audit trail",
@@ -329,6 +389,26 @@
       }
     ],
     "watchOut": "Missing the time limit can lose the case regardless of who was right.",
+    "examples": [
+      {
+        "title": "The shed never built",
+        "scenario": "You paid a builder for a **shed that never got built**. You **complain to the trade scheme**, and when the builder **can't show any work**, you get your money back.",
+        "detail": "Maria pays £85 for headphones online. Three weeks later nothing has arrived and the shop ignores her.\n1. The complaint: Maria raises a dispute with her issuer, reason \"goods not received\".\n2. The issuer sends it to the merchant's acquirer under card network rules.\n3. Showing the work: the merchant has a deadline to send delivery proof, and sends none.\n4. Upheld: an £85 chargeback moves the money back from the merchant.",
+        "why": "The card network's rules are the trade scheme. With no proof of delivery, the dispute is upheld and the chargeback returns Maria's £85."
+      },
+      {
+        "title": "The parking photo",
+        "scenario": "You appeal a parking fine, saying you weren't there. The council produces a **photo of your car with a timestamp**. **Evidence beats the claim**, so the fine stands.",
+        "detail": "A customer disputes a £240 hotel charge, saying they cancelled.\n1. The hotel receives the dispute notice.\n2. The photo: within the deadline it uploads the booking confirmation, the no-refund policy and the signed check-in card.\n3. The issuer reviews them and finds the stay happened.\n4. The fine stands: the dispute isn't upheld and the hotel keeps the £240.",
+        "why": "The signed check-in card is the timestamped photo. Disputes are decided on evidence, so a merchant who keeps records can defend a genuine charge."
+      },
+      {
+        "title": "Too late to return",
+        "scenario": "Your gadget really was faulty, but you take it back on **day 31 of a 30-day window**. **Being right doesn't help**: the shop says no.",
+        "detail": "An online shop has proof it delivered a £150 order, but the dispute notice sits unread in a shared inbox.\n1. Day 0: the chargeback notice arrives.\n2. Days 1–20: nobody opens it.\n3. The response window closes.\n4. Too late: the case goes against the shop by default — £150 plus a dispute fee lost.\n5. The delivery photo was never sent.",
+        "why": "The response window is the 30-day return period. The shop was right, but the evidence never arrived in time, so it lost."
+      }
+    ],
     "context": [
       {
         "term": "Time limits in disputes",
@@ -402,6 +482,26 @@
         ],
         "correct": 1,
         "why": "A wrong 'failed' message can make customers pay again, so they are charged twice."
+      }
+    ],
+    "examples": [
+      {
+        "title": "The can't-deliver shelf",
+        "scenario": "A parcel with a **smudged address** lands on the sorting office's **\"can't deliver\" shelf**. A **named clerk** checks the sender's details, works out the right address and **logs what they did**.",
+        "detail": "£3,000 arrives for an account number that doesn't exist, so it lands in the exception queue.\n1. The shelf item: £3,000 from Hale Ltd, reference \"INV 2231\", reason \"beneficiary account not found\".\n2. The named clerk: owner J. Okafor, Payments Ops, due in 4 hours.\n3. She finds a one-digit typo matching a real customer's account.\n4. The sending bank confirms the correction; she posts the money there.\n5. Every step is logged.",
+        "why": "The exception queue is the can't-deliver shelf. Context, a named owner and a log mean the £3,000 reaches the right account within hours."
+      },
+      {
+        "title": "The departures board",
+        "scenario": "At the airport, **\"Delayed — next update 15:00\"** keeps passengers calm. Showing **\"Cancelled\" by mistake** would send them rushing to **rebook**; showing **nothing** makes them angry.",
+        "detail": "A £900 rent transfer is held for a fraud check. The app could say \"Failed\", or say nothing. Instead, the delayed-flight message:\n\"Your £900 payment to Oak Lettings is being checked by our team. Your money is safe and hasn't left your account yet. We'll update you by 3pm today. Please don't send it again.\"",
+        "why": "The honest \"Delayed\" message stops the customer sending £900 again, the rebooking that a wrong \"Failed\" causes, and avoids the complaint silence brings."
+      },
+      {
+        "title": "Tickets on the rail",
+        "scenario": "In a restaurant kitchen, any **order ticket left on the rail** too long without a chef's name gets spotted by the **head chef**, who **hands it to someone** before the table complains.",
+        "detail": "A card-refund exception queue has 40 items; five have had no owner for three days.\n1. Spotted: the daily report flags items older than 48 hours with no owner.\n2. The head chef: the team lead assigns all five, with a same-day target.\n3. Each item records who did what and when.\n4. That afternoon, two customers get refunds and three get clear updates.",
+        "why": "Unowned queue items are tickets left on the rail; the team lead is the head chef. Ownership rules stop exceptions rotting while customers wait."
       }
     ],
     "context": [
@@ -483,6 +583,26 @@
         ],
         "correct": 2,
         "why": "Tracing follows the payment through each system and bank using its references to find where it stopped."
+      }
+    ],
+    "examples": [
+      {
+        "title": "In the van",
+        "scenario": "Tracking says **\"left the depot Friday, delivery Monday\"**. The parcel isn't lost; it's **in the van over the weekend**, so the right answer is to **wait**.",
+        "detail": "A customer sends £400 internationally on Friday afternoon; the recipient complains on Saturday.\n1. Status: `sent`, not `completed`.\n2. Ledger: debit £400 to the customer, credit to the outgoing payments account — correct.\n3. Left the depot: the correspondent bank accepted it Friday 16:50.\n4. Settlement: next business day, Monday.\nDecision: wait. Update: \"Your payment left us on Friday and is due to arrive on Monday.\"",
+        "why": "Status, ledger, rail and settlement are the tracking steps; all are fine, so the payment is in the van. The answer is an honest date, not a reversal."
+      },
+      {
+        "title": "Return to sender",
+        "scenario": "A letter **returned to sender** sits in the post-room tray, unopened. Once someone finds it, the answer is clear: **hand it back** and ask for the right address.",
+        "detail": "A £250 payment to a closed account went out Monday and came back Tuesday, but nobody re-credited the customer.\n1. Rail records: return message Tuesday 11:02, reason \"account closed\".\n2. The tray: £250 sitting in the returns suspense account.\n3. Hand it back: refund £250 to the customer, linked to the original payment.\n4. Update: \"Your payment was returned because the recipient's account is closed. We've put £250 back. Please check their details.\"",
+        "why": "The suspense account is the post-room tray. Following rail to ledger found the returned £250 and turned a lost payment into a quick refund."
+      },
+      {
+        "title": "Delivered to reception",
+        "scenario": "Tracking says **\"delivered to reception\"**, but your colleague hasn't got it. You give reception **the tracking number**, and they **find it in their back room**.",
+        "detail": "A £1,000 domestic transfer shows `completed`, but the recipient's bank says it can't see it.\n1. Delivered: status completed, ledger correct, settlement confirmed.\n2. The tracking number: trace — send the receiving bank the payment reference and settlement time.\n3. The back room: they find it in an internal holding account.\n4. They credit the recipient the same day.\n5. Update: \"Your payment reached the recipient's bank and they've now credited it.\"",
+        "why": "The payment reference is the tracking number and the holding account is the back room. When your side is clean, a trace gets the other bank to find it."
       }
     ],
     "context": [

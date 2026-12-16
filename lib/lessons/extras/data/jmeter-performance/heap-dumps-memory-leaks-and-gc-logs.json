@@ -90,6 +90,26 @@
         "why": "A heap dump holds every object, including sensitive data such as passwords or personal data, so handle it securely."
       }
     ],
+    "examples": [
+      {
+        "title": "Photographing the whole warehouse",
+        "scenario": "To find what's clogging a warehouse, you **photograph every shelf**. While the photographer works, **the doors stay shut**, and the photos show everything, **customers' addresses** included.",
+        "code": "# Photograph every shelf (doors shut while it's written)\njcmd 4821 GC.heap_dump /secure/dumps/shop-0900.hprof\n# 4821: Dumping heap to /secure/dumps/shop-0900.hprof ...\n# Heap dump file created [3891204112 bytes in 14.2 secs]\n\n# ~3.9 GB file for a 4 GB heap, app paused ~14 s\n# Contains customer data: keep it in a restricted folder\nchmod 600 /secure/dumps/shop-0900.hprof",
+        "why": "The heap dump is the photo of every shelf. The 14-second pause is the shut doors, and the file holds real data, so it's locked down like the addresses."
+      },
+      {
+        "title": "A camera on the fire door",
+        "scenario": "A shop fits a camera that **snaps a photo automatically** the moment the **fire alarm** goes off, so you can see later what caused it, even if nobody was watching.",
+        "code": "# Fit the camera: dump automatically when the heap runs out\njava -Xmx2g \\\n  -XX:+HeapDumpOnOutOfMemoryError \\\n  -XX:HeapDumpPath=/secure/dumps/ \\\n  -jar shop.jar\n\n# 03:12 at night, the alarm goes off:\n# java.lang.OutOfMemoryError: Java heap space\n# Dumping heap to /secure/dumps/java_pid4821.hprof ...",
+        "why": "`HeapDumpOnOutOfMemoryError` is the camera on the alarm. When OutOfMemoryError fires at 3 a.m., the dump is already taken, ready to analyse in the morning."
+      },
+      {
+        "title": "Sweep before the photo",
+        "scenario": "Before photographing a messy room, you **sweep out the rubbish** first, so the photo shows only **what's really being kept**.",
+        "code": "# live = sweep first (runs a full GC), then photograph\njmap -dump:live,format=b,file=live.hprof 4821\n# Heap dump file created [1.1 GB]   # only reachable objects\n\n# Without live, the rubbish is in the photo too\njmap -dump:format=b,file=all.hprof 4821\n# Heap dump file created [3.4 GB]   # includes garbage",
+        "why": "`live` is the sweep: a full GC runs first, so the dump holds only objects still referenced. That's the memory a leak hunt cares about, and the file is smaller."
+      }
+    ],
     "context": [
       {
         "term": "Heap dump vs thread dump",
@@ -176,6 +196,26 @@
         "why": "With less free memory each time, the GC has to run more often, which also adds to response times."
       }
     ],
+    "examples": [
+      {
+        "title": "The cupboard that fills up",
+        "scenario": "After every **big clear-out**, a cupboard is a bit fuller than after the last one. Clear-outs come **more often**, finding things gets **slower**, and one day the door **won't close**.",
+        "code": "# Heap after each full GC in a soak test (after each clear-out)\nhour   heap after full GC   full GCs/hour   p95 response\n1      410 MB               2               180 ms\n2      620 MB               4               240 ms\n3      830 MB               9               390 ms\n4      1,040 MB             21              820 ms\n# hour 4:30  java.lang.OutOfMemoryError: Java heap space",
+        "why": "Heap after full GC is what's left after the clear-out: it climbs 210 MB an hour, a staircase. More frequent GCs and slower responses follow, then the door won't close: OutOfMemoryError."
+      },
+      {
+        "title": "Old receipts in the wallet",
+        "scenario": "You keep **every receipt** in your wallet, \"just in case\". You'll never need them, but because they're **still in the wallet**, they never get thrown away.",
+        "code": "// The wallet: a static list that lives forever\nstatic final List<Receipt> WALLET = new ArrayList<>();\n\nvoid pay(Order order) {\n    Receipt r = new Receipt(order);\n    WALLET.add(r);   // kept \"just in case\", never read again\n}\n// After 1,000,000 payments: 1,000,000 receipts still referenced\n// The GC can't throw out anything still in the wallet",
+        "why": "`WALLET` is the wallet: every `Receipt` stays referenced from it. The GC only frees unreachable objects, so unneeded but referenced receipts are a leak."
+      },
+      {
+        "title": "A tide that goes out",
+        "scenario": "On a beach the water rises and falls, but each **low tide** lands at the **same mark**. That's normal. Worry only when low tide **creeps higher** every day.",
+        "code": "# Healthy sawtooth: heap rises, GC brings it back to the same floor\nGC 101: 1,450 MB -> 400 MB\nGC 102: 1,460 MB -> 405 MB\nGC 103: 1,440 MB -> 398 MB\n# Leak: the floor creeps up\nGC 101: 1,450 MB -> 400 MB\nGC 140: 1,520 MB -> 690 MB\nGC 180: 1,600 MB -> 980 MB",
+        "why": "The heap's peaks are high tide and the after-GC values are low tide. A steady 400 MB floor is normal; a floor rising from 400 to 980 MB is the leak signature."
+      }
+    ],
     "context": [
       {
         "term": "Still referenced (reachable)",
@@ -250,6 +290,26 @@
         ],
         "correct": 0,
         "why": "Comparing two dumps from different times shows which objects grew in between."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Who's holding the balloons",
+        "scenario": "A bunch of **300 balloons** floats above a crowd. One balloon is tiny, but **cut that child's string** and all 300 float away. Follow the string to **the hand holding it**.",
+        "code": "# MAT Dominator Tree (the string and the hand)\nClass Name                    Shallow Heap   Retained Heap\nOrderCache.CACHE (HashMap)    48 B           1,612 MB   # cut this string\n  HashMap$Node[] (table)      2,097,168 B    1,612 MB\n\n# Path to GC Roots (excluding weak references)\n# class OrderCache  <- static field CACHE  <- HashMap  <- 1.2M Order objects",
+        "why": "The 48-byte map is the tiny balloon whose string holds everything: 1,612 MB retained. Path to GC Roots finds the hand, the static `CACHE` field."
+      },
+      {
+        "title": "Two photos of the attic",
+        "scenario": "You photograph the attic **in January** and again **in June**. Comparing the two shows the pile that **grew**: suddenly 40 boxes of old magazines.",
+        "code": "# MAT: compare dump at 10:00 with dump at 11:00 (soak test)\nClass                    Objects 10:00   Objects 11:00   Growth\ncom.shop.SessionData     12,000          12,100          +100\ncom.shop.PriceQuote      80,000          1,280,000       +1,200,000\njava.lang.String         900,000         910,000         +10,000\n\n# PriceQuote grew by 1.2 million in one hour: the leak suspect",
+        "why": "The two dumps an hour apart are the January and June photos. Most classes stay flat; `PriceQuote`, the magazine pile, grew by 1.2 million objects."
+      },
+      {
+        "title": "A light suitcase holding a lot",
+        "scenario": "An empty suitcase weighs **2 kg**, but it holds **20 kg** of clothes. Throw it away and **22 kg** goes. Its own weight tells you little.",
+        "code": "# Shallow = the suitcase; retained = suitcase plus everything only it holds\nObject                    Shallow Heap   Retained Heap\nUserSession @0x7f1a       32 B           48 MB\n  cart (ArrayList)        24 B           47.9 MB\n  user (String)           24 B           64 B\n\n# Sorted by shallow, UserSession looks harmless (32 B)\n# Sorted by retained, it keeps 48 MB alive",
+        "why": "Shallow heap is the empty suitcase; retained heap is everything freed if you threw it away. Leaks hide behind small shallow sizes, so sort by retained."
       }
     ],
     "context": [
@@ -343,6 +403,26 @@
         "why": "An unbounded queue has no limit to stop it, so if it fills faster than it drains it grows forever."
       }
     ],
+    "examples": [
+      {
+        "title": "A coat check with no exit",
+        "scenario": "A cloakroom takes **every coat** but **never gives any back**, even after guests leave. By midnight the racks are full and the door is blocked.",
+        "code": "// The cloakroom: static map, no eviction\nstatic final Map<String, Customer> CLOAKROOM = new HashMap<>();\n\nCustomer find(String id) {\n    return CLOAKROOM.computeIfAbsent(id, repo::load);  // coat in, never out\n}\n\n// Fix: a bounded cache that hands coats back\nCache<String, Customer> cache = Caffeine.newBuilder()\n    .maximumSize(10_000)\n    .expireAfterWrite(Duration.ofMinutes(10))\n    .build();",
+        "why": "The static map is the cloakroom that never returns coats. Eviction (`maximumSize` 10,000, expiry after 10 minutes) gives coats back, so the cache stops growing."
+      },
+      {
+        "title": "A locker nobody empties",
+        "scenario": "Gym lockers are **shared**: the next person uses yours after you. If you leave your stuff inside, **the next member inherits it**, and lockers fill with forgotten bags.",
+        "code": "// A ThreadLocal in a pooled thread: the shared locker\nstatic final ThreadLocal<byte[]> LOCKER = new ThreadLocal<>();\n\nvoid handle(Request req) {\n    LOCKER.set(new byte[512_000]);   // leave a 500 KB bag\n    try {\n        process(req);\n    } finally {\n        LOCKER.remove();             // empty the locker on the way out\n    }\n}\n// 200 pool threads without remove(): ~100 MB never freed",
+        "why": "Pooled threads are shared lockers that never close. Without `remove()`, each of 200 threads keeps 500 KB forever, about 100 MB; `finally` empties the locker."
+      },
+      {
+        "title": "Carrying the whole library",
+        "scenario": "You need **one page** from a library. Instead of reading it there, you **carry every book home**, and your house runs out of room.",
+        "code": "// Carry the whole library: every row loaded into memory\nList<Order> all = jdbc.query(\"SELECT * FROM orders\", mapper);\n// 4,000,000 rows x ~1 KB = ~4 GB in the heap\n\n// Read one page at a time instead\nList<Order> page = jdbc.query(\n    \"SELECT * FROM orders ORDER BY id LIMIT 500 OFFSET ?\", mapper, offset);\n// 500 rows x ~1 KB = ~500 KB",
+        "why": "Loading every row is carrying the whole library home: 4 million rows fill the heap. Paging brings back 500 rows, about 500 KB, at a time."
+      }
+    ],
     "context": [
       {
         "term": "Eviction",
@@ -429,6 +509,26 @@
         "why": "A rising heap-after-GC trend is the leak staircase: memory that survives every collection."
       }
     ],
+    "examples": [
+      {
+        "title": "A cleaner who stops work",
+        "scenario": "A shop **closes its doors** each time the cleaner mops. In an 8-hour day, **24 minutes** of closures is fine. **Two hours** is a problem.",
+        "detail": "1. Run length: 60 minutes = 3,600 s.\n2. GCeasy totals the time in GC pauses: 54 s.\n3. GC throughput = (3,600 − 54) ÷ 3,600 = 98.5%. Above 95%: healthy.\n4. Under load the next day: 720 s in GC.\n5. Throughput = (3,600 − 720) ÷ 3,600 = 80%. Well below 95%: the app spends a fifth of its time cleaning.",
+        "why": "Closed doors are GC time. 24 minutes in 8 hours is 95%; 54 s in an hour is 98.5%, healthy, while 720 s is 80%, too much time cleaning."
+      },
+      {
+        "title": "The longest red light",
+        "scenario": "On a commute, **average** wait at lights is 20 seconds, but **one light stays red for 3 minutes**. That's the one that makes you late for the meeting.",
+        "code": "# GC log excerpt (G1, unified logging)\n[120.4s] GC(310) Pause Young (Normal) 1450M->410M(2048M) 18.2ms\n[121.9s] GC(311) Pause Young (Normal) 1460M->412M(2048M) 17.9ms\n[123.1s] GC(312) Pause Full (G1 Compaction Pause) 1980M->1890M(2048M) 3104.6ms\n\n# Average pause ~1 s, but the max pause is 3.1 s\n# Every request in flight during GC(312) waited 3.1 s",
+        "why": "Young pauses of 18 ms are the short lights; the 3.1 s full GC is the 3-minute red. Check the maximum pause, because averages hide it."
+      },
+      {
+        "title": "Weighing in after the gym",
+        "scenario": "Your weight bounces around after each meal. Only the **morning weigh-in** tells you the trend, and if it **rises every day**, something's wrong.",
+        "code": "# Heap after GC (the morning weigh-in), from GCViewer\ntime     heap before GC   heap after GC\n09:00    1,500 MB         420 MB\n10:00    1,520 MB         425 MB\n11:00    1,490 MB         418 MB\n12:00    1,510 MB         422 MB\n\n# Before-GC values bounce; after-GC stays ~420 MB: no leak",
+        "why": "Heap before GC is weight after a meal; heap after GC is the morning weigh-in. A flat 418 to 425 MB trend means no leak."
+      }
+    ],
     "context": [
       {
         "term": "GC throughput",
@@ -510,6 +610,20 @@
         "why": "The leak keeps adding memory GC cannot free, so the heap after GC climbs step by step until the error."
       }
     ],
+    "examples": [
+      {
+        "title": "A bucket under a leak",
+        "scenario": "Each time someone uses the tap, **a cup of water** drips into a **bucket nobody empties**. Count the cups and you know **when it overflows**.",
+        "detail": "1. Each /leak call adds a 100,000-byte array to CACHE: one cup.\n2. The bucket: `-Xmx512m` = 536,870,912 bytes.\n3. 536,870,912 ÷ 100,000 ≈ 5,368 calls, fewer once the app's own objects are counted.\n4. 20 JMeter users at about 50 calls a second: 5,368 ÷ 50 ≈ 107 s, under two minutes.\n5. Then: OutOfMemoryError: Java heap space, and the dump is written.",
+        "why": "Each call is a cup and the 512 MB heap is the bucket nobody empties. Dividing heap by bytes per call predicts roughly when OutOfMemoryError hits."
+      },
+      {
+        "title": "Write it up like a doctor",
+        "scenario": "A doctor's note says **what you felt**, **what the scan showed**, **the cause**, **the treatment** and **how you are now**. Anyone can follow it later.",
+        "code": "# RCA: /leak OutOfMemoryError (the doctor's note)\nSymptom:     p95 rose 120 ms -> 2.4 s, then OOM after ~2 min at 20 users\nEvidence:    GC log staircase 90 MB -> 500 MB after GC;\n             MAT: CACHE (ArrayList) retains 477 MB, 5,000 byte[]\nRoot cause:  static CACHE adds 100 KB per request, never removed\nFix:         bounded cache, max 500 entries (~50 MB)\nResult:      60-min soak, heap after GC flat at ~140 MB, no OOM",
+        "why": "Each line of the RCA matches the doctor's note: symptom, scan evidence, cause, treatment and recovery. 5,000 arrays × 100 KB is the 477 MB MAT found."
+      }
+    ],
     "context": [
       {
         "term": "VisualVM",
@@ -583,6 +697,26 @@
         ],
         "correct": 3,
         "why": "The growing map is the suspect. Its path to GC roots and the code that fills it show the root cause."
+      }
+    ],
+    "examples": [
+      {
+        "title": "A car slowing on a trip",
+        "scenario": "Your car gets **slower every hour** of a road trip. You check the **fuel use trend**, take **two photos of the boot** to see what's piling up, and **look at the engine**.",
+        "detail": "1. Fuel use trend: heap after GC and GC logs. A staircase and rising GC time point to a leak.\n2. Two photos of the boot: heap dumps at hour 1 and hour 3, compared in MAT to see which class grew.\n3. Look at the engine: thread dumps, to spot growing pools or threads BLOCKED on a lock.\n4. Match the slowdown in response times to whichever evidence moves with it.",
+        "why": "Each check on the car maps onto one step of the answer: GC trends, two compared heap dumps, then thread dumps."
+      },
+      {
+        "title": "Rubbish men and a hoarder",
+        "scenario": "The bin men collect **everything put out on the kerb**. A hoarder keeps junk **inside the house**, so even the best bin service can't take it.",
+        "code": "// Put on the kerb: unreferenced, so the GC collects it\nvoid browse() {\n    Product p = new Product();   // gone after the method returns\n}\n\n// Kept in the house: still referenced, never collected\nstatic final List<Product> HOARD = new ArrayList<>();\nvoid browseAndKeep() {\n    HOARD.add(new Product());    // a leak despite the GC\n}",
+        "why": "The GC is the bin service: it only takes unreferenced objects. Products added to the static `HOARD` are junk kept inside, so they leak despite the collector."
+      },
+      {
+        "title": "A light key, a heavy safe",
+        "scenario": "A **key** weighs 10 grams, but it's the only key to a **safe full of gold**. Lose it and the gold is gone too. Its own weight hides its importance.",
+        "code": "# Shallow vs retained (the key and the safe)\nObject                     Shallow Heap   Retained Heap\nReportService.cache        40 B           1.3 GB    # the key to the safe\nbyte[] (one large image)   12 MB          12 MB     # heavy, but alone\n\n# Sorted by shallow, the 12 MB array looks worst\n# Retained shows the 40-byte field keeps 1.3 GB alive",
+        "why": "Shallow heap is the key's weight; retained heap is the gold it guards. The 40-byte cache field keeps 1.3 GB alive, which is why retained matters for leaks."
       }
     ],
     "context": []

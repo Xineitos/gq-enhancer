@@ -139,6 +139,26 @@
       }
     ],
     "watchOut": "Reading a `let` or `const` before its line throws a `ReferenceError` — it doesn't give `undefined` like `var` does.",
+    "examples": [
+      {
+        "title": "The labelled lunchbox",
+        "scenario": "Your name label is **stuck on one lunchbox** for good. You can **change what's inside** every day, but you can't **move the label** to a different box.",
+        "code": "// The label is stuck on this box (const)\nconst lunchbox = { main: \"sandwich\" };\n\n// Changing what's inside: fine\nlunchbox.main = \"pasta\";\nconsole.log(lunchbox); // { main: \"pasta\" }\n\n// Moving the label to another box: not allowed\ntry {\n  lunchbox = { main: \"soup\" };\n} catch (err) {\n  console.log(err.name); // TypeError\n}",
+        "why": "`const` fixes which object the name points to, the label. The object's contents can still change; only reassigning `lunchbox` throws."
+      },
+      {
+        "title": "Notes in the hotel room",
+        "scenario": "A note **left in the lobby** can be read anywhere in the hotel. A note **left in your room** stays in that room.",
+        "code": "function hotelStay() {\n  if (true) { // your room\n    var lobbyNote = \"Breakfast at 8\"; // var: the whole hotel can read it\n    let roomNote = \"Safe code 4812\";  // let: stays in this room\n  }\n  console.log(lobbyNote); // Breakfast at 8\n  try { console.log(roomNote); }\n  catch (err) { console.log(err.name); } // ReferenceError\n}\nhotelStay();",
+        "why": "The function is the hotel and the `{ }` block is your room. `var` belongs to the whole function, while `let` exists only inside its block."
+      },
+      {
+        "title": "The reserved seat",
+        "scenario": "One table has a **name card but nobody in the seat** yet. Another seat says **\"Reserved: do not sit\"** until its guest arrives.",
+        "code": "// The name card: the seat exists, nobody in it yet\nconsole.log(cardSeat); // undefined\n\n// \"Reserved: do not sit\" until the guest arrives\ntry { console.log(reservedSeat); }\ncatch (err) { console.log(err.name); } // ReferenceError\n\nvar cardSeat = \"Ana\";\nlet reservedSeat = \"Leo\"; // the guest arrives\nconsole.log(cardSeat, reservedSeat); // Ana Leo",
+        "why": "`var` is hoisted with `undefined`, an empty seat you can look at. `let` is hoisted but in the Temporal Dead Zone: touching it before its line throws."
+      }
+    ],
     "context": [
       {
         "term": "Function-scoped vs block-scoped",
@@ -267,6 +287,26 @@
       }
     ],
     "watchOut": "`let` and `const` are hoisted too — they just can't be used until their line (the Temporal Dead Zone).",
+    "examples": [
+      {
+        "title": "The set menu",
+        "scenario": "The **set menu is printed and on the table** before you sit down. You can order from it **straight away**, before the waiter has even reached that page.",
+        "code": "// Order before the menu page is reached in the file\nconsole.log(soupOfTheDay()); // Tomato soup\n\n// The menu page: a function declaration\nfunction soupOfTheDay() {\n  return \"Tomato soup\";\n}",
+        "why": "A function declaration is hoisted completely, like a printed menu: it exists from the start of its scope, so it can be called before its line."
+      },
+      {
+        "title": "A name card, no guest",
+        "scenario": "At a wedding, the **name card is already on the table**, but **nobody is in the seat** until the guest arrives.",
+        "code": "// The name card is on the table, but the seat is empty\nconsole.log(seat); // undefined\n\nvar seat = \"Mia\"; // Mia arrives\n\nconsole.log(seat); // Mia",
+        "why": "`var seat` is hoisted, the name card, but its value is only set when its line runs. Before that, reading it gives `undefined`, not an error."
+      },
+      {
+        "title": "The empty tea jar",
+        "scenario": "A jar labelled **\"Tea\"** is already on the shelf, but it's **empty until someone fills it**. You can't brew from it yet.",
+        "code": "// The jar is on the shelf, but nothing's in it yet\ntry {\n  makeTea();\n} catch (err) {\n  console.log(err.name, \"-\", err.message); // TypeError - makeTea is not a function\n}\n\n// Someone fills the jar\nvar makeTea = function () {\n  return \"A cup of tea\";\n};\nconsole.log(makeTea()); // A cup of tea",
+        "why": "`var makeTea` is hoisted as `undefined`, the empty jar. The function expression is only stored when its line runs, so an earlier call is a `TypeError`."
+      }
+    ],
     "context": [
       {
         "term": "Function declaration vs function expression",
@@ -383,6 +423,26 @@
       }
     ],
     "watchOut": "`count` lives on after `makeCounter()` returns — that's the closure keeping it alive, not a global variable.",
+    "examples": [
+      {
+        "title": "Two tally clickers",
+        "scenario": "Two stewards each hold a **tally clicker** at different doors. Each clicker **remembers its own count**, however long since it was handed out.",
+        "code": "function makeClicker() {\n  let count = 0; // each clicker's own count\n  return () => ++count;\n}\n\nconst frontDoor = makeClicker();\nconst sideDoor = makeClicker();\n\nfrontDoor();\nfrontDoor();\nconsole.log(frontDoor()); // 3\nconsole.log(sideDoor());  // 1",
+        "why": "Each call to `makeClicker` creates a new `count`. The returned function is a closure that keeps its own `count` alive after `makeClicker` has finished."
+      },
+      {
+        "title": "The locked diary",
+        "scenario": "A diary has a **lock**. You can **write in it** and **read it** with the key, but nobody can **flick through the pages** directly.",
+        "code": "function makeDiary(owner) {\n  const pages = []; // locked inside\n  return {\n    write(entry) { pages.push(entry); },\n    read() { return `${owner}: ${pages.join(\" / \")}`; },\n  };\n}\n\nconst diary = makeDiary(\"Mia\");\ndiary.write(\"Rained today\");\ndiary.write(\"Saw a fox\");\nconsole.log(diary.read());  // Mia: Rained today / Saw a fox\nconsole.log(diary.pages);   // undefined: no way in",
+        "why": "`pages` lives only in `makeDiary`'s scope. `write` and `read` are closures over it, the key, so the data is private from outside."
+      },
+      {
+        "title": "Setting the price gun",
+        "scenario": "On sale day, the shop **sets a price gun to \"10% off\" once**. Every item it's used on **gets 10% off**, long after it was set.",
+        "code": "function setPriceGun(percentOff) {\n  // The gun remembers its setting\n  return (price) => price * (1 - percentOff / 100);\n}\n\nconst saleGun = setPriceGun(10);\nconst clearanceGun = setPriceGun(50);\n\nconsole.log(saleGun(20));      // 18\nconsole.log(clearanceGun(20)); // 10",
+        "why": "`setPriceGun` is a factory: each gun it returns is a closure that remembers its own `percentOff`, set once and used on every later call."
+      }
+    ],
     "context": [
       {
         "term": "Outer scope",
@@ -513,6 +573,26 @@
       }
     ],
     "watchOut": "Swap `var` for `let` in the loop and you get `0 1 2` — each round gets its own `k`.",
+    "examples": [
+      {
+        "title": "Whiteboard or sticky notes",
+        "scenario": "Three kids are told **\"your number is on the whiteboard\"**. By the time they look, it says **3** for everyone. Give each kid **their own sticky note** instead.",
+        "code": "const fromBoard = [];\nconst fromNotes = [];\n\n// var: one whiteboard, rewritten each round\nfor (var kid = 0; kid < 3; kid++) {\n  setTimeout(() => fromBoard.push(kid), 0);\n}\n// let: a fresh sticky note for each round\nfor (let k = 0; k < 3; k++) {\n  setTimeout(() => fromNotes.push(k), 0);\n}\n\nsetTimeout(() => console.log(fromBoard, fromNotes), 0);\n// [ 3, 3, 3 ] [ 0, 1, 2 ]",
+        "why": "With `var` there's one `kid` variable, the whiteboard, and the callbacks read it after the loop ends. `let` makes a new `k` per round, a sticky note each."
+      },
+      {
+        "title": "Scrap paper on the desk",
+        "scenario": "Counting on **scrap paper** during a task: one kind is **left on the desk** afterwards; the other is **thrown away** when the task is done.",
+        "code": "for (var tally = 0; tally < 3; tally++) {}\nconsole.log(tally); // 3: the scrap paper is left on the desk\n\nfor (let count = 0; count < 3; count++) {}\ntry {\n  console.log(count); // thrown away with the loop\n} catch (err) {\n  console.log(err.name); // ReferenceError\n}",
+        "why": "`var tally` leaks out of the loop's block and is still there after it. `let count` lives only inside the loop, so reading it afterwards throws."
+      },
+      {
+        "title": "The fitting room",
+        "scenario": "You **try on a suit** in the fitting room, but you **walk out in your own jeans**. What you tried on **stays in the fitting room**.",
+        "code": "const outfit = \"jeans\"; // what you walked in wearing\nconst inFittingRoom = true;\n\nif (inFittingRoom) {\n  const outfit = \"suit\";\n  console.log(\"In the fitting room:\", outfit); // In the fitting room: suit\n}\n\nconsole.log(\"Walking out in:\", outfit); // Walking out in: jeans",
+        "why": "The `if` block is the fitting room. The inner `const outfit` exists only inside it, so outside the block the original `outfit` is unchanged."
+      }
+    ],
     "context": [
       {
         "term": "Binding",
@@ -630,6 +710,26 @@
       }
     ],
     "watchOut": "A regular `function` passed to `setInterval` loses `this`, so the Timer's `seconds` never changes. The arrow version keeps `this`.",
+    "examples": [
+      {
+        "title": "The coach's assistant",
+        "scenario": "A coach's **assistant counts laps** and writes them on **the coach's clipboard**. A **stranger** asked to help doesn't know whose clipboard to use.",
+        "code": "class Coach {\n  laps = 0;\n  countWithAssistant(runners) {\n    runners.forEach(() => { this.laps++; }); // uses the coach's `this`\n    return this.laps;\n  }\n  countWithStranger(runners) {\n    runners.forEach(function () { this.laps++; }); // no idea whose clipboard\n  }\n}\n\nconst coach = new Coach();\nconsole.log(coach.countWithAssistant([\"Ana\", \"Leo\"])); // 2\ntry { coach.countWithStranger([\"Ana\"]); }\ncatch (err) { console.log(err.name); } // TypeError",
+        "why": "The arrow function, the assistant, has no `this` of its own, so it uses the coach's. The regular `function` gets its own `this`, here `undefined`, and fails."
+      },
+      {
+        "title": "The badge printer",
+        "scenario": "At reception you **type a name** and a **badge comes straight out**. No extra button to press.",
+        "code": "// Type a name, the badge comes straight out (implicit return)\nconst printBadge = (name) => ({ name, role: \"Visitor\" });\nconsole.log(printBadge(\"Kai\")); // { name: \"Kai\", role: \"Visitor\" }\n\n// Forget the ( ) and the braces are read as a function body\nconst brokenPrinter = (name) => { name };\nconsole.log(brokenPrinter(\"Kai\")); // undefined",
+        "why": "A one-expression arrow returns its value automatically. An object literal must be wrapped in `( )`, or its braces are read as a function body."
+      },
+      {
+        "title": "A note isn't a cutter",
+        "scenario": "A **sticky note** tells you something useful, but you can't use it as a **cookie cutter** to make new things.",
+        "code": "const stickyNote = (text) => ({ text, colour: \"yellow\" });\nconsole.log(stickyNote(\"Buy milk\").text); // Buy milk\n\n// Trying to use it like a cookie cutter\ntry {\n  new stickyNote(\"Buy milk\");\n} catch (err) {\n  console.log(err.message); // stickyNote is not a constructor\n}",
+        "why": "Arrow functions can't be constructors. Calling one normally works, but `new stickyNote(...)` throws a `TypeError`; use a class or regular function to make objects with `new`."
+      }
+    ],
     "context": [
       {
         "term": "`this` and lexical `this`",
@@ -757,6 +857,26 @@
       }
     ],
     "watchOut": "`count || \"No items\"` hides a real `0` because `0` is falsy. Use `??` when `0` is a valid value.",
+    "examples": [
+      {
+        "title": "An empty shopping bag",
+        "scenario": "An **empty shopping bag is still a bag**. Having a bag doesn't mean **anything's in it**: you have to **look inside**.",
+        "code": "const bag = [];\n\n// Is there a bag? Yes, even an empty one\nif (bag) console.log(\"There's a bag\"); // There's a bag\n\n// Is anything in it? Look inside\nif (bag.length) console.log(\"Unpacking\");\nelse console.log(\"But it's empty\"); // But it's empty",
+        "why": "An empty array, the bag, is truthy. `bag.length` is `0`, which is falsy, so checking the length is how you find out whether it's empty."
+      },
+      {
+        "title": "Zero is a real score",
+        "scenario": "At half-time the score is **0**. A scoreboard that shows **\"No score yet\"** is wrong: **zero is a real score**.",
+        "code": "const goals = 0; // a real score\n\n// Treats 0 as \"nothing\"\nconsole.log(goals || \"No score yet\"); // No score yet\n\n// Only falls back when there's no score at all\nconsole.log(goals ?? \"No score yet\"); // 0",
+        "why": "`0` is falsy, so `||` swaps it for the fallback. `??` only falls back on `null` or `undefined`, so the real score of `0` is kept."
+      },
+      {
+        "title": "Tidying the sign-in sheet",
+        "scenario": "You tidy a sign-in sheet: **blank lines** and **missing entries** go, but the person who signed their name as **\"0\"** stays.",
+        "code": "const sheet = [\"Ana\", \"\", null, \"0\", undefined, \"Leo\"];\n\n// Keep only the truthy entries\nconst signedIn = sheet.filter(Boolean);\n\nconsole.log(signedIn); // [ \"Ana\", \"0\", \"Leo\" ]",
+        "why": "`\"\"`, `null` and `undefined` are falsy, so `filter(Boolean)` drops them. `\"0\"` is a non-empty string, so it's truthy and stays."
+      }
+    ],
     "context": [
       {
         "term": "Truthy and falsy",
@@ -884,6 +1004,26 @@
       }
     ],
     "watchOut": "Use `||` when any falsy value should fall back; use `??` when only a missing value should.",
+    "examples": [
+      {
+        "title": "The courier's address",
+        "scenario": "A courier looks up the **flat number**. If there's **no address at all**, they write **\"unknown\"** instead of crashing the van.",
+        "code": "const customers = [\n  { name: \"Ana\", address: { flat: \"3B\" } },\n  { name: \"Leo\" }, // no address at all\n];\n\nfor (const c of customers) {\n  // No address? Don't crash, write \"unknown\"\n  console.log(c.name, c.address?.flat ?? \"unknown\");\n}\n// Ana 3B\n// Leo unknown",
+        "why": "`c.address?.flat` stops at the missing address and gives `undefined` instead of throwing. `??` then supplies \"unknown\"."
+      },
+      {
+        "title": "Volume set to zero",
+        "scenario": "You **turned the volume down to 0** on purpose. A TV that \"helpfully\" **resets it to 50** because zero looks like \"not set\" is annoying.",
+        "code": "const settings = { volume: 0, subtitles: \"\" }; // both chosen on purpose\n\n// || treats 0 and \"\" as \"not set\"\nconsole.log(settings.volume || 50);       // 50\n// ?? only fills in what's really missing\nconsole.log(settings.volume ?? 50);       // 0\nconsole.log(settings.brightness ?? 70);   // 70: never set",
+        "why": "`||` falls back on any falsy value, so the chosen `0` becomes 50. `??` only falls back on `null` or `undefined`, like the missing `brightness`."
+      },
+      {
+        "title": "Ring the bell, if any",
+        "scenario": "At a door you **ring the bell, if there is one**. If there isn't, you **knock**. You don't stand there pressing the wall.",
+        "code": "const house = { ringBell: () => \"Ding dong\", residents: [\"Ana\"] };\nconst cottage = {}; // no bell, no list of residents\n\n// Call the method only if it exists\nconsole.log(house.ringBell?.());                  // Ding dong\nconsole.log(cottage.ringBell?.() ?? \"Knock knock\"); // Knock knock\n\n// Array position, only if there's a list\nconsole.log(cottage.residents?.[0]);              // undefined",
+        "why": "`?.()` calls `ringBell` only if it exists, and `?.[0]` reads a position only if the array exists; otherwise both give `undefined` instead of throwing."
+      }
+    ],
     "context": [
       {
         "term": "Optional chaining (`?.`)",
@@ -1006,6 +1146,26 @@
       }
     ],
     "watchOut": "`{count && <Badge />}` shows `0` on screen when `count` is `0`. Use `count > 0` or `!!count`.",
+    "examples": [
+      {
+        "title": "Umbrella only if raining",
+        "scenario": "\"**If it's raining, take an umbrella.**\" When it isn't raining, there's **nothing to take**, and nobody checks the umbrella at all.",
+        "code": "let raining = true;\nconsole.log(raining && \"Take an umbrella\"); // Take an umbrella\n\nraining = false;\n// Not raining: stops at the first falsy value and returns it\nconsole.log(raining && \"Take an umbrella\"); // false",
+        "why": "`&&` returns the first falsy value, or the last value if all are truthy. When `raining` is `false`, it stops there and returns `false` itself."
+      },
+      {
+        "title": "The first free driver",
+        "scenario": "You call the **night driver**; if they're off, the **day driver**; if both are off, you **book a taxi**. You go with the **first one available**.",
+        "code": "const nightDriver = null; // off tonight\nconst dayDriver = \"Sam\";\n\n// The first available one wins\nconsole.log(nightDriver || dayDriver || \"Book a taxi\"); // Sam\n\n// Nobody available: the last option is returned\nconsole.log(null || \"\" || \"Book a taxi\"); // Book a taxi",
+        "why": "`||` returns the first truthy value, Sam. If every option is falsy, it returns the last one, the taxi, not `true` or `false`."
+      },
+      {
+        "title": "The zero on the badge",
+        "scenario": "A phone shows a **message badge** only when there are messages. With **no messages**, a careless badge shows a stray **\"0\"** instead of **nothing**.",
+        "code": "const unread = 0;\n\n// Careless: && hands back the 0 itself\nconst badge = unread && `🔔 ${unread} new`;\nconsole.log(badge); // 0: React would draw this 0 on screen\n\n// Careful: turn it into a real true/false first\nconsole.log(unread > 0 && `🔔 ${unread} new`); // false: React draws nothing\nconsole.log(!!unread && `🔔 ${unread} new`);   // false",
+        "why": "`unread && ...` returns `0`, the first falsy value, and React renders `0`. `unread > 0` or `!!unread` gives `false`, which React ignores."
+      }
+    ],
     "context": [
       {
         "term": "Operand",

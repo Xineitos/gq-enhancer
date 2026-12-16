@@ -97,6 +97,26 @@
       }
     ],
     "watchOut": "Lambda's processing power grows with the memory you set — a slow Lambda may simply need more memory configured.",
+    "examples": [
+      {
+        "title": "A porter who answers the doorbell",
+        "scenario": "A hotel porter doesn't patrol the lobby all day. He **waits until the doorbell rings**, carries in **that one parcel**, and is **paid per delivery**.",
+        "code": "def handler(event, context):              # the porter: wakes only when the bell rings\n    record = event[\"Records\"][0][\"s3\"]\n    key = record[\"object\"][\"key\"]\n    print(\"new parcel at the door:\", key)\n    return {\"handled\": key}\n\n# AWS rings the bell with an event like this when a file lands in S3\ndoorbell = {\"Records\": [{\"s3\": {\"bucket\": {\"name\": \"acme-raw\"},\n                                \"object\": {\"key\": \"orders/2026-12-16.csv\"}}}]}\nprint(handler(doorbell, None))\n# new parcel at the door: orders/2026-12-16.csv\n# {'handled': 'orders/2026-12-16.csv'}",
+        "why": "The doorbell is the event AWS sends when a file lands in S3, and the porter is `handler`: it runs once per event, then stops."
+      },
+      {
+        "title": "The taxi meter",
+        "scenario": "A taxi charges a small **fee for each trip** plus **a rate for every second it drives**. While it's parked, the meter isn't running and you pay **nothing**.",
+        "detail": "Lambda list prices (x86, us-east-1, before the free tier):\n1. **Trip fee:** $0.20 per million requests.\n2. **Meter:** $0.0000166667 per GB-second (memory × seconds running).\n3. A function runs 1,000,000 times a month, 0.2 s each, with 512 MB:\n   1,000,000 × 0.2 s × 0.5 GB = 100,000 GB-seconds ≈ **$1.67**.\n4. Total ≈ **$1.87 a month**.\n5. On a night when no files arrive, there are no trips and the meter never starts: **$0**.",
+        "why": "The trip fee is the per-request charge and the meter is GB-seconds (memory × run time). No files means no invocations, so the bill is zero."
+      },
+      {
+        "title": "Short hire, bigger engine",
+        "scenario": "A car-hire desk only rents cars for **15 minutes at most**. You can't buy more time, but choosing a **bigger car** also gets you a **bigger engine**.",
+        "code": "# hire the car: 900 seconds (15 minutes) is the longest hire there is\naws lambda update-function-configuration \\\n  --function-name parse-orders \\\n  --timeout 900 \\\n  --memory-size 2048\n# a bigger car = more memory AND more CPU for the same function\n# a job that needs more than 15 minutes needs a different service, not a setting",
+        "why": "The 15 minutes is `--timeout 900`, Lambda's hard limit. The bigger car is `--memory-size`: more memory also brings more CPU."
+      }
+    ],
     "context": [
       {
         "term": "Event and handler",
@@ -190,6 +210,26 @@
       }
     ],
     "watchOut": "With EC2, installing updates and adding or removing machines are your job — AWS doesn't do them for you.",
+    "examples": [
+      {
+        "title": "Hiring the right van",
+        "scenario": "A van-hire firm offers **everyday vans**, **fast vans**, vans with **huge cargo space** and **refrigerated vans**. You pick one for the job, then **you drive and maintain it**.",
+        "code": "# pick the van with the most cargo space: memory-optimised (r family)\naws ec2 run-instances \\\n  --image-id ami-0abcdef1234567890 \\\n  --instance-type r6i.xlarge \\\n  --count 1 \\\n  --key-name data-team\n# m = everyday van, c = fast van, r = big cargo space, i/d = lots of storage\n# you're the driver now: OS updates, patching and scaling are your job",
+        "why": "The van types are the instance families (`m`, `c`, `r`, `i`/`d`); `r6i.xlarge` is the big-cargo van for in-memory work. Driving it yourself means patching the OS yourself."
+      },
+      {
+        "title": "Flying standby",
+        "scenario": "**Standby seats** cost a fraction of a normal ticket, but the airline can **bump you** if a paying passenger turns up. Fine if you can catch the next flight; bad if you must be at a wedding.",
+        "detail": "A nightly batch job on 20 **Spot** instances:\n1. The 20 machines cost up to ~90% less than On-Demand.\n2. At 02:10 AWS needs capacity back and sends a **two-minute warning** to 3 of them.\n3. The framework sees those nodes go and **reruns their unfinished tasks** on the other 17.\n4. The job finishes a little later, at a fraction of the cost.\n5. The warehouse database that must never stop stays **On-Demand**: it's the passenger who can't miss the wedding.",
+        "why": "Standby is Spot: big discounts, but AWS can take the instance back with two minutes' warning. A batch job that can rerun lost work is the flexible traveller."
+      },
+      {
+        "title": "A season ticket for commuters",
+        "scenario": "If you take the train to work **every day**, a **yearly season ticket** is much cheaper than buying single tickets. For the odd trip, singles are better.",
+        "detail": "A reporting server that runs **24 hours a day, all year**:\n1. **On-Demand** (single tickets): no commitment, the full hourly price. Right for new or irregular work.\n2. **Savings Plan / Reserved Instance** (season ticket): commit to 1 or 3 years of steady use, for up to ~72% off.\n3. The server is busy every day, so the commitment is always used: the season ticket wins.\n4. A test machine used two afternoons a month stays On-Demand: a season ticket would be paid for and sit unused.",
+        "why": "Single tickets are On-Demand. The season ticket is a Reserved Instance or Savings Plan: commit to steady use for 1 or 3 years and pay less per hour."
+      }
+    ],
     "context": [
       {
         "term": "Virtual machine (instance)",
@@ -279,6 +319,26 @@
         ],
         "correct": 3,
         "why": "ECS is AWS's service for running Docker containers. Spark clusters are EMR, single functions are Lambda, and VMs are EC2."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Renting a kitchen by the hour",
+        "scenario": "A caterer rents a **shared kitchen by the hour**. She brings a **sealed box** with her own ingredients and recipe, and just says **how big a stove** she needs. The building's wiring and gas aren't her problem.",
+        "code": "# the booking card: which sealed box (image) and how big a stove (CPU, memory)\naws ecs register-task-definition \\\n  --family orders-ingest \\\n  --requires-compatibilities FARGATE \\\n  --network-mode awsvpc \\\n  --cpu 1024 --memory 2048 \\\n  --execution-role-arn arn:aws:iam::123456789012:role/ecsTaskExecutionRole \\\n  --container-definitions '[{\"name\": \"ingest\", \"essential\": true,\n    \"image\": \"123456789012.dkr.ecr.eu-west-1.amazonaws.com/ingest:1.4\"}]'\n# no servers to choose or patch: you pay while tasks run",
+        "why": "The sealed box is the container image, and the stove size is `--cpu` and `--memory`. `FARGATE` means AWS runs the servers underneath."
+      },
+      {
+        "title": "The night baker's shift",
+        "scenario": "A bakery's **night baker** starts at **2 a.m.** and works for **three hours**. The 15-minute helper from the agency could never finish the bread.",
+        "detail": "A nightly ingestion job that takes about 3 hours:\n1. **02:00** an EventBridge schedule starts the `orders-ingest` task on ECS (Fargate).\n2. The container pulls the night's files from a partner's SFTP server and loads them into S3.\n3. **05:10** the work is done; the container exits and the task stops.\n4. You paid for 3 h 10 min of the CPU and memory you asked for, and nothing for the rest of the day.\n5. Lambda would have been cut off at **02:15**, partway through the bread.",
+        "why": "The 2 a.m. start is an EventBridge schedule starting an ECS task. Three hours is far past Lambda's 15-minute limit, so a Fargate task does the work."
+      },
+      {
+        "title": "Packing your own lunchbox",
+        "scenario": "If you **pack your own lunchbox**, you know exactly what's inside, and it tastes the same at the office, the park or on a train.",
+        "code": "# the lunchbox: everything the tool needs, packed once\nFROM python:3.12-slim\n# a system library the tool needs, packed in with it\nRUN apt-get update && apt-get install -y --no-install-recommends libpq5 \\\n    && rm -rf /var/lib/apt/lists/*\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY ingest.py .\n# same box on a laptop, in CI, or on ECS Fargate\nCMD [\"python\", \"ingest.py\"]",
+        "why": "The Dockerfile is the packing list: the exact Python version, system libraries and packages go in the image, so it runs the same on a laptop, in CI and on Fargate."
       }
     ],
     "context": [
@@ -373,6 +433,26 @@
         "why": "EMR runs big-data frameworks like Apache Spark, Hive, Presto/Trino and Hadoop on a cluster of EC2 instances."
       }
     ],
+    "examples": [
+      {
+        "title": "One mover or a whole crew",
+        "scenario": "Moving a whole house **alone** would take weeks. A **crew** splits the boxes, everyone carries at once, and a **foreman** keeps track of who has what.",
+        "detail": "A nightly Spark job over **5 TB** of order files:\n1. The data is split into about **40,000 chunks** of 128 MB.\n2. The **primary node** (the foreman) plans the work and hands chunks out.\n3. **20 worker nodes** (the crew) each process about 2,000 chunks at the same time.\n4. Their partial results are combined into the final tables in S3.\n5. A single machine would grind for a day or more; the crew finishes in under an hour.",
+        "why": "The crew is the EMR cluster: the primary node is the foreman, and the worker nodes each process their share of the data in parallel."
+      },
+      {
+        "title": "Temp helpers on moving day",
+        "scenario": "A removal firm keeps its **own staff** for the furniture, and hires **cheap temp helpers** to carry boxes. If a temp leaves early, someone else **carries his boxes**.",
+        "detail": "An EMR cluster for the nightly job:\n1. **Primary node:** 1 × On-Demand. If it goes, the cluster goes.\n2. **Core nodes:** 3 × On-Demand. They run tasks **and** store HDFS data, so losing one can lose data.\n3. **Task nodes:** 12 × **Spot**, up to ~90% cheaper. They only run tasks.\n4. AWS reclaims 2 task nodes; Spark reruns their tasks on the others.\n5. The cluster is **transient**: it starts, runs its steps and terminates, so no one pays for an idle crew.",
+        "why": "Own staff are core nodes (they also hold the cluster's HDFS data), so keep them On-Demand. Temps are Spot task nodes: they only compute, so losing one just reruns its tasks."
+      },
+      {
+        "title": "Full-service removal men",
+        "scenario": "With a **full-service removal company**, you just say **what to move and where**. They decide how many people to send and send them home afterwards.",
+        "code": "# just say what to move: no crew to size, start or send home\naws emr-serverless start-job-run \\\n  --application-id 00fabc123example \\\n  --execution-role-arn arn:aws:iam::123456789012:role/emr-serverless-job \\\n  --job-driver '{\"sparkSubmit\": {\"entryPoint\": \"s3://acme-code/transform.py\"}}'\n# workers are added for the job and released when it finishes",
+        "why": "EMR Serverless is the full-service firm: you submit the Spark job, and AWS sizes, starts and stops the workers. Nothing is left running idle."
+      }
+    ],
     "context": [
       {
         "term": "Distributed processing",
@@ -465,6 +545,26 @@
       }
     ],
     "watchOut": "Don't force big jobs into Lambda — they hit the 15-minute limit and fail partway through.",
+    "examples": [
+      {
+        "title": "Getting things across town",
+        "scenario": "To move things across town you'd use a **bike courier** for an envelope, a **hired van** for an all-day job, a **removal crew** for a whole house, and your **own workshop** for special kit.",
+        "code": "def pick_service(minutes, data_gb, special_hardware=False):\n    if special_hardware:\n        return \"EC2\"               # your own workshop, your own tools\n    if data_gb > 500:\n        return \"EMR or Glue\"       # a removal crew for the big move\n    if minutes <= 15:\n        return \"Lambda\"            # a bike courier: quick trips only\n    return \"ECS on Fargate\"        # a hired van: as long as it takes\n\nprint(pick_service(minutes=2, data_gb=0.05))     # Lambda\nprint(pick_service(minutes=180, data_gb=20))     # ECS on Fargate\nprint(pick_service(minutes=90, data_gb=5000))    # EMR or Glue\nprint(pick_service(minutes=60, data_gb=10, special_hardware=True))   # EC2\n# (500 GB is a rough rule of thumb, not an AWS limit)",
+        "why": "Each vehicle is a service: the courier is Lambda, the van is ECS/Fargate, the crew is EMR or Glue, and the workshop is EC2. The questions decide which one."
+      },
+      {
+        "title": "A lorry rented all month",
+        "scenario": "A shop **rents a lorry for the whole month** to make **one one-hour delivery a day**. The lorry spends 23 hours a day parked, and the rental is paid for all of them.",
+        "detail": "An `r5.4xlarge` (On-Demand, us-east-1, about **$1.01 an hour**) for a 1-hour nightly job:\n1. **Always on:** 24 h × 30 days = 720 hours ≈ **$726 a month**.\n2. **Only when needed:** 1 h × 30 days = 30 hours ≈ **$30 a month**.\n3. The difference, about **$696 a month**, pays for 23 idle hours a day.\n4. Fix: start the work on a schedule and shut it down after, or move it to Fargate, Glue or a transient EMR cluster.",
+        "why": "The parked lorry is an always-on EC2 instance for a job that runs an hour a day. Starting it only for the job, or using a serverless service, removes the idle hours."
+      },
+      {
+        "title": "The courier with the sofa",
+        "scenario": "A **bike courier** is given a **sofa** to deliver. After 15 minutes his shift ends wherever he is, and the sofa is left **halfway down the street**.",
+        "detail": "A Lambda function told to convert a **40 GB** file:\n1. **00:00** it starts reading and writing Parquet parts to S3.\n2. **15:00** Lambda's hard limit: the run is stopped with a timeout error.\n3. Half the parts are in S3; the other half were never written.\n4. The retry starts from the beginning and hits the same wall.\n5. Fix: give the sofa to a van (Fargate or Glue), or split the job into small pieces (for example one message per chunk on SQS) so each Lambda run finishes well inside 15 minutes.",
+        "why": "The sofa is a job too big for Lambda: at 15 minutes it's stopped mid-way, half the output is written and a retry starts from scratch."
+      }
+    ],
     "context": [
       {
         "term": "Choosing a service: four questions",

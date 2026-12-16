@@ -95,6 +95,26 @@
         "why": "OpenText LoadRunner Professional, Enterprise and Cloud share these concepts: scripts, scenarios, generators and analysis."
       }
     ],
+    "examples": [
+      {
+        "title": "Putting on a play",
+        "scenario": "A play needs a **writer** to write the script, a **director** to decide who's on stage and when, **actors** to perform it, and a **critic** to review the night afterwards.",
+        "detail": "A load test of the booking site:\n1. VuGen (the writer): you record and debug the \"search and book\" script\n2. Controller (the director): 300 Vusers, ramp up 10 min, hold 1 hour\n3. Load Generators (the actors): three machines actually run the 300 Vusers\n4. Analysis (the critic): after the run, graphs and a summary report of response times and errors.",
+        "why": "Each part plays one role: VuGen writes, the Controller directs, the Load Generators perform and Analysis reviews — none can stand in for another."
+      },
+      {
+        "title": "One recipe, many kitchens",
+        "scenario": "A caterer has **one recipe card** for 2,000 meals. One kitchen can't cook them all, so the head chef **splits the work across four kitchens**, all following the same card.",
+        "detail": "Target: 2,000 Vusers running the same VuGen script (the recipe card).\n1. One Load Generator handles about 500 Vusers before its CPU passes 70%\n2. The Controller (the head chef) assigns 500 Vusers to each of four Load Generators\n3. Every generator runs the identical script; the Controller collects all their results\nNeed more load? Add another generator (kitchen), not another script.",
+        "why": "The script is the recipe and each Load Generator is a kitchen: the Controller shares the Vusers out so no single machine is overloaded."
+      },
+      {
+        "title": "The match video review",
+        "scenario": "After a football match, the coach doesn't rely on memory. The team **watches the video and the stats** together to see **where the game was lost**.",
+        "detail": "After the 1-hour run, open the results in Analysis:\n1. Summary report: Checkout 90th percentile 4.2 s, SLA is 3 s (the final score)\n2. Merge the \"Response time\" and \"Running Vusers\" graphs: Checkout passes 3 s at 220 Vusers\n3. Correlate with DB server CPU: 95% from the same minute (where the game was lost)\n4. Export the report for the team.",
+        "why": "Analysis is the video review: it replays the run as graphs and lets you lay them over each other to find the moment and cause of the slowdown."
+      }
+    ],
     "context": [
       {
         "term": "How the LoadRunner parts fit",
@@ -179,6 +199,26 @@
         ],
         "correct": 0,
         "why": "The protocol must match how client and server talk. The wrong one captures nothing useful."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Phoning a hotel in France",
+        "scenario": "To book a room at a small hotel in France, you have to **speak French** on the phone. Speak the wrong language and **nothing useful is understood**.",
+        "detail": "Choosing the protocol for three systems:\n1. Online shop and its REST API (HTTP and JSON) → Web - HTTP/HTML\n2. Old travel booking service that talks SOAP/XML → Web Services\n3. Finance staff using SAP GUI → the SAP GUI protocol\nPicking Web - HTTP/HTML for the SAP GUI client records nothing useful: that traffic isn't HTTP.",
+        "why": "The protocol is the language the client speaks to the server. VuGen must record in that same language, or the script captures nothing it can replay."
+      },
+      {
+        "title": "A player piano",
+        "scenario": "A **player piano** plays a tune from a punched paper roll. There are **no fingers on the keys**, yet the same notes come out.",
+        "code": "Action()\n{\n    // The paper roll: just the notes the browser would send\n    // No mouse, no button click - only the HTTP request itself\n    web_custom_request(\"AddToCart\",\n        \"URL=https://shop.example.com/api/cart\",\n        \"Method=POST\",\n        \"EncType=application/json\",\n        \"Body={\\\"sku\\\":\\\"SKU-55\\\",\\\"qty\\\":1}\",\n        LAST);\n    return 0;\n}",
+        "why": "The request is the paper roll: a Vuser replays the traffic a real browser sends, without clicking anything — which is why one machine can play hundreds of them."
+      },
+      {
+        "title": "A self-service till",
+        "scenario": "A self-service till does its own adding up as you scan. To test it, you have to **stand at the till and scan items** — you can't just phone in the order total.",
+        "detail": "A single-page app builds most requests in the browser with JavaScript (tokens, signed URLs, timestamps):\n1. Web - HTTP/HTML recording: dozens of requests with values computed in the browser → hard to correlate (phoning in the total)\n2. TruClient: the script drives a real browser — \"click Add to cart\", \"type in Search\" (standing at the till)\n3. The app's JavaScript runs for every Vuser, so the requests are built correctly.\nTrade-off: each TruClient Vuser needs far more CPU and memory.",
+        "why": "TruClient stands at the till: it runs the app's JavaScript in a browser, so the app builds its own requests. Plain HTTP must recreate them yourself."
       }
     ],
     "context": [
@@ -268,6 +308,26 @@
       }
     ],
     "watchOut": "Put login in `Action` and every iteration logs in again — unrealistic, and it skews login response times.",
+    "examples": [
+      {
+        "title": "A visit to the gym",
+        "scenario": "At the gym you **check in once** at reception, do **set after set** of exercises, then **check out once** on the way home.",
+        "code": "vuser_init()\n{\n    web_url(\"Login\", \"URL=https://gym.example.com/login?member={Member}\", LAST);   // check in once\n    return 0;\n}\nAction()\n{\n    // One set of exercises - repeated every iteration\n    web_url(\"Workouts\", \"URL=https://gym.example.com/workouts\", LAST);\n    return 0;\n}\nvuser_end()\n{\n    web_url(\"Logout\", \"URL=https://gym.example.com/logout\", LAST);   // check out once\n    return 0;\n}",
+        "why": "`vuser_init` is checking in, `Action` is each set repeated per iteration, and `vuser_end` is checking out — once at each end, many times in the middle."
+      },
+      {
+        "title": "A call centre shift",
+        "scenario": "A call centre agent **logs in at the start of a shift** and takes call after call. Logging out and back in **between every call** would be odd — and slow.",
+        "detail": "500 Vusers × 20 iterations:\n1. Login in vuser_init → 500 logins in the run (once per shift)\n2. Login in Action → 10,000 logins (once per call)\nWith option 2 the login server gets 20 times its real traffic, and the \"Login\" response times in Analysis describe an unrealistic load.",
+        "why": "Each Vuser is an agent and each iteration a call. Keeping login in `vuser_init` matches one login per shift, so load and timings stay realistic."
+      },
+      {
+        "title": "Browse twice, buy once",
+        "scenario": "At a café, a regular **looks at the menu board twice** — once on arrival, once while queuing — then **orders once**.",
+        "detail": "Split the business process into two Action blocks:\n1. Action_Browse: open the menu and a product page (looking at the board)\n2. Action_Buy: add to cart and pay (ordering)\nRun-time Settings → Run Logic, per iteration:\n1. Action_Browse, run 2 times\n2. Action_Buy, run 1 time\nResult: twice as many browse requests as purchases, like a real customer.",
+        "why": "The two Action blocks are looking and ordering. Run Logic sets their order and how often each runs per iteration — two looks, one order."
+      }
+    ],
     "context": [
       {
         "term": "`vuser_init`, `Action`, `vuser_end`",
@@ -354,6 +414,26 @@
         "why": "Replay in VuGen first to check the script works for one user before any load test."
       }
     ],
+    "examples": [
+      {
+        "title": "Recording the directions",
+        "scenario": "You **record a voice note** while driving to a friend's house: every turn is captured **in order**, so someone else can follow it later.",
+        "code": "Action()\n{\n    // Turn 1: the home page you opened\n    web_url(\"Home\", \"URL=https://shop.example.com/\", \"Mode=HTML\", LAST);\n\n    // Turn 2: the search form you filled in\n    web_submit_data(\"Search\", \"Action=https://shop.example.com/search\",\n        \"Method=POST\", \"Mode=HTML\",\n        ITEMDATA, \"Name=q\", \"Value=laptop\", ENDITEM, LAST);\n\n    // Turn 3: the product you clicked\n    web_url(\"Laptop\", \"URL=https://shop.example.com/p/55\", \"Mode=HTML\", LAST);\n    return 0;\n}",
+        "why": "Recording is the voice note: each page you visited became one `web_url` or `web_submit_data` step, in order, ready to be replayed."
+      },
+      {
+        "title": "One line or every item",
+        "scenario": "A shopping receipt can show **one line per shop** you visited, or list **every single item** you bought. Same shopping, different detail.",
+        "detail": "Recording the home page, which loads 1 HTML page plus 24 images, scripts and stylesheets:\n1. HTML-based mode → one web_url step \"Home\"; the 24 resources are fetched with it (one line per shop)\n2. URL-based mode → 25 separate steps, one per resource (every item)\nHTML-based scripts are shorter and easier to read; URL-based gives control over each resource.",
+        "why": "The page is the shop and its resources are the items: HTML-based mode writes one step per page, URL-based writes one per resource."
+      },
+      {
+        "title": "A photocopied ticket",
+        "scenario": "A **photocopied concert ticket** got you in once. But **a hundred copies** of the same seat number won't get a hundred people in.",
+        "detail": "After recording the checkout:\n1. Replay in VuGen, 1 Vuser → passes; the Snapshot view matches the recording (the copy worked once)\n2. Run 50 Vusers → most fail: \"Session expired\" and \"Account already logged in\"\n3. Why: every Vuser sends the recorded session token and the same user, ana@test.com (the same seat number)\n4. Fix: correlate the token, parameterise the user, then replay again.",
+        "why": "The recorded session and user are the photocopied seat: fine for one replay, rejected when many Vusers show the same one. Correlation and parameterisation issue real tickets."
+      }
+    ],
     "context": [
       {
         "term": "Resource (in URL-based mode)",
@@ -438,6 +518,26 @@
         ],
         "correct": 1,
         "why": "Network speed simulation makes Vusers behave as if on a slower connection, like real users."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Fire drill instructions",
+        "scenario": "A fire drill sheet says how many times to **run the drill**, how long to **wait between runs**, and whether people **walk or run** to the exit.",
+        "detail": "Run-time Settings for the \"Book a flight\" script:\n1. Run Logic: 10 iterations (run the drill 10 times)\n2. Pacing: start each iteration 60 s after the previous one started (the wait between drills)\n3. Think time: replay as recorded, randomised 50–150% (walking at slightly different speeds, like real people)\n4. Browser emulation: simulate a browser cache, like returning users.",
+        "why": "The drill sheet is the run-time settings: iterations, pacing and think time decide how the same script behaves without changing a line of its code."
+      },
+      {
+        "title": "The referee's notebook",
+        "scenario": "A referee who **writes down every single pass** in his notebook falls behind the game, and **starts missing fouls**.",
+        "detail": "Test with 400 Vusers on two Load Generators:\n1. Extended logging on (every request and response written down): generator CPU 88%, disk busy, Search reported at 3.1 s\n2. Logging set to \"Send messages only when an error occurs\": generator CPU 55%, Search at 1.9 s\nKeep extended logging for debugging a single Vuser in VuGen; switch it off under load.",
+        "why": "Extended logging is the referee writing everything down: it uses generator CPU and disk, so the measured times get worse than the real system."
+      },
+      {
+        "title": "The chef adjusts the oven",
+        "scenario": "A recipe says **bake for 30 minutes**, but the **head chef of each kitchen** can change it to suit their own oven.",
+        "detail": "VuGen run-time settings for the script (the recipe): think time ignored, extended log on — good for debugging.\nIn the Controller scenario (the head chef):\n1. Group \"Browsers\": think time as recorded, logging errors only\n2. Group \"Buyers\": think time × 2, pacing 90 s\nThe Controller's settings win for each group during the load test.",
+        "why": "VuGen's settings are the recipe; the Controller is the head chef who overrides them per group for the real run."
       }
     ],
     "context": [

@@ -95,6 +95,26 @@
         "why": "Troubleshooting asks which step the message reached. It was sent, so check whether it arrived and was stored at the destination."
       }
     ],
+    "examples": [
+      {
+        "title": "Tracking a parcel",
+        "scenario": "Your parcel's tracking page shows **collected**, then **at the depot**, and nothing since. You don't search the whole country: the **last scan** tells you to phone the depot.",
+        "detail": "Order 812's confirmation email never arrived. Support follows its scans:\n1. Create: the web shop built ORDER_CREATED for order 812 at 09:14:02. ✓\n2. Send: the producer log shows `sent to ORDERS.IN`, no error. ✓\n3. Store: the broker holds it on `ORDERS.IN`, persistent. ✓ (last scan: at the depot)\n4. Retrieve: depth is 340 and rising; no consumer has the queue open. ✗\n\nThe message is safe at the depot. The email service crashed overnight; restart it and the 340 messages drain.",
+        "why": "Each step is a tracking scan. The last good scan (stored on `ORDERS.IN`) points at the one broken step, a stopped consumer, instead of a vague \"it's lost\"."
+      },
+      {
+        "title": "To-do list or diary",
+        "scenario": "On a **to-do list**, you cross a job out once it's done and it's gone. In a **diary**, you move a **bookmark** past the page you've read, but every page is still there to reread.",
+        "code": "from collections import deque\n\ntodo_list = deque([\"ORD1\", \"ORD2\", \"ORD3\"])  # an MQ queue\ndiary = [\"ORD1\", \"ORD2\", \"ORD3\"]             # a Kafka topic\nbookmark = 0                                 # the consumer's offset\n\ntodo_list.popleft()  # done: cross it out (queue deletes on ack)\nbookmark += 1        # done: move the bookmark (Kafka commits the offset)\n\nprint(list(todo_list))   # ['ORD2', 'ORD3']\nprint(diary, bookmark)   # ['ORD1', 'ORD2', 'ORD3'] 1\nprint(diary[bookmark:])  # ['ORD2', 'ORD3']",
+        "why": "Step 6 differs by delivery model: the queue crosses ORD1 off for good, while Kafka only moves the bookmark, so ORD1 can still be reread later."
+      },
+      {
+        "title": "Whiteboard or notebook",
+        "scenario": "At night the cleaner **wipes the whiteboard**, but the **notebook** stays on the desk. Quick scribbles go on the board; anything you can't afford to lose goes in the notebook.",
+        "detail": "Waiting on the broker at 02:00: 120 payment messages (persistent) and 5,000 price ticks (non-persistent).\n\n1. Step 3 stored payments on disk (the notebook) and ticks only in memory (the whiteboard).\n2. The broker is patched: stops at 02:00, starts at 02:03.\n3. After restart: 120 payments still waiting, 0 price ticks.\n\nNobody misses the ticks: a fresh price arrives every second. A lost payment would be real money missing.",
+        "why": "The board is memory and the notebook is disk. The \"store according to its configuration\" step decides what survives the restart, so persistence is chosen per message type."
+      }
+    ],
     "context": [
       {
         "term": "Destination",
@@ -179,6 +199,26 @@
         ],
         "correct": 0,
         "why": "Correlation, timestamp and expiration information are listed as optional extras."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Stamping receipts PAID",
+        "scenario": "A cashier stamps **PAID** next to each **receipt number**. If someone hands over the same receipt again, the stamp shows it's already been paid, so nobody pays twice.",
+        "code": "stamped_paid = set()  # receipt numbers already handled\n\ndef pay(receipt):\n    if receipt[\"messageId\"] in stamped_paid:  # same receipt again?\n        return \"already paid, skipped\"\n    stamped_paid.add(receipt[\"messageId\"])    # stamp it PAID\n    return f\"charged {receipt['amount']}\"\n\nreceipt = {\"messageId\": \"PAY-77\", \"amount\": 49.99}\nprint(pay(receipt))  # charged 49.99\nprint(pay(receipt))  # already paid, skipped",
+        "why": "The receipt number is the message ID. When the broker redelivers PAY-77 after a crash, the consumer sees it's already stamped and charges the card only once."
+      },
+      {
+        "title": "Parking ticket runs out",
+        "scenario": "A parking ticket is printed with the **time you paid** and **how long it lasts**. Once that time has passed, it's worthless, however nicely you show it.",
+        "code": "from datetime import datetime, timedelta\n\nlogin_code = {\"code\": \"482913\",\n              \"timestamp\": datetime(2026, 3, 2, 9, 0),  # time printed\n              \"ttl\": timedelta(minutes=5)}              # how long it lasts\n\nnow = datetime(2026, 3, 2, 9, 12)  # SMS service back after an outage\nif now > login_code[\"timestamp\"] + login_code[\"ttl\"]:\n    print(\"expired, not sent\")  # expired, not sent\nelse:\n    print(\"SMS sent\")",
+        "why": "The timestamp and `ttl` are the times printed on the ticket. A login code that waited 12 minutes is past its 5, so it's dropped instead of confusing the customer."
+      },
+      {
+        "title": "Coat-check ticket",
+        "scenario": "You hand over your coat and get **ticket 102**. Coats come back from the rail in any order, but when coat 102 appears, the attendant knows exactly **whose it is**.",
+        "code": "# Tickets handed out: ticket -> whose order is waiting\ntickets = {\"c-101\": \"ORD5001\", \"c-102\": \"ORD5002\"}\n\n# A payment reply comes back carrying its ticket in the headers\nreply = {\"headers\": {\"correlationId\": \"c-102\"},\n         \"body\": {\"status\": \"APPROVED\"}}\n\nowner = tickets.pop(reply[\"headers\"][\"correlationId\"])\nprint(owner, reply[\"body\"][\"status\"])  # ORD5002 APPROVED\nprint(tickets)                         # {'c-101': 'ORD5001'}",
+        "why": "The correlation ID is the coat-check ticket: the reply carries `c-102` in its headers, so it finds order ORD5002 even though replies return in any order."
       }
     ],
     "context": [
@@ -267,6 +307,26 @@
         "why": "`customerId` is `CUST100`; `ORD5001` is the order ID and `MSG10001` is the message ID."
       }
     ],
+    "examples": [
+      {
+        "title": "Email subject lines",
+        "scenario": "An email's **subject line** says **Cancelled** or **Confirmed**, so you know what to do before reading the rest. Every email from the shop has the same layout underneath.",
+        "code": "import json\n\nemail = json.loads('{\"messageId\": \"MSG10002\", \"eventType\": \"ORDER_CANCELLED\", \"orderId\": \"ORD5001\"}')\n\n# What each subject line means for the stock room\nwhat_to_do = {\"ORDER_CREATED\": \"reserve stock\",\n              \"ORDER_CANCELLED\": \"release stock\"}\n\n# Read the subject line first\nprint(what_to_do[email[\"eventType\"]], \"for\", email[\"orderId\"])\n# release stock for ORD5001",
+        "why": "`eventType` is the subject line. The inventory consumer reads it to choose reserve or release, so one destination carries several kinds of event in the same format."
+      },
+      {
+        "title": "Two letters, one person",
+        "scenario": "You get a **welcome letter** and later a **shipping letter**, both addressed to you. They're two different letters, not duplicates. Only two copies of the **same letter** would be a duplicate.",
+        "detail": "Letters (messages) about one person (order ORD5001):\n- `MSG10001`, ORDER_CREATED, ORD5001\n- `MSG10057`, ORDER_SHIPPED, ORD5001\n\nThe shipping consumer de-duplicates on `orderId` by mistake: the shipping letter looks like a repeat for ORD5001 and is skipped, so no \"your parcel is on its way\" email.\n\nDe-duplicating on `messageId`: MSG10001 and MSG10057 are different letters, both are handled; only a true redelivery of MSG10057 would be skipped.",
+        "why": "The order is the person, each message is a letter. `messageId` names one letter and `orderId` names who it's about, so duplicates are spotted by `messageId`."
+      },
+      {
+        "title": "Gift message box",
+        "scenario": "A delivery form gains a new **gift message** box. Couriers who **ignore the box** still deliver the parcel; the ones who read it can use it.",
+        "code": "import json\n\nold_form = json.loads('{\"orderId\": \"ORD5001\", \"amount\": 250.0}')\nnew_form = json.loads('{\"orderId\": \"ORD5002\", \"amount\": 90.0, \"couponCode\": \"SPRING10\"}')\n\nfor form in (old_form, new_form):\n    # Empty box? Carry on with \"none\"\n    coupon = form.get(\"couponCode\", \"none\")\n    print(form[\"orderId\"], form[\"amount\"], coupon)\n# ORD5001 250.0 none\n# ORD5002 90.0 SPRING10",
+        "why": "`couponCode` is the new box on the form. Reading it with a default keeps old messages working, and consumers that never look at it are unaffected."
+      }
+    ],
     "context": [
       {
         "term": "Event type",
@@ -349,6 +409,26 @@
       }
     ],
     "watchOut": "Decoupled doesn't mean free to change the format: change the message structure and every consumer can break.",
+    "examples": [
+      {
+        "title": "A new newsletter subscriber",
+        "scenario": "A new reader **subscribes to a newsletter** and starts getting it. The **writer** doesn't change a word, and doesn't even know they joined.",
+        "detail": "Six months after launch, the fraud team wants every order:\n1. The producer (the writer) already publishes ORDER_CREATED to the `orders` topic.\n2. The fraud team reads the agreed schema (messageId, eventType, orderId, amount, currency).\n3. They deploy a new consumer that subscribes to `orders` (the new subscriber).\n4. The producer team changes nothing and isn't told until the demo.\n\nPayments and inventory keep reading exactly as before.",
+        "why": "The producer is the writer and only knows the destination, so a new subscriber (the fraud consumer) joins without a single change on the sending side."
+      },
+      {
+        "title": "Relabelled delivery notes",
+        "scenario": "A supplier relabels **Qty** as **Count** on every delivery note without telling the warehouse. The goods still arrive, but the warehouse system **can't read the note**.",
+        "code": "import json\n\nput_aside = []  # notes nobody can read (dead-letter queue)\nfor note in ['{\"orderId\": \"A1\", \"amount\": 20}',\n             '{\"orderId\": \"A2\", \"total\": 35}']:  # relabelled!\n    order = json.loads(note)\n    try:\n        print(\"charge\", order[\"amount\"])  # charge 20\n    except KeyError:\n        put_aside.append(order[\"orderId\"])\n\nprint(\"dead-lettered:\", put_aside)  # dead-lettered: ['A2']",
+        "why": "Renaming `amount` to `total` is the relabelled note: the message arrives but the consumer can't interpret it, so it's dead-lettered. Decoupling never covers the format."
+      },
+      {
+        "title": "Opening more checkouts",
+        "scenario": "When the supermarket fills up, the manager **opens more checkout lanes**. Customers still join the same queue; the shop just adds **cashiers** behind it.",
+        "detail": "Black Friday on `ORDERS.IN`:\n1. 08:00: 1 consumer (cashier) handles 50 orders/s; 250 orders/s arrive. The backlog grows by 200 each second.\n2. 08:10: the backlog is 120,000. Ops start 6 more consumer instances on the same queue.\n3. 7 cashiers × 50 = 350 orders/s, 100 more than arrive, so the backlog shrinks by 100/s and is gone by about 08:30.\n\nThe web shop (producer) was never restarted or reconfigured.",
+        "why": "Consumers are the cashiers: you add them behind the same queue, and the producer never changes because it only knows the destination."
+      }
+    ],
     "context": [
       {
         "term": "Serialization and deserialization",

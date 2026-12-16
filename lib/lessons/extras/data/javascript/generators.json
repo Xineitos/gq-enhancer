@@ -140,6 +140,26 @@
       }
     ],
     "watchOut": "The last `yield` still reports `done: false` — `done` only turns `true` on the call after it.",
+    "examples": [
+      {
+        "title": "The museum tour guide",
+        "scenario": "A tour guide stops at **each exhibit** and waits until the group says **\"next\"**. After the last exhibit, the guide announces **\"that's the end of the tour\"**.",
+        "code": "function* tour() {\n  yield \"The dinosaur skeleton\";\n  yield \"The moon rock\";\n}\n\nconst guide = tour();\n// The group says \"next\" → the guide moves to one exhibit and waits\nconsole.log(guide.next()); // { value: \"The dinosaur skeleton\", done: false }\nconsole.log(guide.next()); // { value: \"The moon rock\", done: false }\n// \"That's the end of the tour\"\nconsole.log(guide.next()); // { value: undefined, done: true }",
+        "why": "The guide is the generator object. Each `.next()` is the group saying \"next\": it runs to one `yield` and pauses, and `done: true` is the end of the tour."
+      },
+      {
+        "title": "Tapas, two plates at a time",
+        "scenario": "A waiter brings your tapas **two plates at a time**. They **remember which dishes are still to come** and bring the next two whenever you're ready.",
+        "code": "function* waiter(dishes) {\n  // The waiter remembers where they are in the order\n  for (let i = 0; i < dishes.length; i += 2) {\n    yield dishes.slice(i, i + 2); // bring two plates, then wait\n  }\n}\n\nconst order = waiter([\"olives\", \"bread\", \"squid\", \"chorizo\", \"flan\"]);\nconsole.log(order.next().value); // [ \"olives\", \"bread\" ]\nconsole.log(order.next().value); // [ \"squid\", \"chorizo\" ]\nconsole.log(order.next().value); // [ \"flan\" ]",
+        "why": "The waiter is the generator: the loop's `i` is their memory of the order. Each `.next()` is \"we're ready\", and the paused loop picks up where it left off."
+      },
+      {
+        "title": "The jukebox",
+        "scenario": "A jukebox is loaded with three records. You don't pick each one by hand: it **plays through them in order** until the last one ends.",
+        "code": "function* jukebox() {\n  yield \"Blue Moon\";\n  yield \"Stand by Me\";\n  yield \"Let It Be\";\n}\n\n// Plays through every record in order, then stops by itself\nfor (const record of jukebox()) {\n  console.log(\"Now playing:\", record);\n}\n// Now playing: Blue Moon\n// Now playing: Stand by Me\n// Now playing: Let It Be",
+        "why": "The jukebox is the generator, and `for...of` plays it through: it calls `.next()` for you and stops when `done` is `true`."
+      }
+    ],
     "context": [
       {
         "term": "`yield`",
@@ -258,6 +278,26 @@
       }
     ],
     "watchOut": "A value passed to the very first `.next()` is thrown away — no `yield` is waiting to receive it yet.",
+    "examples": [
+      {
+        "title": "The quizmaster",
+        "scenario": "A quizmaster **reads out a question**, **waits for your answer**, notes the score on a pad, then reads the next. Questions go out; answers come back in.",
+        "code": "function* quizmaster() {\n  let score = 0;\n  const a1 = yield \"2 + 2?\";          // question out, answer in\n  if (a1 === 4) score++;\n  const a2 = yield \"Capital of France?\";\n  if (a2 === \"Paris\") score++;\n  return `Score: ${score}/2`;         // the pad, read out at the end\n}\n\nconst quiz = quizmaster();\nconsole.log(quiz.next().value);       // 2 + 2?\nconsole.log(quiz.next(4).value);      // Capital of France?\nconsole.log(quiz.next(\"Rome\").value); // Score: 1/2",
+        "why": "Each `yield` reads out a question, and `.next(answer)` hands your answer back in. `score` is the quizmaster's pad, kept inside the generator between questions."
+      },
+      {
+        "title": "The cashier's running total",
+        "scenario": "You hand items to a cashier **one at a time**, and after each one they **say the running total** out loud.",
+        "code": "function* cashier() {\n  let total = 0;\n  while (true) {\n    const price = yield total; // say the total, wait for the next item\n    total += price;\n  }\n}\n\nconst till = cashier();\ntill.next();                       // the cashier gets ready\nconsole.log(till.next(4.5).value); // 4.5\nconsole.log(till.next(2).value);   // 6.5",
+        "why": "Handing over an item is `.next(price)`; the total said out loud is what `yield` sends back. The first `.next()` just gets the cashier to the till."
+      },
+      {
+        "title": "The person by the heater",
+        "scenario": "Someone sits by the heater. Each time you **tell them the room temperature**, they **tell you** whether they've switched it **on or off**.",
+        "code": "function* byTheHeater(target) {\n  let reply = \"ready\";\n  while (true) {\n    const temp = yield reply; // hear the temperature...\n    reply = temp < target ? \"heater on\" : \"heater off\"; // ...decide\n  }\n}\n\nconst helper = byTheHeater(20);\nhelper.next();                      // they sit down\nconsole.log(helper.next(17).value); // heater on\nconsole.log(helper.next(22).value); // heater off",
+        "why": "The temperature you tell them goes in through `.next(17)`, and their answer comes out of the same `yield`: one paused conversation, back and forth."
+      }
+    ],
     "context": [
       {
         "term": "Two-way communication",
@@ -379,6 +419,26 @@
       }
     ],
     "watchOut": "Never spread or `for...of` an infinite generator without a `break` — it tries to collect values forever and hangs the program.",
+    "examples": [
+      {
+        "title": "The deli ticket machine",
+        "scenario": "The ticket machine at the deli counter **never runs out** of numbers. It just prints **the next one** each time someone pulls a ticket.",
+        "code": "function* ticketMachine(start) {\n  let n = start;\n  while (true) yield n++; // never runs out\n}\n\nconst machine = ticketMachine(41);\n// Each pull prints only the next ticket\nconsole.log(machine.next().value); // 41\nconsole.log(machine.next().value); // 42\nconsole.log(machine.next().value); // 43",
+        "why": "The machine is an endless generator: `while (true)` is safe because it pauses at each `yield`, and each `.next()` is one pull."
+      },
+      {
+        "title": "Passing the dice round",
+        "scenario": "In a board game the dice **pass round the table**: after the last player it goes **back to the first**, again and again until someone wins.",
+        "code": "function* dice(players) {\n  let i = 0;\n  // After the last player, back to the first, forever\n  while (true) yield players[i++ % players.length];\n}\n\nconst game = dice([\"Ana\", \"Leo\", \"Mia\"]);\n// Take only as many turns as the game needs\nconst turns = [];\nfor (let t = 0; t < 5; t++) turns.push(game.next().value);\nconsole.log(turns); // [ \"Ana\", \"Leo\", \"Mia\", \"Ana\", \"Leo\" ]",
+        "why": "The dice go round forever in the generator, but the game takes just five turns with `.next()`, so the endless loop never runs away."
+      },
+      {
+        "title": "Knocking on the door",
+        "scenario": "No one answers the door. You wait a bit and knock, then **wait twice as long**, knock again… and at some point you **give up and go home**.",
+        "code": "function* waits() {\n  let seconds = 1;\n  while (true) {\n    yield seconds;\n    seconds *= 2; // wait twice as long each time\n  }\n}\n\nfor (const s of waits()) {\n  if (s > 8) break; // give up and go home\n  console.log(`Wait ${s}s, then knock`);\n}\n// Wait 1s, then knock / Wait 2s, … / Wait 8s, then knock",
+        "why": "The doubling waits are endless, so the `break` is you giving up: without it, `for...of` over this generator would never finish."
+      }
+    ],
     "context": [
       {
         "term": "Infinite sequence",
@@ -499,6 +559,26 @@
       }
     ],
     "watchOut": "Spread and `for...of` only work on generators that end — on an infinite one they never finish.",
+    "examples": [
+      {
+        "title": "Boxes inside boxes",
+        "scenario": "You're unpacking a box that holds **smaller boxes**. Each inner box goes to a **helper who unpacks it the same way** and passes every item back to you.",
+        "code": "const box = {\n  items: [\"lamp\"],\n  boxes: [{ items: [\"mug\", \"plate\"], boxes: [{ items: [\"spoon\"], boxes: [] }] }],\n};\n\nfunction* unpack(b) {\n  for (const item of b.items) yield item;\n  // Hand each inner box to a helper who unpacks it the same way\n  for (const inner of b.boxes) yield* unpack(inner);\n}\n\nconsole.log([...unpack(box)]); // [ \"lamp\", \"mug\", \"plate\", \"spoon\" ]",
+        "why": "`yield* unpack(inner)` is the helper: it passes back every item from the inner box, however deep, so spread gets one flat list."
+      },
+      {
+        "title": "An evening of TV",
+        "scenario": "A TV channel's evening: it **shows another studio's programme**, then an **advert**, then a **film**. Viewers just see **one continuous stream**.",
+        "code": "function* quizShow() {\n  yield \"Quiz: round 1\";\n  yield \"Quiz: round 2\";\n}\n\nfunction* tonight() {\n  yield* quizShow();          // another studio's programme\n  yield \"Advert: Sunny Juice\"; // the channel's own slot\n  yield* [\"Film: part 1\", \"Film: part 2\"]; // any iterable plugs in\n}\n\n// Viewers see one stream\nfor (const slot of tonight()) console.log(slot);\n// Quiz: round 1 / Quiz: round 2 / Advert: Sunny Juice / Film: part 1 / Film: part 2",
+        "why": "`tonight` is the channel. `yield*` plugs in whole programmes, a generator or an array, and `for...of` watches it as one stream."
+      },
+      {
+        "title": "Reading the hotel bill",
+        "scenario": "A hotel bill lists **each night on its own line**, then adds them up at the bottom. The same list of nights is read **twice**: once to print, once to total.",
+        "code": "function* nights(first, count) {\n  for (let day = first; day < first + count; day++) yield `Dec ${day}`;\n}\n\n// First read: print a line per night\nfor (const night of nights(20, 3)) console.log(`${night}: $90`);\n// Dec 20: $90 / Dec 21: $90 / Dec 22: $90\n\n// Second read: spread the nights to count them for the total\nconst total = [...nights(20, 3)].length * 90;\nconsole.log(`Total: $${total}`); // Total: $270",
+        "why": "The nights come from the generator. `for...of` prints each line, and spread turns a fresh `nights(20, 3)` into an array for the total."
+      }
+    ],
     "context": [
       {
         "term": "`for...of`",
@@ -623,6 +703,26 @@
       }
     ],
     "watchOut": "Calling `example()` alone does nothing visible — you must call `.next()` (or loop over it) to run the body.",
+    "examples": [
+      {
+        "title": "The made-to-order kitchen",
+        "scenario": "In a made-to-order kitchen the **menu is on the table** straight away, but **nothing is cooked** until you actually **order a dish**.",
+        "code": "function* kitchen() {\n  console.log(\"Cooking the soup...\");\n  yield \"Soup\";\n  console.log(\"Cooking the pasta...\");\n  yield \"Pasta\";\n}\n\nconst menu = kitchen();   // the menu is on the table, nothing cooking\nconsole.log(\"Seated\");    // Seated\n\n// Order the first dish: only now does the kitchen start\nconsole.log(menu.next().value);\n// Cooking the soup...\n// Soup",
+        "why": "Calling `kitchen()` puts the menu on the table: none of the body runs. The first `.next()` is the order, and cooking stops again at `yield \"Soup\"`."
+      },
+      {
+        "title": "The boxed washing machine",
+        "scenario": "You buy a washing machine and **leave it in its box**. You own it, but no laundry gets done until you **press start**.",
+        "code": "function* washingMachine(load) {\n  console.log(`Washing ${load}...`);\n  yield \"clean\";\n}\n\n// Bought it, left it in the box: nothing happens\nwashingMachine(\"towels\");\n\n// Unbox it and press start\nconst machine = washingMachine(\"towels\");\nmachine.next(); // Washing towels...",
+        "why": "Calling `washingMachine(\"towels\")` only buys the machine: the body doesn't run. `.next()` is pressing start, which is when \"Washing towels...\" appears."
+      },
+      {
+        "title": "The advent calendar",
+        "scenario": "A new advent calendar comes with **every door closed**. Each day you open **one door**, and only then do you see what's behind it.",
+        "code": "function* advent() {\n  console.log(\"Opening door 1\");\n  yield \"chocolate star\";\n  console.log(\"Opening door 2\");\n  yield \"chocolate bell\";\n}\n\nconst calendar = advent(); // every door still closed: nothing logged\n\nconsole.log(calendar.next().value); // Opening door 1, then: chocolate star\nconsole.log(calendar.next().value); // Opening door 2, then: chocolate bell",
+        "why": "The new calendar is the paused generator object. Each `.next()` opens one door: it runs up to the next `yield` and stops again."
+      }
+    ],
     "context": [
       {
         "term": "Generator object",

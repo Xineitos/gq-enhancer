@@ -134,6 +134,26 @@
       }
     ],
     "watchOut": "A type hint like `batch_size: int` won't stop someone passing `\"500\"` — nothing checks it while the code runs.",
+    "examples": [
+      {
+        "title": "Phoning for a pizza",
+        "scenario": "You phone for a **large** pizza. The **crust is thin unless you say otherwise**, you can list **any number of toppings**, and you can add **delivery notes** like \"ring twice\".",
+        "code": "def order_pizza(size, crust=\"thin\", *toppings, **notes):\n    print(size, crust, toppings, notes)\n\norder_pizza(\"large\")                    # large thin () {}\norder_pizza(\"small\", \"deep\", \"olives\", \"ham\", bell=\"ring twice\")\n# small deep ('olives', 'ham') {'bell': 'ring twice'}\norder_pizza(crust=\"stuffed\", size=\"medium\")   # medium stuffed () {}",
+        "why": "`crust` is the house default; extra toppings collect in the `toppings` tuple and named notes in the `notes` dict. Naming arguments lets you say them in any order."
+      },
+      {
+        "title": "A drinks machine with no receipt",
+        "scenario": "One drinks machine **drops your can** and gives you **nothing else**. Another drops the can and also **hands back a receipt**.",
+        "code": "def dispense(drink):\n    print(\"clunk:\", drink)            # does the job, hands nothing back\n\nreceipt = dispense(\"cola\")            # clunk: cola\nprint(receipt)                        # None\n\ndef dispense_with_receipt(drink):\n    print(\"clunk:\", drink)\n    return f\"receipt for {drink}\"     # hands something back\n\nprint(dispense_with_receipt(\"water\"))\n# clunk: water\n# receipt for water",
+        "why": "Dropping the can is the `print`, a side effect. With no `return`, the function hands back `None`; adding `return` is what produces the receipt."
+      },
+      {
+        "title": "A height sign at the ride",
+        "scenario": "A sign at a fairground ride says **\"height in cm\"**. But **nobody stands there measuring**, so a child who just says \"tall-ish\" walks straight on.",
+        "code": "def board_ride(height_cm: int) -> str:     # the sign: \"a number, please\"\n    return f\"boarding at {height_cm} cm\"\n\nprint(board_ride(130))           # boarding at 130 cm\nprint(board_ride(\"tall-ish\"))    # boarding at tall-ish cm -> nobody checked",
+        "why": "The type hint `height_cm: int` is the sign. Python doesn't check it while running, so `\"tall-ish\"` goes straight through."
+      }
+    ],
     "context": [
       {
         "term": "Parameter vs argument",
@@ -265,6 +285,26 @@
       }
     ],
     "watchOut": "Assigning to an outer variable inside a function creates a new local one instead — unless you declare it `nonlocal` or `global`.",
+    "examples": [
+      {
+        "title": "A café's rubber stamp",
+        "scenario": "A **stamp maker** makes a rubber stamp for Café Rosa. Long after the stamp maker has gone home, the stamp still prints **\"PAID at Cafe Rosa\"**: it **remembers** the café's name.",
+        "code": "def make_stamp(shop):\n    def stamp(receipt):\n        return f\"{receipt} - PAID at {shop}\"   # 'shop' is remembered\n    return stamp\n\nrosa_stamp = make_stamp(\"Cafe Rosa\")    # the stamp maker is done now\nprint(rosa_stamp(\"receipt 41\"))   # receipt 41 - PAID at Cafe Rosa\nprint(rosa_stamp(\"receipt 42\"))   # receipt 42 - PAID at Cafe Rosa",
+        "why": "`make_stamp` is the stamp maker and `stamp` is the stamp. It's a closure: it keeps `shop` after `make_stamp` has finished."
+      },
+      {
+        "title": "A clicker at the door",
+        "scenario": "A doorman has a **clicker** that keeps its **own running count**. Each click **adds one** to that same count rather than starting a new one.",
+        "code": "def make_clicker():\n    people = 0\n    def click():\n        nonlocal people          # change the clicker's own count\n        people += 1\n        return people\n    return click\n\ndoor = make_clicker()\ndoor()\ndoor()\nprint(door())                    # 3",
+        "why": "`people` is the clicker's count. `nonlocal` makes `click` change that outer count; without it, `people += 1` would try to use a new local variable and fail."
+      },
+      {
+        "title": "Lining up by height",
+        "scenario": "A PE teacher says \"**line up by height**\", and later \"who's the **tallest**?\". The rule is so short she doesn't give it a name.",
+        "code": "kids = [(\"Ana\", 132), (\"Ben\", 120), (\"Cleo\", 141)]\nkids.sort(key=lambda kid: kid[1])          # \"line up by height\"\nprint([name for name, _ in kids])          # ['Ben', 'Ana', 'Cleo']\nprint(max(kids, key=lambda kid: kid[1]))   # ('Cleo', 141)",
+        "why": "\"By height\" is the one-line `lambda` passed as `key`: it tells `sort` and `max` which part of each child to compare."
+      }
+    ],
     "context": [
       {
         "term": "Scope (local and enclosing)",
@@ -393,6 +433,26 @@
         "hint": "When the loop ends, is anything still sitting in `batch`?",
         "solution": "def pairs(items):\n    batch = []\n    for item in items:\n        batch.append(item)\n        if len(batch) == 2:\n            yield batch\n            batch = []\n    if batch:\n        yield batch\n\nprint(list(pairs([1, 2, 3, 4, 5])))",
         "explain": "The loop only yields full batches. After it ends, `if batch: yield batch` sends out the leftover items."
+      }
+    ],
+    "examples": [
+      {
+        "title": "The deli ticket machine",
+        "scenario": "A deli's ticket machine **prints one number when you pull**, then **waits**. It never prints a whole roll of tickets in advance.",
+        "code": "def ticket_machine():\n    number = 1\n    while True:\n        print(\"printing\", number)\n        yield number            # hand out one ticket, then wait\n        number += 1\n\nmachine = ticket_machine()      # nothing printed yet\nprint(\"ticket\", next(machine))  # printing 1, then: ticket 1\nprint(\"ticket\", next(machine))  # printing 2, then: ticket 2",
+        "why": "Pulling a ticket is `next()`. The body runs up to `yield`, hands out one number, then pauses until the next pull."
+      },
+      {
+        "title": "The apple-packing belt",
+        "scenario": "On a farm belt, apples pass **one at a time**: **bruised ones are taken off**, and good ones drop into **boxes of two**. A full box leaves; the **last box** leaves half-full.",
+        "code": "def good_apples(belt):\n    for apple in belt:\n        if apple != \"bruised\":\n            yield apple                 # good apples move on, one at a time\ndef boxes(belt, size):\n    box = []\n    for apple in belt:\n        box.append(apple)\n        if len(box) == size:\n            yield box                   # a full box leaves the line\n            box = []\n    if box:\n        yield box                       # the last, part-full box\nbelt = [\"red\", \"bruised\", \"green\", \"gold\", \"red\"]\nprint(list(boxes(good_apples(belt), 2)))   # [['red', 'green'], ['gold', 'red']]",
+        "why": "Each station is a generator feeding the next. Apples flow one by one, so the belt never holds the whole harvest at once."
+      },
+      {
+        "title": "A tap versus a bucket",
+        "scenario": "You can **fill a huge bucket** with every drop before using any water, or just **turn on the tap** and get water as you need it. Same water, far less to carry.",
+        "code": "import sys\nbucket = [n for n in range(1_000_000)]    # every drop collected first\ntap = (n for n in range(1_000_000))       # one drop when you ask\nprint(sys.getsizeof(bucket) > 1_000_000)  # True -> the bucket is huge\nprint(sys.getsizeof(tap) < 1_000)         # True -> the tap stays small\nprint(sum(tap))                           # 499999500000 -> same water",
+        "why": "The list comprehension is the bucket, holding a million numbers at once. The generator is the tap: tiny, giving one value at a time, same total."
       }
     ],
     "context": [
@@ -529,6 +589,26 @@
       }
     ],
     "watchOut": "Without `@functools.wraps`, every decorated function reports its name as `wrapper` — confusing in logs and error messages.",
+    "examples": [
+      {
+        "title": "Gift-wrapping a present",
+        "scenario": "A shop **gift-wraps** a book: **paper goes on**, the book inside is **unchanged**, then a **bow**. The tag still says what's inside.",
+        "code": "import functools\ndef gift_wrap(func):\n    @functools.wraps(func)                 # keep the gift's own tag\n    def wrapper(*args, **kwargs):\n        print(\"[paper on]\")\n        result = func(*args, **kwargs)     # the gift itself, unchanged\n        print(\"[bow on]\")\n        return result\n    return wrapper\n\n@gift_wrap\ndef give_book(title):\n    print(\"a book:\", title)\ngive_book(\"Dune\")               # [paper on], a book: Dune, [bow on]\nprint(give_book.__name__)       # give_book -> the tag still shows the gift",
+        "why": "`gift_wrap` is the decorator and `wrapper` the paper around `give_book`. `functools.wraps` keeps the tag, so the name is still `give_book`."
+      },
+      {
+        "title": "Redialling a busy line",
+        "scenario": "You call your grandmother and the **line is busy**. You **hang up and dial again**, up to **three times**, before giving up.",
+        "code": "def redial(func):\n    def wrapper():\n        for attempt in (1, 2, 3):            # up to three tries\n            try:\n                return func()\n            except ConnectionError:\n                print(\"line busy, try\", attempt)   # hang up, dial again\n        return \"gave up\"\n    return wrapper\nanswers = iter([\"busy\", \"busy\", \"hello, dear!\"])\n@redial\ndef call_grandma():\n    if next(answers) == \"busy\":\n        raise ConnectionError\n    return \"hello, dear!\"\nprint(call_grandma())   # line busy, try 1 / line busy, try 2 / hello, dear!",
+        "why": "`redial` wraps `call_grandma` with the retry loop; each `ConnectionError` is a busy line. The call itself knows nothing about retrying."
+      },
+      {
+        "title": "A librarian who remembers",
+        "scenario": "Ask a librarian where a book is and she **walks to the shelves** to check. Ask again and she **just remembers** the answer.",
+        "code": "import functools\n\n@functools.lru_cache\ndef look_up(book):\n    print(\"walking to the shelves for\", book)   # the slow part\n    return f\"{book}: aisle 7\"\n\nprint(look_up(\"Dune\"))   # walking to the shelves for Dune, then: Dune: aisle 7\nprint(look_up(\"Dune\"))   # Dune: aisle 7 -> remembered, no walk\nprint(look_up.cache_info().hits)    # 1",
+        "why": "`lru_cache` is her memory: the first call does the slow walk, the repeat call returns the stored answer without running the function again."
+      }
+    ],
     "context": [
       {
         "term": "Wrapper function",
@@ -662,6 +742,26 @@
       }
     ],
     "watchOut": "Fix late binding with a default argument: `lambda i=i: i` locks in the value at the moment the lambda is made.",
+    "examples": [
+      {
+        "title": "Juicing oranges",
+        "scenario": "At a juice bar, **every orange is squeezed**, only **decent glasses are kept**, and the kept glasses are **poured into one jug**.",
+        "code": "from functools import reduce\noranges = [120, 40, 150, 90]                     # grams\njuice = map(lambda g: g // 2, oranges)           # squeeze each: ml of juice\ngood = filter(lambda ml: ml >= 40, juice)        # keep decent glasses\njug = reduce(lambda total, ml: total + ml, good, 0)   # pour into one jug\nprint(jug)    # 180 (60 + 75 + 45)\nprint(sum(g // 2 for g in oranges if g // 2 >= 40))  # 180 -> often clearer",
+        "why": "Squeezing every orange is `map`, keeping decent glasses is `filter`, and pouring into one jug is `reduce`. The comprehension gives the same jug."
+      },
+      {
+        "title": "A bag of sweets",
+        "scenario": "A **jar of sweets** can be looked into as often as you like. A **bag** gets **eaten as you go**: once you've finished it, looking again finds it **empty**.",
+        "code": "jar = [\"toffee\", \"mint\", \"fudge\"]     # look in as often as you like\nbag = map(str.upper, jar)             # eaten as you go\nprint(list(bag))   # ['TOFFEE', 'MINT', 'FUDGE']\nprint(list(bag))   # [] -> the bag is empty now\nprint(len(jar))    # 3  -> the jar is still full",
+        "why": "The list is the jar. The `map` result is the bag: the first `list()` eats every sweet, so the second finds nothing."
+      },
+      {
+        "title": "Name tags written too late",
+        "scenario": "A teacher promises each child a numbered tag, but **writes all the tags after the line has finished**, so every child gets the **last number**. Writing each tag **on the spot** fixes it.",
+        "code": "tags = [lambda: child for child in range(1, 4)]      # write the tags later\nprint([tag() for tag in tags])    # [3, 3, 3] -> written after the line ended\ntags = [lambda child=child: child for child in range(1, 4)]   # write it now\nprint([tag() for tag in tags])    # [1, 2, 3]",
+        "why": "The lambdas look up `child` only when called, after the loop has ended, so all see 3. `child=child` writes the number on the spot."
+      }
+    ],
     "context": [
       {
         "term": "`map` and `filter`",

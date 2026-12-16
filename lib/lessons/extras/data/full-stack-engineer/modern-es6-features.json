@@ -130,6 +130,26 @@
         "explain": "`const` blocks reassigning, and `+=` is a reassignment. Use `let` for a value that changes. (`const n` in the loop is fine: each pass gets a fresh `n`.)"
       }
     ],
+    "examples": [
+      {
+        "title": "A list pinned to the fridge",
+        "scenario": "Your shopping list is **pinned to the fridge** with a magnet that can't be moved. You can **keep writing new items** on it, but you **can't swap it** for a different sheet.",
+        "code": "// The magnet can't be moved: const\nconst fridgeList = [\"milk\", \"eggs\"];\n\nfridgeList.push(\"bread\"); // writing a new item is fine\nconsole.log(fridgeList);  // [ \"milk\", \"eggs\", \"bread\" ]\n\ntry {\n  fridgeList = [\"cake\"];  // swapping the sheet is not\n} catch (e) {\n  console.log(e.name);    // TypeError\n}",
+        "why": "`const` pins the variable to one array — the sheet. `push` writes on that same sheet, which is allowed; assigning a new array is swapping the sheet, which throws."
+      },
+      {
+        "title": "Numbered cloakroom tickets",
+        "scenario": "Three cloakroom tickets each **with their own number printed on**, versus three tickets that all **point to one shared whiteboard** number — which ends up at 4 for everyone.",
+        "code": "const printed = [], whiteboard = [];\n\nfor (let ticket = 1; ticket <= 3; ticket++) {\n  printed.push(() => ticket);     // let: each ticket gets its own number\n}\nfor (var shared = 1; shared <= 3; shared++) {\n  whiteboard.push(() => shared);  // var: all point at one whiteboard\n}\nconsole.log(printed.map((read) => read()));    // [ 1, 2, 3 ]\nconsole.log(whiteboard.map((read) => read())); // [ 4, 4, 4 ]",
+        "why": "`let` is block-scoped, so each loop pass gets its own `ticket` — a printed number. `var` is one variable for the whole loop: the whiteboard, left at 4."
+      },
+      {
+        "title": "Copying forms onto index cards",
+        "scenario": "A clerk copies each long **application form** onto a **small index card** with just the **name** and **\"adult: yes/no\"** — one card per form.",
+        "code": "const forms = [\n  { fullName: \"Ana Silva\", age: 34, city: \"Lisbon\" },\n  { fullName: \"Ben Cole\", age: 15, city: \"York\" },\n];\n// One small card per form: wrap the object in ( )\nconst cards = forms.map((form) => ({ name: form.fullName, adult: form.age >= 18 }));\nconsole.log(cards[1]); // { name: \"Ben Cole\", adult: false }\n\n// Without ( ), the braces are a function body: blank cards\nconsole.log(forms.map((form) => { name: form.fullName })); // [ undefined, undefined ]",
+        "why": "The arrow function is the clerk and its object is the index card. The `( )` make it return the card; bare braces start a function body that returns nothing."
+      }
+    ],
     "context": [
       {
         "term": "Block scope",
@@ -259,6 +279,26 @@
         "explain": "A template literal converts the value to a string, and a plain object becomes `\"[object Object]\"`. Put the exact property you want inside `${...}`."
       }
     ],
+    "examples": [
+      {
+        "title": "A pre-printed thank-you card",
+        "scenario": "A pre-printed thank-you card has **blanks for the name, order number and total**. You fill each blank, and the card's **line breaks are already in place**.",
+        "code": "const order = { name: \"Ana\", id: 1042, total: 37.5 };\n\n// Fill the blanks; the line breaks are already in the card\nconst card = `Dear ${order.name},\nThanks for order #${order.id}.\nTotal: €${order.total.toFixed(2)}`;\n\nconsole.log(card);\n// Dear Ana,\n// Thanks for order #1042.\n// Total: €37.50",
+        "why": "Each `${...}` is a blank, and it can hold any expression, like `toFixed(2)`. The backtick string keeps its real line breaks, so no `\\n` is needed."
+      },
+      {
+        "title": "Addressing an envelope",
+        "scenario": "When you address an envelope, **awkward characters get spelled out** in a standard way so the **post office machine doesn't misread** them.",
+        "code": "const search = \"tea & cake\";\n\n// Spell out awkward characters so the address is read correctly\nconsole.log(`/shop/search?q=${encodeURIComponent(search)}&page=${2}`);\n// /shop/search?q=tea%20%26%20cake&page=2\n\n// Left raw, the \"&\" looks like the start of a new field\nconsole.log(`/shop/search?q=${search}`); // /shop/search?q=tea & cake",
+        "why": "The URL is the envelope. `encodeURIComponent` spells out the space and `&` inside the template literal, so the server reads one search term, not a broken field."
+      },
+      {
+        "title": "A proofreader's brackets",
+        "scenario": "A proofreader is handed **the fixed wording** and **the filled-in words separately**, and puts **brackets around only the filled-in words**.",
+        "code": "// fixed = the printed wording; filledIn = the words dropped into it\nfunction proofread(fixed, ...filledIn) {\n  return fixed.reduce((text, part, i) => text + `[${filledIn[i - 1]}]` + part);\n}\n\nconst user = \"Ana\", items = 3;\nconsole.log(proofread`User ${user} bought ${items} items`);\n// User [Ana] bought [3] items",
+        "why": "Putting `proofread` before the backticks makes it a tagged template: it gets the fixed wording and the filled-in values separately, and brackets only the values."
+      }
+    ],
     "context": [
       {
         "term": "Template literal vs joining with `+`",
@@ -385,6 +425,26 @@
       }
     ],
     "watchOut": "`{ profile: { city } }` creates a `city` variable, not `profile` — the outer name is only the path to it.",
+    "examples": [
+      {
+        "title": "Swapping benches at half-time",
+        "scenario": "Two players **switch benches** at half-time: **both stand up at the same moment** and sit in each other's seat — **no spare chair** needed.",
+        "code": "let homeBench = \"Rui\", awayBench = \"Sam\";\n\n// Both stand up at once and swap seats: no spare chair\n[homeBench, awayBench] = [awayBench, homeBench];\n\nconsole.log(homeBench, awayBench); // Sam Rui",
+        "why": "The right side lines both players up first, then array destructuring seats them by position — so no temporary variable (spare chair) is needed."
+      },
+      {
+        "title": "Unpacking a delivery by label",
+        "scenario": "You unpack a delivery **by label**: take out **\"sort\" and \"page\"**, and if the **\"view\" item isn't in the box**, use **the spare** you keep on the shelf.",
+        "code": "// The box: what arrived in the URL\nconst box = Object.fromEntries(new URLSearchParams(\"sort=price&page=2\"));\n\n// Take items out by label; no \"view\" in the box? Use the spare: \"grid\"\nconst { sort, page, view = \"grid\" } = box;\n\nconsole.log(sort, page, view); // price 2 grid",
+        "why": "Object destructuring takes `sort` and `page` by name. `view` is missing (`undefined`), so its default — the spare on the shelf — is used."
+      },
+      {
+        "title": "Reading a café chalkboard",
+        "scenario": "You read a **café chalkboard** one line at a time, each line giving you **the item and its price together**.",
+        "code": "const chalkboard = { espresso: 2.2, latte: 3.1, scone: 2.5 };\n\n// Each line: the item and its price, unpacked together\nfor (const [item, price] of Object.entries(chalkboard)) {\n  console.log(`${item}: €${price.toFixed(2)}`);\n}\n// espresso: €2.20\n// latte: €3.10\n// scone: €2.50",
+        "why": "`Object.entries` turns each line into an `[item, price]` pair, and `[item, price]` destructures it by position right in the loop."
+      }
+    ],
     "context": [
       {
         "term": "Destructuring",
@@ -507,6 +567,26 @@
       }
     ],
     "watchOut": "Same `...`, opposite jobs: in a call or on the right of `=` it spreads out; in a parameter list or pattern it gathers up.",
+    "examples": [
+      {
+        "title": "Writing a fresh shopping list",
+        "scenario": "You write **a fresh shopping list** with **the old items plus the new one**, so anyone comparing the two sheets **instantly sees it changed**.",
+        "code": "const oldList = [\"milk\", \"eggs\"];\n\n// A fresh sheet: the old items spread in, plus the new one\nconst newList = [...oldList, \"bread\"];\n\nconsole.log(newList); // [ \"milk\", \"eggs\", \"bread\" ]\nconsole.log(oldList); // [ \"milk\", \"eggs\" ]\n// Two different sheets: a quick comparison spots the change\nconsole.log(newList === oldList); // false",
+        "why": "`...oldList` spreads the old items onto a new array. Because it's a new sheet, `===` shows a change — which is how React notices updated state."
+      },
+      {
+        "title": "Covering one box on a photocopy",
+        "scenario": "You **photocopy a form with one box covered** by your hand. The copy has **everything except that box** — including any boxes added later.",
+        "code": "const signupForm = { name: \"Ana\", email: \"ana@mail.com\", password: \"s3cret\", newsletter: true };\n\n// Your hand covers the password; the copy gathers everything else\nconst { password, ...copy } = signupForm;\n\nconsole.log(copy); // { name: \"Ana\", email: \"ana@mail.com\", newsletter: true }",
+        "why": "`password` is the covered box. `...copy` is rest: it gathers every remaining field, so new fields added to the form later appear in the copy too."
+      },
+      {
+        "title": "Tracing paper over a map",
+        "scenario": "You lay **tracing paper over a base map**. Anything drawn on the **top sheet covers what's underneath**, and the **rest of the base map shows through**.",
+        "code": "const baseMap = { theme: \"light\", language: \"en\", pageSize: 20 };\nconst tracingPaper = { theme: \"dark\", pageSize: 50 };\n\n// The later spread sits on top and covers what's underneath\nconst config = { ...baseMap, ...tracingPaper };\n\nconsole.log(config); // { theme: \"dark\", language: \"en\", pageSize: 50 }",
+        "why": "The base map is spread first, the tracing paper second. Later properties win, so `theme` and `pageSize` are covered while `language` shows through."
+      }
+    ],
     "context": [
       {
         "term": "Spread vs rest",
@@ -631,6 +711,26 @@
       }
     ],
     "watchOut": "If a value might be missing, give destructuring a fallback: `const { city } = data ?? {}`. Otherwise it crashes.",
+    "examples": [
+      {
+        "title": "A clerk filing slips",
+        "scenario": "A filing clerk **reads the label** on each incoming slip and **drops it into the drawer with that name** — one clerk for every drawer.",
+        "code": "let cabinet = { name: \"\", email: \"\" };\n\n// The clerk reads the slip's label and files it in that drawer\nfunction fileSlip(label, value) {\n  cabinet = { ...cabinet, [label]: value };\n}\nfileSlip(\"name\", \"Ana\");\nfileSlip(\"email\", \"ana@mail.com\");\n\nconsole.log(cabinet); // { name: \"Ana\", email: \"ana@mail.com\" }",
+        "why": "`[label]` is a computed key: the slip's label decides which drawer (property) is filled, so one function handles every field."
+      },
+      {
+        "title": "A photocopy with a sticky note",
+        "scenario": "You photocopy a page that has a **sticky note** on it, but the copy only gets **a pointer to the same note**. Write on \"your\" note and **the original's note changes too**.",
+        "code": "const original = { name: \"Ana\", stickyNote: { city: \"Lisbon\" } };\n\n// The photocopy points at the SAME sticky note\nconst yourCopy = { ...original };\nyourCopy.stickyNote.city = \"Porto\";\nconsole.log(original.stickyNote.city); // Porto\n\n// Copy the note too, and it's really yours\nconst safeCopy = { ...original, stickyNote: { ...original.stickyNote } };\nsafeCopy.stickyNote.city = \"Faro\";\nconsole.log(original.stickyNote.city); // Porto",
+        "why": "Spread copies one level: `stickyNote` is a nested object, so both copies share it. Spreading the note too gives the copy its own."
+      },
+      {
+        "title": "Leave blank for 20",
+        "scenario": "A form says **\"leave blank for 20\"**. Someone **writes \"none\"** in the box instead of leaving it blank, so **the default never kicks in**.",
+        "code": "// \"Leave blank for 20\"\nfunction listOrders(pageSize = 20) {\n  return `showing ${pageSize} orders`;\n}\nconsole.log(listOrders());     // showing 20 orders  (left blank)\nconsole.log(listOrders(null)); // showing null orders  (wrote \"none\")\n\n// Treat \"none\" as blank yourself\nconst fromApi = null;\nconsole.log(listOrders(fromApi ?? 20)); // showing 20 orders",
+        "why": "A default parameter only fills a truly blank box (`undefined`). `null` is an answer, so it's used as-is; `??` turns it back into 20."
+      }
+    ],
     "context": [
       {
         "term": "Shorthand property",

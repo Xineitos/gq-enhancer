@@ -95,6 +95,26 @@
         "why": "B adds up to about 5,000 seconds a day; A only 20. That's why you sort queries by total time, not just per-call time."
       }
     ],
+    "examples": [
+      {
+        "title": "Engines running, nobody driving",
+        "scenario": "A car park is **full** — but most cars have their **engines running** while the drivers are off shopping. The spaces are taken, yet nobody is driving.",
+        "detail": "1. The app throws \"connection pool exhausted\"; database CPU is low, so it looks innocent.\n2. DBM Active Sessions: 98 of 100 connections taken — the full car park.\n3. 80 are `idle in transaction` — engines running, nobody driving.\n4. Each last ran `SELECT ... FOR UPDATE` from `refund-service`.\n5. The code opens a transaction, then calls a slow external API before committing — the drivers went shopping.\n6. Fix: commit before the external call.",
+        "why": "Connections are parking spaces; `idle in transaction` is the engine left running. DBM's session data shows this, which health metrics alone can't."
+      },
+      {
+        "title": "Reading the whole library",
+        "scenario": "To find **three books** by one author you read **every book in the library**, when the catalogue would have pointed you straight to them.",
+        "detail": "1. A \"recent orders\" query takes 300 ms, so nobody worries.\n2. DBM: rows examined per call 2,000,000 — every book in the library.\n3. Rows returned: 20 — the three you wanted.\n4. Called 50,000 times a day: 100 billion row reads.\n5. The catalogue: an index on `(customer_id, created_at)` cuts rows examined to about 20.\n6. Database CPU drops 35%.",
+        "why": "Rows examined is the books read; rows returned is the books you needed. Comparing them exposes a wasteful query before it turns slow."
+      },
+      {
+        "title": "The kitchen ticket number",
+        "scenario": "A restaurant **receipt** and the **kitchen ticket** carry the **same number**, so you can find exactly which dish took so long — and why.",
+        "code": "# order-service environment (Spring Data JPA on Postgres)\n# Print the ticket number on every kitchen ticket (SQL query)\nDD_DBM_PROPAGATION_MODE=full\nDD_DBM_TRACE_PREPARED_STATEMENTS=true\n\n# The receipt: slow checkout trace, 1.2 s postgres.query span\n# -> \"View Query in DBM\" finds the matching ticket:\n# UPDATE inventory SET qty = qty - ? WHERE sku = ?\n# Why so long: wait event Lock:tuple (another transaction holds the row)",
+        "why": "The trace is the receipt and the SQL query the kitchen ticket. Propagation stamps both with the trace ID, so you jump from slow request to exact query."
+      }
+    ],
     "context": [
       {
         "term": "Database health metrics",
@@ -186,6 +206,26 @@
         "why": "The tags label everything this check sends, so you can filter by `env:lab` or `service:orders-db`."
       }
     ],
+    "examples": [
+      {
+        "title": "Two labelled thermometers",
+        "scenario": "A greenhouse has **two thermometers**, one by the door and one at the back, each **labelled** so you know which reading is which.",
+        "code": "init_config:\ninstances:\n  # Thermometer by the door: the primary (writes)\n  - host: pg-primary.internal\n    port: 5432\n    username: datadog\n    password: <password>\n    dbm: true\n    tags: [env:prod, service:orders-db, role:primary]\n  # Thermometer at the back: the replica (reports)\n  - host: pg-replica.internal\n    port: 5432\n    username: datadog\n    password: <password>\n    dbm: true\n    tags: [env:prod, service:orders-db, role:replica]",
+        "why": "Each `instances` entry is one thermometer and the `role` tag is its label, so primary and replica readings sit side by side without confusion."
+      },
+      {
+        "title": "Key with the neighbour",
+        "scenario": "You leave a note saying **\"key is with the neighbour\"** instead of **taping the key** to the front door.",
+        "code": "# datadog.yaml: how to ask the neighbour for the key\nsecret_backend_command: /usr/local/bin/fetch-db-secret\n\n# conf.d/postgres.d/conf.yaml\ninstances:\n  - host: localhost\n    port: 5432\n    username: datadog\n    password: ENC[orders_db_datadog_password]   # the note, not the key\n    dbm: true",
+        "why": "`ENC[...]` is the note on the door; the secret backend is the neighbour. The Agent fetches the password at runtime, so the file can be shared safely."
+      },
+      {
+        "title": "Inspecting from next door",
+        "scenario": "A home inspector can't **live in your house**, so they inspect **from next door**, with permission to look in.",
+        "code": "# The Agent runs on a small VM next door to RDS\ninit_config:\ninstances:\n  - host: orders-db.abc123.eu-west-1.rds.amazonaws.com\n    port: 5432\n    username: datadog          # the permission to look in\n    password: <password>\n    dbm: true\n    aws:\n      instance_endpoint: orders-db.abc123.eu-west-1.rds.amazonaws.com\n    tags: [env:prod, service:orders-db]",
+        "why": "RDS is the house you can't move into. The Agent on a nearby VM is the inspector next door, connecting remotely to get full query-level DBM data."
+      }
+    ],
     "context": [
       {
         "term": "`instances` list",
@@ -264,6 +304,26 @@
         ],
         "correct": 3,
         "why": "Trigrams are 3-letter chunks, so a 1- or 2-letter pattern gets little help. Search for at least 3 characters."
+      }
+    ],
+    "examples": [
+      {
+        "title": "A cabinet with no folders",
+        "scenario": "In a filing cabinet with **no folders**, finding one customer's papers means **leafing through every sheet** in every drawer.",
+        "detail": "1. Loading one order's 5 items takes 800 ms.\n2. DBM's explain plan: `Seq Scan on order_items (rows=3,400,000)`, `Filter: (order_id = 981)` — leafing through every sheet.\n3. Add the folders: `CREATE INDEX idx_order_items_order_id ON order_items (order_id);`\n4. New plan: `Index Scan using idx_order_items_order_id (rows=5)`.\n5. Duration: 800 ms → 0.4 ms.",
+        "why": "The sequential scan is leafing through every sheet; the index is the folders. The explain plan in DBM tells you exactly which index fixes it."
+      },
+      {
+        "title": "Fuse box switched off",
+        "scenario": "A new **smart meter** is fitted, but the house's **fuse box** hasn't been switched on. The meter works — it just has **nothing to read**.",
+        "detail": "1. `datadog-agent status`: postgres check error, no query metrics.\n2. Error: `relation \"pg_stat_statements\" does not exist` — nothing to read.\n3. `shared_preload_libraries` was set, but Postgres was never restarted — the fuse box is still off.\n4. Restart Postgres, then run `CREATE EXTENSION pg_stat_statements;`.\n5. Restart the Agent: check OK, queries appear.",
+        "why": "The Agent is the smart meter and `pg_stat_statements` the power it reads. The extension must be loaded before any query data exists."
+      },
+      {
+        "title": "Three-letter book index",
+        "scenario": "A book's index lists **three-letter word chunks**. Ask it about a **two-letter word** and it can barely help — you're back to reading pages.",
+        "detail": "1. After adding a trigram index, searching products for `lamp` is fast, but `tv` is still slow.\n2. Trigrams are 3-letter chunks: `%lamp%` gives `lam`, `amp`.\n3. `%tv%` has no 3-letter chunk to look up.\n4. DBM's explain plans: an index scan for `lamp`, a sequential scan for `tv` — reading every page.\n5. Fix in the app: require at least 3 characters before searching.",
+        "why": "The trigram index is the three-letter book index. Reading each search's plan in DBM explains why it helps `lamp` and not `tv`."
       }
     ],
     "context": [

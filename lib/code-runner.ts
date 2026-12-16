@@ -43,7 +43,7 @@ function __fmt(v, depth, seen) {
   if (depth > 4) return Array.isArray(v) ? "[Array]" : "[Object]";
   seen.add(v);
   try {
-    if (Array.isArray(v)) return "[ " + v.map(function (x) { return __fmt(x, depth + 1, seen); }).join(", ") + " ]";
+    if (Array.isArray(v)) return v.length === 0 ? "[]" : "[ " + v.map(function (x) { return __fmt(x, depth + 1, seen); }).join(", ") + " ]";
     if (v instanceof Map) return "Map(" + v.size + ") { " + Array.from(v).map(function (e) { return __fmt(e[0], depth + 1, seen) + " => " + __fmt(e[1], depth + 1, seen); }).join(", ") + " }";
     if (v instanceof Set) return "Set(" + v.size + ") { " + Array.from(v).map(function (x) { return __fmt(x, depth + 1, seen); }).join(", ") + " }";
     if (v instanceof Date) return isNaN(v) ? "Invalid Date" : v.toISOString();

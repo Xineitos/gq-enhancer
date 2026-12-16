@@ -96,6 +96,26 @@
         "why": "IBM MQ is a business-grade messaging platform that lets applications exchange information reliably."
       }
     ],
+    "examples": [
+      {
+        "title": "Translator's in-tray between offices",
+        "scenario": "Two offices in different countries share a **translator's in-tray**. Each office **writes its own way**, drops papers in the tray, and **never needs to visit** the other.",
+        "detail": "A bank's mainframe (z/OS) and a new fraud service (Linux):\n1. A customer pays £62 at a petrol station.\n2. The mainframe puts a `CardTxn` message on its queue manager `QMZ1` (drops it in the tray).\n3. MQ moves it over a channel to `QML1` on the Linux server.\n4. The fraud service gets it from `FRAUD.IN`, scores it 12/100 (low risk) and puts the score on a reply queue.\n5. The mainframe reads the score and approves the payment.\n\nThe mainframe team never changed their code for Linux; they only put and get MQ messages.",
+        "why": "IBM MQ is the shared in-tray: it runs on both z/OS and Linux, so each side just puts and gets without knowing how the other is built."
+      },
+      {
+        "title": "A neighbour's parcel locker",
+        "scenario": "Your neighbour is on holiday, so you leave their parcel in their **safe parcel locker**. The drop-off **succeeds now**, and they **collect it when they're home**.",
+        "code": "# The order app (the neighbour) is stopped for a deployment.\n# Drop a parcel in the locker anyway:\n$ /opt/mqm/samp/bin/amqsput ORDERS.IN QM1\nSample AMQSPUT0 start\ntarget queue is ORDERS.IN\norder 9001 - 2 x desk lamp\n\nSample AMQSPUT0 end\n# The drop-off succeeded: the parcel waits in the locker\n$ echo \"DISPLAY QLOCAL(ORDERS.IN) CURDEPTH\" | runmqsc QM1\nAMQ8409I: Display Queue details.\n   QUEUE(ORDERS.IN)                        TYPE(QLOCAL)\n   CURDEPTH(1)",
+        "why": "`ORDERS.IN` is the locker: the put succeeds while the order app is down and `CURDEPTH(1)` shows the order waiting, which is the sender/receiver separation IBM MQ provides."
+      },
+      {
+        "title": "One post box, thirty firms",
+        "scenario": "An insurer has **one post box** at its office. **Thirty different firms** drop quote requests in it, each writing **its own return address** on the envelope.",
+        "detail": "The insurer's rating engine is a Java application:\n1. Each of 30 broker firms connects to the insurer's queue manager as an MQ **client** over the network.\n2. Each puts quote requests on `QUOTE.REQUEST` (the post box), with its own reply queue name in the message (the return address).\n3. The rating engine gets each request, prices it, and puts the answer on that broker's reply queue.\n\nAdding broker number 31 means one new client connection and permission to put on `QUOTE.REQUEST`; the rating engine's code doesn't change.",
+        "why": "`QUOTE.REQUEST` is the shared post box and the reply queue name is the return address: every firm only speaks MQ, which is enterprise application integration."
+      }
+    ],
     "context": [
       {
         "term": "Legacy application",
@@ -187,6 +207,26 @@
       }
     ],
     "watchOut": "Looking for messages on a remote queue definition: it's only a pointer, so messages are never stored there.",
+    "examples": [
+      {
+        "title": "The postal system",
+        "scenario": "Post works through a **local post office**, an **outgoing mail sack**, a **van on one route**, the **depot's door**, and finally the recipient's **letterbox**.",
+        "detail": "A payments setup, sketched for a new engineer:\n- **Queue managers** (post offices): `QM_PAY` (Linux) and `QM_SETTLE` (z/OS).\n- **Remote queue definition** on `QM_PAY`: `SETTLE.OUT`, just an address pointing at `SETTLE.IN` on `QM_SETTLE`. Stores nothing.\n- **Transmission queue** (mail sack): `QM_SETTLE.XMITQ`.\n- **Channel** (the van) `PAY.TO.SETTLE`, one way; replies use `SETTLE.TO.PAY`.\n- **Listener** (depot door) on `QM_SETTLE`, port 1414.\n- **Local queue** (letterbox): `SETTLE.IN`, where messages rest.\n- **Dead-letter queue** on each side, named in `DEADQ`.",
+        "why": "Each MQ component is one part of the postal route, so you can point at exactly where a message can be stuck: in the sack, on the van, at the door."
+      },
+      {
+        "title": "The locked front door",
+        "scenario": "A shop is **fully stocked and staffed**, but nobody **unlocked the front door** after the weekend. Customers can't get in, however ready the shelves are.",
+        "code": "# Monday: no client can connect to QM1, though QM1 is running\n$ runmqsc QM1\n* Is the front door (listener) open?\nDISPLAY LISTENER(LISTENER.TCP) PORT CONTROL\nAMQ8630I: Display listener information details.\n   LISTENER(LISTENER.TCP)                  CONTROL(MANUAL)\n   PORT(1414)\n* CONTROL(MANUAL): nobody unlocks it after a reboot. Unlock it:\nSTART LISTENER(LISTENER.TCP)\nAMQ8021I: Request to start IBM MQ listener accepted.",
+        "why": "The listener is the front door on port 1414. With `CONTROL(MANUAL)` it stayed shut after the reboot, so healthy queues were unreachable until it was started."
+      },
+      {
+        "title": "No undeliverable bin",
+        "scenario": "A sorting office has **no \"undeliverable\" bin**, so one letter with a made-up address **jams the conveyor**. Add the bin and the belt keeps moving.",
+        "code": "# A message for a queue that doesn't exist on QM2 keeps\n# stopping the receiver channel (the jammed conveyor)\n$ runmqsc QM2\n* Is there an undeliverable bin?\nDISPLAY QMGR DEADQ\nAMQ8408I: Display Queue Manager details.\n   QMNAME(QM2)                             DEADQ( )\n* No bin. Add one:\nALTER QMGR DEADQ(SYSTEM.DEAD.LETTER.QUEUE)\nAMQ8005I: IBM MQ queue manager changed.",
+        "why": "`DEADQ` names the bin. Once set, the receiving channel parks the undeliverable message on `SYSTEM.DEAD.LETTER.QUEUE` and keeps delivering everything behind it."
+      }
+    ],
     "context": [
       {
         "term": "Port and listener",
@@ -276,6 +316,26 @@
         ],
         "correct": 1,
         "why": "A transmission queue is a special local queue that holds messages waiting to go to another queue manager."
+      }
+    ],
+    "examples": [
+      {
+        "title": "A note in your drawer",
+        "scenario": "You put a note **in your own desk drawer** and **take it out again**, to check the drawer really holds things before anyone else relies on it.",
+        "code": "# Put a note in the drawer (local queue INVOICES.IN on QM1)\n$ /opt/mqm/samp/bin/amqsput INVOICES.IN QM1\nSample AMQSPUT0 start\ntarget queue is INVOICES.IN\ninvoice 4471 total 120.00\n\nSample AMQSPUT0 end\n# ...and take it out again\n$ /opt/mqm/samp/bin/amqsget INVOICES.IN QM1\nSample AMQSGET0 start\nmessage <invoice 4471 total 120.00>\nno more messages\nSample AMQSGET0 end",
+        "why": "`INVOICES.IN` is the drawer: a local queue really stores the message, so you can put to it and get the same message back on the same queue manager."
+      },
+      {
+        "title": "Stickers on returned parcels",
+        "scenario": "On the post office **returns shelf**, every parcel has a **sticker**: \"no such address\" or \"letterbox full\". **Counting the stickers** tells you what to fix.",
+        "code": "from collections import Counter\n\n# What each sticker (dead-letter header reason code) means\nstickers = {2085: \"MQRC_UNKNOWN_OBJECT_NAME\",  # no such address\n            2053: \"MQRC_Q_FULL\",               # letterbox full\n            2035: \"MQRC_NOT_AUTHORIZED\"}\n# The returns shelf after a release: 40 dead-lettered messages\nreturns_shelf = [2085] * 31 + [2053] * 9\n\nfor code, count in Counter(returns_shelf).most_common():\n    print(count, stickers[code])\n# 31 MQRC_UNKNOWN_OBJECT_NAME\n# 9 MQRC_Q_FULL",
+        "why": "The dead-letter queue is the returns shelf and each dead-letter header reason code is a sticker, so 40 failures become two fixes: a missing queue and a full one."
+      },
+      {
+        "title": "Post tray during a strike",
+        "scenario": "During a **postal strike**, a café keeps dropping letters in its **outgoing tray**. The pile grows, and the postman **takes the whole pile** once the strike ends.",
+        "detail": "A shop's link to head office drops for 20 minutes:\n1. 13:00: the link goes down (the strike). The sender channel goes into retry.\n2. 13:00–13:20: the tills put 260 sales to the remote queue definition. Each put succeeds: it lands on the local transmission queue `HQ.XMITQ` (the tray).\n3. 13:20: `HQ.XMITQ` shows `CURDEPTH(260)`.\n4. 13:21: the link is back; the channel restarts and sends all 260 (the postman takes the pile).\n5. 13:22: `HQ.XMITQ` is 0 and head office has every sale.",
+        "why": "`HQ.XMITQ` is the outgoing tray: it absorbs the 20-minute outage, so the till app never sees an error and no sale is lost."
       }
     ],
     "context": [
@@ -369,6 +429,26 @@
         "why": "Message Channel Agents at each end of the channel perform the transfer."
       }
     ],
+    "examples": [
+      {
+        "title": "Setting up a delivery route",
+        "scenario": "A new delivery route needs both ends set up. The **depot** knows the **van, the address and which loading bay to empty**; the **other end** just needs a door with the **same route name** on it.",
+        "code": "$ runmqsc QM_SHOP\n* The loading bay: a transmission queue for the bank\nDEFINE QLOCAL(QM_BANK.XMITQ) USAGE(XMITQ)\nAMQ8006I: IBM MQ queue created.\n* The van: knows the address and which bay to empty\nDEFINE CHANNEL(SHOP.TO.BANK) CHLTYPE(SDR) TRPTYPE(TCP) +\n       CONNAME('bank-mq.example.com(1414)') XMITQ(QM_BANK.XMITQ)\nAMQ8014I: IBM MQ channel created.\n\n$ runmqsc QM_BANK\n* The other end: a door with the same route name\nDEFINE CHANNEL(SHOP.TO.BANK) CHLTYPE(RCVR) TRPTYPE(TCP)\nAMQ8014I: IBM MQ channel created.",
+        "why": "`SHOP.TO.BANK` is the route name on both ends: the sender (depot) knows `CONNAME` and its transmission queue, and the receiver just accepts the van."
+      },
+      {
+        "title": "A one-way street",
+        "scenario": "You can drive **to the bank** on a one-way street, but **coming back needs a different street**. If that one is closed, nobody gets home.",
+        "detail": "The shop's payment requests reach the bank, but no confirmations come back:\n1. `SHOP.TO.BANK` is `RUNNING`: the street to the bank is open.\n2. The bank puts each confirmation to a remote queue definition pointing back at the shop.\n3. On `QM_BANK`, `QM_SHOP.XMITQ` shows `CURDEPTH(1840)`: replies piled up.\n4. `DISPLAY CHSTATUS(BANK.TO.SHOP)` returns nothing: the return street was defined but never opened (started).\n5. `START CHANNEL(BANK.TO.SHOP)`: the 1,840 confirmations reach the shop within a minute.",
+        "why": "Each channel is a one-way street, so replies need their own channel, `BANK.TO.SHOP`, and it must be checked and started separately."
+      },
+      {
+        "title": "Knocking with nobody home",
+        "scenario": "A driver **keeps knocking** every few minutes because **nobody inside is answering**. Put someone at the door and the parcels go straight in.",
+        "code": "# The receiving server was rebuilt last night\n$ runmqsc QM_SHOP\nDISPLAY CHSTATUS(SHOP.TO.BANK) STATUS\nAMQ8417I: Display Channel Status details.\n   CHANNEL(SHOP.TO.BANK)                   CHLTYPE(SDR)\n   CONNAME(bank-mq.example.com(1414))      CURRENT\n   RQMNAME( )                              STATUS(RETRYING)\n   SUBSTATE( )                             XMITQ(QM_BANK.XMITQ)\n* The driver keeps knocking. Put someone at the door:\n$ runmqsc QM_BANK\nSTART LISTENER(LISTENER.TCP)\nAMQ8021I: Request to start IBM MQ listener accepted.",
+        "why": "`STATUS(RETRYING)` is the driver knocking; the listener on `QM_BANK` is the person who answers. Start it and the channel connects and empties the transmission queue."
+      }
+    ],
     "context": [
       {
         "term": "Sender/receiver pair",
@@ -447,6 +527,26 @@
         ],
         "correct": 0,
         "why": "The sender channel's MCA carries it to the other queue manager's listener and receiver channel."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Following a lost parcel",
+        "scenario": "The shop says the parcel was **sent**. You check the **outgoing sack**, then **the van**, then **the depot door**, and stop at the **first place it's sitting**.",
+        "detail": "Order 7730 was \"put OK\" at 10:02 but never reached the warehouse:\n1. Remote queue definition `WH.ORDERS` on `QM_SHOP`: only an address; nothing to check.\n2. Transmission queue `QM_WH.XMITQ` (the sack): `CURDEPTH(57)`. The order is still here.\n3. Channel `SHOP.TO.WH` (the van): `STATUS(RETRYING)`.\n4. On `QM_WH`, the listener (depot door) is stopped after a patch.\n\nStart the listener; the channel connects and all 57 messages, including order 7730, land on `ORDERS.IN`.",
+        "why": "The sack, van and door are the transmission queue, channel and listener. Checking them in order finds the first place with depth, where the order stopped."
+      },
+      {
+        "title": "Accepted at the counter",
+        "scenario": "The post office counter says **\"accepted\"** as soon as your letter is **in the sack**, even if the van that carries it **hasn't left yet**.",
+        "code": "sack, warehouse_queue = [], []  # transmission queue, remote ORDERS.IN\nvan_running = False             # the far side's listener is down\n\ndef post_at_counter(letter):    # put to the remote queue definition\n    sack.append(letter)         # put completes here\n    return \"put OK\"             # \"accepted\"\n\ndef run_van():                  # the sender channel\n    while van_running and sack:\n        warehouse_queue.append(sack.pop(0))\n\nprint(post_at_counter(\"order 7730\"))  # put OK\nrun_van()\nprint(len(sack), len(warehouse_queue))  # 1 0",
+        "why": "The put returns \"put OK\" once the message is in the sack (transmission queue). The van (channel) never ran, so the warehouse has nothing and the app saw no error."
+      },
+      {
+        "title": "Lorries at a closed bridge",
+        "scenario": "A **bridge is closed overnight**, so lorries **queue up at the depot**. When it reopens at dawn, **the whole convoy crosses** in a few minutes.",
+        "detail": "A bank's link to its card processor drops from 01:10 to 03:40:\n1. 01:10: the link drops (bridge closed). The sender channel goes into `RETRYING`.\n2. The settlement app keeps putting about 22 messages a minute; every put succeeds.\n3. 03:40: the link returns: 150 minutes × 22 = 3,300 messages wait on the transmission queue (the lorries at the depot).\n4. The next retry connects. At about 1,100 messages a minute, the 3,300 cross in about 3 minutes.\n5. 03:43: the transmission queue is empty.",
+        "why": "The transmission queue is the depot yard and the channel is the bridge: messages wait safely, and recovery is just the channel reconnecting, with nothing resent."
       }
     ],
     "context": [

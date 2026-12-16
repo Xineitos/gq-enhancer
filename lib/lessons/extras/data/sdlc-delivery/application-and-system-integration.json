@@ -96,6 +96,26 @@
         "why": "Mismatches found when the halves are finally connected come late, so fixing them holds up the whole release."
       }
     ],
+    "examples": [
+      {
+        "title": "Kitchen units built off-site",
+        "scenario": "Builders and kitchen fitters **agree the measurements first**, so the units are **made in a workshop while the walls go up**, and they **fit on day one**.",
+        "code": "# openapi excerpt (the agreed measurements)\npaths:\n  /classes/{id}/bookings:\n    post:\n      requestBody: { memberId: string }\n      responses:\n        201: booking created, returns bookingId\n        409: class is full\n        403: membership expired\n# Mobile team (fitters) and API team (builders) work in parallel",
+        "why": "The measurements are the OpenAPI spec. Agreed on day one, they let the mobile and API teams build at the same time, and the halves fit when joined."
+      },
+      {
+        "title": "Half a wardrobe each",
+        "scenario": "Two people **each assemble half a wardrobe** **without the instructions**. When they put it together, **the doors don't line up**.",
+        "detail": "A council's planning portal had no API spec (no instructions).\n1. The frontend expected errors as `{ \"message\": \"...\" }`.\n2. The backend sent `{ \"errors\": [ ... ] }`.\n3. Every validation error showed as a blank red box (doors not lining up).\n4. Found only in week 9, when the halves were joined; fixing every form took a week.\nThe next project writes error formats into the spec first.",
+        "why": "Each half-wardrobe is one team's guess. Without a spec as the instructions, mismatches only show when the halves are joined, late and costly."
+      },
+      {
+        "title": "The standard plug socket",
+        "scenario": "Because the **plug socket is standard**, **any appliance maker** can build a plug that fits **without ever calling your electrician**.",
+        "detail": "A payroll company publishes an OpenAPI spec (the standard socket) so client firms can send new starters automatically.\n1. A client's developer (an appliance maker) generates request code from the spec.\n2. The spec lists every status code, including `422` for a missing National Insurance number.\n3. The client handles that error from day one.\n4. Support tickets fall (nobody calls the electrician): the spec answers the questions.",
+        "why": "The socket standard is the published spec. Other companies can integrate correctly from it without needing to ask."
+      }
+    ],
     "context": [
       {
         "term": "OpenAPI",
@@ -178,6 +198,26 @@
       }
     ],
     "watchOut": "Mixing up the two: being logged in (authenticated) doesn't mean being allowed (authorized).",
+    "examples": [
+      {
+        "title": "A hotel keycard",
+        "scenario": "A hotel **keycard proves you're a guest**, but it **only opens your own room**, not **the manager's office**.",
+        "detail": "A nurse logs in to a hospital system and types the payroll page's address.\n1. Authentication (proving she's a guest): her login is valid, so the system knows who she is.\n2. Authorization (which doors open): her role, \"clinical\", can't see payroll.\n3. The API returns `403 Forbidden`; the page says \"You don't have access\" (the manager's office stays shut).\nChecking only the login would let any staff member read every salary.",
+        "why": "Being a guest is authentication; which rooms the card opens is authorization. Logged in doesn't mean allowed."
+      },
+      {
+        "title": "A one-hour car-park ticket",
+        "scenario": "Your **car-park ticket lasts one hour**. If you stay longer, you **buy a new ticket** rather than being **stuck at the barrier**.",
+        "detail": "An overnight job sends sales data to an analytics partner.\n1. It gets a token at 1 am; tokens last one hour (the ticket).\n2. The export runs past 2 am, so the token expires.\n3. Every request after that gets `401` (stuck at the barrier).\n4. Fix: on a `401`, the job requests a new token once and retries (buys a new ticket).\nThe export now finishes however long it takes.",
+        "why": "The ticket is the token, expiring on purpose. Integrations must expect that and refresh it, not fail every request at the barrier."
+      },
+      {
+        "title": "PIN written on the receipt",
+        "scenario": "You **write your card PIN on the receipt** you **hand back to the cashier**.",
+        "detail": "Debugging a payment integration, a developer logs every outgoing request in full, headers included.\n1. The logs contain the `Authorization` header with the API key (the PIN on the receipt).\n2. The logs are shared with a support contractor (handed to the cashier).\n3. A security review spots it; the key is treated as leaked.\n4. It's revoked and replaced, and logging now hides auth headers.",
+        "why": "The PIN is the credential and the receipt is the log. Credentials written where others read them can be copied and reused."
+      }
+    ],
     "context": [
       {
         "term": "Authentication vs authorization",
@@ -269,6 +309,26 @@
         "why": "Database integration covers connecting to the database, querying it and handling connection failures."
       }
     ],
+    "examples": [
+      {
+        "title": "Waiting outside the cinema",
+        "scenario": "You **wait outside the cinema for a friend** with **no time limit**, and miss the film. Better to agree to **go in after ten minutes**.",
+        "detail": "A quote form calls a third-party address lookup. One afternoon it takes 60 seconds to reply (the late friend).\n1. The form waits with no time limit.\n2. Quote pages hang; the server's connections fill up.\n3. Soon the whole site is slow, even pages without addresses (missing the film).\n4. Fix: a 3-second timeout; after that, customers type the address by hand (going in without them).",
+        "why": "The late friend is the slow third-party service; going in after ten minutes is a timeout, which stops their slowness becoming your outage."
+      },
+      {
+        "title": "\"Card returned\"",
+        "scenario": "A cash machine that **loses its connection** says \"**transaction cancelled, card returned**\", rather than **keeping your card** and leaving you guessing.",
+        "detail": "A library's database restarts while members are reserving books (the lost connection).\n- Before: the app crashed with a technical error; members didn't know if the reservation was saved (card kept, guessing).\n- After: the backend catches the failure and says \"We couldn't save your reservation, please try again in a minute\". Nothing half-saved remains (card returned).\nAt the next maintenance, support calls dropped to zero.",
+        "why": "\"Card returned\" is handling a database connection failure: a clear message and no half-saved state, instead of a crash."
+      },
+      {
+        "title": "Old bank cards stop working",
+        "scenario": "Your bank says **old cards stop working in three months**. You **swap yours in good time** instead of **finding out at the till**.",
+        "detail": "A retailer's email provider announces an old endpoint will be switched off in 90 days (the bank's notice).\n1. The team adds it to the backlog with the deadline.\n2. They move to the new endpoint in week 3 and test it in staging (swapping in good time).\n3. Another company ignored the notice and lost confirmation emails on day 91 (found out at the till).",
+        "why": "The bank's notice is a third-party change you don't control. Integrations need watching and updating, not just building once."
+      }
+    ],
     "context": [
       {
         "term": "Query",
@@ -356,6 +416,26 @@
       }
     ],
     "watchOut": "Despite its name, `401` Unauthorized means \"not authenticated\"; \"not allowed\" is `403`.",
+    "examples": [
+      {
+        "title": "Traffic lights",
+        "scenario": "**Traffic lights**: **green, amber and red** mean **the same thing to every driver**, so everyone reacts the same way.",
+        "code": "# Ticket API: one agreed signal per outcome\nOutcome                           Status\nTicket booked                     201 Created\nSeat number missing from request  400 Bad Request\nNo login token                    401 Unauthorized\nLogged in but banned from venue   403 Forbidden\nEvent ID doesn't exist            404 Not Found\nBug in our code                   500 Internal Server Error\nSeat service down for maintenance 503 Service Unavailable",
+        "why": "Each status code is a light every client understands the same way: fix the request on 4xx, maybe try again later on 503."
+      },
+      {
+        "title": "\"All fine!\" during a fire",
+        "scenario": "A waiter cheerfully says \"**all fine!**\" while **the kitchen is on fire**.",
+        "detail": "A delivery company's API always returns `200 OK` (\"all fine!\"), with failures in the body: `{ \"error\": \"Address invalid\" }` (the fire).\n1. A partner checks only the status, sees 200 and marks parcels booked.\n2. Hundreds are never collected.\n3. The company's monitoring also shows 100% success.\n4. The API now returns `400` for invalid addresses; both problems disappear.",
+        "why": "The cheerful \"all fine\" is a 200 hiding an error in the body. It fools clients and monitoring alike; the right code tells the truth."
+      },
+      {
+        "title": "Busy line or wrong number",
+        "scenario": "A **busy line** is worth ringing again later; a **wrong number** won't start working **however often you redial**.",
+        "detail": "A payroll system sends payments to a bank API and retries failures.\n1. `503` (the busy line): the bank is briefly down. Retry after a short wait; it usually succeeds.\n2. `400` (the wrong number): the account number is invalid. Retrying fails every time, so the payment is flagged for a person.\nAn earlier version retried everything, filling the logs with thousands of identical `400` failures.",
+        "why": "The busy line is a 5xx that may succeed later; the wrong number is a 4xx that needs the request fixing. The code tells you whether to redial."
+      }
+    ],
     "context": [
       {
         "term": "Resource",
@@ -448,6 +528,26 @@
       }
     ],
     "watchOut": "Trusting mocks alone — a mock only does what you told it, so it can't prove the real service accepts your requests.",
+    "examples": [
+      {
+        "title": "A fire drill",
+        "scenario": "In a **fire drill** the alarm is **pretend**: everyone practises **without calling out the fire brigade**.",
+        "detail": "A dentist's booking system emails a reminder for every appointment; tests create hundreds each run.\n1. Tests use a mock email service that just records what would be sent (the pretend alarm).\n2. Each test checks the mock: one email, right address, right time.\n3. No real patient receives anything (no fire brigade).\n4. One small test against the provider's sandbox confirms it accepts the email format.",
+        "why": "The drill is the mock: safe, predictable practice. The one sandbox test is the real check, because a mock can't prove the provider accepts your email."
+      },
+      {
+        "title": "Failing an engine on demand",
+        "scenario": "A **flight simulator** can **fail an engine on demand**, something you could **never safely do in a real plane**.",
+        "detail": "A shop wants to test what happens when its payment provider is down; the real provider can't be switched off (the real plane).\n1. A mock payment service is set to return `503` (engine failure on demand).\n2. The test checks the shop shows \"Payment is temporarily unavailable, your basket is saved\".\n3. Another mock replies after 10 seconds, to test the timeout.\nNeither was testable reliably with the real service.",
+        "why": "The simulator is the mock: it fails on demand, so error handling the real service rarely triggers can be tested."
+      },
+      {
+        "title": "A different oven",
+        "scenario": "You **perfect a recipe in your fan oven**, then cook it **in a friend's different oven**: **same recipe, different result**.",
+        "detail": "An accounting app's invoices render perfectly in staging; in production, totals overflow the page.\n1. Staging uses PDF library 2.3 (your oven); production still has 2.1 (the friend's).\n2. Version 2.1 calculates text width differently.\n3. Every staging test passed but predicted nothing about production.\n4. Fix: version 2.3 is pinned in the dependency file and every environment installs it (the same oven everywhere).",
+        "why": "The ovens are library versions in each environment. Pinning versions keeps them identical, so staging tests predict production."
+      }
+    ],
     "context": [
       {
         "term": "Mock",
@@ -535,6 +635,26 @@
         "why": "Testing the external service on its own shows whether it works, separate from your code."
       }
     ],
+    "examples": [
+      {
+        "title": "Plug, fuse, bulb",
+        "scenario": "A lamp is dead. You **check the plug**, **then the fuse**, **then the bulb**, ruling out **each part in turn**.",
+        "detail": "A delivery app shows \"Something went wrong\" on vouchers. The on-call developer works from the outside in:\n1. Request (the plug): `POST /vouchers/apply` with the right code. Fine.\n2. Response (the fuse): `500`, no detail. Server side, then.\n3. Backend logs: \"timeout calling promotions service\".\n4. Promotions logs (the bulb): a 40-second database query.\n5. Config: production lacks an index staging has.\nFix: add the index.",
+        "why": "Plug, fuse and bulb are the request, response and logs. Checking them in turn rules out one layer at a time instead of guessing."
+      },
+      {
+        "title": "Wrong key cut",
+        "scenario": "Your key **opens the show home but not your own house**: **same lock model, wrong key cut**.",
+        "detail": "A council's payment integration works in staging (the show home) but returns `401` in production (your house).\n1. The request looks identical in both (same lock model).\n2. The developer compares configuration side by side.\n3. Production's `PAYMENT_API_KEY` is the staging key, copied by mistake (the wrong key cut).\n4. The real key is set, and payments work.\nComparing config took 10 minutes; changing code would have done nothing.",
+        "why": "The key is the environment's configuration. Comparing configs between environments finds problems that aren't in the code at all."
+      },
+      {
+        "title": "Ask the neighbours first",
+        "scenario": "**No water from the taps**: you **ask the neighbours if theirs works** before **ripping up your own pipes**.",
+        "detail": "Map tiles stop loading on a property site. Is it their code or the map provider?\n1. A developer calls the provider's API directly with a simple request (asking the neighbours).\n2. It fails with `503`.\n3. The provider's status page confirms an outage (the whole street is off).\n4. The team shows \"Map temporarily unavailable\" and waits, rather than changing code that wasn't broken (the pipes stay).",
+        "why": "Asking the neighbours is testing the external service on its own. It tells you whether the fault is yours to fix."
+      }
+    ],
     "context": [
       {
         "term": "Working from the outside in",
@@ -614,6 +734,26 @@
         ],
         "correct": 0,
         "why": "A mock can be told to fail on demand, which lets you test the unavailable case whenever you like."
+      }
+    ],
+    "examples": [
+      {
+        "title": "The band doesn't turn up",
+        "scenario": "At a wedding **the band doesn't turn up**. The party **carries on with a playlist** instead of **everyone going home**.",
+        "detail": "A trainee builds a running club app.\n1. Frontend shows upcoming runs from the backend API.\n2. Backend reads runs from the database.\n3. Backend calls a weather API for each run's forecast (the band).\n4. She stops the weather service to simulate an outage: runs still show, with \"Forecast unavailable\" (the playlist).\nOne failing part doesn't take the rest down.",
+        "why": "The band is the external weather service. Handling its absence gracefully keeps the core of the app (the party) working."
+      },
+      {
+        "title": "\"Card machine down, cash only\"",
+        "scenario": "A shop puts up a sign: \"**card machine down, cash only**\", rather than a till that **silently refuses to work**.",
+        "detail": "A mentor turns off the external stock service in a trainee's shop app.\n1. First version: products show \"0 in stock\", so customers think everything sold out (the silent till).\n2. Second version: \"Stock check unavailable\", buying still allowed, error logged (the sign).\n3. The mentor checks the logs: the outage is recorded with a timestamp.",
+        "why": "The sign is an honest message about the outage. Graceful handling means users know what's happening and the team has a record."
+      },
+      {
+        "title": "Checks before the doors open",
+        "scenario": "Before a restaurant **opens its doors**, the manager walks **one list**: gas on, fridges cold, card machine working, **a plan if it isn't**.",
+        "code": "# Integration checklist (before the doors open)\n[x] Frontend calls backend only, never the database\n[x] API keys in environment variables, not code\n[x] External calls have a timeout (3 s)\n[x] External service down -> clear message, app usable\n[x] Database down -> clear error, nothing half-saved\n[x] Postman collection covers success and error cases\n# Every box ticked: open the doors (demo)",
+        "why": "The manager's list is the integration checklist: each line is one connection checked, including the plan for a failing card machine (an outage)."
       }
     ],
     "context": [

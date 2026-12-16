@@ -138,6 +138,26 @@
       }
     ],
     "watchOut": "Using objects as keys on a plain object turns each into `\"[object Object]\"` — so different objects overwrite each other.",
+    "examples": [
+      {
+        "title": "The coat check",
+        "scenario": "At a coat check, each coat hangs on a hook tagged with **the actual guest**. A lazy attendant who writes \"a guest\" on every tag hangs the second coat on the first coat's hook.",
+        "code": "const ana = { name: \"Ana\" };\nconst leo = { name: \"Leo\" };\n\n// Good coat check: each hook is tagged with the guest themself\nconst coatCheck = new Map();\ncoatCheck.set(ana, \"red coat\").set(leo, \"blue coat\");\nconsole.log(coatCheck.get(ana)); // red coat\n\n// Lazy attendant: every tag just says \"a guest\"\nconst lazyCheck = {};\nlazyCheck[ana] = \"red coat\";\nlazyCheck[leo] = \"blue coat\"; // lands on the same hook\nconsole.log(Object.keys(lazyCheck)); // [ \"[object Object]\" ]\nconsole.log(lazyCheck[ana]);         // blue coat",
+        "why": "The `Map` is the good coat check: the guest objects themselves are the keys. The plain object is the lazy attendant: both guests become `\"[object Object]\"`, so Leo's coat replaces Ana's."
+      },
+      {
+        "title": "The bird-watching tally",
+        "scenario": "At a bird hide, each **new species** gets a row on the tally sheet the first time it's seen, more ticks go on that row after, and the **number of rows** tells you how many species you spotted.",
+        "code": "const sightings = [\"robin\", \"heron\", \"robin\", \"kestrel\", \"robin\"];\nconst tally = new Map();\n\nfor (const bird of sightings) {\n  // New species → new row; seen before → one more tick\n  tally.set(bird, (tally.get(bird) ?? 0) + 1);\n}\n\nconsole.log(tally);      // Map(3) { \"robin\" => 3, \"heron\" => 1, \"kestrel\" => 1 }\n// Number of rows = number of species\nconsole.log(tally.size); // 3",
+        "why": "The tally sheet is the `Map`: rows stay in the order each species first appeared, `.set` adds the ticks, and `.size` counts the rows."
+      },
+      {
+        "title": "The librarian's folders",
+        "scenario": "A librarian files each answer in a folder labelled with **the exact question slip**. Hand in the same slip again and they **pull the folder** instead of researching from scratch.",
+        "code": "const folders = new Map();\nlet researchTrips = 0;\n\nfunction ask(slip) {\n  if (!folders.has(slip)) {      // No folder for this slip yet?\n    researchTrips++;             // ...go and research it\n    folders.set(slip, `Answer to: ${slip.question}`);\n  }\n  return folders.get(slip);      // Pull the folder\n}\n\nconst slip = { question: \"When was the bridge built?\" };\nask(slip);\nconsole.log(ask(slip));      // Answer to: When was the bridge built?\nconsole.log(researchTrips);  // 1",
+        "why": "The slip object is the `Map` key and the folder is its value. `.has(slip)` checks for a folder, so the second ask needs no new research trip."
+      }
+    ],
     "context": [
       {
         "term": "Key-value store",
@@ -267,6 +287,26 @@
       }
     ],
     "watchOut": "`map.map(...)` throws a `TypeError` — despite the name, `Map` has no `.map()` method.",
+    "examples": [
+      {
+        "title": "Reading out the receipt",
+        "scenario": "At the till, the cashier reads the receipt back **line by line**, in the order things were rung up: each **item and its price** together.",
+        "code": "const receipt = new Map([[\"Coffee\", 3.5], [\"Bagel\", 2.25], [\"Juice\", 4]]);\n\n// Line by line, in the order rung up: item and price together\nfor (const [item, price] of receipt) {\n  console.log(`${item}: $${price.toFixed(2)}`);\n}\n// Coffee: $3.50\n// Bagel: $2.25\n// Juice: $4.00",
+        "why": "The receipt is the `Map`. `for...of` hands over each line as an `[item, price]` pair, in the order they were added."
+      },
+      {
+        "title": "Sorting the jar drawer",
+        "scenario": "A drawer of labelled jars can't sort itself. You **tip the jars onto the table**, put only the **nearly empty** ones into a **new drawer**, and that's your shopping reminder.",
+        "code": "const drawer = new Map([[\"Rice\", 12], [\"Sugar\", 2], [\"Salt\", 0]]);\n\n// Tip the jars onto the table (spread), keep the nearly empty ones\nconst nearlyEmpty = [...drawer].filter(([, amount]) => amount < 5);\n\n// Put them in a new drawer\nconst shoppingDrawer = new Map(nearlyEmpty);\nconsole.log(shoppingDrawer); // Map(2) { \"Sugar\" => 2, \"Salt\" => 0 }",
+        "why": "The drawer is the `Map`, which has no `.filter()`. Spreading it is tipping the jars onto the table, and `new Map(...)` is the new drawer."
+      },
+      {
+        "title": "Counting the ballot box",
+        "scenario": "A ballot box can't count itself. You **empty the slips onto the table**, add up the votes, then sort the piles to find the **winner**.",
+        "code": "const ballotBox = new Map([[\"Pizza\", 12], [\"Tacos\", 9], [\"Sushi\", 4]]);\n\n// Empty the vote counts onto the table and add them up\nconst total = [...ballotBox.values()].reduce((sum, n) => sum + n, 0);\nconsole.log(total); // 25\n\n// Sort the piles, biggest first, and read the top dish\nconst [winner] = [...ballotBox.entries()].sort((a, b) => b[1] - a[1])[0];\nconsole.log(winner); // Pizza",
+        "why": "The box is the `Map`. `.values()` and `.entries()` tip its contents into arrays, which can `reduce` and `sort` where the `Map` can't."
+      }
+    ],
     "context": [
       {
         "term": "Entry (`[key, value]` pair)",
@@ -383,6 +423,26 @@
       }
     ],
     "watchOut": "A `Set` uses `.size`, not `.length` — `set.length` is just `undefined`.",
+    "examples": [
+      {
+        "title": "The door guest list",
+        "scenario": "The host writes guests' names on a list at the door. If a name is **already on it**, writing it again changes nothing. Read the list back and **each guest appears once**.",
+        "code": "const arrivals = [\"Ana\", \"Leo\", \"Ana\", \"Mia\", \"Leo\"];\n\n// The guest list: a name already on it isn't written twice\nconst guestList = new Set(arrivals);\n\nconsole.log(guestList.size);  // 3\nconsole.log([...guestList]);  // [ \"Ana\", \"Leo\", \"Mia\" ]",
+        "why": "The guest list is the `Set`: repeated names are ignored, so `.size` is the real head count and spreading it back gives each guest once, in arrival order."
+      },
+      {
+        "title": "The hand stamp",
+        "scenario": "At a club, the bouncer **stamps your hand** on the way in. Later he just **glances at the stamp** to know you've already paid. No list to read through.",
+        "code": "const stamped = new Set();\n\nfunction atTheDoor(name) {\n  if (stamped.has(name)) return `${name}: stamped, walk in`; // a glance\n  stamped.add(name); // pay and get stamped\n  return `${name}: pays and gets a stamp`;\n}\n\nconsole.log(atTheDoor(\"Kai\")); // Kai: pays and gets a stamp\nconsole.log(atTheDoor(\"Kai\")); // Kai: stamped, walk in",
+        "why": "The stamps are the `Set`. `.has(name)` is the bouncer's glance: instant, however many people are inside, unlike reading down a list."
+      },
+      {
+        "title": "The sign-in board",
+        "scenario": "An office sign-in board has **one magnet per person**. Moving your magnet to \"In\" twice still shows you once. **Taking it off** marks you as gone.",
+        "code": "const inTheOffice = new Set();\n\n// One magnet per person: Ana moving hers twice changes nothing\ninTheOffice.add(\"Ana\").add(\"Leo\").add(\"Ana\");\nconsole.log(inTheOffice.size); // 2\n\n// Leo takes his magnet off\ninTheOffice.delete(\"Leo\");\nconsole.log(inTheOffice.has(\"Leo\"), [...inTheOffice]); // false [ \"Ana\" ]",
+        "why": "The board is the `Set`. Adding \"Ana\" again is a no-op, so `.size` is always the real number of people in, and `.delete` takes a magnet off."
+      }
+    ],
     "context": [
       {
         "term": "Set",
@@ -500,6 +560,26 @@
       }
     ],
     "watchOut": "Difference isn't symmetric: A minus B and B minus A give different results.",
+    "examples": [
+      {
+        "title": "Who's at both parties?",
+        "scenario": "Two friends lay their party **guest lists side by side** and circle the names that appear **on both**.",
+        "code": "const myParty = new Set([\"Leo\", \"Mia\", \"Kai\", \"Zoe\"]);\nconst yourParty = new Set([\"Mia\", \"Zoe\", \"Raj\"]);\n\n// Circle the names that are on both lists\nconst onBoth = [...myParty].filter((name) => yourParty.has(name));\nconsole.log(onBoth); // [ \"Mia\", \"Zoe\" ]",
+        "why": "The two guest lists are the sets. Circling names on both is intersection: keep each name from the first list that the second one `.has()`."
+      },
+      {
+        "title": "What's left to pack",
+        "scenario": "You tick your **packing checklist** against what's already in the suitcase. Whatever is **still unticked** needs packing. Extra things in the suitcase don't matter.",
+        "code": "const checklist = new Set([\"passport\", \"charger\", \"toothbrush\"]);\nconst inSuitcase = new Set([\"passport\", \"snacks\"]);\n\n// Checklist minus suitcase = still to pack\nconst stillToPack = [...checklist].filter((item) => !inSuitcase.has(item));\nconsole.log(stillToPack); // [ \"charger\", \"toothbrush\" ]",
+        "why": "Checklist minus suitcase is the difference. The snacks are only in the suitcase, so they don't show up, and suitcase minus checklist would give a different answer."
+      },
+      {
+        "title": "Merging card lists",
+        "scenario": "Two families combine their **holiday card lists**. Anyone on both lists is written down **once**, so they get one card, not two.",
+        "code": "const ourList = new Set([\"Gran\", \"Uncle Raj\", \"the Lees\"]);\nconst theirList = new Set([\"the Lees\", \"Aunt Mia\"]);\n\n// Combine both lists; the Lees are written down once\nconst cardList = new Set([...ourList, ...theirList]);\nconsole.log(cardList.size); // 4\n\n// ES2025 built-in, same result\nconsole.log(ourList.union(theirList).size); // 4",
+        "why": "Combining the two lists is union: spreading both into one `Set` drops the repeat, so the Lees get one card."
+      }
+    ],
     "context": [
       {
         "term": "Union, intersection, difference",

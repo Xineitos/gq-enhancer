@@ -89,6 +89,26 @@
         "why": "kind runs Kubernetes on your laptop. Cloud clusters like EKS charge for the control plane and worker VMs."
       }
     ],
+    "examples": [
+      {
+        "title": "The full check-up",
+        "scenario": "A quick visit checks just your **temperature**. A **full check-up** also listens to your heart, takes blood and keeps notes — so the doctor sees the whole picture at once.",
+        "code": "# values.yaml: the full check-up, every test switched on\ndatadog:\n  clusterName: shop-kind\n  apiKeyExistingSecret: datadog-secret\n  apm:\n    portEnabled: true          # heart monitor: traces\n  logs:\n    enabled: true              # the notes: logs\n    containerCollectAll: true\n  processAgent:\n    enabled: true              # who's busy: processes\n\n# helm install datadog-agent -f values.yaml datadog/datadog\n# Profiling and DBM are turned on per service and for Postgres",
+        "why": "Installing the chart with APM, logs and processes on is the full check-up: one Helm release watches every part of the shop, not just its temperature."
+      },
+      {
+        "title": "Labelling the moving boxes",
+        "scenario": "When you move house, every box gets **the same three labels**: which room, which house, which date. At the other end, anyone can sort them.",
+        "code": "# deployment.yaml for order-service (same for payment, inventory)\nmetadata:\n  labels:\n    tags.datadoghq.com/service: order-service   # which room\n    tags.datadoghq.com/env: lab                 # which house\n    tags.datadoghq.com/version: \"1.0.0\"         # which date\nspec:\n  template:\n    metadata:\n      labels:\n        tags.datadoghq.com/service: order-service\n        tags.datadoghq.com/env: lab\n        tags.datadoghq.com/version: \"1.0.0\"",
+        "why": "`service`, `env` and `version` are the three box labels. Put on every deployment, they let Datadog link each service's traces, logs and metrics."
+      },
+      {
+        "title": "A model railway at home",
+        "scenario": "A **model railway** on the kitchen table has real points, signals and timetables — just **small enough to run at home** for free.",
+        "code": "# Build the layout on your laptop (no cloud bill)\nkind create cluster --name shop\n\n# The trains: three Java services and the station: Postgres\nkubectl apply -f k8s/postgres.yaml\nkubectl apply -f k8s/order-service.yaml -f k8s/payment-service.yaml -f k8s/inventory-service.yaml\n\n# The signal box: Datadog\nhelm repo add datadog https://helm.datadoghq.com\nhelm install datadog-agent -f values.yaml datadog/datadog",
+        "why": "kind is the model railway: a real Kubernetes cluster on your laptop. The services, Postgres and Datadog run exactly as they would on a real line."
+      }
+    ],
     "context": [
       {
         "term": "End to end",
@@ -178,6 +198,26 @@
         ],
         "correct": 2,
         "why": "The checklist lists error rate, p95 latency, heap, an anomaly on orders and a synthetic API test."
+      }
+    ],
+    "examples": [
+      {
+        "title": "The driving test sheet",
+        "scenario": "A driving examiner ticks **ten manoeuvres** on a sheet. Tick nearly all and you pass; **miss several** and you book lessons for exactly the ones you missed.",
+        "detail": "1. Your sheet: service map ✓, logs ✓, custom metrics ✓, dashboard ✓, monitors ✓, SLO ✗, synthetics ✗, automation ✗, notebook ✗, README ✓.\n2. Score: 6 of 10 — under 7.\n3. Book lessons: redo the SLO, Synthetics, Workflow Automation and Notebooks modules.\n4. Retest: 10 of 10 — ready for a real team.",
+        "why": "The ten deliverables are the manoeuvres on the sheet. Under 7 ticks, you repeat only the modules behind the missing boxes, then retake."
+      },
+      {
+        "title": "The doctor's case notes",
+        "scenario": "After treating a patient, the doctor writes **case notes**: what the symptoms were and **when**, the **diagnosis**, the **treatment**, and how the patient was at the **follow-up**.",
+        "detail": "1. When: 14:02 you inject a slow query; 14:05 the p95 latency monitor fires.\n2. Symptoms: checkout p95 from 300 ms to 2.4 s; the flame graph shows `postgres.query` taking 2.1 s.\n3. Diagnosis: DBM shows a sequential scan on `order_items` — no index on `order_id`.\n4. Treatment: `CREATE INDEX` on `order_id`.\n5. Follow-up: p95 back to 310 ms; before/after graphs in the notebook.",
+        "why": "The incident notebook is the case notes: timeline, root cause, fix and a before/after comparison of one injected failure."
+      },
+      {
+        "title": "Labels on the fuse box",
+        "scenario": "A fuse box with every switch **labelled** — \"Kitchen\", \"Upstairs lights\" — lets anyone in the house act **without calling the electrician**.",
+        "code": "# README.md: what each alert means (the fuse box labels)\n| Alert              | Means                              | First step            |\n|--------------------|------------------------------------|-----------------------|\n| Order error rate   | Customers can't place orders       | Check payment traces  |\n| Checkout p95       | Checkout is slow for users         | Open the flame graph  |\n| JVM heap > 85%     | A service may be leaking memory    | Open the profiler     |\n| Orders anomaly     | Sales dropped for this time of day | Check RUM and deploys |",
+        "why": "Each row is a labelled switch: the alert, what it means and the first step. Anyone on call can act without asking the person who built it."
       }
     ],
     "context": [
@@ -271,6 +311,26 @@
         "why": "Turn off AWS and GCP namespaces you aren't using; each one adds metrics you pay for."
       }
     ],
+    "examples": [
+      {
+        "title": "Counting coffees by size",
+        "scenario": "A café counts coffees **by cup size** — small, medium, large: three tallies. Counting them **by customer name** would mean thousands of tallies, one per person.",
+        "code": "# DogStatsD: count orders by payment method (3 values)\necho -n \"shop.orders.placed:1|c|#payment_method:card\" | nc -u -w1 localhost 8125\n\n# Don't: count by user (every user = a new tally)\n# echo -n \"shop.orders.placed:1|c|#user_id:u-48213\" | nc ...\n\n# card/paypal/voucher -> 3 custom metrics\n# 20,000 users       -> 20,000 custom metrics on the bill",
+        "why": "Each tag value is a separate tally, billed as its own custom metric. `payment_method` is the cup size; `user_id` is the customer name."
+      },
+      {
+        "title": "A junk-mail rule",
+        "scenario": "You set a **junk-mail rule** on day one, so the daily flood of adverts **never reaches your inbox** — no sorting, no clutter.",
+        "code": "# Logs > Indexes > main > Add exclusion filter\n# Name: health checks and debug (the junk-mail rule)\n@http.url_details.path:\"/health\" OR status:debug\n# Exclude: 100%\n\n# Before: 1.2 M lines/day indexed, 70% of them /health\n# After:  ~360 K lines/day indexed\n# (excluded lines still count in live tail and metrics)",
+        "why": "The exclusion filter is the junk-mail rule: health-check and debug logs never get indexed, which is what you pay for most."
+      },
+      {
+        "title": "The garden sprinkler timer",
+        "scenario": "You water the garden **every half hour from one tap**, not **every minute from ten taps**. The plants are just as healthy, and the water bill is tiny.",
+        "detail": "1. Every minute from 10 locations: 10 × 60 × 24 × 30 = 432,000 test runs a month.\n2. Every 30 minutes from 1 location: 2 × 24 × 30 = 1,440 runs a month.\n3. Synthetics are billed per run: 300 times fewer.\n4. Finished the module? Pause the test — turn the tap off.",
+        "why": "Test frequency and location count are how often and from how many taps. In a lab, every 15–60 minutes from 1–2 locations still proves the test works."
+      }
+    ],
     "context": [
       {
         "term": "Metric retention",
@@ -357,6 +417,26 @@
       }
     ],
     "watchOut": "A stopped VM still bills for its disk, so delete test VMs at the end instead of just stopping them.",
+    "examples": [
+      {
+        "title": "Paying for the storage unit",
+        "scenario": "You move out of a flat but keep your furniture in a **storage unit**. No more rent — but the **unit still costs** every month until you empty it.",
+        "detail": "1. A `t3.small` costs about $0.02 an hour running.\n2. Running 24/7 for a month: about $15.\n3. Stopped except 2 hours of study a day: about $1.25 of compute.\n4. The storage unit: its 20 GB disk still costs about $1.60 a month while stopped.\n5. Final week: terminate the VM so the disk is deleted too.",
+        "why": "Stopping the VM is moving out: compute stops billing. The disk is the storage unit that keeps billing until you terminate (delete) the VM."
+      },
+      {
+        "title": "A text at five dollars",
+        "scenario": "A parent sets up a teenager's card to **send a text when $5 is spent**. Nothing is blocked — they just hear about it **before** it becomes $50.",
+        "code": "# Day one: \"text me at $5\" on the GCP lab project\ngcloud billing budgets create \\\n  --billing-account=0X0X0X-0X0X0X-0X0X0X \\\n  --display-name=\"lab-5usd\" \\\n  --budget-amount=5USD \\\n  --threshold-rule=percent=0.5 \\\n  --threshold-rule=percent=1.0\n\n# Emails at $2.50 and $5.00\n# Same idea in AWS: Billing > Budgets > $5 cost budget",
+        "why": "The budget is the $5 text: it doesn't stop spending, it warns early. Thresholds at 50% and 100% mean you hear before a forgotten resource grows."
+      },
+      {
+        "title": "Car park, not racetrack",
+        "scenario": "You learn to drive in an **empty car park**, not by renting a **racetrack** that charges by the hour — even while you sit in the pits.",
+        "detail": "1. The racetrack: an EKS control plane costs about $0.10 an hour, even idle.\n2. 24 × 30 × $0.10 = about $72 a month before any worker VMs.\n3. Plus worker nodes on EKS or GKE, also billed by the hour.\n4. The car park: kind or minikube on your laptop — $0.\n5. The Helm chart and kubectl commands are the same on both.",
+        "why": "EKS and GKE are the racetrack, billing per hour even when idle. kind is the car park: you practise the same skills for free."
+      }
+    ],
     "context": [
       {
         "term": "Budget alert",
@@ -441,6 +521,26 @@
         ],
         "correct": 2,
         "why": "A monthly review catches cost growth early, before it becomes a surprise."
+      }
+    ],
+    "examples": [
+      {
+        "title": "The monthly budget review",
+        "scenario": "Once a month you look at your **bank statement** and sort it: rent, the car, groceries. The **three biggest items** are where saving is worth the effort.",
+        "detail": "1. Plan & Usage, last month: $18,400.\n2. Indexed logs: $7,900 (43%).\n3. Custom metrics: $4,600 (25%).\n4. APM hosts: $3,800 (21%).\n5. Everything else: $2,100.\n6. Action: start with the log indexes — the rent — not the $40 synthetic tests.",
+        "why": "Plan & Usage is the bank statement. Indexed logs, custom metrics and APM hosts are the rent, car and groceries: the big items worth cutting first."
+      },
+      {
+        "title": "Receipts in a shoebox",
+        "scenario": "You don't frame every receipt. You write the **monthly total in a ledger** and keep the receipts in a **shoebox in the attic**, in case the tax office asks.",
+        "code": "# The ledger: a metric generated from logs (Logs > Generate Metrics)\nquery:     service:checkout status:error\nmetric:    checkout.errors.count\ngroup by:  @http.status_code\n\n# The shoebox: Log Archives -> s3://acme-dd-log-archive\n# Every log line goes to S3 (cheap); rehydrate if an audit asks\n\n# The frame: index only what you search daily\n# index filter: status:(error OR warn)",
+        "why": "The generated metric is the ledger total, kept forever cheaply. The S3 archive is the shoebox. Only what you search often gets indexed and paid for."
+      },
+      {
+        "title": "Flatmates' itemised bill",
+        "scenario": "Flatmates share one phone contract, but the bill is **itemised per person**. Everyone sees their own share — and only worries about their own.",
+        "code": "# datadog.yaml (or DD_TAGS): every host says whose it is\ntags:\n  - team:payments\n  - env:prod\n\n# Plan & Usage > Usage Attribution, by team:\n# team:payments   $4,200\n# team:search     $6,900   <- search's flatmate checks their logs\n# team:platform   $3,100",
+        "why": "The `team` tag is the name on each line of the itemised bill. With it everywhere, each team sees its own Datadog cost and fixes its own share."
       }
     ],
     "context": [

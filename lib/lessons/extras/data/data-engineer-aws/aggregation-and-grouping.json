@@ -96,6 +96,26 @@
       }
     ],
     "watchOut": "`COUNT(customer_id)` and `COUNT(*)` give different answers whenever some `customer_id` values are `NULL`.",
+    "examples": [
+      {
+        "title": "Totting up the bake sale",
+        "scenario": "After a school bake sale you count **how many cakes were sold**, how many buyers **left an email** (some left it blank), and the **total takings**.",
+        "code": "CREATE TABLE bake_sale (cake VARCHAR, price DECIMAL(4,2), buyer_email VARCHAR);\nINSERT INTO bake_sale VALUES ('Brownie', 2.00, 'x@mail.com'), ('Scone', 1.50, NULL),\n  ('Brownie', 2.00, 'y@mail.com'), ('Flapjack', 1.00, NULL), ('Muffin', 2.50, 'z@mail.com');\nSELECT COUNT(*)           AS cakes_sold,    -- every row\n       COUNT(buyer_email) AS emails_left,   -- blanks not counted\n       SUM(price)         AS takings\nFROM bake_sale;\n-- → cakes_sold 5, emails_left 3, takings 9.00",
+        "why": "Each cake sold is a row. `COUNT(*)` counts every row, `COUNT(buyer_email)` skips the blanks, and `SUM(price)` adds up the takings."
+      },
+      {
+        "title": "Café star ratings",
+        "scenario": "A café has **4 reviews**, but Cleo **left the stars blank**. The average is worked out from the **3 reviews that gave stars**, not from all 4.",
+        "code": "CREATE TABLE reviews (reviewer VARCHAR, stars INT);\nINSERT INTO reviews VALUES ('Ana', 5), ('Ben', 4), ('Cleo', NULL), ('Dev', 3);\nSELECT COUNT(*)     AS reviews,      -- 4\n       COUNT(stars) AS rated,        -- 3\n       AVG(stars)   AS avg_stars     -- (5 + 4 + 3) / 3: the blank is skipped\nFROM reviews;\n-- → 4, 3, 4.0",
+        "why": "Cleo's blank is `NULL`. `AVG(stars)` skips it, so it's (5 + 4 + 3) / 3 = 4.0, while `COUNT(*)` still counts her review."
+      },
+      {
+        "title": "The museum turnstile",
+        "scenario": "A museum turnstile logs **6 entries** in a day, but members come and go, so only **4 different people** visited. The log also shows the **first and last entry**.",
+        "code": "CREATE TABLE turnstile (member_card VARCHAR, entered_at TIME);\nINSERT INTO turnstile VALUES ('M1', '09:00'), ('M2', '09:05'), ('M1', '12:30'),\n  ('M3', '13:00'), ('M2', '15:10'), ('M4', '16:00');\nSELECT COUNT(*)                    AS entries,    -- every swipe\n       COUNT(DISTINCT member_card) AS visitors,   -- each card once\n       MIN(entered_at)             AS first_in,\n       MAX(entered_at)             AS last_in\nFROM turnstile;\n-- → entries 6, visitors 4, first_in 09:00, last_in 16:00",
+        "why": "Each swipe is a row: `COUNT(*)` gives 6 entries, `COUNT(DISTINCT member_card)` gives 4 visitors, and `MIN` / `MAX` the first and last swipe."
+      }
+    ],
     "context": [
       {
         "term": "The three kinds of `COUNT`",
@@ -175,6 +195,26 @@
         ],
         "correct": 0,
         "why": "`GROUP BY` collapses rows into one result row per distinct combination of the grouping columns, usually with aggregates worked out per group. It is not a sort."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Sorting coins into piles",
+        "scenario": "You empty a piggy bank and **sort the coins into piles**, one pile per kind of coin, then count each pile and **add up its value**.",
+        "code": "CREATE TABLE piggy_bank (coin VARCHAR, value_cents INT);\nINSERT INTO piggy_bank VALUES ('20c', 20), ('1 euro', 100), ('20c', 20),\n  ('5c', 5), ('1 euro', 100), ('20c', 20);\nSELECT coin, COUNT(*) AS coins, SUM(value_cents) AS cents\nFROM piggy_bank\nGROUP BY coin                 -- one pile per kind of coin\nORDER BY cents DESC;\n-- → 1 euro 2 200 | 20c 3 60 | 5c 1 5",
+        "why": "Each pile is a group: `GROUP BY coin` makes one result row per kind of coin, and `COUNT` / `SUM` work within each pile."
+      },
+      {
+        "title": "Sports-day points",
+        "scenario": "A school adds up sports-day points **per house and per year group**: one total for **each house + year pair**, not one per house.",
+        "code": "CREATE TABLE sports_day (house VARCHAR, year_group INT, points INT);\nINSERT INTO sports_day VALUES ('Red', 7, 10), ('Red', 7, 5), ('Red', 8, 8),\n  ('Blue', 7, 6), ('Blue', 8, 9);\nSELECT house, year_group, SUM(points) AS points\nFROM sports_day\nGROUP BY house, year_group        -- one row per house + year pair\nORDER BY house, year_group;\n-- → Blue 7 6 | Blue 8 9 | Red 7 15 | Red 8 8",
+        "why": "Grouping by both columns makes one row per house + year combination, so Red year 7 and Red year 8 get separate totals."
+      },
+      {
+        "title": "Unlabelled spice jars",
+        "scenario": "Sorting a spice rack by label, the **two jars with no label** end up **together in one pile**. And asking \"which **shelf** is the paprika pile on?\" makes no sense if its jars sit on different shelves.",
+        "code": "CREATE TABLE spice_rack (label VARCHAR, grams INT, shelf INT);\nINSERT INTO spice_rack VALUES ('paprika', 40, 1), (NULL, 15, 1),\n  ('cumin', 30, 2), (NULL, 25, 2);\nSELECT label, COUNT(*) AS jars, SUM(grams) AS grams\nFROM spice_rack\nGROUP BY label\nORDER BY label NULLS LAST;\n-- → cumin 1 30 | paprika 1 40 | NULL 2 40   (both unlabelled jars in one group)\n-- SELECT label, shelf, COUNT(*) FROM spice_rack GROUP BY label;\n--   error: shelf is neither grouped nor aggregated",
+        "why": "The missing labels are `NULL`s, grouped into one group. `shelf` is neither grouped nor aggregated, so standard SQL rejects it: which shelf would it show?"
       }
     ],
     "context": [
@@ -259,6 +299,26 @@
       }
     ],
     "watchOut": "A condition about single rows, like `status = 'PAID'`, belongs in `WHERE`, even though `HAVING` would accept it.",
+    "examples": [
+      {
+        "title": "Café loyalty stamps",
+        "scenario": "A café counts only **December stamps**, and anyone with **3 or more** gets a free coffee. First you **ignore November's stamps**, then you check **each customer's total**.",
+        "code": "CREATE TABLE stamps (customer VARCHAR, visit DATE);\nINSERT INTO stamps VALUES ('Ana', DATE '2026-11-28'), ('Ana', DATE '2026-12-02'),\n  ('Ana', DATE '2026-12-05'), ('Ana', DATE '2026-12-09'), ('Ben', DATE '2026-11-30'),\n  ('Ben', DATE '2026-12-03'), ('Ben', DATE '2026-12-10');\nSELECT customer, COUNT(*) AS december_stamps\nFROM stamps\nWHERE visit >= DATE '2026-12-01'     -- row filter: December stamps only\nGROUP BY customer\nHAVING COUNT(*) >= 3;                -- group filter: 3+ stamps earn a coffee\n-- → Ana 3   (Ben has only 2 December stamps)",
+        "why": "Ignoring November is `WHERE` (one stamp at a time, before grouping). \"3 or more\" is `HAVING COUNT(*) >= 3`, judged per customer after counting."
+      },
+      {
+        "title": "Free dessert for big tables",
+        "scenario": "A restaurant gives free dessert to any **table whose whole bill is over 100**. You can't decide that by looking at **one dish** at a time; you need the **table's total**.",
+        "code": "CREATE TABLE order_slips (table_no INT, dish VARCHAR, price INT);\nINSERT INTO order_slips VALUES (1, 'steak', 45), (1, 'wine', 60), (2, 'pasta', 18),\n  (2, 'salad', 9), (3, 'fish', 70), (3, 'cake', 35);\nSELECT table_no, SUM(price) AS bill\nFROM order_slips\nGROUP BY table_no\nHAVING SUM(price) > 100              -- judge the whole table's bill\nORDER BY table_no;\n-- → 1 105 | 3 105\n-- WHERE SUM(price) > 100 is an error: WHERE sees one dish at a time",
+        "why": "Each dish is a row and each table a group. `HAVING SUM(price) > 100` judges the whole table; `WHERE` only sees one dish, so it can't use `SUM`."
+      },
+      {
+        "title": "Cross out unpaid slips first",
+        "scenario": "To total each waiter's takings, you **cross out unpaid slips before** sorting them into piles, so there's less to sort and add up.",
+        "code": "CREATE TABLE slips (waiter VARCHAR, amount INT, paid BOOLEAN);\nINSERT INTO slips VALUES ('Ana', 30, true), ('Ana', 20, false),\n  ('Ben', 40, true), ('Ben', 15, true);\nSELECT waiter, SUM(amount) AS takings\nFROM slips\nWHERE paid = true            -- one slip at a time: belongs in WHERE\nGROUP BY waiter\nORDER BY waiter;\n-- → Ana 30 | Ben 55",
+        "why": "\"Paid\" is a fact about one slip, so it goes in `WHERE`, before `GROUP BY`. Fewer rows reach the grouping, which is also faster."
+      }
+    ],
     "context": [
       {
         "term": "`WHERE` vs `HAVING`",
@@ -333,6 +393,26 @@
         ],
         "correct": 3,
         "why": "`PARTITION BY` splits the rows into separate windows per customer, so numbering starts again at 1 for each one. No rows are removed or collapsed."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Each driver's fastest lap",
+        "scenario": "At a karting track, each driver's laps are **numbered from fastest to slowest**, within that driver only. The board then shows each driver's **lap number 1**.",
+        "code": "CREATE TABLE laps (driver VARCHAR, lap INT, seconds DECIMAL(5,1));\nINSERT INTO laps VALUES ('Ana', 1, 62.4), ('Ana', 2, 60.9), ('Ana', 3, 61.5),\n  ('Ben', 1, 63.0), ('Ben', 2, 63.8);\nSELECT driver, lap, seconds FROM (\n    SELECT *, ROW_NUMBER() OVER (PARTITION BY driver ORDER BY seconds) AS rn\n    FROM laps                    -- 1, 2, 3... within each driver\n) t\nWHERE rn = 1\nORDER BY driver;\n-- → Ana 2 60.9 | Ben 1 63.0",
+        "why": "`PARTITION BY driver` numbers each driver's laps separately, `ORDER BY seconds` puts the fastest first, and `rn = 1` keeps one lap per driver."
+      },
+      {
+        "title": "A tie in the high jump",
+        "scenario": "Ana and Cleo **tie for first** in the high jump. The results can be shown three ways: a plain **running number**, positions that **skip** after the tie (1, 1, 3), or that **don't** (1, 1, 2).",
+        "code": "CREATE TABLE high_jump (athlete VARCHAR, cm INT);\nINSERT INTO high_jump VALUES ('Ana', 180), ('Ben', 175), ('Cleo', 180), ('Dev', 170);\nSELECT athlete, cm,\n       ROW_NUMBER() OVER (ORDER BY cm DESC, athlete) AS row_no,\n       RANK()       OVER (ORDER BY cm DESC) AS rnk,\n       DENSE_RANK() OVER (ORDER BY cm DESC) AS dense\nFROM high_jump\nORDER BY cm DESC, athlete;\n-- → Ana  180 1 1 1\n--   Cleo 180 2 1 1   (the tie)\n--   Ben  175 3 3 2   (RANK skips 2, DENSE_RANK doesn't)\n--   Dev  170 4 4 3",
+        "why": "The running number is `ROW_NUMBER`, the skipping positions are `RANK`, and the non-skipping ones are `DENSE_RANK`. Every athlete's row is kept."
+      },
+      {
+        "title": "A savings jar",
+        "scenario": "Each week you drop money into a **savings jar** and note **how much is in the jar now** and **how this week compares with last week**.",
+        "code": "CREATE TABLE savings_jar (week INT, added INT);\nINSERT INTO savings_jar VALUES (1, 10), (2, 15), (3, 5), (4, 20);\nSELECT week, added,\n       SUM(added) OVER (ORDER BY week)          AS in_jar,       -- running total\n       added - LAG(added) OVER (ORDER BY week)  AS vs_last_week\nFROM savings_jar\nORDER BY week;\n-- → 1 10 10 NULL | 2 15 25 5 | 3 5 30 -10 | 4 20 50 15",
+        "why": "\"In the jar now\" is a running total, `SUM() OVER (ORDER BY week)`. \"Compared with last week\" uses `LAG`, which reads the previous week's row."
       }
     ],
     "context": [
@@ -428,6 +508,26 @@
       }
     ],
     "watchOut": "`AVG(discount)` skips `NULL`s, so orders with no discount don't pull the average down. If `NULL` means zero, use `AVG(COALESCE(discount, 0))`.",
+    "examples": [
+      {
+        "title": "Winners of the spelling bee",
+        "scenario": "To find each class's spelling-bee winner, you must **rank the scores first** and **then pick the number ones**. You can't pick winners before the ranking exists.",
+        "code": "CREATE TABLE spelling_bee (class VARCHAR, pupil VARCHAR, score INT);\nINSERT INTO spelling_bee VALUES ('7A', 'Ana', 18), ('7A', 'Ben', 20),\n  ('7B', 'Cleo', 19), ('7B', 'Dev', 15);\n-- WHERE ROW_NUMBER() OVER (...) = 1  -> error: no ranking yet when WHERE runs\nWITH ranked AS (\n    SELECT *, ROW_NUMBER() OVER (PARTITION BY class ORDER BY score DESC) AS place\n    FROM spelling_bee\n)\nSELECT class, pupil, score FROM ranked\nWHERE place = 1\nORDER BY class;\n-- → 7A Ben 20 | 7B Cleo 19",
+        "why": "Ranking is the window function; picking is the filter. `WHERE` runs before window functions, so the ranking goes in a CTE first."
+      },
+      {
+        "title": "A blank discount box",
+        "scenario": "On a shop's receipts, a **blank discount box means no discount**. Averaging only the **filled-in boxes** makes discounts look **twice as big** as they really are.",
+        "code": "CREATE TABLE till_receipts (receipt INT, discount DECIMAL(4,2));\nINSERT INTO till_receipts VALUES (1, 10.00), (2, NULL), (3, NULL), (4, 10.00);\nSELECT AVG(discount)              AS avg_filled_in,    -- blanks skipped\n       AVG(COALESCE(discount, 0)) AS avg_per_receipt   -- blank = no discount\nFROM till_receipts;\n-- → avg_filled_in 10.0, avg_per_receipt 5.0",
+        "why": "The blank boxes are `NULL`. `AVG(discount)` skips them (10); `AVG(COALESCE(discount, 0))` counts them as 0 (5), matching what blank means here."
+      },
+      {
+        "title": "Two winners, one trophy",
+        "scenario": "Each class has **one trophy** for its bake-off. Ana and Ben **tie on 9**, and \"everyone in first place\" hands out **two trophies**. A **tie-break rule** picks exactly one.",
+        "code": "CREATE TABLE bake_off (class VARCHAR, pupil VARCHAR, score INT);\nINSERT INTO bake_off VALUES ('7A', 'Ana', 9), ('7A', 'Ben', 9), ('7A', 'Cleo', 7);\nSELECT pupil FROM (\n    SELECT *, RANK() OVER (PARTITION BY class ORDER BY score DESC) AS r FROM bake_off\n) t WHERE r = 1 ORDER BY pupil;\n-- → Ana, Ben   (two pupils, one trophy)\nSELECT pupil FROM (\n    SELECT *, ROW_NUMBER() OVER (PARTITION BY class ORDER BY score DESC, pupil) AS r\n    FROM bake_off\n) t WHERE r = 1;\n-- → Ana   (exactly one: the name breaks the tie)",
+        "why": "`RANK` gives both tied pupils 1, so `r = 1` returns two rows. `ROW_NUMBER` with a tie-breaker in `ORDER BY` always gives exactly one."
+      }
+    ],
     "context": [
       {
         "term": "Wrapping in a subquery",

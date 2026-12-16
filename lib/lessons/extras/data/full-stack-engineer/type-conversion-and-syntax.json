@@ -131,6 +131,26 @@
       }
     ],
     "watchOut": "`typeof x === \"object\"` is also true when `x` is `null`. Check `x !== null` too before reading properties from it.",
+    "examples": [
+      {
+        "title": "A letter or a bundle",
+        "scenario": "A post office receives either **a single letter or a bundle**. A single letter gets **slipped into a bundle wrapper**, so every delivery is handled the same way.",
+        "code": "function deliver(post) {\n  // A single letter? Slip it into a bundle wrapper\n  const bundle = Array.isArray(post) ? post : [post];\n  return `delivering ${bundle.length}: ${bundle.join(\", \")}`;\n}\nconsole.log(deliver(\"letter for Ana\"));     // delivering 1: letter for Ana\nconsole.log(deliver([\"bill\", \"postcard\"])); // delivering 2: bill, postcard\n\n// typeof can't tell a bundle apart from any other object\nconsole.log(typeof [\"bill\"]); // object",
+        "why": "`Array.isArray` is how the clerk tells a bundle from a single letter; `typeof` just says `\"object\"` for an array, so it can't."
+      },
+      {
+        "title": "A courier's phone number",
+        "scenario": "A courier is told **\"ring this number when done\"**. Before dialling, they **check it's really a phone number** — and if not, they just **leave a note**.",
+        "code": "function deliverParcel(onDone) {\n  // Before \"dialling\", check it's really something you can call\n  if (typeof onDone === \"function\") return onDone(\"delivered\");\n  return \"left a note\";\n}\nconsole.log(deliverParcel((status) => `rang: ${status}`)); // rang: delivered\nconsole.log(deliverParcel(\"555-0101\"));                    // left a note\nconsole.log(deliverParcel());                              // left a note",
+        "why": "The callback is the phone number. `typeof onDone === \"function\"` checks it can really be called, so a string or a missing value leads to the note, not a crash."
+      },
+      {
+        "title": "A box labelled parcel",
+        "scenario": "A box is **labelled \"parcel\"** but turns out to be **empty**. You **check there's something inside** before reaching in for the contents.",
+        "code": "function openBox(box) {\n  // The label says \"object\" even when the box is empty (null)\n  if (typeof box === \"object\" && box !== null) return `found: ${box.contents}`;\n  return \"box is empty\";\n}\nconsole.log(typeof null);                    // object\nconsole.log(openBox({ contents: \"teapot\" })); // found: teapot\nconsole.log(openBox(null));                  // box is empty",
+        "why": "`typeof null` is `\"object\"` — the misleading label. The extra `box !== null` is the look inside, so you never read `.contents` from nothing."
+      }
+    ],
     "context": [
       {
         "term": "Primitive",
@@ -257,6 +277,26 @@
       }
     ],
     "watchOut": "JavaScript works left to right: `1 + 2 + \"3\"` is `\"33\"`, but `\"1\" + 2 + 3` is `\"123\"`.",
+    "examples": [
+      {
+        "title": "Two name tags side by side",
+        "scenario": "Two name tags reading **\"2\" and \"1\"** stuck side by side **read \"21\"**. To count the guests, you first **turn the tags into real numbers**.",
+        "code": "// The two tags, as they come from form fields (text)\nconst adultsTag = \"2\", kidsTag = \"1\";\n\nconsole.log(adultsTag + kidsTag); // 21  (tags stuck side by side)\n\n// Turn the tags into real numbers first\nconsole.log(Number(adultsTag) + Number(kidsTag)); // 3\nconsole.log(+adultsTag + +kidsTag);               // 3",
+        "why": "Form values are strings — the tags. `+` with a string glues them; `Number()` or unary `+` turns each into a number so `+` adds."
+      },
+      {
+        "title": "Gluing words together",
+        "scenario": "You can **glue two words together**, so \"40\" plus \"15\" sticks into **\"4015\"**. Nobody can glue-subtract words, so **minus always does arithmetic**.",
+        "code": "const price = \"40\", discount = \"15\";\n\nconsole.log(price + discount); // 4015  (words can be glued)\nconsole.log(price - discount); // 25    (minus can only do arithmetic)\nconsole.log(price * 2);        // 80",
+        "why": "`+` has a gluing meaning for strings, so it concatenates. `-` and `*` only mean arithmetic, so they convert both sides to numbers."
+      },
+      {
+        "title": "Sums on scrap paper",
+        "scenario": "Once you **start writing a sentence**, every number after it **gets written in as words**. Do **the sum on scrap paper first**, then write the answer in.",
+        "code": "const book = 12, pen = 3;\n\n// Once the sentence starts, each number is written in as text\nconsole.log(\"Total: \" + book + pen);   // Total: 123\n// Do the sum on scrap paper (brackets) first\nconsole.log(\"Total: \" + (book + pen)); // Total: 15\n// Sum first, sentence after: left to right\nconsole.log(book + pen + \" total\");    // 15 total",
+        "why": "`+` runs left to right. After `\"Total: \"` everything is glued as text; the brackets are the scrap paper, adding the numbers before they join the sentence."
+      }
+    ],
     "context": [
       {
         "term": "Concatenate",
@@ -383,6 +423,26 @@
       }
     ],
     "watchOut": "`x === NaN` is always `false` — `NaN` equals nothing, not even itself — so the check never fires. Use `Number.isNaN(x)`.",
+    "examples": [
+      {
+        "title": "A ticket stub and a seat",
+        "scenario": "Your **ticket stub has \"8\" handwritten** on it; the **seat has 8 stamped** on the chair. You **read the stub as a number first**, then match it exactly.",
+        "code": "const stubFromUrl = \"8\"; // handwritten on the stub (text)\nconst seat = 8;          // stamped on the chair (number)\n\nconsole.log(stubFromUrl === seat);         // false  (text vs number)\n// Read the stub as a number first, then match exactly\nconsole.log(Number(stubFromUrl) === seat); // true",
+        "why": "The stub is the ID from the URL, always text. `===` won't convert, so you convert on purpose with `Number()` — and the comparison means exactly what it says."
+      },
+      {
+        "title": "Not answered vs left blank",
+        "scenario": "A form question **left out entirely** and one marked **\"N/A\"** both mean **\"not answered\"** — but a box **deliberately left blank** is still an answer.",
+        "code": "const form = { phone: null, email: \"\" }; // nickname left out entirely\n\n// == null matches both null and undefined, and nothing else\nconst notAnswered = (value) => value == null;\n\nconsole.log(notAnswered(form.nickname)); // true   (left out: undefined)\nconsole.log(notAnswered(form.phone));    // true   (\"N/A\": null)\nconsole.log(notAnswered(form.email));    // false  (left blank on purpose)",
+        "why": "Left out is `undefined` and \"N/A\" is `null`; `value == null` catches exactly those two, while the deliberately blank `\"\"` counts as an answer."
+      },
+      {
+        "title": "The not-a-number stamp",
+        "scenario": "A **\"not a number\" stamp** never matches any other stamp — **not even another \"not a number\" stamp**. You need **a special detector** to spot it.",
+        "code": "const stamp = Number(\"twelve\"); // gets the \"not a number\" stamp\nconsole.log(stamp);             // NaN\n\nconsole.log(stamp === NaN);     // false  (it never matches...)\nconsole.log(NaN === NaN);       // false  (...not even another NaN)\n\n// The special detector\nconsole.log(Number.isNaN(stamp)); // true",
+        "why": "`NaN` is the stamp: it's unequal to everything, itself included, so `=== NaN` never fires. `Number.isNaN` is the detector built for it."
+      }
+    ],
     "context": [
       {
         "term": "Strict (`===`) vs loose (`==`) equality",
@@ -506,6 +566,26 @@
       }
     ],
     "watchOut": "`discount || 10` turns a real `0` discount into `10`. Use `??` when `0` is a valid value.",
+    "examples": [
+      {
+        "title": "A blank request slip",
+        "scenario": "A librarian **won't go searching** when your request slip is **blank or only has spaces** on it.",
+        "code": "function search(slip) {\n  // Blank or only spaces? \"\" is falsy, so don't go searching\n  if (!slip.trim()) return \"please write something\";\n  return `searching for \"${slip.trim()}\"`;\n}\nconsole.log(search(\"\"));       // please write something\nconsole.log(search(\"   \"));    // please write something\nconsole.log(search(\" cats \")); // searching for \"cats\"",
+        "why": "`slip.trim()` removes the spaces, leaving `\"\"` for a blank slip. An empty string is falsy, so `!` turns it into \"don't search\"."
+      },
+      {
+        "title": "An empty shopping bag",
+        "scenario": "An **empty shopping bag is still a bag**. To know whether you bought anything, you **look at how many items are inside**, not whether the bag exists.",
+        "code": "const bag = []; // an empty bag is still a bag\n\nif (bag) console.log(\"you have a bag\"); // you have a bag  ([] is truthy)\n\n// Look at how many items are inside\nconsole.log(bag.length ? \"you bought something\" : \"your bag is empty\");\n// your bag is empty",
+        "why": "`[]` is an object, so it's truthy — the bag exists. `bag.length` is `0` (falsy) when there's nothing inside, which is the check you actually want."
+      },
+      {
+        "title": "A $0 price tag",
+        "scenario": "A price tag reading **\"$0\" means free**; a tag **still being printed** means \"calculating\". A rule that treats \"$0\" as **\"no tag\"** would hide the free offer.",
+        "code": "function shippingLabel(cost) {\n  // ✗ if (!cost) would treat a $0 tag as \"no tag yet\"\n  if (cost == null) return \"calculating…\"; // tag still being printed\n  return cost === 0 ? \"FREE shipping\" : `$${cost} shipping`;\n}\nconsole.log(shippingLabel(0));         // FREE shipping\nconsole.log(shippingLabel(undefined)); // calculating…\nconsole.log(shippingLabel(5));         // $5 shipping\n\n// The same trap with defaults: || swaps the $0 tag, ?? keeps it\nconsole.log(0 || 4.99, 0 ?? 4.99); // 4.99 0",
+        "why": "`0` is falsy, so `!cost` or `||` would treat free shipping as missing. Checking `== null` (or using `??`) only treats a tag that isn't there yet as missing."
+      }
+    ],
     "context": [
       {
         "term": "Boolean context",
@@ -628,6 +708,26 @@
       }
     ],
     "watchOut": "Always give `parseInt` a radix, usually `10`. Without one, `parseInt(\"0x10\")` reads it as hexadecimal and gives `16`, not `0`.",
+    "examples": [
+      {
+        "title": "Reading a ruler mark",
+        "scenario": "You read a ruler mark like **\"240px\"**: you **read the digits and stop at the letters**, instead of declaring the whole label unreadable.",
+        "code": "const rulerMark = \"240px\";\n\nconsole.log(Number(rulerMark));       // NaN  (the whole label \"unreadable\")\n// Read the digits, stop at the letters\nconsole.log(parseInt(rulerMark, 10)); // 240\nconsole.log(parseFloat(\"1.5rem\"));    // 1.5",
+        "why": "`Number()` gives up if any character isn't numeric. `parseInt` and `parseFloat` read up to the first letters, and the `10` says to read in base 10."
+      },
+      {
+        "title": "A switch labelled false",
+        "scenario": "A light switch has a label with the word **\"false\" written on it**. Any written label counts as **\"something is there\"**, so you must **read the word**, not just check a label exists.",
+        "code": "const saved = { darkMode: \"false\" }; // saved as text, e.g. in localStorage\n\n// Any written label counts as \"something is there\"\nconsole.log(Boolean(saved.darkMode)); // true\n\n// Read the word itself\nconsole.log(saved.darkMode === \"true\");  // false\nconsole.log(JSON.parse(saved.darkMode)); // false",
+        "why": "`\"false\"` is a non-empty string, so `Boolean()` says `true`. Comparing with `\"true\"` or using `JSON.parse` reads the word on the label."
+      },
+      {
+        "title": "Handing over an empty hand",
+        "scenario": "A shop assistant says **\"Here you go\"** and hands over **an empty hand**, because the item was **left on the next shelf down**.",
+        "code": "function handOver() {\n  return             // \"Here you go\": a semicolon is added here\n  { item: \"scarf\" }; // left on the next shelf down\n}\nconsole.log(handOver()); // undefined\n\nfunction handOverProperly() {\n  return { item: \"scarf\" }; // the item on the same line as return\n}\nconsole.log(handOverProperly()); // { item: \"scarf\" }",
+        "why": "The line break after `return` makes JavaScript insert a semicolon, so it returns `undefined` and the object on the next line is ignored. Start the value on the `return` line."
+      }
+    ],
     "context": [
       {
         "term": "`Number()` vs `parseInt()`",

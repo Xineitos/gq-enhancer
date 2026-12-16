@@ -85,6 +85,26 @@
         "why": "Each option is handled differently, so each is its own partition. EP applies to configuration options as well as values."
       }
     ],
+    "examples": [
+      {
+        "title": "Tasting the soup",
+        "scenario": "A cook doesn't eat the **whole pot** to check the seasoning — **one spoonful** tells them how all of it tastes, because the pot is all the same soup.",
+        "detail": "Age field accepts 18–65.\nEvery value from 18 to 65 should be treated the same way: accepted.\nSo instead of testing 48 values, taste one spoonful:\n1. Test age 30 → accepted\n2. Assume 19, 42 and 60 behave the same\nIf 30 is wrongly rejected, the others probably are too.",
+        "why": "The pot of soup is the partition 18–65; age 30 is the one spoonful that represents every value in it."
+      },
+      {
+        "title": "Sorting the post",
+        "scenario": "A post office sorts letters into **local, national and international** bags. Every letter in the same bag gets the **same stamp price**, so one letter per bag tells you if pricing works.",
+        "detail": "Postage calculator, by destination:\n- Local postcode (same city) → £0.85\n- National postcode → £1.35\n- International address → £3.40\nThree partitions → three tests, one letter from each bag:\n1. A local address\n2. An address in another city\n3. A Paris address",
+        "why": "Each mail bag is a partition the system treats the same way, so one letter from each bag — three tests — covers every postage rule."
+      },
+      {
+        "title": "Opening hours at a shop",
+        "scenario": "A bakery's app shows **\"Open\"** from 7:00 to 18:59 and **\"Closed\"** the rest of the day. Checking it at **10:00** tells you about the whole morning and afternoon.",
+        "detail": "EP applies to time ranges, not just typed input.\nPartitions of the day:\n- 00:00–06:59 → \"Closed\"\n- 07:00–18:59 → \"Open\"\n- 19:00–23:59 → \"Closed\"\nOne time from each: 05:00, 10:00, 21:00 → 3 tests.\nThis is black-box: you only use the opening hours, not the code.",
+        "why": "The bakery's opening hours split the day into three time partitions; one check time from each covers them without reading any code."
+      }
+    ],
     "context": [
       {
         "term": "Black-box technique",
@@ -167,6 +187,26 @@
       }
     ],
     "watchOut": "Combining invalid values in one test hides bugs: if it's rejected, you don't know which check worked.",
+    "examples": [
+      {
+        "title": "Rides with a height limit",
+        "scenario": "A ride takes riders **between 120 and 190 cm**. Staff test **one rider too short, one in range and one too tall** — and send the two wrong riders up **separately**.",
+        "detail": "Field accepts integers 18–65.\nValid partition: 18–65 → pick 30.\nInvalid: below 18 → pick 10. Above 65 → pick 70.\nExtra invalid partitions: \"abc\", 30.5, empty.\nTest each invalid one on its own:\n1. 30 → accepted\n2. 10 → \"Must be 18 or over\"\n3. 70 → \"Must be 65 or under\"\n4. \"abc\" → \"Numbers only\"",
+        "why": "The in-range rider is the valid partition (30); the too-short and too-tall riders are the two invalid ones (10, 70), each tested alone."
+      },
+      {
+        "title": "Two faults at the MOT",
+        "scenario": "A car with **bald tyres and broken lights** fails its MOT. But the tester **stopped at the tyres** — nobody knows whether the light check even works.",
+        "detail": "Signup form, one test with two invalid values:\n- age = 10 (too young) and email = \"ana@\" (invalid)\nResult: \"Must be 18 or over\". The form stops at the first error.\nThe email check never ran — if it's broken, nobody notices.\nSplit it:\n1. age 10 + valid email → age error\n2. age 30 + email \"ana@\" → email error",
+        "why": "The bald tyres masked the broken lights, as age 10 masks the bad email; one invalid value per test shows which check really worked."
+      },
+      {
+        "title": "Packing a picnic order",
+        "scenario": "One picnic basket can check **sandwich, drink and fruit** choices together — if it arrives right, all three valid choices worked. A **wrong** choice gets its own basket.",
+        "detail": "Order form: bread (white/brown), drink (water/juice), size (S/M/L).\nValid partitions can share tests:\n1. white + water + S → accepted\n2. brown + juice + M → accepted\n3. brown + water + L → accepted\nInvalid ones go alone:\n4. size = \"XXL\" (others valid) → \"Unknown size\"",
+        "why": "Several valid choices share one basket (test) safely; the invalid size gets its own test so no other error can hide it."
+      }
+    ],
     "context": [
       {
         "term": "Valid vs invalid partition",
@@ -248,6 +288,26 @@
         "why": "100 and 150 both fall in $50–$199.99, so the $200+ partition and its 10% output are never tested."
       }
     ],
+    "examples": [
+      {
+        "title": "Shop discount tiers",
+        "scenario": "A shop gives **nothing under $50, 5% from $50, 10% from $200**, and won't accept a **negative** bill. One customer from each group is enough to check every rule.",
+        "detail": "Partitions:\n1. Negative → rejected: pick -5\n2. $0–49.99 → 0%: pick $20\n3. $50–199.99 → 5%: pick $100\n4. $200+ → 10%: pick $500\nMinimum EP tests: 4.\nCheck: $100 → $95.00, $500 → $450.00.",
+        "why": "Each customer group is a partition, so four bills (-5, 20, 100, 500) cover the reject rule and all three discount levels."
+      },
+      {
+        "title": "Grading exam papers",
+        "scenario": "A teacher sorts papers into **Fail, Pass and Distinction** piles. To check her marking scheme, she needs at least **one paper landing in each pile**.",
+        "detail": "Outputs are partitions too.\nScore → grade: 0–49 Fail, 50–79 Pass, 80–100 Distinction.\nInput partitions also give 3 tests, and each must produce its output:\n1. 30 → Fail\n2. 65 → Pass\n3. 90 → Distinction\nIf no test ever produces \"Distinction\", that output partition is untested.",
+        "why": "The three piles are output partitions; picking 30, 65 and 90 makes sure every grade the system can give is produced at least once."
+      },
+      {
+        "title": "Train ticket by age",
+        "scenario": "A train company charges **children (0–15) half, adults (16–59) full, seniors (60+) a third off**. The ticket office checks **one passenger from each group**, plus a **negative age** typo.",
+        "detail": "Fare = £30 base.\n1. Age -1 → rejected (invalid partition)\n2. Age 8 → £15.00 (child)\n3. Age 35 → £30.00 (adult)\n4. Age 70 → £20.00 (senior)\nMinimum EP tests: 4 — one per partition.",
+        "why": "Child, adult and senior are three valid partitions and the negative age is the invalid one, so four passengers give the minimum test set."
+      }
+    ],
     "context": [
       {
         "term": "Output partition",
@@ -321,6 +381,26 @@
         ],
         "correct": 1,
         "why": "Each partition has a representative, but the edge values 1 and 100 are untested, so off-by-one bugs could slip through."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Checking a box of eggs",
+        "scenario": "Opening **one egg per box** saves time — but the cracked eggs are usually **at the corners** of the box, which a middle pick never touches.",
+        "detail": "Discount from $50 coded as `total > 50` (should be `>=`).\nEP picks: $20 → 0% ✓, $100 → 5% ✓, $500 → 10% ✓. All pass.\nThe bug sits at exactly $50.00 → 0% ✗.\nOnly a boundary test finds it — so pair EP with BVA:\n$49.99, $50.00, $199.99, $200.00.",
+        "why": "The middle egg is EP's mid-range pick; the cracked corner egg is the $50.00 boundary, which only BVA aims at."
+      },
+      {
+        "title": "Sampling a fruit delivery",
+        "scenario": "A grocer receives **1,000 apples, 1,000 pears, 1,000 plums**. They check **one crate of each** instead of every fruit — three checks, every kind covered.",
+        "detail": "Country dropdown with 195 countries, but the app only has 3 behaviours:\n- UK → VAT 20%\n- EU country → reverse charge\n- Rest of the world → no VAT\nTesting all 195 = 195 tests.\nEP = 3 tests: UK, France, Japan.\nSame coverage of behaviours, 192 fewer tests.",
+        "why": "The three fruit kinds are the three VAT behaviours; one crate (country) from each keeps full behaviour coverage with far fewer tests."
+      },
+      {
+        "title": "Weighing luggage at check-in",
+        "scenario": "Bags **up to 23 kg** fly free. The agent's spot checks — a **10 kg** bag and a **30 kg** one — both look right, but the scale's mistake is at **exactly 23 kg**.",
+        "detail": "EP for bag weight: 0–23 kg free, over 23 kg charged.\nEP picks: 10 kg → free ✓, 30 kg → charged ✓.\nCode says `weight < 23`, so a 23 kg bag is charged ✗.\nThe off-by-one hides at the edge between the two partitions.\nAdd BVA: 23 kg and 23.1 kg (the scale's step).",
+        "why": "The 10 kg and 30 kg bags are EP's middle picks; the 23 kg bag is where the off-by-one lives, so EP needs BVA beside it."
       }
     ],
     "context": [

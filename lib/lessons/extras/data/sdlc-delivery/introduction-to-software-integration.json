@@ -100,6 +100,26 @@
         "why": "Services run by someone else that the backend calls are external services. Each call is another integration point."
       }
     ],
+    "examples": [
+      {
+        "title": "Eating out",
+        "scenario": "When you eat out, the **waiter**, **kitchen**, **till** and **card machine** each work separately. Your meal only arrives if **every hand-off between them** works.",
+        "detail": "A customer taps \"Order\" in a delivery app.\n1. The app (the waiter) sends the basket to the order API.\n2. The backend (the kitchen) checks prices and saves the order in the database.\n3. The backend calls the payment provider (the card machine).\n4. It notifies the restaurant's tablet system.\nEach hand-off is a connection where two parts must agree on the data. Last month's bug: the tablet expected pence; the backend sent pounds.",
+        "why": "The waiter, kitchen and card machine are the frontend, backend and external service; the hand-offs are the integrations, where the pence-versus-pounds bug hid."
+      },
+      {
+        "title": "A cup of flour",
+        "scenario": "A recipe asks for \"**a cup of flour**\". One cook uses **a mug**, the other **a measuring cup**: **same word, different amount**.",
+        "detail": "Payroll sends hours worked to HR. Both teams call the field `hours` (the cup).\n1. Payroll sends `hours: 7.5`, meaning 7 hours 30 minutes (the measuring cup).\n2. HR's screens treat the part after the dot as minutes: 7 hours 50 (the mug).\n3. Every timesheet is slightly wrong.\nThe format matched (a number) but the meaning didn't. The fix: agreeing in writing that `hours` is decimal hours.",
+        "why": "\"A cup\" is the shared field name `hours`; the mug and measuring cup are the two meanings. Connected parts must agree on meaning, not just format."
+      },
+      {
+        "title": "A bridge a metre apart",
+        "scenario": "Two crews **build a bridge from opposite banks** of a river. Each does solid work, and they **meet in the middle a metre apart**.",
+        "detail": "A council's bin-collection site has a frontend team and a backend team; both say they're done and tested (two solid halves).\n1. Connected for the first time in week 10 (meeting in the middle).\n2. The frontend sends postcodes as `SW1A 1AA`; the backend expects `SW1A1AA`.\n3. Every search returns \"no results\" (a metre apart).\n4. A one-line fix, found a week before launch.\nNext project, the teams connect a thin version in week 1.",
+        "why": "Each bank's half is a component that works alone; the meeting point is integration. Joining a thin version early finds the gap while it's cheap."
+      }
+    ],
     "context": [
       {
         "term": "Component",
@@ -187,6 +207,26 @@
       }
     ],
     "watchOut": "Putting database access in frontend code — anyone can read it in the browser and reuse the credentials.",
+    "examples": [
+      {
+        "title": "Waiter, kitchen, pantry",
+        "scenario": "In a restaurant, **diners talk to the waiter**, **the waiter talks to the kitchen**, and **only kitchen staff go into the pantry**.",
+        "detail": "A salon's booking app.\n1. Frontend (the waiter): shows the calendar and \"Book\" button on the customer's phone.\n2. Backend (the kitchen): receives the request, checks the slot is free and the customer isn't double-booked.\n3. Database (the pantry): stores the booking.\nThe phone never goes into the pantry; it asks the backend, which decides and saves.",
+        "why": "The waiter is the frontend, the kitchen the backend with the rules, and the pantry the database. Only the backend touches the data."
+      },
+      {
+        "title": "Safe key in the window",
+        "scenario": "A shopkeeper **tapes the key to the safe** on the **inside of the shop window**, where **anyone passing** can see it.",
+        "detail": "To save time, a gym's web page reads bookings straight from the database, with the connection details in the page's code (the key in the window).\n1. A curious member opens the browser's developer tools (looks through the window).\n2. He finds the database username and password.\n3. He could read every member's details, or delete them.\n4. The credentials are revoked; access moves behind a backend API that returns only your own bookings.",
+        "why": "The shop window is frontend code, readable on anyone's device. The safe key is the database credentials, which belong only in the backend."
+      },
+      {
+        "title": "The same withdrawal limit",
+        "scenario": "Your bank's **withdrawal limit applies** whether you use **the counter, the cash machine or the app**, because it's **enforced in one place** behind them all.",
+        "detail": "A bank has a website, an iPhone app and an Android app (the counter, cash machine and app).\n1. The rule \"no transfer over £5,000 a day without extra checks\" lives in the backend (one place behind them all).\n2. All three call the same transfer API.\n3. When the limit becomes £10,000, it's changed once.\n4. An old app version still can't bypass it.",
+        "why": "The counter, cash machine and app are the frontends; the one place behind them is the backend. Rules there apply to every client."
+      }
+    ],
     "context": [
       {
         "term": "Frontend, backend and database",
@@ -276,6 +316,26 @@
         ],
         "correct": 2,
         "why": "An API is a defined way for one system to ask another to do something, such as read or create data."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Ringing the shop",
+        "scenario": "You **ring a shop** and ask \"**is order 81234 ready?**\" A clear question gets **a clear answer** plus **the details**.",
+        "code": "# Request (the question)\nGET /parcels/81234\nAuthorization: Bearer <token>\n\n# Response (the answer, then the details)\n200 OK\n{ \"status\": \"out_for_delivery\", \"eta\": \"14:30\" }",
+        "why": "\"Is order 81234 ready?\" is the GET request to a URL; the shop's \"yes\" is the `200` status, and the details are the response body."
+      },
+      {
+        "title": "A form and a reference",
+        "scenario": "You **post a form to the council** and get **a reference number back** to show it **was created**.",
+        "code": "# Request (posting the form)\nPOST /donations\nContent-Type: application/json\n\n{ \"amountPence\": 2500, \"giftAid\": true }\n\n# Response (it was created, here's your reference)\n201 Created\n{ \"donationId\": \"D-5521\" }",
+        "why": "Posting the form is a POST with a body; \"created\" is the `201` status, and the reference number is the new `donationId` in the response."
+      },
+      {
+        "title": "A withdrawn library book",
+        "scenario": "You ask a librarian for **a book that's been withdrawn**. She says \"**we don't have it**\", so you **search for another** instead of reading a blank cover.",
+        "detail": "A library app looks up a removed book.\n1. The app sends `GET /books/B-999`.\n2. The API returns `404 Not Found` (\"we don't have it\").\n3. The app checks the status code, so it shows \"We can't find that book\" with a search box (search for another).\n4. An older version ignored the status and read a title from the error body, showing \"undefined\" (the blank cover).",
+        "why": "\"We don't have it\" is the `404` status. Checking it lets the client react correctly instead of guessing from the body."
       }
     ],
     "context": [
@@ -370,6 +430,26 @@
       }
     ],
     "watchOut": "Changing a field's name or type without telling the other side — the frontend usually shows blank data, not an error.",
+    "examples": [
+      {
+        "title": "A relabelled fuse box",
+        "scenario": "An electrician **relabels the fuse box** but **doesn't tell the household**. They flip \"kitchen\" and **nothing happens**, with **no clue why**.",
+        "detail": "A clinic's backend renames `fullName` to `name` and doesn't tell the frontend team (relabels without telling).\n1. Deploy on Tuesday.\n2. The patient list loads; no error anywhere (no clue why).\n3. Every name is blank, because the frontend still reads `fullName` (flipping the old label).\n4. Receptionists report it Wednesday morning.\nIt took an hour to find, because nothing pointed at the cause.",
+        "why": "The fuse-box labels are the data contract's field names. Changing them on one side breaks the integration silently: blank data, not an error."
+      },
+      {
+        "title": "A flat-pack parts list",
+        "scenario": "A **flat-pack parts list** names and measures **every piece**, so **the factory and the person assembling** agree.",
+        "code": "# Menu item contract (the parts list both sides build to)\n{\n  \"id\": \"string, e.g. item-42\",\n  \"name\": \"string\",\n  \"pricePence\": \"integer, e.g. 899\",\n  \"vegetarian\": \"boolean\",\n  \"allergens\": \"array of strings, may be empty\"\n}",
+        "why": "The parts list is the data contract: each field's name and type is fixed, so the menu API (factory) and the app (assembler) build to the same shape."
+      },
+      {
+        "title": "Grams or cups?",
+        "scenario": "A recipe says \"**2**\". You read **grams**; it meant **cups**. **The label is the same**, the meaning isn't.",
+        "detail": "A shop's API starts sending prices as text (`\"12.50\"`) instead of a number (`12.5`). The field name hasn't changed (the same label).\n1. The basket adds prices together.\n2. With text, `\"12.50\" + \"3.00\"` joins into `\"12.503.00\"`.\n3. The total shows nonsense.\nThe backend reverts the change, and the type is added to the written contract.",
+        "why": "Grams versus cups is a change of type under the same name. A data contract fixes types as well as names, or the other side breaks."
+      }
+    ],
     "context": [
       {
         "term": "JSON",
@@ -457,6 +537,26 @@
       }
     ],
     "watchOut": "Committing an API key into the repository — anyone with access to the code can then use it.",
+    "examples": [
+      {
+        "title": "An old address on a parcel",
+        "scenario": "You leave **an old address on a parcel label**. Everything is **sent perfectly**, just **to the wrong house**.",
+        "detail": "A developer hard-codes the payment provider's test URL into a ticket app (the old address).\n1. The app goes live.\n2. Customers \"pay\", but payments go to the test system, so no money is taken (the wrong house).\n3. 300 tickets are given away before anyone notices.\n4. Fix: the URL moves to an environment variable, `PAYMENT_API_URL`, set per environment (the right address on each label).",
+        "why": "The hard-coded URL is the old address. An environment variable lets the same code send to the right house in each environment."
+      },
+      {
+        "title": "A photo of your key",
+        "scenario": "You **post a photo of your house key online** and delete it later. **Copies may already exist**, so you **change the lock**.",
+        "detail": "A developer commits a mapping API key to a public repository, then deletes the file the next day (deleting the photo).\n1. The key is still in the repository's history (the copies).\n2. Within a week someone runs up a £2,000 bill with it.\n3. The key is revoked and a new one issued (changing the lock).\n4. The new key lives in an environment variable, and a scanner blocks commits containing keys.",
+        "why": "The posted photo is a committed secret. History keeps copies, so deleting it isn't enough: revoke and replace it, and keep secrets out of the code."
+      },
+      {
+        "title": "Last year's flat-pack instructions",
+        "scenario": "You assemble flat-pack furniture with **the instructions for last year's model**. A **screw hole isn't where you expect**.",
+        "detail": "A payroll app works on the developer's laptop but won't start in the test environment.\n1. Error: a function in the date library doesn't exist (the missing screw hole).\n2. The laptop has version 3; the test environment installed version 2 (last year's model).\n3. The dependency list said \"any version\".\n4. The team pins the exact version, so every environment installs the same one.",
+        "why": "The furniture model is the dependency's version. Pinning it means every environment builds from the same instructions."
+      }
+    ],
     "context": [
       {
         "term": "Environment variable",
@@ -548,6 +648,26 @@
         "why": "Postman sends requests by hand and shows the responses, which lets you check an API without the frontend."
       }
     ],
+    "examples": [
+      {
+        "title": "Swapping the bulb",
+        "scenario": "A lamp won't light, so you **put its bulb in another lamp**. If it **works there**, the problem is **the lamp, not the bulb**.",
+        "detail": "A hotel booking page shows \"0 rooms available\" for every date.\n1. A developer sends the same request in Postman (another lamp): `GET /rooms?date=2026-12-24`.\n2. The response lists 12 rooms (the bulb works).\n3. So the API is fine; the bug is in the frontend (the lamp).\n4. The page was sending the date as `24/12/2026`, which the API ignores.",
+        "why": "The bulb is the API and Postman is the other lamp. Calling the API directly takes the frontend out, showing which side the bug is on."
+      },
+      {
+        "title": "A museum audio guide",
+        "scenario": "A **museum audio guide** explains **each room** and lets you **press a button to try** each exhibit.",
+        "detail": "A new developer is integrating with a courier's API, which publishes Swagger (OpenAPI) docs (the audio guide).\n1. She sees every endpoint, its fields and status codes (each room explained).\n2. She uses \"Try it out\" to create a test shipment in the browser (pressing the button).\n3. She sees a real `422` when the postcode is missing.\nBy lunchtime she understands the API without reading its code.",
+        "why": "The audio guide is the Swagger page: rooms are endpoints, and \"Try it out\" is the button, letting her learn and test the API quickly."
+      },
+      {
+        "title": "A checklist on the fridge",
+        "scenario": "A household keeps **a checklist on the fridge**, so **anyone can run the same checks** in **the same order**.",
+        "code": "# Postman collection: Accounts API (staging) (the fridge list)\n1. Log in                 -> saves token\n2. Get account balance    -> expect 200\n3. Get unknown account    -> expect 404\n4. Transfer £10           -> expect 201\n5. Transfer over limit    -> expect 422\n# Run all: 5 requests, about 3 seconds - anyone can run it",
+        "why": "The fridge checklist is a saved, shared Postman collection: anyone on the team runs the same requests in the same order when something breaks."
+      }
+    ],
     "context": [
       {
         "term": "Endpoint",
@@ -637,6 +757,20 @@
         ],
         "correct": 2,
         "why": "First connect the frontend to the API and display the response, then validate it in Postman, then rename a field."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Swapping a spice label",
+        "scenario": "You **swap the label on a spice jar** to see if the cook notices. The dish **comes out bland** and **no alarm goes off**.",
+        "detail": "A trainee connects a page to a weather API.\n1. The page shows \"Leeds: 8°C\".\n2. Postman returns `\"temp\": 8.2` for the same request: they agree.\n3. She renames `temp` to `temperature` in a fake copy of the response (swapping the label).\n4. The page shows \"Leeds: °C\" (bland), with no error (no alarm).\nSeeing it makes \"silent failure\" real.",
+        "why": "The swapped label is a renamed field. The frontend quietly shows missing data, which is how broken contracts usually fail."
+      },
+      {
+        "title": "Sugar or caster sugar?",
+        "scenario": "A recipe asks for \"**sugar**\" but the jar now says \"**caster sugar**\". The cook skips it, the cake is flat, and **only comparing the labels** shows why.",
+        "detail": "After a field is renamed, a trainee's product list loads but prices are missing (the flat cake).\n1. Browser console: no errors.\n2. Network tab: the response has `cost`, not `price` (the new jar label).\n3. Postman confirms the API returns `cost`.\n4. The contract changed; the frontend still reads `price` (comparing labels).\nShe adds a check showing \"Price unavailable\" and logging a warning when the field is missing.",
+        "why": "The recipe's word is the field the frontend reads; the jar is the API's field. Comparing the two pins down a silent contract break."
       }
     ],
     "context": [

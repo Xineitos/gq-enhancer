@@ -94,6 +94,26 @@
         "why": "All three support producers, consumers and persistence; only Kafka has Kafka-style consumer groups."
       }
     ],
+    "examples": [
+      {
+        "title": "Rewinding a recorded programme",
+        "scenario": "You missed a goal, so you **rewind the recording** to watch it again. A **live broadcast** can't be rewound: once it has aired, it's gone.",
+        "code": "# The fraud report miscounted 13-15 December; the bug is now fixed.\n# Rewind the recording to 13 December (stop the group first):\n$ kafka-consumer-groups.sh --bootstrap-server kafka1:9092 \\\n    --group fraud-report --topic payments \\\n    --reset-offsets --to-datetime 2026-12-13T00:00:00.000 --execute\n# When the group restarts it watches every payment since\n# 13 December again. A queue would be the live broadcast:\n# those messages were deleted when first read.",
+        "why": "The Kafka topic is the recording: events stay after being read, so resetting the group's offset replays three days of payments. IBM MQ and MSMQ queues work like the live broadcast."
+      },
+      {
+        "title": "Bakery counter or library",
+        "scenario": "At a **bakery counter**, a cake that's sold is gone. A **library book** goes back on the shelf, and each borrower keeps **their own bookmark**.",
+        "code": "orders = [\"o1\", \"o2\", \"o3\"]\n\n# Bakery counter (a queue): selling a cake removes it\ncounter = list(orders)\nbilling_got = [counter.pop(0) for _ in range(3)]\nprint(billing_got, \"left on counter:\", counter)  # ['o1', 'o2', 'o3'] left on counter: []\n\n# Library shelf (a Kafka log): books stay, each team has a bookmark\nshelf = list(orders)\nbookmarks = {\"billing\": 0, \"analytics\": 0}\nfor team in bookmarks:\n    print(team, shelf[bookmarks[team]:])\n    bookmarks[team] = len(shelf)\n# billing ['o1', 'o2', 'o3']\n# analytics ['o1', 'o2', 'o3']",
+        "why": "The counter is a queue: billing takes the orders and nothing is left. The shelf is Kafka: both teams read every order, each with its own bookmark (offset)."
+      },
+      {
+        "title": "Group chat or three texts",
+        "scenario": "To tell three friends some news, you post once in a **group chat**. On an old phone with no group chats, you **send three separate texts**.",
+        "detail": "A price change must reach the website, the mobile app and the search index:\n- **IBM MQ**: publish to topic `PRICES` (the group chat); three subscriptions each get a copy.\n- **Kafka**: produce to topic `prices`; three consumer groups each read it at their own pace, and can re-read it.\n- **MSMQ** (the old phone): no topics. The producer sends to three queues, one per system (multicast exists but is limited and not transactional).\n\nAdding a fourth system: one more subscription, one more consumer group, or a producer code change on MSMQ.",
+        "why": "IBM MQ and Kafka topics are the group chat; MSMQ is the old phone, so one-to-many means one send per queue and a code change for each new reader."
+      }
+    ],
     "context": [
       {
         "term": "First-in, first-out (FIFO) and priority",
@@ -175,6 +195,26 @@
         "why": "A unit of work groups actions, like a get, a database update and a put, into one all-or-nothing step."
       }
     ],
+    "examples": [
+      {
+        "title": "Completing a house sale",
+        "scenario": "When a house sale completes, **the money, the keys and the deed** change hands together. If one of them fails, **none of them move**.",
+        "detail": "A bank's transfer service, all inside one MQ unit of work:\n1. Get `TRANSFER 7731: £500 from A to B` under syncpoint (the request).\n2. Update Db2: A −£500, B +£500 (the money).\n3. Put `CONFIRMED 7731` on the reply queue, same syncpoint (the deed).\n4. Commit: the request disappears, balances change and the reply appears, all at once.\n\nIf the database update fails at step 2, everything is backed out: the request goes back on the queue, balances are untouched, no confirmation is sent.",
+        "why": "The get, the Db2 update and the reply are the money, keys and deed: IBM MQ's unit of work makes them complete together or not at all."
+      },
+      {
+        "title": "The courier you already use",
+        "scenario": "Your company has a **courier account**, trained staff and pickups already booked. Sending one more kind of parcel with them is far cheaper than **signing up a new courier**.",
+        "detail": "An insurer runs 40 IBM MQ queue managers with monitoring, alerts and an MQ support team. A new claims service needs reliable messaging between two systems.\n\nOption 1, **use IBM MQ** (the existing courier): two new queues and one channel on existing queue managers; monitoring and on-call already cover them. About 3 days.\n\nOption 2, **introduce Kafka** (a new courier): build a cluster, security, monitoring, backups, train support. About 3 months, plus a second platform forever.\n\nThe service needs reliable point-to-point delivery, not replay, so option 1 wins.",
+        "why": "The existing queue managers, monitoring and skills are the courier account already in place, so one more service rides on them instead of a new platform."
+      },
+      {
+        "title": "A translator between generations",
+        "scenario": "Grandad speaks only the **old dialect**, his grandson only the **new one**. A **translator who speaks both** sits between them, and neither has to learn the other's language.",
+        "detail": "A stock system on IBM i (the old dialect) and an online shop on Linux in the cloud (the new one):\n1. A stock change on IBM i puts `STOCK SKU-44 = 17` on its local queue manager.\n2. A channel carries it to the cloud queue manager.\n3. The shop gets it: \"17 in stock\".\n4. Orders go the other way: put on Linux, carried by a second channel, got by an RPG program on IBM i.\n\nThe IBM i team writes ordinary MQ puts and gets; they never learn the cloud platform.",
+        "why": "IBM MQ is the translator: it runs on both IBM i and Linux, so old and new systems swap messages without either being rewritten."
+      }
+    ],
     "context": [
       {
         "term": "Unit of work",
@@ -254,6 +294,26 @@
         ],
         "correct": 2,
         "why": "Windows-oriented queuing for existing Windows applications is where MSMQ fits."
+      }
+    ],
+    "examples": [
+      {
+        "title": "The old fax tray",
+        "scenario": "The shop still runs on its **old fax machine**. To see why orders are missing, you look at the **pile of faxes in the tray** rather than buying a new machine mid-crisis.",
+        "code": "# Store 14's sales aren't reaching head office.\n# Look in the fax tray: the private MSMQ queue the 2012 till app writes to\nGet-MsmqQueue -Name \"sales\" -QueueType Private |\n    Select-Object QueueName, MessageCount\n\n# QueueName        MessageCount\n# ---------        ------------\n# private$\\sales          1342\n# 1,342 sales piled in the tray: the upload service isn't reading them",
+        "why": "The till app is the old fax machine and the queue is its tray. Supporting an existing MSMQ app means knowing its tools, not replacing it during an incident."
+      },
+      {
+        "title": "A phone without updates",
+        "scenario": "You're offered a phone the maker has **stopped updating**. It works today, but you'd be **planning to replace it** before you've finished paying for it.",
+        "detail": "A developer proposes MSMQ for a brand-new order service. The architect's checklist:\n1. Platform: the service runs in Linux containers; MSMQ is Windows-only. ✗\n2. API: the service is .NET 8; `System.Messaging` is .NET Framework only. ✗\n3. Lifecycle: the service should last 10+ years; MSMQ gets no new features. ✗\n4. Migration: choosing it now means a planned migration later. ✗\n\nDecision: use the company's IBM MQ for the new service; keep MSMQ only for the existing Windows apps.",
+        "why": "MSMQ is the phone without updates: fine for apps already using it, but a new 10-year service would have to migrate off it."
+      },
+      {
+        "title": "Moving house room by room",
+        "scenario": "You **move house one room at a time**. A van shuttles boxes between the old and new house, so you keep living normally until **the last room is moved**.",
+        "detail": "A logistics firm moves 12 Windows apps from MSMQ to IBM MQ over two years:\n1. A small bridge service (the van) reads each message from `.\\private$\\shipments` and puts it on the IBM MQ queue `SHIPMENTS.IN`.\n2. New and rewritten apps read from IBM MQ only.\n3. Each quarter, one or two old apps move to putting directly to IBM MQ (a room moved).\n4. When the last app has moved, the bridge and the MSMQ queue are switched off.\n\nNo working app ever stops, and each move is small enough to roll back.",
+        "why": "The bridge is the van and each app is a room: MSMQ keeps supporting what still lives there while everything new goes to the modern broker."
       }
     ],
     "context": [
@@ -342,6 +402,26 @@
         "why": "Recent Kafka versions add queue-like share groups, which are still maturing."
       }
     ],
+    "examples": [
+      {
+        "title": "One stadium camera feed",
+        "scenario": "A stadium's **live camera feed** is watched by the TV channel, the referee review team and the highlights editors. **Each pauses and rewinds** without affecting the others.",
+        "code": "feed = [f\"click-{i}\" for i in range(1, 7)]  # one partition, simplified\n\n# Each viewer's own position in the same feed (its offset)\nviewers = {\"analytics\": 6, \"recommendations\": 4, \"fraud\": 1}\n\nfor team, offset in viewers.items():\n    print(f\"{team}: watched {offset}, behind by {len(feed) - offset}\")\n# analytics: watched 6, behind by 0\n# recommendations: watched 4, behind by 2\n# fraud: watched 1, behind by 5",
+        "why": "The click topic is the camera feed and each consumer group is a viewer with its own offset, so three teams read the same events at their own speed."
+      },
+      {
+        "title": "A newspaper archive",
+        "scenario": "A new researcher at a **newspaper archive** starts at the **first edition** and reads forward. Nobody has to print anything again for them.",
+        "code": "# The data science team's new churn model needs 30 days of orders.\n# Start at the first edition still in the archive:\n$ kafka-console-consumer.sh --bootstrap-server kafka1:9092 \\\n    --topic orders --group churn-model --from-beginning\n# Reads every retained order (30 days' worth), then waits for\n# new ones. Other groups' positions are unaffected.",
+        "why": "The topic's retained events are the archive. The new `churn-model` group reads from the first edition kept, and no producer resends anything."
+      },
+      {
+        "title": "No returns counter",
+        "scenario": "A shop has **no returns counter**, so staff set up their own **problem parcels shelf** and keep a note of **where they got to** on the main pile.",
+        "code": "main_pile = [\"o1\", \"BAD\", \"o3\", \"o4\"]  # one Kafka partition\nproblem_shelf, done = [], []          # problem shelf = our own orders.DLT\n\nfor position, order in enumerate(main_pile):\n    try:\n        if order == \"BAD\":\n            raise ValueError(\"missing customer id\")\n        done.append(order)\n    except ValueError as err:\n        problem_shelf.append((order, str(err)))  # put it on the shelf\n    got_to = position + 1  # note where we got to (commit the offset)\nprint(done, problem_shelf, got_to)\n# ['o1', 'o3', 'o4'] [('BAD', 'missing customer id')] 4",
+        "why": "Kafka has no returns counter (built-in dead-letter queue): the team builds its own shelf (`orders.DLT`) and commits the offset past the bad order."
+      }
+    ],
     "context": [
       {
         "term": "Stream processing",
@@ -426,6 +506,26 @@
         ],
         "correct": 2,
         "why": "The lesson lists the introduction, working with dead-letter queues, and distributed queuing and clusters."
+      }
+    ],
+    "examples": [
+      {
+        "title": "The car's own manual",
+        "scenario": "A **warning light** comes on. You look it up in **your car's manual**, not in a forum post about a different model year.",
+        "detail": "At 07:30 an app gets reason code 2087 on every put:\n1. Open the IBM MQ 9.4 documentation (the manual for your model) and search for `2087`.\n2. It is `MQRC_UNKNOWN_REMOTE_Q_MGR`: the queue manager can't work out how to reach the named remote queue manager.\n3. Listed causes: a wrong remote queue manager name, or no transmission queue or route for it.\n4. `DISPLAY QREMOTE` shows `RQMNAME(QM_SETTEL)`, a typo for `QM_SETTLE`.\n5. Fix the definition; puts succeed again by 07:50.",
+        "why": "Reason code 2087 is the warning light and the MQ 9.4 docs are your car's manual: they give the exact meaning and fix for your version."
+      },
+      {
+        "title": "Assembly instructions for your shelf",
+        "scenario": "You build a shelf from the **instructions for that exact model**, not by guessing from the picture on the box.",
+        "code": "# Microsoft Learn's New-MsmqQueue page = the instructions\n# PowerShell, in an elevated (admin) window\nNew-MsmqQueue -Name \"orders\" -QueueType Private -Transactional\n\n# Check the result against the instructions\nGet-MsmqQueue -Name \"orders\" -QueueType Private |\n    Select-Object QueueName, Transactional\n# QueueName        Transactional\n# ---------        -------------\n# private$\\orders           True",
+        "why": "Microsoft Learn is the instruction sheet: it gives the exact cmdlet and parameter names (`-QueueType`, `-Transactional`), so there's no trial and error on a production server."
+      },
+      {
+        "title": "Lesson in an empty car park",
+        "scenario": "Your first driving lesson is in an **empty car park**: a few minutes of guided steps and you've **actually driven** the car, not just read about it.",
+        "code": "# The Kafka quickstart: a local broker is the empty car park\n$ bin/kafka-topics.sh --create --topic quickstart-events \\\n    --bootstrap-server localhost:9092\nCreated topic quickstart-events.\n# First time behind the wheel: send an event\n$ bin/kafka-console-producer.sh --topic quickstart-events \\\n    --bootstrap-server localhost:9092\n>My first event\n# ...and read it back\n$ bin/kafka-console-consumer.sh --topic quickstart-events \\\n    --from-beginning --bootstrap-server localhost:9092\nMy first event",
+        "why": "The local broker is the empty car park and the quickstart is the guided lesson: in about 15 minutes a new joiner has created a topic, sent an event and read it."
       }
     ],
     "context": [

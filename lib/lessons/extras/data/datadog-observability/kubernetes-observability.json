@@ -100,6 +100,26 @@
         "why": "With the label set, the Cluster Agent's admission controller injects the Java tracer as the pod starts, with no image change."
       }
     ],
+    "examples": [
+      {
+        "title": "A nurse on every ward",
+        "scenario": "Every hospital ward has its **own nurse**, who records each patient's temperature, notes and alarms on **one chart** — even for patients moved on within the hour.",
+        "detail": "1. The `payment-api` pod restarted 14 times in an hour — a patient moved on quickly.\n2. The nurse: the node Agent on that node tags everything with `pod_name` and `kube_deployment`.\n3. Temperature: memory climbs to the 512 Mi limit before each restart.\n4. Alarms: Kubernetes events (via the Cluster Agent) say `OOMKilled`.\n5. Notes: the last log line is a large cache warm-up.\n6. One chart: all three on the pod's page.",
+        "why": "The DaemonSet puts a nurse (node Agent) on every ward (node). Logs, metrics and events share the pod's tags, so a short-lived pod leaves a full chart."
+      },
+      {
+        "title": "One receptionist calls head office",
+        "scenario": "Fifty staff each **phone head office** for the same news, jamming its lines. Better: **one receptionist** calls once and pins it on the noticeboard.",
+        "detail": "1. A 50-node cluster's Kubernetes API server is slowing down.\n2. Fifty staff phoning: every node Agent lists pods, services and events itself.\n3. Hire the receptionist: enable the Cluster Agent, one pod that talks to the API.\n4. The noticeboard: node Agents ask the Cluster Agent instead.\n5. Datadog's load on the API server drops sharply.",
+        "why": "The API server is head office and the Cluster Agent the receptionist, so monitoring stops overloading the cluster it watches."
+      },
+      {
+        "title": "Pizza to your location",
+        "scenario": "A pizza app delivers to your **phone's current location**, not a fixed address. Move around, and the pizza **still finds you**.",
+        "code": "# On the Redis pod: \"deliver to wherever I am now\"\nmetadata:\n  annotations:\n    ad.datadoghq.com/redis.checks: |\n      {\"redisdb\": {\"instances\": [{\"host\": \"%%host%%\", \"port\": \"6379\"}]}}\n\n# The pod restarts on another node with a new IP\n# -> the Agent fills %%host%% with the current IP\n# -> redis.net.clients keeps arriving for every Redis pod",
+        "why": "`%%host%%` is your current location. Autodiscovery reads the annotation and configures the check wherever the pod lands, so moves never break it."
+      }
+    ],
     "context": [
       {
         "term": "DaemonSet",
@@ -192,6 +212,26 @@
       }
     ],
     "watchOut": "With TLS checking off, the Agent can't tell the real kubelet from a fake one — use `tlsVerify: false` on local clusters only.",
+    "examples": [
+      {
+        "title": "Home recipe, restaurant kitchen",
+        "scenario": "You take your **home recipe** to a restaurant kitchen: same steps, but you drop the **microwave shortcut** that only made sense at home.",
+        "code": "# values.yaml for production EKS: the same recipe\ndatadog:\n  apiKeyExistingSecret: datadog-secret\n  site: datadoghq.com\n  clusterName: shop-prod-eks\n  logs: { enabled: true, containerCollectAll: true }\n  apm: { portEnabled: true }\n  # No kubelet tlsVerify: false here - the home-only shortcut\n  # (EKS kubelet certificates verify fine)\nclusterAgent:\n  enabled: true",
+        "why": "The values file is the portable recipe. `tlsVerify: false` is the microwave shortcut for kind; dropping it keeps production secure."
+      },
+      {
+        "title": "Flyers straight to recycling",
+        "scenario": "You keep **all the post**, but set a rule so the **junk flyers** go straight to recycling unread.",
+        "code": "# Keep all the post: collect every container's logs\ndatadog:\n  logs: { enabled: true, containerCollectAll: true }\n  # Junk flyers straight to recycling: chatty system pods\n  containerExcludeLogs: \"kube_namespace:kube-system\"\n\n# helm upgrade datadog-agent -f values.yaml datadog/datadog\n# Gigabytes of unread kube-system logs stop arriving",
+        "why": "`containerCollectAll` keeps all the post; `containerExcludeLogs` is the recycling rule that cuts the noisy namespace and the log bill."
+      },
+      {
+        "title": "Changing the key-safe code",
+        "scenario": "The note on the door says **\"key is in the safe\"**. When the code leaks, you **change the code** — the note stays exactly the same.",
+        "detail": "1. An API key was exposed in a screenshot.\n2. The note: `values.yaml` says `apiKeyExistingSecret: datadog-secret` — it only names the safe.\n3. Change the code: create a new key and update the `datadog-secret` Kubernetes secret.\n4. `kubectl rollout restart daemonset/datadog-agent`.\n5. Revoke the old key once data flows again. No chart redeploy.",
+        "why": "The Kubernetes secret is the key safe and `values.yaml` the note naming it. Rotating the key is a secret update, not a config change."
+      }
+    ],
     "context": [
       {
         "term": "YAML",
@@ -283,6 +323,26 @@
       }
     ],
     "watchOut": "`latest` can quietly change to a new tracer version on any restart — pin an exact version outside the lab.",
+    "examples": [
+      {
+        "title": "Ingredients still at home",
+        "scenario": "You order a dish the restaurant has **never received the ingredients** for. You have them **at home** — you have to deliver them first.",
+        "code": "kubectl get pods\n# order-service-7c9f...   0/1   ErrImagePull\n# The kitchen (kind) has no ingredients (your local image)\n\n# Deliver them:\nkind load docker-image order-service:1.0.0 --name dd-lab\nkubectl rollout restart deployment/order-service\n# order-service-5d2b...   1/1   Running",
+        "why": "The image on your laptop is the ingredients at home. `kind load docker-image` delivers it to the cluster's nodes, with no registry needed."
+      },
+      {
+        "title": "Sticker on the box",
+        "scenario": "You put the **\"Fragile\" sticker** on the delivery note instead of **on the box**. The handlers only ever look at the box.",
+        "code": "# Deployment > spec > template: the box itself (the pod)\nspec:\n  template:\n    metadata:\n      labels:\n        tags.datadoghq.com/service: order-service\n        tags.datadoghq.com/env: lab\n        admission.datadoghq.com/enabled: \"true\"   # the sticker, on the box\n      annotations:\n        admission.datadoghq.com/java-lib.version: \"v1.42.1\"",
+        "why": "The Deployment's own metadata is the delivery note; the pod template is the box. The admission controller only checks pods, so the label goes there."
+      },
+      {
+        "title": "Ordering whatever's new",
+        "scenario": "At a café you always order **\"whatever's new\"**. Fine — until one day it's something you didn't expect. Order the dish **by name** instead.",
+        "detail": "1. A staging service uses `java-lib.version: \"latest\"` — whatever's new.\n2. A node is replaced, so its pods restart.\n3. `latest` now points at a newer tracer release with a changed default.\n4. New tracer warnings appear; nobody changed any code.\n5. Order by name: pin `\"v1.42.1\"` and upgrade on purpose.",
+        "why": "`latest` is ordering whatever's new. Pinning the injected tracer version keeps upgrades deliberate, as the lab's watch-out warns."
+      }
+    ],
     "context": [
       {
         "term": "Labels vs annotations",

@@ -99,6 +99,26 @@
         "why": "Spans nest like a family tree. The handler starts first and contains the query, so the query is its child."
       }
     ],
+    "examples": [
+      {
+        "title": "Forty-two trips for eggs",
+        "scenario": "You need 42 eggs, so you walk to the shop **42 times, one egg per trip**, instead of buying a carton. Each trip is short, but the trips add up to an afternoon.",
+        "code": "# One request (the afternoon) with its spans (the trips)\nGET /orders/history                              1.8 s\n  OrderController.history                        1.79 s\n    postgres.query SELECT orders                 0.02 s  # the list\n    postgres.query SELECT items WHERE order_id=? 0.04 s  # trip 1\n    postgres.query SELECT items WHERE order_id=? 0.04 s  # trip 2\n    ... 40 more identical spans                          # trips 3-42\n\n# Buy the carton: one query for every order's items",
+        "why": "The trace is the whole afternoon; each `SELECT items` span is one trip to the shop. Seeing them as separate child spans makes the 42 repeats obvious."
+      },
+      {
+        "title": "Chores one after another",
+        "scenario": "You do the **laundry, then the dishes, then the hoovering**, waiting for each to finish — though the washing machine and dishwasher could run **at the same time**.",
+        "code": "# The product page waits for each chore in turn\nGET /product/42                900 ms\n  http GET price-service        300 ms  |███      |  # laundry\n  http GET stock-service        280 ms  |   ███   |  # dishes\n  http GET reviews-service      310 ms  |      ███|  # hoovering\n\n# The bars never overlap: one after another\n# Run all three at once -> page takes ~310 ms",
+        "why": "Each child span is one chore, drawn on a timeline. The bars never overlap, so the calls are sequential, and running them in parallel saves about 600 ms."
+      },
+      {
+        "title": "Chatting in the car park",
+        "scenario": "Your errand took **two hours**, but the shop visits took only **10 minutes**. The rest was you, chatting in the car park — time spent in no shop at all.",
+        "detail": "1. The errand: root span `POST /checkout`, 2.0 s.\n2. Shop visit 1: child `postgres.query`, 0.05 s.\n3. Shop visit 2: child `http POST fraud-check`, 0.1 s.\n4. The car park: 1.85 s with no child span under it — the controller's own code.\n5. Next step: a custom span or the profiler, not database tuning.",
+        "why": "The parent span is the whole errand and the children are the shop visits. Time not covered by any child is the car-park chat: the code itself."
+      }
+    ],
     "context": [
       {
         "term": "Trace vs span",
@@ -183,6 +203,26 @@
         ],
         "correct": 1,
         "why": "The tracer adds Datadog and W3C `traceparent` headers. The next service reads them and adds its spans to the same trace."
+      }
+    ],
+    "examples": [
+      {
+        "title": "A dashcam on a classic",
+        "scenario": "You fit a **dashcam** to a classic car. Every journey is recorded, and you **never open the engine**.",
+        "code": "# Clip the dashcam (tracer) on at start-up\njava -javaagent:/opt/dd/dd-java-agent.jar \\\n  -Ddd.service=legacy-billing -Ddd.env=prod \\\n  -jar billing.jar\n\n# The engine (10-year-old code) stays closed:\n# Servlet, JDBC and HttpClient spans appear in APM\n# with zero code changes",
+        "why": "`-javaagent` is the dashcam: it hooks into common libraries at start-up, so you get traces from code you can't or won't edit."
+      },
+      {
+        "title": "The dropped baton",
+        "scenario": "In a relay race, one runner forgets to **pass the baton**. The next runner starts running anyway — but it counts as a **new race** of their own.",
+        "detail": "1. The baton: the `x-datadog-trace-id` and `traceparent` headers the tracer adds to supported HTTP clients.\n2. `order-service` calls `payment-service` through an in-house HTTP library the tracer doesn't know.\n3. No headers are sent: the baton is dropped.\n4. `payment-service` starts a brand-new trace — a new race.\n5. Fix: switch the call to `RestClient`, or inject the headers with the tracer API.",
+        "why": "The trace headers are the baton. When they're passed, both services run one race (one trace); when dropped, the trace breaks in two."
+      },
+      {
+        "title": "Timing the sauce yourself",
+        "scenario": "A recipe just says **\"make the sauce — 20 minutes\"**. To find why dinner is late, you **time that step yourself** — and it's the sauce that takes 40.",
+        "code": "import datadog.trace.api.Trace;\n\npublic class DiscountService {\n  // Time this step yourself: give it its own span\n  @Trace(operationName = \"discount.calculate\")\n  public Money calculate(Cart cart) {\n    return rules.apply(cart);\n  }\n}\n// Before: a 600 ms unexplained gap in the controller\n// After:  a discount.calculate span, 580 ms (the sauce)",
+        "why": "Your discount code is the sauce no library times. `@Trace` gives that method its own named span, so the unexplained gap gets a label."
       }
     ],
     "context": [
@@ -278,6 +318,26 @@
       }
     ],
     "watchOut": "Without `DD_VERSION` you can't compare releases, so when a deploy makes things slower you can't prove which version did it.",
+    "examples": [
+      {
+        "title": "Dating the jam jars",
+        "scenario": "You write the **date on every jar** of home-made jam. When one batch tastes off, you know exactly **which day's batch** to blame.",
+        "code": "# Write the date on every jar (set on every deploy)\nDD_SERVICE=checkout\nDD_ENV=prod\nDD_VERSION=2024.11.14-2\n\n# APM > checkout > Deployments: compare the batches\n# version 2024.11.14-1  p99  410 ms\n# version 2024.11.14-2  p99  1.1 s   <- the batch that's off",
+        "why": "`DD_VERSION` is the date on the jar. With it on every deploy, APM compares versions side by side and points at the exact release."
+      },
+      {
+        "title": "The bus late on average",
+        "scenario": "A bus route is **\"3 minutes late on average\"**. But one bus a day is **an hour late** — and someone is always on it, phoning to complain.",
+        "detail": "1. The search page's p50: 120 ms — most buses on time.\n2. Average: 180 ms — \"3 minutes late on average\".\n3. p99: 4.2 s — the bus that's an hour late.\n4. At 50,000 searches a day, that's 500 people a day on the late bus.\n5. Move the dashboard and alert from average to p99.",
+        "why": "The average blends the late bus into the on-time ones. p99 shows the slow tail that the complaining passengers actually feel."
+      },
+      {
+        "title": "The guard's alarm footage",
+        "scenario": "A security guard doesn't keep film of **every normal visitor**, but always keeps the footage of **anyone who sets off the alarm**. A clicker still counts everyone through the door.",
+        "detail": "1. The busy API: 3,000 requests a second (visitors).\n2. Ingestion controls keep about 10% of ordinary successful traces.\n3. Alarm footage: error and slow traces are kept preferentially.\n4. The door clicker: RED metrics still count 100% of requests, computed before sampling.\n5. Result: hundreds of example traces for every error type, at a fraction of the cost.",
+        "why": "Ordinary visitors are successful traces, mostly dropped. Alarm footage is errors and slow traces, kept. The clicker is RED metrics, which still count everything."
+      }
+    ],
     "context": [
       {
         "term": "Unified service tagging",
@@ -367,6 +427,26 @@
         ],
         "correct": 2,
         "why": "The loop calls `/order` 500 times so there is traffic, and therefore traces, to look at."
+      }
+    ],
+    "examples": [
+      {
+        "title": "A gap in the family tree",
+        "scenario": "Grandma often mentions her **brother**, so you know he exists. But nobody ever wrote down **his own branch** of the family tree.",
+        "detail": "1. The Service Map shows `order-service` but only a generic `localhost:8081` node, no `payment-service`.\n2. Grandma mentions him: `order-service`'s outgoing HTTP span shows the call.\n3. His branch is missing: nothing reports spans as `payment-service`.\n4. `ps aux | grep java` shows payment was started without `-javaagent`.\n5. Restart it with the tracer and `-Ddd.service=payment-service`; the branch appears.",
+        "why": "The outgoing call is Grandma mentioning her brother; payment's own spans are his branch. Every service needs the tracer to get its branch on the map."
+      },
+      {
+        "title": "The cloakroom ticket",
+        "scenario": "At a cloakroom, the **number on your ticket** matches the number on **your coat**. Among hundreds of coats, you find yours in seconds.",
+        "code": "# Started with -Ddd.logs.injection=true:\n# every log line wears the request's ticket number\n2024-11-14 10:02:11 INFO [dd.trace_id=6712834 dd.span_id=99812] Calling bank, attempt 2\n2024-11-14 10:02:11 WARN [dd.trace_id=6712834 dd.span_id=99812] Bank slow, retrying\n\n# Slow trace 6712834 (your ticket) -> Logs tab\n# shows just these two lines (your coat)",
+        "why": "The trace ID is the ticket number stamped on each log line, so the trace view finds exactly the logs from that one request among millions."
+      },
+      {
+        "title": "The returned parcel's note",
+        "scenario": "A parcel comes back with a note: **\"Refused at door — no one home\"**. In one glance you learn **why** it failed and **where** on the route.",
+        "code": "# The note on the returned parcel (the failing span)\nspan: payment.charge       error\n  error.type:    java.lang.IllegalStateException\n  error.message: Card declined by issuer: insufficient_funds  # why\n  error.stack:   at PaymentController.charge(PaymentController.java:48)  # where\n                 at ...\n\n# The sender sees it too: order-service's parent span\n# is marked as an error in the same trace",
+        "why": "The error span is the note: `error.message` says why, `error.stack` says where. The upstream service, the sender, sees the failure in the same trace."
       }
     ],
     "context": [

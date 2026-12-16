@@ -95,6 +95,26 @@
         "why": "Committed means the work is final; backed out means it is undone and the message goes back on the queue."
       }
     ],
+    "examples": [
+      {
+        "title": "The cheque goes back",
+        "scenario": "A cashier takes a cheque **from the in-tray**, finds the bank's system is down, and **puts the cheque back in the tray** instead of the bin. It's processed when the system returns.",
+        "detail": "A payment consumer and a restarting database:\n1. 08:15:02: the consumer gets `PAY-3318` (£900) under syncpoint (takes the cheque). Other consumers can't see it now.\n2. 08:15:03: the ledger insert fails: database unavailable.\n3. The consumer backs out (puts the cheque back): `PAY-3318` is on `PAYMENTS.IN` again, backout count 1.\n4. 08:15:33: the database is back. The consumer gets `PAY-3318` again, inserts it and commits.\n5. Only now is the message gone, and the £900 is booked exactly once.",
+        "why": "Backing out is putting the cheque back in the tray: the message returns to the queue, so a failure part-way through never loses the payment."
+      },
+      {
+        "title": "A ticket the barrier rejects",
+        "scenario": "A ticket barrier **rejects the same damaged ticket** again and again. After **three tries**, staff take it and **wave you to the side**, so the line behind keeps moving.",
+        "code": "THREE_TRIES = 3   # like the queue's BOTHRESH(3)\nline = [{\"id\": \"m1\", \"damaged\": True, \"backouts\": 0},\n        {\"id\": \"m2\", \"damaged\": False, \"backouts\": 0}]\nside_desk, through = [], []  # side desk = backout queue\n\nwhile line:\n    ticket = line[0]  # a backed-out message stays at the front\n    if ticket[\"backouts\"] >= THREE_TRIES:\n        side_desk.append(line.pop(0)[\"id\"])  # staff take it aside\n    elif ticket[\"damaged\"]:\n        ticket[\"backouts\"] += 1  # rejected: back out, count + 1\n    else:\n        through.append(line.pop(0)[\"id\"])    # commit\nprint(through, side_desk)  # ['m2'] ['m1']",
+        "why": "The backout count is the barrier counting tries: after three, the malformed message m1 is moved aside so m2 and the rest keep flowing."
+      },
+      {
+        "title": "A frozen self-checkout",
+        "scenario": "You scan items at a self-checkout and **it freezes before payment**. **Nothing leaves the shop**, not even the first two items you scanned.",
+        "detail": "An order app puts three messages in one unit of work (the basket):\n1. Put `ORDER 8812` to `ORDERS.IN` (syncpoint).\n2. Put `RESERVE 8812` to `STOCK.IN` (syncpoint).\n3. The app crashes before putting `CHARGE 8812` (the machine freezes).\n4. The queue manager sees the connection end with the unit of work open and backs it out.\n\n`ORDERS.IN` and `STOCK.IN` show no new messages. The warehouse never reserves stock for an uncharged order, and the customer retries a clean order.",
+        "why": "The unit of work is the basket: puts under syncpoint only become visible on commit, so consumers never see half an order."
+      }
+    ],
     "context": [
       {
         "term": "Transaction (commit / back out)",
@@ -182,6 +202,26 @@
       }
     ],
     "watchOut": "Checking a broken link with `DISPLAY CHANNEL`: a stopped channel's setup looks perfectly normal. Use `DISPLAY CHSTATUS`.",
+    "examples": [
+      {
+        "title": "A pilot's pre-flight checklist",
+        "scenario": "A pilot runs the **same checks in the same order** every morning, from a **written checklist**, so nothing is forgotten and **every flight has a record**.",
+        "code": "# The written checklist: the same MQSC checks every morning\n$ cat daily-check.mqsc\nDISPLAY QMGR DEADQ\nDISPLAY QLOCAL(PAY*) CURDEPTH MAXDEPTH\nDISPLAY QLOCAL(SYSTEM.DEAD.LETTER.QUEUE) CURDEPTH\nDISPLAY CHSTATUS(*) STATUS\nDISPLAY LSSTATUS(*) STATUS PORT\n# Run it against QM1 and keep the record\n$ runmqsc QM1 < daily-check.mqsc > report-2026-12-16.txt",
+        "why": "`daily-check.mqsc` is the checklist: `runmqsc` reads commands from a file, so the routine check is one repeatable command with a saved report."
+      },
+      {
+        "title": "Road map or traffic report",
+        "scenario": "The **road map** says the bridge exists, but only the **traffic report** tells you it's **closed today**.",
+        "code": "$ runmqsc QM1\n* The road map: how the channel is defined\nDISPLAY CHANNEL(PAY.TO.SETTLE) CHLTYPE CONNAME XMITQ\nAMQ8414I: Display Channel details.\n   CHANNEL(PAY.TO.SETTLE)                  CHLTYPE(SDR)\n   CONNAME(settle-mq(1414))                XMITQ(QM_SETTLE.XMITQ)\n* The traffic report: what the channel is doing now\nDISPLAY CHSTATUS(PAY.TO.SETTLE) STATUS\nAMQ8417I: Display Channel Status details.\n   CHANNEL(PAY.TO.SETTLE)                  CHLTYPE(SDR)\n   CONNAME(settle-mq(1414))                CURRENT\n   RQMNAME(QM_SETTLE)                      STATUS(STOPPED)",
+        "why": "`DISPLAY CHANNEL` is the map, so the channel \"looked fine\"; `DISPLAY CHSTATUS` is the traffic report, and `STATUS(STOPPED)` explains why messages stopped at 06:00."
+      },
+      {
+        "title": "Who's using the printer?",
+        "scenario": "The office printer is **printing jobs nobody sent**. The print queue's status shows **which computer is connected**, so you can walk over to it.",
+        "code": "$ runmqsc QM1\n* ORDERS.IN is being read, but the new order service isn't running.\n* Who is connected to this queue right now?\nDISPLAY QSTATUS(ORDERS.IN) TYPE(HANDLE) APPLTAG PID INPUT\nAMQ8450I: Display queue status details.\n   QUEUE(ORDERS.IN)                        TYPE(HANDLE)\n   APPLTAG(old-order-worker)               INPUT(SHARED)\n   PID(48213)\n* There's the computer: an old worker, process 48213",
+        "why": "`DISPLAY QSTATUS` with `TYPE(HANDLE)` is the printer's status screen: it names the live connection, `old-order-worker`, that is really taking the orders."
+      }
+    ],
     "context": [
       {
         "term": "`runmqsc`",
@@ -268,6 +308,26 @@
         "why": "`ALTER QLOCAL` changes an existing queue. Running `DEFINE` again on it fails."
       }
     ],
+    "examples": [
+      {
+        "title": "Ordering a shop safe",
+        "scenario": "When ordering a safe, you **choose the size, fire-proofing and a spare drawer** on purpose, instead of accepting **whatever box** the supplier sends by default.",
+        "code": "$ runmqsc QM1\n* Choose every feature on purpose for the payments queue\nDEFINE QLOCAL(PAYMENTS.IN) +\n       DESCR('Inbound payment instructions') +\n       DEFPSIST(YES) MAXDEPTH(50000) +\n       BOTHRESH(3) BOQNAME(PAYMENTS.BACKOUT)\nAMQ8006I: IBM MQ queue created.\n* DEFPSIST(YES) = fire-proofing (survives a restart)\n* MAXDEPTH(50000) = the size (peaks reach 30,000)\n* BOQNAME = the spare drawer for failing messages",
+        "why": "The default box would be non-persistent and hold 5,000 messages; choosing `DEFPSIST`, `MAXDEPTH` and a backout queue deliberately fits a payments queue."
+      },
+      {
+        "title": "Adding a car park floor",
+        "scenario": "A car park is full. Building **a second car park with the same name** fails; **adding a floor** to the existing one keeps every parked car where it is.",
+        "code": "$ runmqsc QM1\n* ORDER.QUEUE is full (2053). Build a second one with the same name?\nDEFINE QLOCAL(ORDER.QUEUE) MAXDEPTH(20000)\nAMQ8150E: IBM MQ object already exists.\n* No: add a floor to the existing one\nALTER QLOCAL(ORDER.QUEUE) MAXDEPTH(20000)\nAMQ8008I: IBM MQ queue changed.\nDISPLAY QLOCAL(ORDER.QUEUE) CURDEPTH MAXDEPTH\nAMQ8409I: Display Queue details.\n   QUEUE(ORDER.QUEUE)                      TYPE(QLOCAL)\n   CURDEPTH(5000)                          MAXDEPTH(20000)",
+        "why": "`ALTER` adds the floor: only `MAXDEPTH` changes, and the 5,000 orders already parked on the queue stay put."
+      },
+      {
+        "title": "One recipe card, every kitchen",
+        "scenario": "You follow **one recipe card in every kitchen**, so the dish comes out the same. But any ingredient you **cross off the card** won't be in the next batch.",
+        "detail": "`queues.mqsc` (the recipe card) runs on every deployment to dev, test and production. It holds lines like:\n`DEFINE QLOCAL(ORDER.QUEUE) MAXDEPTH(20000) DEFPSIST(YES) REPLACE`\n\n1. First run in test: the queue doesn't exist, so it is created.\n2. Next run: without `REPLACE` it would fail with \"object already exists\"; with it, the definition is overwritten and queued messages are kept.\n3. Someone removes `DEFPSIST(YES)` from the file (crosses it off). The next run quietly resets the queue to `DEFPSIST(NO)`.",
+        "why": "`REPLACE` makes the card safe to follow again and again, but any attribute crossed off goes back to its default, so list every setting you care about."
+      }
+    ],
     "context": [
       {
         "term": "Queue attributes",
@@ -346,6 +406,26 @@
         ],
         "correct": 1,
         "why": "`amqsget` waits roughly 15 seconds for more messages, then ends on its own."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Three test letters",
+        "scenario": "Before the real post starts, you drop **three test letters** in a postbox and check they **come out the other end in the same order**.",
+        "code": "# Drop three test letters in (one typed line = one message)\n$ amqsput ORDER.QUEUE QM1\nSample AMQSPUT0 start\ntarget queue is ORDER.QUEUE\norder 1 - mug\norder 2 - lamp\norder 3 - desk\n\nSample AMQSPUT0 end\n# Collect them at the other end\n$ amqsget ORDER.QUEUE QM1\nSample AMQSGET0 start\nmessage <order 1 - mug>\nmessage <order 2 - lamp>\nmessage <order 3 - desk>\nno more messages",
+        "why": "Each typed line is a test letter: `amqsput` makes three messages and `amqsget` collects them in arrival order, checking the whole path before the demo."
+      },
+      {
+        "title": "Through the returns cage window",
+        "scenario": "You read a returned parcel's label **through the window of the returns cage**, **without taking the parcel out** and losing track of it.",
+        "code": "# Read through the window: browse, don't get\n$ amqsbcg SYSTEM.DEAD.LETTER.QUEUE QM1\nAMQSBCG0 - starts here\n**********************\n MQOPEN - 'SYSTEM.DEAD.LETTER.QUEUE'\n MQGET of message number 1, CompCode:0 Reason:0\n****Message descriptor****\n  StrucId  : 'MD  '  Version : 2\n  Report   : 0  MsgType : 8\n  ...\n  Format : 'MQDEAD  '\n  ...\n No more messages\n# The message is still in the cage for the developers",
+        "why": "`amqsbcg` is the window: it shows the dead-letter header (`Format : 'MQDEAD  '`) and contents while leaving the message on the queue, unlike `amqsget`."
+      },
+      {
+        "title": "Ringing the switchboard yourself",
+        "scenario": "Before giving customers the number, you **ring the company switchboard from your own phone**. If you **get through**, the line, the switchboard and the extension all work.",
+        "code": "# Your own phone: a client connection over the network\n$ export MQSERVER='DEV.APP.SVRCONN/TCP/mq-dev.example.com(1414)'\n# Ring through: the client version of the put sample\n$ amqsputc ORDER.QUEUE QM1\nSample AMQSPUT0 start\ntarget queue is ORDER.QUEUE\nhello from my laptop\n\nSample AMQSPUT0 end\n# Got through: listener, channel and permissions all work",
+        "why": "`amqsputc` rings in the same way the new app will: success proves the listener (switchboard), the `SVRCONN` channel (line) and permissions (extension) together."
       }
     ],
     "context": [
@@ -427,6 +507,26 @@
         ],
         "correct": 1,
         "why": "The queue manager's error log records why a connection was refused."
+      }
+    ],
+    "examples": [
+      {
+        "title": "The in-tray to the ceiling",
+        "scenario": "An **in-tray is piled to the ceiling** because the person who empties it is **off sick**. A bigger tray helps for a while, but **someone has to start reading**.",
+        "code": "$ runmqsc QM1\n* Every put to ORDER.QUEUE fails with 2053 (queue full)\nDISPLAY QLOCAL(ORDER.QUEUE) CURDEPTH MAXDEPTH IPPROCS\nAMQ8409I: Display Queue details.\n   QUEUE(ORDER.QUEUE)                      TYPE(QLOCAL)\n   CURDEPTH(5000)                          IPPROCS(0)\n   MAXDEPTH(5000)\n* The tray is full (5000 of 5000) and nobody is reading (IPPROCS 0)",
+        "why": "`CURDEPTH(5000)` at `MAXDEPTH(5000)` is the full tray and `IPPROCS(0)` the absent reader, so restart the consumer rather than only raising the limit."
+      },
+      {
+        "title": "Is the shop open?",
+        "scenario": "Every customer says the shop's phone **rings out**. Before checking each phone line, you check the obvious thing: **is the shop open?**",
+        "code": "# Every app gets 2059 after Sunday's patch. Is the shop open?\n$ dspmq\nQMNAME(QM1)                                               STATUS(Ended unexpectedly)\n# No. Open it:\n$ strmqm QM1\nIBM MQ queue manager 'QM1' starting.\n...\nIBM MQ queue manager 'QM1' started using V9.4.0.0.\n$ dspmq\nQMNAME(QM1)                                               STATUS(Running)",
+        "why": "2059 means the shop (queue manager) is closed: `dspmq` shows `Ended unexpectedly` before anyone digs into applications or networks."
+      },
+      {
+        "title": "Badge opens the building only",
+        "scenario": "A new employee's **badge opens the building but not the stock room**. You add **stock-room access to their team's badge**, not unlock the door for everyone.",
+        "code": "# refundsvc (group refunds) connects, but puts get 2035\n$ dspmqaut -m QM1 -n REFUNDS.IN -t queue -g refunds\nEntity refunds has the following authorizations for object REFUNDS.IN:\n# Nothing listed: no stock-room access. Add it for this team only:\n$ setmqaut -m QM1 -n REFUNDS.IN -t queue -g refunds +put +inq\nThe setmqaut command completed successfully.\n$ dspmqaut -m QM1 -n REFUNDS.IN -t queue -g refunds\nEntity refunds has the following authorizations for object REFUNDS.IN:\n\tinq\n\tput",
+        "why": "Connecting is the building door and putting to `REFUNDS.IN` the stock room: `setmqaut` grants the `refunds` group just `put` and `inq`, fixing 2035 without opening the queue to all."
       }
     ],
     "context": [
@@ -521,6 +621,26 @@
       }
     ],
     "watchOut": "Use a licensed or approved training installation — never practise on a production queue manager, where mistakes stop real work.",
+    "examples": [
+      {
+        "title": "A driving simulator",
+        "scenario": "A **driving simulator** feels like a real car, but **a wrong turn hurts nobody** and you can **reset it** whenever you like.",
+        "code": "# Start the simulator: IBM's developer image, on your own laptop\n$ docker run --name mqlab --detach \\\n    --env LICENSE=accept --env MQ_QMGR_NAME=QM1 \\\n    --env MQ_APP_PASSWORD=passw0rd --env MQ_ADMIN_PASSWORD=passw0rd \\\n    --publish 1414:1414 --publish 9443:9443 \\\n    icr.io/ibm-messaging/mq:latest\n# A real, running queue manager to practise on\n$ docker exec -it mqlab dspmq\nQMNAME(QM1)                                               STATUS(Running)\n# Reset any time: docker rm -f mqlab",
+        "why": "The container is the simulator: a genuine running `QM1` for the exercises, where a mistake breaks nothing shared and can be reset in seconds."
+      },
+      {
+        "title": "Weighing the postbag",
+        "scenario": "You **weigh a postbag** before and after: empty, **heavier with two letters**, then **empty again** once they're delivered. The scale proves what happened.",
+        "detail": "Your trainer wants proof the test messages really went through `ORDER.QUEUE`:\n1. `DISPLAY QLOCAL(ORDER.QUEUE) CURDEPTH` before anything: `CURDEPTH(0)` (empty bag).\n2. `amqsput` with `Order 1001` and `Order 1002`, then an empty line.\n3. Depth again: `CURDEPTH(2)`. Both arrived (heavier).\n4. `amqsget` prints both and, after about 15 seconds, `no more messages`.\n5. Depth again: `CURDEPTH(0)`. Both left (empty again).\n\n0 → 2 → 0 is the whole lab in three numbers.",
+        "why": "`CURDEPTH` is the scale: 0, 2, 0 proves the messages really arrived and really left, which \"no error\" alone doesn't."
+      },
+      {
+        "title": "Checking the patient's name",
+        "scenario": "Before operating, a surgeon **confirms the patient's name and the correct side**. A few seconds of checking prevents a mistake on **the wrong person**.",
+        "detail": "Two terminals are open: a lab server and production. Before creating or deleting test queues:\n1. `hostname`: does it say `mq-lab-01`, not `mq-prod-01`?\n2. `dspmq`: is the queue manager `QM1` (lab), not `QMPROD1`?\n3. In `runmqsc`, read the first line: it names the queue manager it connected to.\n\nOne engineer skipped this and ran `CLEAR QLOCAL(ORDER.QUEUE)` in the wrong window, deleting 1,200 real orders the shop had to re-send. On the lab queue manager it would have cost nothing.",
+        "why": "`hostname` and `dspmq` are the name check: confirming you're on the lab queue manager keeps practice mistakes away from production."
+      }
+    ],
     "context": [
       {
         "term": "Lab environment vs production",
@@ -599,6 +719,26 @@
         ],
         "correct": 2,
         "why": "The depth was 1 after the put and returns to 0 after `amqsget` removes the message."
+      }
+    ],
+    "examples": [
+      {
+        "title": "A cooking robot's recipe",
+        "scenario": "A **cooking robot follows the recipe card** instead of a chef reading it aloud step by step: **same steps, none forgotten**, ready for the next class.",
+        "code": "# The recipe card: the MQSC block, run without typing\n$ runmqsc QM1 <<'EOF'\nDEFINE QLOCAL(ORDER.QUEUE) REPLACE\nDISPLAY QLOCAL(ORDER.QUEUE) CURDEPTH\nEOF\n# runmqsc ended by itself, so the samples run as normal commands\n$ printf 'Order 1001 created successfully\\n\\n' | amqsput ORDER.QUEUE QM1\n$ amqsget ORDER.QUEUE QM1\nSample AMQSGET0 start\nmessage <Order 1001 created successfully>\nno more messages\nSample AMQSGET0 end",
+        "why": "The here-document is the recipe card: `runmqsc` runs the MQSC steps and ends on its own (no `END` needed), then the sample programs run in the shell."
+      },
+      {
+        "title": "A calculator can't send email",
+        "scenario": "You ask a **calculator** to send an email. It **only understands sums**. Close the calculator first, then open the email app.",
+        "detail": "A learner types `amqsput` at the `runmqsc` prompt:\n1. `runmqsc QM1` starts (the calculator is open): every line is read as an MQSC command.\n2. `DEFINE QLOCAL(ORDER.QUEUE)` works: it's MQSC (a sum).\n3. `amqsput ORDER.QUEUE QM1` is a separate program, so `runmqsc` reports a syntax error and nothing is put.\n4. Type `END` (close the calculator). `runmqsc` reports how many commands it read and returns to the shell.\n5. Now `amqsput ORDER.QUEUE QM1` starts the sample as expected.",
+        "why": "`runmqsc` is the calculator: it only understands MQSC, so `END` must come before the sample programs, which are shell commands."
+      },
+      {
+        "title": "Posting an empty envelope",
+        "scenario": "You **seal the envelope before putting the letter in**, then post it. Checking **whether the postbox has anything in it** tells you which step went wrong.",
+        "detail": "A learner's `amqsget` says `no more messages` straight away:\n1. `DISPLAY QLOCAL(ORDER.QUEUE) CURDEPTH` shows `CURDEPTH(0)`: the postbox is empty.\n2. Scrolling up: they pressed Enter on an empty line before typing the message (sealed it early), so `amqsput` ended at once and sent nothing.\n3. They run `amqsput` again, type `Order 1001 created successfully`, then an empty line.\n4. `CURDEPTH(1)`. Now `amqsget` prints the message, and depth returns to 0.",
+        "why": "The empty line is sealing the envelope: it ends `amqsput`. Checking `CURDEPTH` between put and get shows which half of the lab failed."
       }
     ],
     "context": [

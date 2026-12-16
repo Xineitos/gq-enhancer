@@ -95,6 +95,26 @@
         "why": "Use the integration for services that cannot run the Agent, and the Agent on your own VMs for richer data."
       }
     ],
+    "examples": [
+      {
+        "title": "The landlord's meter readings",
+        "scenario": "In a rented flat you **can't rewire anything**, but the landlord's **meter readings** still show your usage — right next to the readings from your **own smart plugs**.",
+        "code": "# The landlord's meter (AWS integration, no install):\navg:aws.rds.cpuutilization{dbinstanceidentifier:orders-db}\navg:aws.rds.database_connections{dbinstanceidentifier:orders-db}\n\n# Your own smart plugs (the Agent on your app VMs):\navg:system.cpu.user{service:orders}\n\n# Both on one dashboard, side by side",
+        "why": "RDS is the flat you can't rewire, so its metrics come agentless from CloudWatch. Your own VMs are the smart plugs, where the Agent runs."
+      },
+      {
+        "title": "The hidden hot hour",
+        "scenario": "A **daily average** of 20°C hides the hour it hit 35°C. An **hourly reading** catches the heatwave the average smoothed away.",
+        "detail": "1. Users report 30-second freezes on a web VM.\n2. The daily average: CloudWatch `aws.ec2.cpuutilization`, one point every 5 minutes, peaks at 45%.\n3. The hourly reading: the Agent's `system.cpu.user`, every 15 seconds, shows 100% for 40 seconds every 10 minutes.\n4. The Agent's process list names the cause: a cron backup job.",
+        "why": "The 5-minute CloudWatch point is the daily average; the Agent's 15-second data is the hourly reading that catches the short spike, plus which process caused it."
+      },
+      {
+        "title": "The taxi receipt",
+        "scenario": "You can't open a taxi's **engine**, but the **receipt** still shows every trip's length — and which trips **didn't finish**.",
+        "code": "# The receipt: Lambda metrics via the integration\nsum:aws.lambda.errors{functionname:resize-image}.as_count()   # trips that didn't finish\navg:aws.lambda.duration.maximum{functionname:resize-image}  # longest trip\n\n# Longest trip: 29,800 ms vs a 30 s timeout\n# -> right at the limit, so some runs time out",
+        "why": "The Lambda is the taxi engine you can't touch. Its errors and durations still arrive through the integration, like the receipt."
+      }
+    ],
     "context": [
       {
         "term": "EC2 instance (VM)",
@@ -180,6 +200,26 @@
         ],
         "correct": 1,
         "why": "The template's role lets Datadog assume access without any keys changing hands, so nothing long-lived can leak."
+      }
+    ],
+    "examples": [
+      {
+        "title": "The dog-walker's key safe",
+        "scenario": "Your dog-walker uses a **key safe** with a **code you set**. They never hold a key of their own, and you can change the code any time.",
+        "code": "# The key safe: a role in YOUR account\nDatadogIntegrationRole:\n  Type: AWS::IAM::Role\n  Properties:\n    AssumeRolePolicyDocument:\n      Statement:\n        - Effect: Allow\n          Principal:\n            AWS: arn:aws:iam::464622532012:root   # the dog-walker (Datadog)\n          Action: sts:AssumeRole                  # may open the safe\n          Condition:\n            StringEquals:\n              sts:ExternalId: <external-id-from-datadog>  # the code you set",
+        "why": "The role is the key safe and Datadog's account is the dog-walker. The external ID is the code, so Datadog holds no access keys that could leak."
+      },
+      {
+        "title": "Off the access list",
+        "scenario": "When a cleaner leaves, reception takes their name **off the access list**. One change, and their badge **stops working everywhere**.",
+        "detail": "1. A sandbox account must stop sending data to Datadog today.\n2. Remove the account in Datadog's AWS integration page.\n3. In CloudFormation, delete the Datadog stack — reception crosses the name off.\n4. The IAM role goes with it, so Datadog can no longer assume anything.\n5. No keys to hunt down in config files or password managers.",
+        "why": "The role is the name on the access list. Deleting the stack removes it, so Datadog's access stops at once, everywhere."
+      },
+      {
+        "title": "Head office key policy",
+        "scenario": "A hotel chain sends **the same key policy** to every branch from **head office**, instead of each manager inventing their own.",
+        "detail": "1. Your company has 40 AWS accounts, one per team.\n2. Head office: the management account deploys Datadog's CloudFormation template as a StackSet.\n3. Every branch (member account) gets the same read-only role.\n4. Each account appears in Datadog's AWS integration list.\n5. New accounts get the role automatically when they join the organisation.",
+        "why": "The template is head office's key policy. Stamped out as a StackSet, every account gets the same role, with no per-account secrets to store."
       }
     ],
     "context": [
@@ -269,6 +309,26 @@
         "why": "Default polling runs about every 10 minutes, so a few minutes' delay is normal."
       }
     ],
+    "examples": [
+      {
+        "title": "The daily newspaper",
+        "scenario": "A newspaper is **printed once a day**. News can happen at 10:00, but you only read it when the **next edition** comes out.",
+        "detail": "1. 10:00 — the news: ELB 5xx errors start.\n2. 10:01 — CloudWatch records the 1-minute datapoint.\n3. ~10:10 — the next edition: Datadog's poll picks it up.\n4. 10:14 — the monitor's window confirms and alerts.\n5. With Metric Streams (news pushed to you), the data would arrive around 10:03.",
+        "why": "Polling is the daily edition: data waits up to 10 minutes to be collected. Metric Streams push it instead, so the alert comes far sooner."
+      },
+      {
+        "title": "Express only when urgent",
+        "scenario": "You pay for **express delivery** only on urgent parcels and send everything else **second class**. Same destination, different price.",
+        "detail": "1. The payments team needs fast alerts on its load balancer.\n2. Express: enable Metric Streams only in the production payments account.\n3. Only urgent parcels: include just `AWS/ApplicationELB` and `AWS/RDS`.\n4. Second class: leave every other account on polling.\n5. Fast data where minutes matter; cheap polling everywhere else.",
+        "why": "Metric Streams are express delivery — 2–3 minutes but extra AWS cost — so you buy them only where speed pays off; polling is second class."
+      },
+      {
+        "title": "Post after moving house",
+        "scenario": "After you **move house**, the first letters take a few days to start arriving. That's **normal**, not lost mail.",
+        "detail": "1. 0 min — you've moved: the CloudFormation stack completes.\n2. 5 min — no `aws.ec2.*` metrics yet; tempting to think it's broken.\n3. 12 min — the first poll lands and the graphs fill in.\n4. Polling every ~10 minutes means a short, normal gap.",
+        "why": "The empty dashboard is the quiet letterbox after moving. Knowing the polling cycle stops you tearing down a working integration in the first ten minutes."
+      }
+    ],
     "context": [
       {
         "term": "Polling vs pushing",
@@ -351,6 +411,26 @@
       }
     ],
     "watchOut": "Leaving every AWS namespace on \"just in case\" is how bills jump. Each one adds metrics and hosts you pay for, so enable only what you watch.",
+    "examples": [
+      {
+        "title": "Cancelling unwatched channels",
+        "scenario": "You **cancel the TV channels you never watch**. Your favourite shows stay, and the bill shrinks.",
+        "detail": "1. A new AWS integration has 90+ services (channels) ticked.\n2. Your app watches only EC2, RDS, ApplicationELB and Lambda.\n3. Untick everything else in the Metric Collection tab.\n4. DynamoDB, SQS, Kinesis and other unwatched metrics stop arriving.\n5. Fewer metrics stored, a cleaner metric list, no surprise line items.",
+        "why": "Each AWS namespace is a channel you pay for. Turning off the ones you never look at cuts cost while everything you watch stays."
+      },
+      {
+        "title": "Member cards for regulars",
+        "scenario": "A gym **charges per member card**. Hand cards to every temporary visitor and the bill swells, so **only regulars** get cards.",
+        "detail": "1. A batch Auto Scaling group grows from 10 to 200 instances every night.\n2. Every EC2 instance the integration finds is a billable host, Agent or not — a card each.\n3. The batch visitors add 190 hosts at peak.\n4. Add a host tag filter: `datadog:monitored`.\n5. Only tagged regulars (web and API fleet) are collected; the batch fleet drops out.",
+        "why": "Each discovered instance is a member card on the bill. The tag filter gives cards only to the regulars you actually want to watch."
+      },
+      {
+        "title": "Insuring only the family car",
+        "scenario": "You **insure the family car**, not every rental you **test-drive** on holiday.",
+        "code": "# AWS integration > EC2 > limit metric collection to:\n# insure the family car (prod), not the test drives (dev)\nenv:prod,!env:dev\n\n# Host Map:\n# env:prod -> 42 hosts collected (insured)\n# env:dev  -> 0 hosts (never billed)",
+        "why": "Production VMs are the family car; dev VMs spun up all day are the test drives. The tag filter keeps the short-lived ones off the bill."
+      }
+    ],
     "context": [
       {
         "term": "Namespace",
@@ -434,6 +514,26 @@
         ],
         "correct": 2,
         "why": "Metrics tell you errors went up. The actual error messages are in the CloudWatch logs, so you need to ship those too."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Forwarding a relative's post",
+        "scenario": "You ask the post office to **forward a relative's letters** to your address, so you can read them **with the rest of your mail**.",
+        "code": "# File the forwarding request for one address (log group)\naws logs put-subscription-filter \\\n  --log-group-name /aws/lambda/resize-image \\\n  --filter-name datadog --filter-pattern \"\" \\\n  --destination-arn arn:aws:lambda:eu-west-1:123456789012:function:datadog-forwarder\n\n# Read it with your other mail, in Log Explorer:\n# source:lambda functionname:resize-image status:error",
+        "why": "The log group is the relative's address and the Forwarder is the post office. Once subscribed, the Lambda's errors sit next to your app's logs."
+      },
+      {
+        "title": "Copies of the boiler log",
+        "scenario": "You can't write in the **landlord's maintenance log**, but you can ask for **copies** — and spot the boiler fault yourself.",
+        "detail": "1. Pages slow down; you suspect the Postgres database on RDS.\n2. Ask for copies: turn on log export, so logs go to `/aws/rds/instance/orders-db/postgresql`.\n3. Add that log group as a trigger on the Datadog Forwarder.\n4. In Datadog, search `source:rds` for `duration:` lines.\n5. The boiler fault: a 4-second `SELECT` on `order_items` with no index.",
+        "why": "RDS is the landlord's building you can't log into. Exporting its logs and forwarding them gives you copies to search with everything else."
+      },
+      {
+        "title": "Courier or removal lorry",
+        "scenario": "Small parcels go by **courier**; a whole house move goes by **removal lorry**. Same destination, a different vehicle for the volume.",
+        "detail": "1. Security wants VPC flow logs: millions of lines an hour across several accounts.\n2. The courier (Forwarder Lambda) works, but you'd be tuning its concurrency and timeouts.\n3. The lorry: send the log groups to a Kinesis Data Firehose delivery stream with Datadog as destination.\n4. Firehose batches and retries on its own.",
+        "why": "The Forwarder is the courier for ordinary log groups; Firehose is the removal lorry for big, steady streams. Both deliver to Datadog."
       }
     ],
     "context": [
@@ -520,6 +620,26 @@
         ],
         "correct": 3,
         "why": "You disable everything you don't use and keep EC2, Lambda and, later, RDS. Fewer namespaces means fewer billed metrics."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Testing the door rule",
+        "scenario": "To test a new door rule, you send someone **without a badge**. If the doorman **stops them**, the rule works.",
+        "detail": "1. The rule: the `env:lab` tag filter.\n2. The badgeless visitor: launch a second tiny EC2 instance with no `env` tag.\n3. Wait 15 minutes.\n4. Host Map shows only your lab VM; the untagged one is stopped at the door.\n5. Terminate the extra instance.",
+        "why": "The untagged instance is the visitor without a badge. Seeing it never reach the Host Map proves the filter that controls your host bill works."
+      },
+      {
+        "title": "No forwarding request filed",
+        "scenario": "After a move, some **post goes missing**. The letters exist — but the **forwarding request** was never filed for that address.",
+        "detail": "1. You ran the Lambda 5 times; `source:lambda` finds nothing.\n2. The letters exist: the logs are in CloudWatch.\n3. Open the Forwarder in AWS: no trigger for `/aws/lambda/hello-dd` — no forwarding request.\n4. Add the log group as a trigger and invoke again.\n5. New lines appear within a minute; the earlier runs don't (only new lines ship).",
+        "why": "The log group is the old address and the Forwarder trigger is the forwarding request. Walking the chain shows exactly which link was missing."
+      },
+      {
+        "title": "Two bathroom scales",
+        "scenario": "You weigh yourself on **two different scales**. If both say roughly the same, you trust them both.",
+        "code": "# Scale 1: CloudWatch, via the AWS integration\navg:aws.ec2.cpuutilization{env:lab} by {host}\n# i-0a12b34c56d78e9f0   3.4%\n\n# Scale 2: the Agent on the VM\navg:system.cpu.user{env:lab} by {host}\n# i-0a12b34c56d78e9f0   3.1%\n\n# Roughly the same -> both sources work",
+        "why": "CloudWatch and the Agent are the two scales. Close readings for the same instance ID confirm the integration works and matches the host."
       }
     ],
     "context": [

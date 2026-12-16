@@ -95,6 +95,26 @@
         "why": "You set the goal and the Controller increases or decreases the load to reach it."
       }
     ],
+    "examples": [
+      {
+        "title": "A restaurant rehearsal night",
+        "scenario": "Before opening, a restaurant runs a rehearsal night. The manager **decides the mix in advance**: of 50 guests, **35 order only drinks**, 10 order a main and 5 order the full menu — just like a real Saturday.",
+        "detail": "Manual scenario for Black Friday, 50 Vusers:\n1. Browse script: 70% → 35 Vusers (the drinks-only guests)\n2. Search script: 20% → 10 Vusers (the guests ordering a main)\n3. Checkout script: 10% → 5 Vusers (the full-menu guests)\n4. Schedule: ramp up over 10 min, hold 60 min, ramp down.\nYou chose every number; the Controller just runs the night as planned.",
+        "why": "The guest list is the manual scenario: you fix how many Vusers run each script and when, the way the manager fixed the mix of orders."
+      },
+      {
+        "title": "Setting the thermostat",
+        "scenario": "You set the thermostat to **21 °C** and walk away. The boiler decides **how hard to work** to get the room there. You set the goal, not the effort.",
+        "detail": "Goal-oriented scenario:\n1. Goal: 50 transactions per second (the 21 °C)\n2. The Controller starts with 20 Vusers → 8 TPS, too cold\n3. It keeps adding Vusers (the boiler working harder): 100 → 31 TPS, 160 → 46 TPS\n4. At 180 Vusers the system reaches 50 TPS → the Controller holds the load there\nAnswer: you need about 180 Vusers for 50 TPS. If the goal can't be reached, the run says so.",
+        "why": "50 TPS is the temperature you set; the Vuser count is the boiler's effort, which the Controller works out for you."
+      },
+      {
+        "title": "Filling a lift",
+        "scenario": "Passengers step into a lift **one at a time** until it moves at the **slowest speed you'll accept**. The **number aboard** at that moment is your answer.",
+        "detail": "Goal-oriented scenario, goal = Search response time of 3 s:\n1. 100 Vusers → Search takes 1.2 s (the lift still moves briskly)\n2. 200 Vusers → 2.1 s\n3. 280 Vusers → 3.0 s → goal reached, the Controller stops adding users\nResult: Search stays within 3 s up to about 280 concurrent users.",
+        "why": "The 3-second limit is the slowest speed you accept; the Controller adds Vusers like passengers and reports how many fit before that limit."
+      }
+    ],
     "context": [
       {
         "term": "Manual vs goal-oriented scenario",
@@ -177,6 +197,26 @@
       }
     ],
     "watchOut": "Measure during the steady state, not the ramp-up — results while users are still arriving are misleading.",
+    "examples": [
+      {
+        "title": "Doors opening on sale day",
+        "scenario": "On sale day the shop **doors open at 9:00**. The crowd doesn't trickle in — it **surges through all at once**, and that surge is what the doors must survive.",
+        "detail": "Spike test for a concert ticket release at 09:00:\n1. 08:55 — 50 Vusers browsing (the quiet street)\n2. 09:00 — jump to 2,000 Vusers within 10 s (the doors open)\n3. Hold 15 min, then drop back to 50 Vusers\n4. Watch errors and response times in the first minute, and check the system recovers once the crowd thins.",
+        "why": "The sudden jump from 50 to 2,000 Vusers is the crowd surging through the doors — a spike test, not a gentle ramp-up."
+      },
+      {
+        "title": "A bath with a slow leak",
+        "scenario": "A bath has a **slow leak**. Fill it for five minutes and the floor looks dry. **Leave it all night** and the floor is wet in the morning.",
+        "detail": "Soak test, banking API:\n1. Ramp up to 300 Vusers (normal load) over 10 min\n2. Hold for 8 hours (all night)\n3. Server memory: 2.1 GB at hour 1 → 3.4 GB at hour 4 → 5.8 GB at hour 7, never released\n4. At hour 7.5 response times climb and errors start\nA 10-minute load test looked fine; only the long run shows the leak.",
+        "why": "The 8-hour hold at normal load is leaving the bath overnight: memory creeping up hour by hour is the wet floor a short test never shows."
+      },
+      {
+        "title": "Runners on the starting line",
+        "scenario": "Runners **wait on the starting line** until the gun fires, so they **all leave together** instead of drifting off one by one.",
+        "code": "Action()\n{\n    web_url(\"Product\", \"URL=https://shop.example.com/p/55\", LAST);\n\n    // The starting line: each Vuser waits here for the others\n    lr_rendezvous(\"BuyNow\");\n\n    // The gun fires: they all press Buy at the same moment\n    lr_start_transaction(\"03_BuyNow\");\n    web_url(\"Buy\", \"URL=https://shop.example.com/buy/55\", LAST);\n    lr_end_transaction(\"03_BuyNow\", LR_AUTO);\n    return 0;\n}",
+        "why": "`lr_rendezvous` is the starting line: Vusers wait there until released together, so the Buy step gets hit by everyone at once."
+      }
+    ],
     "context": [
       {
         "term": "Ramp-up and ramp-down",
@@ -264,6 +304,26 @@
         "why": "Server resources such as CPU, memory, disk, network and database metrics show where the load hurts."
       }
     ],
+    "examples": [
+      {
+        "title": "The exhausted timekeeper",
+        "scenario": "An **exhausted timekeeper** holds the stopwatch. He presses the button late, so the runners **look slower than they really are**.",
+        "detail": "Run with one Load Generator for 500 Vusers:\n1. Generator CPU at 97% (the exhausted timekeeper)\n2. Checkout reported at 6.8 s, yet the web server CPU is only 35%\n3. Re-run with three generators, each below 70% CPU\n4. Checkout now reports 2.4 s — the app was never that slow\nRule: watch the generators too, and keep them below about 70–80% CPU and memory.",
+        "why": "The overloaded generator is the tired timekeeper: it sends and reads late, so its times are worse than the app's. Spreading the load fixes the clock."
+      },
+      {
+        "title": "A car's dashboard",
+        "scenario": "You watch a car's **speed, fuel and engine temperature** together. When it slows down, you can see it's because it's **overheating**, not out of fuel.",
+        "detail": "During a 300-Vuser run you watch, side by side:\n1. Running Vusers: 300 (the speedometer)\n2. Search response time: 1.1 s → 4.5 s at minute 22\n3. Errors: 0% → 3%\n4. DB server CPU: 60% → 98% at minute 22 (the temperature gauge)\n5. Web server CPU: steady at 40%\nThe slowdown lines up with the database, so that's where you look first.",
+        "why": "Each monitor is a gauge on the dashboard. Reading them together shows the slowdown comes from the database running hot, not the web tier."
+      },
+      {
+        "title": "Timing a pizza delivery",
+        "scenario": "You time a pizza delivery from the **kitchen to the shop counter**. It's quick — but your customers **live across town**.",
+        "detail": "Same test, two load sources:\n1. Load Generator inside the data centre → Home page 0.4 s (kitchen to counter)\n2. Load Generator in a cloud region near real users → Home page 1.3 s\n3. Real-user monitoring from production also shows about 1.3 s\nThe extra 0.9 s is the network trip real users make. Generate load from where your users are.",
+        "why": "The data-centre generator is timing to the counter; the remote generator includes the drive across town, so its times match what real users see."
+      }
+    ],
     "context": [
       {
         "term": "CPU and memory",
@@ -348,6 +408,26 @@
         ],
         "correct": 2,
         "why": "Comparing against a baseline from earlier runs shows whether performance got better or worse."
+      }
+    ],
+    "examples": [
+      {
+        "title": "The late buses",
+        "scenario": "A bus company boasts that the **average bus is 2 minutes late**. But **one bus in ten is 20 minutes late**, and those passengers are furious.",
+        "detail": "Checkout transaction, 1,000 samples:\n1. 900 samples around 1.2 s, 100 samples around 9 s\n2. Average ≈ 2.0 s → looks within the 3 s SLA\n3. 90th percentile = 9 s → one user in ten waits 9 s (the furious passengers)\n4. SLA written as \"90% of checkouts under 3 s\" → failed\nReport the percentile; the average hides the slow tail.",
+        "why": "The average is the company's 2-minute boast; the 90th percentile is the late bus that one passenger in ten actually rides."
+      },
+      {
+        "title": "A full motorway",
+        "scenario": "More cars keep **joining the motorway**, but the number **leaving each junction per minute stays the same**. The road is full; the extra cars just queue.",
+        "detail": "Graphs read together during a stress test:\n1. Vusers 100 → 400\n2. Hits per second: 150 → 600 (more cars joining)\n3. Throughput: 12 MB/s → 18 MB/s, then flat at 18 MB/s from 250 Vusers (cars leaving stays the same)\n4. Response times rise sharply from 250 Vusers\nDiagnosis: a bottleneck at about 250 Vusers — requests queue instead of being served.",
+        "why": "Hits are cars joining, throughput is cars leaving. When hits keep rising but throughput goes flat, the extra requests are queueing at a bottleneck."
+      },
+      {
+        "title": "The same bathroom scale",
+        "scenario": "You **weigh yourself on the same scale** each month. A number only means something **next to last month's**.",
+        "detail": "Release 4.3 vs baseline (release 4.2), same scenario of 300 Vusers:\n1. Search 90th percentile: 1.8 s → 1.9 s (no change)\n2. Checkout 90th percentile: 2.1 s → 3.4 s (+62%)\n3. Error rate: 0.2% → 0.2%\nCheckout is still \"only\" 3.4 s, but next to the baseline it's a clear regression worth investigating.",
+        "why": "The 4.2 run is last month's weigh-in: comparing with it turns a single number into a trend, so Checkout's jump stands out."
       }
     ],
     "context": [
@@ -437,6 +517,26 @@
       }
     ],
     "watchOut": "A test database with 1,000 rows can be fast where production's 10 million rows are slow — match data volumes.",
+    "examples": [
+      {
+        "title": "Warm room vs 21 °C",
+        "scenario": "\"Make the room **warm**\" can't be checked. \"Set it to **21 °C**\" can — with a thermometer. Only a number tells you if you got it right.",
+        "detail": "Vague: \"Search must be fast.\"\nMeasurable NFR agreed before testing:\n1. 95% of searches under 2 s (the 21 °C)\n2. At 500 concurrent users\n3. Error rate below 1%\n4. With 10 million products in the catalogue\nResult of the run: 95th percentile 1.7 s, errors 0.3% → pass, and everyone agrees why.",
+        "why": "The NFR's numbers are the thermometer reading: response time, user count and error rate make the result a clear pass or fail instead of an opinion."
+      },
+      {
+        "title": "A sound check before the concert",
+        "scenario": "Before a concert there's a **sound check**: one instrument at a time, then the whole band, **before the audience arrives**.",
+        "detail": "Before the 500-Vuser test:\n1. 1 Vuser, 1 iteration (one instrument): finds a broken correlation in Checkout\n2. Fix it; 10 Vusers for 10 min (the band): Search 0.8 s, Checkout 1.1 s → baseline recorded\n3. Now the 500-Vuser run (the audience): you know the script works and what \"normal\" looks like\nWithout step 1, the big run would have failed on a script error, wasting the environment booking.",
+        "why": "The single-user and small-load runs are the sound check: they catch script mistakes cheaply and give the baseline the big run is compared to."
+      },
+      {
+        "title": "Tyres and fuel together",
+        "scenario": "You change a car's **tyres and its fuel** on the same day. It goes faster — but you **don't know which one did it**.",
+        "detail": "Tuning runs for a slow Search:\nRun 1 (baseline): 90th percentile 3.6 s\nRun 2: add DB index only → 2.2 s\nRun 3: raise connection pool 50 → 100 only → 2.1 s\nRun 4: repeat run 3 → 2.1 s (repeatable)\nOne change per run shows the index made the big difference; changing both at once would have hidden that.",
+        "why": "Each run changes one thing — the index or the pool, like tyres or fuel — so the improvement can be credited, and the repeat run confirms it."
+      }
+    ],
     "context": [
       {
         "term": "Non-functional requirement (NFR)",

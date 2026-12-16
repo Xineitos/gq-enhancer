@@ -84,6 +84,26 @@
         "why": "Payment integration tests check the system works correctly with payment rails and providers."
       }
     ],
+    "examples": [
+      {
+        "title": "The ride height sign",
+        "scenario": "A ride's sign says **\"120 cm and over\"**. To test the gate you don't just try a tall child and a short one; you try the child who is **exactly 120 cm**.",
+        "code": "// The sign: \"up to £10,000 a day\" — exactly the limit is allowed\nconst LIMIT = 10000;\nconst canSendBuggy = (amount) => amount < LIMIT; // turns away the exact-height child\nconst canSend = (amount) => amount <= LIMIT;\n\n// Test the short, the exact and the tall rider\nfor (const amount of [9999.99, 10000, 10000.01]) {\n  console.log(amount, canSendBuggy(amount), canSend(amount));\n}\n// 9999.99 true true\n// 10000 false true   <- only the exact case shows the bug\n// 10000.01 false false",
+        "why": "£10,000 is the child who is exactly 120 cm. The amounts either side pass both versions; only the boundary test exposes `<` where `<=` was meant."
+      },
+      {
+        "title": "A foreign coin",
+        "scenario": "You test a vending machine with a **foreign coin**. It should **spit it back**, not give you a **free drink** and pay you change.",
+        "detail": "A tester sends a transfer of `-50.00` from account A to account B through the API.\n1. Expected — spit it back: `400 — amount must be greater than 0`.\n2. Actual in the first build — a free drink: accepted. A's balance went up £50 and B's went down £50.\n3. Bug logged as critical; validation added.\n4. Re-test: rejected safely, both balances unchanged.",
+        "why": "The negative amount is the foreign coin. Negative tests prove bad input is refused, because a missed check here would let customers pull money from others."
+      },
+      {
+        "title": "Splitting the bill",
+        "scenario": "Splitting a restaurant bill, **what everyone pays must add up to the total**. If it's a penny out, someone has been **over- or under-charged**.",
+        "detail": "After 10,000 test transactions — payments, fees, refunds — the team runs a ledger integrity test.\n1. For each transaction: sum of debits = sum of credits.\n2. 9,999 pass.\n3. A penny out: one foreign-currency fee posts debit £2.50 but credit £2.49 — a rounding error.\n4. Fix: round once, before posting both lines.\n5. Re-run: 10,000 of 10,000 balance.",
+        "why": "Each posting is a split bill: debits must add up to credits. One unbalanced posting means money was created or lost."
+      }
+    ],
     "context": [
       {
         "term": "Boundary test",
@@ -164,6 +184,26 @@
         "why": "A concurrency test proves simultaneous withdrawals can't overdraw the account."
       }
     ],
+    "examples": [
+      {
+        "title": "The last concert ticket",
+        "scenario": "Two people click **Buy** on the **last concert ticket** at the same moment. A good booking system **gives it to one** and tells the other it's **sold out**.",
+        "detail": "An account holds £100. A £80 card payment and a £70 ATM withdrawal arrive in the same millisecond. Concurrency test, run 1,000 times:\n1. Both read the balance: £100.\n2. Without locking, both are approved: £100 − £80 − £70 = −£50 ✗.\n3. With a row lock: the first gets the ticket (balance £20); the second is told \"sold out\" — declined.\n4. Assertion: final balance ≥ £0 in all 1,000 runs ✓.",
+        "why": "The £100 is the last ticket and the two payments are the two buyers. Only a concurrency test proves the account can't be overdrawn."
+      },
+      {
+        "title": "Power cut mid-wash",
+        "scenario": "The power cuts out **halfway through a washing cycle**. When it returns, the machine should **finish the cycle**, not leave your clothes **half-washed**.",
+        "detail": "A tester kills the payments service during a £250 transfer, after the debit but before the credit.\n1. Power returns: the service restarts.\n2. Half-washed: the recovery job finds transfer `tr-33` in state `debited`.\n3. Finish the cycle: it completes the £250 credit using the same transfer ID.\n4. Check: total money across both accounts is the same as before the test.\n5. Status ends `completed`, not stuck.",
+        "why": "The transfer is the wash cycle and the recovery job finishes it. The test proves a crash at the worst moment neither loses nor creates money."
+      },
+      {
+        "title": "One stamp per coffee",
+        "scenario": "A coffee shop **stamps your loyalty card** once per coffee. Hand the card over twice for the **same receipt**, and the barista sees it's **already stamped**.",
+        "code": "// The receipt number = the idempotency key\nconst stamped = new Map(); // receipt -> payment already made\nlet balance = 100;\nfunction pay(key, amount) {\n  if (stamped.has(key)) return stamped.get(key); // already stamped: no new payment\n  balance -= amount;\n  const id = \"p-\" + (91 + stamped.size);\n  stamped.set(key, id);\n  return id;\n}\nconsole.log(pay(\"key-7\", 30)); // p-91\nconsole.log(pay(\"key-7\", 30)); // p-91  (the client's retry)\nconsole.log(balance);           // 70 — down £30, not £60",
+        "why": "The idempotency key is the receipt number. The retry gets the same `p-91` back, so a duplicate request can't charge twice."
+      }
+    ],
     "context": [
       {
         "term": "\"Neither lost nor created\" check",
@@ -237,6 +277,26 @@
         ],
         "correct": 2,
         "why": "Performance, security, compliance testing and UAT are the non-functional tests listed; the others are functional."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Rehearsing the wedding",
+        "scenario": "A restaurant does a **full rehearsal** for a 300-guest wedding. Halfway through, **the kitchen jams**, so they **add another oven** before the big day.",
+        "detail": "A card processor expects 3,000 authorizations a second on Black Friday (normally 800). Target: 95% answered in under 300 ms.\n1. The rehearsal: a load tool ramps from 800 to 4,000 requests a second over 30 minutes.\n2. The kitchen jams: at 2,600/s the 95th-percentile time hits 900 ms.\n3. Cause: database connection pool capped at 50.\n4. Another oven: raised to 200; re-test holds 270 ms at 4,000/s.",
+        "why": "The load test is the rehearsal and the connection pool is the oven. The breaking point is found in testing, not on the busiest shopping day."
+      },
+      {
+        "title": "The chef tries the kitchen",
+        "scenario": "Before paying for a new kitchen, the **chef cooks a real meal** in it and finds the **oven door hits the fridge** — fine on the plan, wrong in real use.",
+        "detail": "A new loan-servicing screen is ready; three collections staff try it on realistic cases.\n1. Set up a 3-month payment holiday ✓\n2. Record a partial payment of £120 ✓\n3. Print the arrears letter ✗ — the oven door: it shows the original balance, not the current one.\nFix, re-test, then the collections manager signs off.",
+        "why": "The collections team is the chef cooking a real meal. UAT catches gaps that technically correct code can still have."
+      },
+      {
+        "title": "A proper fire drill",
+        "scenario": "In a **fire drill** you don't just check **the alarm rings**; you check every door opens and **everyone gets out**, even with **the lift switched off**.",
+        "detail": "Regulation requires every outgoing international payment to be screened against sanctions lists.\n1. The alarm rings: a payment to a name on the test sanctions list → held ✓\n2. A close spelling variant → held ✓\n3. The lift off: screening service switched off → all payments stop, none skip screening ✓\n4. Evidence saved for the auditors.",
+        "why": "The sanctions control is the fire alarm. Compliance testing proves it works even when part of the system fails, not only on the happy path."
       }
     ],
     "context": [
@@ -329,6 +389,26 @@
         "why": "Release controls include approvals and rollback plans."
       }
     ],
+    "examples": [
+      {
+        "title": "The sat nav reroutes",
+        "scenario": "You take a **wrong turn** and the **sat nav notices at once** and **takes you back** the way you came. You lose a few minutes, not the whole afternoon.",
+        "detail": "At 07:00 a new card-authorization release goes out.\n1. 07:06 — the sat nav notices: an alert fires as the decline rate jumps from 3% to 19%.\n2. 07:08 — the on-call engineer checks traces: a new rule misreads currency codes.\n3. 07:10 — back the way you came: the prepared rollback plan runs.\n4. 07:12 — decline rate back to 3%.\nOutage: six minutes, not six hours.",
+        "why": "Monitoring is the sat nav spotting the wrong turn; the rollback plan is the route back. Together they turn a bad release into a short blip."
+      },
+      {
+        "title": "The backup generator",
+        "scenario": "When the lights go out, a shop starts its **backup generator** and staff follow **a plan** for serving customers while **the electrician fixes the main supply**.",
+        "detail": "A power failure takes a bank's primary data centre offline at 14:30.\n1. 14:31 — monitoring confirms the primary site is down.\n2. 14:35 — the generator: disaster recovery plan invoked; secondary site promoted.\n3. 14:52 — payments and the app run again from the secondary site.\n4. The staff plan: branches follow the business continuity plan, taking paper requests and telling customers when service returns.",
+        "why": "The secondary site is the generator (disaster recovery); the branch plan is the staff plan (business continuity). Customers are served while the main site is fixed."
+      },
+      {
+        "title": "Counting the till first",
+        "scenario": "Before closing, a cashier **counts the till**. If it doesn't match the receipts, **the day's figures don't go to head office** until **the gap is found**.",
+        "detail": "Before statements and regulator reports go out, an automated end-of-day job checks the books.\n1. Total debits = total credits? ✓\n2. Customer balances = control account? ✗ — off by £1,920.\n3. Figures don't go out: the job stops and statements are held.\n4. The gap: one batch of card refunds posted twice.\n5. Reversed, re-checked ✓; reports released two hours late but correct.",
+        "why": "The end-of-day job is the cashier counting the till. It stops wrong numbers reaching customers and regulators, where they're far harder to fix."
+      }
+    ],
     "context": [
       {
         "term": "Disaster recovery",
@@ -418,6 +498,26 @@
         ],
         "correct": 2,
         "why": "The report should say what failed and the risk of each failure, so it can be prioritised."
+      }
+    ],
+    "examples": [
+      {
+        "title": "The car's MOT report",
+        "scenario": "A car's **MOT report** lists faults as **\"advisory, fix soon\"** or **\"dangerous, don't drive\"**. That rating decides whether the car **goes back on the road**.",
+        "detail": "A 420-test suite runs on a new transfers feature.\n1. Positive, negative, boundary: 180/180 pass.\n2. Ledger integrity: 60/60 pass.\n3. Duplicates and recovery: 79/80 — a crash during FX conversion leaves status `pending`. Advisory (medium): money right, status wrong.\n4. Concurrency: 99/100 — one overdraft. Dangerous (high): money created.\nDon't drive: release blocked until the concurrency failure is fixed.",
+        "why": "The test report is the MOT. Rating each failure by risk tells the release board which bugs stop the launch and which can wait."
+      },
+      {
+        "title": "A puff of test smoke",
+        "scenario": "To test a smoke alarm, you **blow a puff of test smoke** at it. You **cause the problem on purpose** to prove the alarm **spots it**, and that it stays quiet otherwise.",
+        "detail": "The suite feeds the reconciliation job a fake settlement file with one £45 payment deliberately missing.\n1. Ledger: 1,000 payments, £87,340.\n2. The test smoke — settlement file: 999 payments, £87,295.\n3. Expected: one break of £45, payment `p-412`, sent to the exception queue.\n4. The alarm sounds: break found and queued ✓.\n5. A second run with no difference: zero breaks ✓.",
+        "why": "The missing £45 payment is the test smoke. Feeding in a known mismatch proves the reconciliation actually finds problems, not just that it runs."
+      },
+      {
+        "title": "Sunday tyre check",
+        "scenario": "You **check your tyres every Sunday**. A **slow puncture** is found within days, not when the tyre goes **flat on the motorway**.",
+        "detail": "A team adds its financial test suite to the nightly build pipeline.\n1. 01:00 — the pipeline builds the code and resets a test database with 200 seeded accounts.\n2. 01:05 — the weekly check, nightly: 420 tests run.\n3. 01:40 — the slow puncture: yesterday's change breaks two boundary tests.\n4. 08:00 — the report is waiting; the change is fixed before it reaches production, not on the motorway.",
+        "why": "The nightly run is the regular tyre check. It catches money-moving bugs within a day of being written, while they're cheap to fix."
       }
     ],
     "context": [

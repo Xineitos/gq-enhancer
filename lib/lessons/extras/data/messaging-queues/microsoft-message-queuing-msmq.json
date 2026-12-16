@@ -94,6 +94,26 @@
         "why": "Each Windows machine runs its own MSMQ and forwards messages to other machines when they are reachable."
       }
     ],
+    "examples": [
+      {
+        "title": "Writing letters during a strike",
+        "scenario": "During a **postal strike** you keep writing letters and **dropping them in your outbox**. They're **all delivered** once the post runs again.",
+        "detail": "A chain of 40 shops; each till server sends every sale to head office over MSMQ. On Saturday one shop's internet link drops (the strike):\n1. 13:00: the till keeps selling; each sale goes to the shop server's own MSMQ (the outbox).\n2. 13:00–15:00: 600 sales wait on that machine, addressed to head office.\n3. 15:00: the link returns. MSMQ forwards the 600 on its own.\n4. 15:05: head office's report for the shop is complete.\n\nNo cashier noticed anything.",
+        "why": "The shop server's MSMQ is the outbox: store-and-forward keeps the till working while head office is unreachable, and delivers everything once the link is back."
+      },
+      {
+        "title": "The print shop's in-tray",
+        "scenario": "You **leave your document in a print shop's in-tray** instead of **standing at the counter** while they print it.",
+        "detail": "A warehouse picking app prints a label for every parcel, and the print server can take several seconds per label.\n\nBefore (standing at the counter): the app called the print server directly and pickers stared at a frozen screen.\n\nAfter (the in-tray):\n1. The app sends \"print label for parcel 5531\" to a queue on the print server.\n2. Sending takes a moment, so the picker moves on at once.\n3. A Windows service on the print server reads the queue and prints labels at its own speed.",
+        "why": "The queue is the in-tray: the picking app hands the label job to MSMQ asynchronously and carries on, instead of waiting for the slow print server."
+      },
+      {
+        "title": "Dropping parcels at a courier desk",
+        "scenario": "You **drop 20 parcels at a courier desk** in seconds, instead of **driving each one to its address** yourself.",
+        "code": "batches = 20         # finished batches at the end of the shift\nreceiver_secs = 3    # quality system: 3 s to record each one\nhand_over_secs = 0.01  # hand one message to the local MSMQ (the desk)\n\n# Driving each parcel yourself: wait for every one\nprint(\"direct calls:\", batches * receiver_secs, \"s\")  # direct calls: 60 s\n# Dropping them all at the desk\nprint(\"queued sends:\", batches * hand_over_secs, \"s\")  # queued sends: 0.2 s",
+        "why": "Local MSMQ is the courier desk: the factory app is free after 0.2 seconds, while the quality system still takes its minute without anyone waiting for it."
+      }
+    ],
     "context": [
       {
         "term": "Store-and-forward",
@@ -168,6 +188,26 @@
         ],
         "correct": 2,
         "why": "Every MSMQ computer has its own queue manager, part of the service, which owns that machine's queues."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Steamy mirror or notebook",
+        "scenario": "A note **written on a steamy mirror** vanishes once the room cools. The same note **in a notebook** is still there tomorrow.",
+        "code": "queue = [(\"stock update\", \"express\"),      # written on the mirror (memory)\n         (\"invoice 881\", \"recoverable\"),  # written in the notebook (disk)\n         (\"stock update\", \"express\")]\n\n# Windows updates reboot the server before anyone reads them:\n# the mirror clears, the notebook survives\nqueue = [m for m in queue if m[1] == \"recoverable\"]\nprint(queue)  # [('invoice 881', 'recoverable')]",
+        "why": "Express messages are the mirror, fast but in memory only; the recoverable invoice is the notebook, written to disk, so only it survives the reboot."
+      },
+      {
+        "title": "\"My kitchen\" depends whose house",
+        "scenario": "\"Put it in **my kitchen**\" means a **different kitchen** depending on **whose house you're standing in**.",
+        "detail": "An order service works on APP01. Copied to APP02, it fails with \"queue not found\" on `.\\Private$\\OrderQueue`:\n1. The dot means \"this computer\" (my kitchen).\n2. On APP01, APP01's queue manager owns `OrderQueue`.\n3. On APP02, the path asks APP02's own queue manager, which has no such queue.\n\nFix: create `OrderQueue` on APP02 too, or point APP02 at APP01's queue with `FormatName:DIRECT=OS:APP01\\private$\\OrderQueue`.",
+        "why": "The dot is \"my kitchen\": every MSMQ computer has its own queue manager and queues, so a local path means whichever machine the code runs on."
+      },
+      {
+        "title": "Signature on delivery",
+        "scenario": "You send a parcel **\"signature on delivery\"**. A **slip comes back** saying it arrived, or that it **couldn't be delivered**.",
+        "code": "using System.Messaging;\n\nMessageQueue queue = new MessageQueue(@\"FormatName:DIRECT=OS:FIN02\\private$\\PaymentFiles\");\nMessage msg = new Message(\"Payment file 2026-03-02\");\nmsg.Recoverable = true;\n\n// Where the signed slips come back to\nmsg.AdministrationQueue = new MessageQueue(@\".\\Private$\\PaymentAcks\");\n// Ask for a slip when it reaches the queue (or fails to)\nmsg.AcknowledgeType = AcknowledgeTypes.FullReachQueue;\n\nqueue.Send(msg);",
+        "why": "The acknowledgement is the signed slip: MSMQ posts it to `PaymentAcks`, giving the auditors a record that each payment file reached FIN02, or didn't."
       }
     ],
     "context": [
@@ -257,6 +297,26 @@
       }
     ],
     "watchOut": "Sending without a transaction to a transactional queue: the message is rejected and, by default, quietly disappears with no error.",
+    "examples": [
+      {
+        "title": "A safe, not a drawer",
+        "scenario": "When fitting out an office, you choose **a safe or a drawer**. You **can't turn a drawer into a safe later** without replacing it.",
+        "code": "# Payments must be all-or-nothing, once, in order: fit the safe now.\n# Transactional can only be chosen at creation\nNew-MsmqQueue -Name \"PaymentQueue\" -Transactional\n\nGet-MsmqQueue -Name \"PaymentQueue\" |\n    Select-Object QueueName, Transactional\n# QueueName              Transactional\n# ---------              -------------\n# private$\\paymentqueue           True",
+        "why": "`-Transactional` is choosing the safe: it's fixed when the queue is created, so picking it up front avoids deleting and recreating `PaymentQueue` later."
+      },
+      {
+        "title": "A letter without a stamp",
+        "scenario": "You post a letter **without a stamp** into a box that only takes **stamped mail**. It's **quietly binned**, and nobody tells you.",
+        "code": "using System.Messaging;\n\nMessageQueue queue = new MessageQueue(@\".\\Private$\\PaymentQueue\");  // stamped mail only\n\n// No stamp (no transaction): silently binned, no error\nqueue.Send(\"Payment 7731\");\n\n// Stamped: a single-message transaction\nqueue.Send(\"Payment 7731\", MessageQueueTransactionType.Single);",
+        "why": "The transaction is the stamp: the transactional `PaymentQueue` silently rejects the first send, so the receiver never sees it; the second, stamped one is delivered."
+      },
+      {
+        "title": "The full street address",
+        "scenario": "You post to a **full street address** instead of **looking someone up in the phone book**. No directory needed, just the exact address.",
+        "code": "using System.Messaging;\n\n// No Active Directory (no phone book): use the exact address.\n// By computer name\nMessageQueue byName = new MessageQueue(@\"FormatName:DIRECT=OS:APP01\\private$\\StockQueue\");\n\n// Or by IP address when name lookup is unreliable\nMessageQueue byIp = new MessageQueue(@\"FormatName:DIRECT=TCP:10.0.4.15\\private$\\StockQueue\");\n\nbyName.Send(\"Aisle 7: 140 units\");",
+        "why": "The direct format name is the full street address: the warehouse PC reaches APP01's private queue without Active Directory, which is why most applications use private queues."
+      }
+    ],
     "context": [
       {
         "term": "Active Directory",
@@ -348,6 +408,26 @@
         "why": "After the receiving application retrieves the message, it processes it."
       }
     ],
+    "examples": [
+      {
+        "title": "Deliveries wait in the car park",
+        "scenario": "A shop **closes for an hour** while deliveries keep arriving. The drivers **wait in the car park** and unload **as soon as the doors open**.",
+        "detail": "APP01 (the shop) is patched every Tuesday at 22:00 and offline for 20 minutes:\n1. 22:00: APP01 goes down. Web servers keep sending to `APP01\\private$\\OrderQueue`.\n2. 22:00–22:20: 150 orders wait in an outgoing queue on each web server (the car park).\n3. 22:20: APP01 is back and accepts connections on TCP 1801 (doors open).\n4. 22:21: the outgoing queues empty into `OrderQueue`.\n\nNo customer saw an error.",
+        "why": "The outgoing queue on each web server is the car park: MSMQ stores and waits there, so sending works through APP01's maintenance window."
+      },
+      {
+        "title": "Lorries at a closed border",
+        "scenario": "Lorries **queue at a closed border crossing**. The goods are fine and still in the lorries, **waiting on your side** for the gate to open.",
+        "code": "# Orders stopped reaching APP01 after a firewall change.\n# The lorries on our side: the web server's outgoing queues\nGet-MsmqOutgoingQueue | Select-Object QueueName, State, MessageCount\n\n# Is the gate (MSMQ's port 1801 on APP01) open?\nTest-NetConnection APP01 -Port 1801\n# TcpTestSucceeded : False  -> the firewall blocks 1801\n# Ask for 1801 to be reopened; the waiting messages then flow.",
+        "why": "The outgoing queue holds the lorries and port 1801 is the gate: `Test-NetConnection` shows it's closed, so the fix is the firewall, not the app."
+      },
+      {
+        "title": "Internal or external post",
+        "scenario": "A note for a colleague goes **straight in their tray**. A letter **abroad waits in the outgoing mail sack** until the van comes.",
+        "code": "local_queue, outgoing_to_app01 = [], []  # colleague's tray, outgoing sack\napp01_online = False                      # the van can't reach APP01\n\ndef send(msg, remote):\n    if not remote:\n        local_queue.append(msg)          # internal post: straight in the tray\n    elif not app01_online:\n        outgoing_to_app01.append(msg)    # external post: waits in the sack\n\nsend(\"audit: login\", remote=False)\nsend(\"order 1001\", remote=True)\nprint(local_queue, outgoing_to_app01)  # ['audit: login'] ['order 1001']",
+        "why": "Audit records go to a local queue (the tray) at once; the order for APP01, which is down, waits in an outgoing queue on the sender (the sack)."
+      }
+    ],
     "context": [
       {
         "term": "Routing and outgoing queues",
@@ -427,6 +507,26 @@
         ],
         "correct": 3,
         "why": "These commands require MSMQ to be installed and the PowerShell MSMQ module to be available."
+      }
+    ],
+    "examples": [
+      {
+        "title": "The caretaker's morning walk",
+        "scenario": "A caretaker **walks past every letterbox** each morning. **The overflowing one** points to the flat where nobody's home.",
+        "code": "# The morning walk: every private queue and how full it is\nGet-MsmqQueue -QueueType Private |\n    Select-Object QueueName, MessageCount |\n    Sort-Object MessageCount -Descending\n# The overflowing letterbox comes first:\n# its reader has probably stopped",
+        "why": "Each private queue is a letterbox: sorting by `MessageCount` puts the one piling up at the top, pointing to the stopped reader before users ring."
+      },
+      {
+        "title": "The building's main switch",
+        "scenario": "In a **power cut**, every desk in the office is still there, but **nothing works** until the **main switch** is back on.",
+        "code": "# After weekend updates nothing can send or receive; the queues still exist.\n# Check the main switch\nGet-Service MSMQ\n# Status: Stopped\n\n# Switch it back on\nStart-Service MSMQ\n\n# And make sure it comes on by itself after the next reboot\nSet-Service MSMQ -StartupType Automatic",
+        "why": "The `MSMQ` service is the main switch: every queue on the machine depends on it, so it's the first check when everything fails at once."
+      },
+      {
+        "title": "The toolbox hasn't arrived",
+        "scenario": "You ask for a tool from a **toolbox that hasn't been delivered yet**. **Install the toolbox first**, then the tools are there.",
+        "code": "# On a fresh VM, New-MsmqQueue is \"not recognised\". Deliver the toolbox:\n# Windows Server\nInstall-WindowsFeature MSMQ\n\n# Windows 10/11 desktop instead:\n# Enable-WindowsOptionalFeature -Online -FeatureName MSMQ-Server\n\n# Now the tools are there\nImport-Module MSMQ\nNew-MsmqQueue -Name \"OrderQueue\"",
+        "why": "The MSMQ feature and its PowerShell module are the toolbox: until they're installed, cmdlets like `New-MsmqQueue` simply don't exist."
       }
     ],
     "context": [
@@ -512,6 +612,26 @@
         ],
         "correct": 1,
         "why": "`System.Messaging` is the .NET Framework library for MSMQ."
+      }
+    ],
+    "examples": [
+      {
+        "title": "A number on your hand",
+        "scenario": "You write an important number **on your hand** and it washes off. Written **in your notebook**, it **survives the wash**.",
+        "code": "using System.Messaging;\n\nMessageQueue queue = new MessageQueue(@\".\\Private$\\InvoiceQueue\");\n\nMessage msg = new Message(\"Invoice 2207 for CUST100\");\nmsg.Recoverable = true;          // in the notebook (disk), not on your hand\nmsg.Label = \"INVOICE_CREATED\";   // easy to spot in tools\n\nqueue.Send(msg);",
+        "why": "Plain `Send(string)` is the number on your hand, an express message in memory; setting `Recoverable` on a `Message` writes the invoice to disk so a restart can't lose it."
+      },
+      {
+        "title": "A filled-in form",
+        "scenario": "You send a **filled-in form** rather than a scribbled note: **each answer sits in its own labelled box**.",
+        "code": "using System.Messaging;\n\n// The default XmlMessageFormatter writes the form out as XML\nMessageQueue queue = new MessageQueue(@\".\\Private$\\OrderQueue\");\nqueue.Send(new Order { Id = 1001, Customer = \"CUST100\", Total = 59.90m });\n\n// The form: each answer has its own labelled box\npublic class Order\n{\n    public int Id { get; set; }\n    public string Customer { get; set; }\n    public decimal Total { get; set; }\n}",
+        "why": "The `Order` class is the form: `Send` serializes it, so the receiver gets real `Id`, `Customer` and `Total` fields instead of parsing a string."
+      },
+      {
+        "title": "A voucher valid ten minutes",
+        "scenario": "A voucher is printed **\"valid for 10 minutes\"**. After that, the shop **throws it away** rather than honouring an old price.",
+        "code": "using System;\nusing System.Messaging;\n\nMessageQueue queue = new MessageQueue(@\".\\Private$\\QuoteQueue\");\n\nMessage msg = new Message(\"LHR-JFK 412.00 USD\");\n// Valid for 10 minutes: unread after that, MSMQ discards it\nmsg.TimeToBeReceived = TimeSpan.FromMinutes(10);\n\nqueue.Send(msg);",
+        "why": "`TimeToBeReceived` is the 10-minute validity: MSMQ throws away a stale flight quote instead of the email service sending an out-of-date price."
       }
     ],
     "context": [
@@ -605,6 +725,26 @@
       }
     ],
     "watchOut": "Forget to set the formatter and reading `message.Body` throws an error — .NET doesn't know what type the body is.",
+    "examples": [
+      {
+        "title": "Five minutes at the bus stop",
+        "scenario": "You wait at a bus stop with a rule: **if nothing comes in 5 minutes, go home**, instead of standing there all night.",
+        "code": "using System;\nusing System.Messaging;\n\nMessageQueue queue = new MessageQueue(@\".\\Private$\\OrderQueue\");\nqueue.Formatter = new XmlMessageFormatter(new[] { typeof(string) });\n\ntry\n{\n    // Wait at the stop, but only for 5 seconds\n    Message m = queue.Receive(TimeSpan.FromSeconds(5));\n    Console.WriteLine(m.Body);\n}\ncatch (MessageQueueException ex) when (ex.MessageQueueErrorCode == MessageQueueErrorCode.IOTimeout)\n{\n    Console.WriteLine(\"No orders in 5 seconds, job done\");  // nothing came: go home\n}",
+        "why": "The timeout is the bus-stop rule: plain `Receive()` waits forever on an empty queue, while `Receive(5 s)` lets the nightly job finish cleanly."
+      },
+      {
+        "title": "Looking through the post room window",
+        "scenario": "You **glance through the post room window** to see what's in the tray, **without taking anything out**.",
+        "code": "using System;\nusing System.Messaging;\n\nMessageQueue queue = new MessageQueue(@\".\\Private$\\OrderQueue\");\n// Look through the window: read the next message, leave it in the tray\nMessage next = queue.Peek(TimeSpan.FromSeconds(1));\nConsole.WriteLine(\"Next up: \" + next.Label);\n// The order processing service still Receive()s it later",
+        "why": "`Peek()` is the glance through the window: the dashboard shows the next order's label without taking it from the processing service, which uses `Receive()`."
+      },
+      {
+        "title": "Agreeing on the same form",
+        "scenario": "Two people agree to use **the same form**. The reader must **know which form it is** to find the answers in the right boxes.",
+        "code": "using System;\nusing System.Messaging;\n\nMessageQueue queue = new MessageQueue(@\".\\Private$\\OrderQueue\");\n// Tell the reader which form to expect: the Order class the sender used\nqueue.Formatter = new XmlMessageFormatter(new[] { typeof(Order) });\n\nOrder order = (Order)queue.Receive(TimeSpan.FromSeconds(30)).Body;\nConsole.WriteLine(order.Id + \" \" + order.Total);  // 1001 59.90",
+        "why": "The formatter names the form: expecting `typeof(Order)`, the receiver reads back the sender's XML as an `Order`; without it, reading `Body` throws."
+      }
+    ],
     "context": [
       {
         "term": "Formatter",
@@ -691,6 +831,26 @@
         "why": "Queue not found usually means the MSMQ feature or the queue isn't installed on that machine."
       }
     ],
+    "examples": [
+      {
+        "title": "One wrong letter in a postcode",
+        "scenario": "A postcode has **one wrong letter**. The house exists, but the letter goes to an **address that doesn't**.",
+        "detail": "After a config edit, the order app can't open its queue:\n1. Expected path: `.\\Private$\\OrderQueue`.\n2. Configured path: `.\\Private\\OrderQueue` (the `$` is missing: the wrong letter).\n3. Without `Private$`, the path no longer names the private queue, so it points at one that doesn't exist.\n4. `Get-MsmqQueue -QueueType Private` still lists `OrderQueue`: the house exists.\n\nFix the one character, restart the app, and messages flow.",
+        "why": "The missing `$` is the wrong letter in the postcode: \"cannot connect\" usually means a bad path, so compare it character by character with the real queue name."
+      },
+      {
+        "title": "A key that doesn't fit",
+        "scenario": "A new cleaner's **key opens the front door but not the store cupboard**. The cupboard is fine; their key just needs **adding to that lock**.",
+        "code": "# The receiver now runs under CONTOSO\\svc_orders and gets \"access denied\"\n# Add the new key to OrderQueue's lock: what a receiver needs\nGet-MsmqQueue -Name \"OrderQueue\" |\n    Set-MsmqQueueACL -UserName \"CONTOSO\\svc_orders\" -Allow ReceiveMessage, PeekMessage\n\n# Check who the lock now accepts\nGet-MsmqQueue -Name \"OrderQueue\" | Get-MsmqQueueACL",
+        "why": "The new service account is the cleaner's key: queue security is per Windows account, so `svc_orders` needs Receive rights granted on `OrderQueue`."
+      },
+      {
+        "title": "Newspapers on the doorstep",
+        "scenario": "**Newspapers pile up on a doorstep.** The paper boy is fine; it's **the reader who hasn't been collecting them**.",
+        "code": "# No confirmations since 07:00; the sending side shows no errors.\n# How many papers on the doorstep?\n(Get-MsmqQueue -Name \"OrderQueue\").MessageCount\n# 2300 and rising\n\n# Is the reader home?\nGet-Service OrderProcessor\n# Status: Stopped\nStart-Service OrderProcessor",
+        "why": "A rising `MessageCount` is the pile of papers: the sender (paper boy) is fine, so start with the stopped consumer, `OrderProcessor`, not routing."
+      }
+    ],
     "context": [
       {
         "term": "Queue path",
@@ -769,6 +929,26 @@
         ],
         "correct": 0,
         "why": "The lab creates a private queue named `OrderQueue`."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Is the in-tray empty?",
+        "scenario": "After dealing with a letter, you **check the in-tray is empty**, not just that **you read it**.",
+        "code": "# After sending one test message: one letter in the tray\n(Get-MsmqQueue -Name \"OrderQueue\").MessageCount\n# 1\n\n# After the receiver program ran Receive(): is the tray empty?\n(Get-MsmqQueue -Name \"OrderQueue\").MessageCount\n# 0",
+        "why": "`OrderQueue` is the in-tray: the count dropping from 1 to 0 proves `Receive()` took the message off, so it won't be processed twice."
+      },
+      {
+        "title": "Reading it, putting it back",
+        "scenario": "You **read a letter** from the in-tray and **put it back** each time. You'll keep \"handling\" **the same letter forever**.",
+        "detail": "A trainee's receiver calls `Peek()` (read and put back):\n1. Run 1: prints \"Order 1001 created\"; count still 1.\n2. Run 2: prints the same message again; count still 1.\n3. Change `Peek()` to `Receive()` and run: prints it once more; count is now 0.\n4. Run 4: no message (with a timeout, the program reports an empty queue).\n\nIn production, the `Peek()` version would \"handle\" the same order forever.",
+        "why": "`Peek()` is reading and putting back; `Receive()` takes the letter away. Checking the count after reading is how the lab catches the difference."
+      },
+      {
+        "title": "A letter never accepted",
+        "scenario": "An **empty postbox** makes you assume the post was collected, when actually **the letter was never accepted** in the first place.",
+        "detail": "A trainee created `OrderQueue` with `-Transactional`, then ran the lesson's send code:\n1. `queue.Send(\"Order 1001 created\")` has no transaction.\n2. The transactional queue rejects it, and by default no error is raised (never accepted).\n3. The count is 0 (the empty postbox), so it looks sent and received.\n4. The receiver, still waiting, shows it never arrived.\n\nFix: recreate the queue without `-Transactional`, or send with `MessageQueueTransactionType.Single`.",
+        "why": "A count of 0 is the empty postbox: it only proves delivery when the receiver also got the message, which is why the lab checks both ends."
       }
     ],
     "context": [

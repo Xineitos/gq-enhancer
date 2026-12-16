@@ -84,6 +84,26 @@
         "why": "Authentication proves who a user or system is; authorization decides what they may do."
       }
     ],
+    "examples": [
+      {
+        "title": "Key plus face",
+        "scenario": "A safety-deposit box opens only with **your key** *and* a check of **your face** against the bank's photo record. A thief with **only the key** still can't open it.",
+        "detail": "Amira gets a new phone and logs in to her banking app on it for the first time.\n1. The key: she enters her password — something she knows.\n2. The face check: she approves the login in the app on her old, registered phone — something she has.\n3. The new phone then registers her fingerprint — something she is — for future logins.\n4. Only the key: a stolen password alone wouldn't have got anyone in.",
+        "why": "The password is the key and the registered phone is the face check. MFA needs more than one kind of proof, so a leaked password isn't enough."
+      },
+      {
+        "title": "Hotel key cards",
+        "scenario": "In a hotel, a **cleaner's card** opens every room on their floor; a **guest's card** opens only their own. The access comes from the **role**, not the person.",
+        "detail": "A new branch teller must take deposits but not approve loans.\n1. Her card: HR assigns her the role `branch-teller`.\n2. That role opens: view accounts, post deposits and withdrawals up to £5,000.\n3. It doesn't open `loan-approve`.\n4. She clicks Approve on a loan by mistake: \"not authorized\".\n5. When she moves to lending, only her role changes.",
+        "why": "`branch-teller` is the cleaner's card: authorization comes from the role. Change the role in one place and her access follows."
+      },
+      {
+        "title": "A diary in code",
+        "scenario": "You write your **diary in a code** only you can read, and keep the **key somewhere else**. If someone steals the diary, all they get is **gibberish**.",
+        "detail": "A courier van carrying a bank's backup drive of customer records is stolen.\n1. The code: the backup was encrypted at rest with AES-256.\n2. The key somewhere else: it's held in the bank's key store, not on the drive.\n3. Gibberish: the thief has the drive but only scrambled data.\n4. The bank logs the incident and confirms no readable data was exposed.",
+        "why": "The backup is the coded diary and the key store is where the key lives. Encryption at rest turns a stolen disk into useless noise."
+      }
+    ],
     "context": [
       {
         "term": "In transit vs at rest",
@@ -170,6 +190,26 @@
         "why": "The maker creates the transaction; a different person, the checker, approves it."
       }
     ],
+    "examples": [
+      {
+        "title": "The manager checks the bill",
+        "scenario": "In a restaurant, **one waiter writes the bill** and a **manager checks it** before the card is charged. The manager spots the **wrong table number**.",
+        "detail": "A clerk sets up a £48,000 payment to a new supplier.\n1. The waiter (maker): the clerk enters supplier, IBAN, £48,000 and the invoice.\n2. Status: `awaiting approval`.\n3. The manager (checker): the finance manager compares the IBAN with the supplier's signed letter — one digit is wrong.\n4. She rejects it with a note; the clerk corrects and resubmits.\n5. Approved and sent.",
+        "why": "The clerk is the waiter and the finance manager is the checking manager. A second pair of eyes stopped £48,000 going to the wrong account."
+      },
+      {
+        "title": "Marking your child's exam",
+        "scenario": "A teacher **can't mark their own child's exam**. **Someone else** marks it, so any favouritism would need **two people** in on it.",
+        "detail": "An operations employee creates a £9,500 refund to an account he secretly controls.\n1. He creates refund `rf-2207`.\n2. Marking his own paper: he clicks Approve.\n3. System: \"The maker of a transaction can't approve it.\"\n4. Someone else: a colleague asks for the customer complaint behind it — there is none.\n5. Rejected and escalated.",
+        "why": "The refund is the exam paper. Maker-checker means one person can't create and release money alone, so fraud needs collusion, which is much harder."
+      },
+      {
+        "title": "Two codes for one safe",
+        "scenario": "A safe has **two combination locks**, and **two managers** each know **one code**. Neither can open it alone.",
+        "detail": "A bank installs a new master key in its HSM; no single person may ever know the whole key.\n1. The key is split into three parts.\n2. Three officers each hold one part in a separate safe.\n3. At the ceremony, each enters their part while an auditor watches.\n4. The HSM combines them internally.\n5. Nobody ever sees the full key.",
+        "why": "Each key part is one manager's code. Segregation of duties covers secrets too: no one can misuse a key they never fully hold."
+      }
+    ],
     "context": [
       {
         "term": "Maker-checker",
@@ -249,6 +289,26 @@
         ],
         "correct": 0,
         "why": "HSMs store and use keys such as those for PINs and card data."
+      }
+    ],
+    "examples": [
+      {
+        "title": "The sealed ballot box",
+        "scenario": "At an election, votes go into a **sealed ballot box** and **only the result comes out**. Nobody sees the individual papers on the way.",
+        "detail": "A customer enters her PIN at a cash machine.\n1. The ATM encrypts the PIN block with a key it shares with the bank.\n2. The encrypted block travels to the bank's server.\n3. The server passes it to the HSM — the sealed box.\n4. Inside the HSM it's decrypted and compared.\n5. Only the result comes out: \"match\" or \"no match\".",
+        "why": "The HSM is the ballot box: keys and clear PINs never leave it, so even a hacked server can't harvest PINs."
+      },
+      {
+        "title": "A cloakroom ticket",
+        "scenario": "A **cloakroom ticket** only works at **that one cloakroom**. Steal it, and you can't **collect anything** at another venue.",
+        "detail": "A streaming service charging £10.99 a month is breached and its database copied. A stolen row:\n`customer 88210 | card_token tok_4f9Kx2 | last4 4242`\n1. That one cloakroom: the token works only for this merchant, through its payment provider.\n2. It can't be used in a shop or on another site.\n3. Nothing to collect: no full card numbers exposed, no cards reissued.",
+        "why": "The token is the cloakroom ticket: worthless anywhere else. Tokenization means a breach exposes nothing an attacker can spend."
+      },
+      {
+        "title": "Changing the locks yearly",
+        "scenario": "You **change your house locks every year**. If someone **secretly copied the old key**, it stops working once the lock is swapped.",
+        "detail": "Policy: the key encrypting stored account data is replaced every 12 months.\n1. The new lock: key `k-2026` is created in the HSM.\n2. New data is encrypted with `k-2026`.\n3. Over two weeks, old records are re-encrypted from `k-2025` to `k-2026`.\n4. The old lock goes: `k-2025` is retired, then destroyed after a safety period.",
+        "why": "`k-2025` is the old lock. Rotating keys limits how much data any one key protects, so a key leaked unnoticed exposes less."
       }
     ],
     "context": [
@@ -338,6 +398,26 @@
       }
     ],
     "watchOut": "Tightening rules to catch more fraud also blocks more genuine customers — tune with both errors in mind.",
+    "examples": [
+      {
+        "title": "Trying the till drawer",
+        "scenario": "A shop rule: \"Anyone who **tries the till drawer three times** in a minute is **asked to leave**.\" Simple, fixed and **easy to explain**.",
+        "detail": "A card is used for £1.00 online purchases on five different websites within three minutes.\nThe rule: \"More than 3 card-not-present payments under £2 in 10 minutes → block and alert.\"\n1. Purchases 1–3: approved.\n2. Purchase 4: rule fires — declined.\n3. Asked to leave: the card is frozen and the customer texted.\nThe pattern: criminals testing a stolen card before a big spend.",
+        "why": "The velocity rule is the till-drawer rule: explicit, instant, and easy to explain to customers and auditors."
+      },
+      {
+        "title": "The toast smoke alarm",
+        "scenario": "A **smoke alarm** goes off **every time you make toast**. It catches no fires and annoys everyone, so you **adjust it** until it still catches **real smoke**.",
+        "detail": "Jon, who never travels, buys a £1,400 camera in Tokyo.\n1. Score 0.91 against a 0.85 threshold → declined.\n2. It was really him: a false positive, the toast.\n3. Adjusting the alarm: if the customer told the app about travel, or a phone location check matches, the score is reduced.\n4. Next time: approved. Real fraud still scores high.",
+        "why": "Jon's camera is the toast setting off the alarm. Tuning reduces false positives without letting real fraud — the real smoke — slip through."
+      },
+      {
+        "title": "The bouncer asks for ID",
+        "scenario": "A bouncer lets **regulars straight in**, **turns away obvious trouble**, and **asks the in-between people for ID**.",
+        "detail": "A £650 online purchase is scored during checkout: 0.62.\nPolicy:\n1. Regulars: below 0.4 → approve.\n2. In-between: 0.4–0.85 → challenge.\n3. Obvious trouble: above 0.85 → decline.\nAsking for ID: the customer gets a push notification, \"Approve £650 at TechStore?\" She taps Approve and the payment completes in 20 seconds.",
+        "why": "The real-time score is the bouncer's judgement. Borderline payments get a quick check instead of a choice between letting fraud in and blocking a real customer."
+      }
+    ],
     "context": [
       {
         "term": "Machine-learning model",
@@ -417,6 +497,26 @@
         ],
         "correct": 2,
         "why": "Tamper-evident logs with hash chaining make it possible to detect that a record was changed."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Inside isn't everywhere",
+        "scenario": "A hotel guest's key card **opens the building door**, but it's **refused at someone else's room**. Being inside isn't the same as being **allowed everywhere**.",
+        "detail": "A logged-in user edits the URL from `/accounts/1001/statements` to `/accounts/1002/statements`.\n1. The building door: valid token for user `u-55` ✓.\n2. Someone else's room: does `u-55` own account 1002? ✗.\n3. Response: `403 Forbidden`.\n4. The event is logged for the security team.",
+        "why": "Authentication is the building door; authorization on every request is the room lock. That's what keeps each customer's data private."
+      },
+      {
+        "title": "A lock that locks up",
+        "scenario": "A combination lock **locks up for an hour** after three wrong tries. **Guessing** all 10,000 codes would now take more than a year.",
+        "detail": "A bot calls a card-verification API thousands of times a minute, trying card numbers and expiry dates.\n1. The limit: 10 verification calls per minute per client.\n2. Call 11 → `429 Too Many Requests`.\n3. Repeated hits → the client key is suspended and an alert raised.\n4. Input validation also rejects malformed numbers before they reach the processor.",
+        "why": "The rate limit is the lock locking up: it turns a million guesses into a handful, so brute force stops being practical."
+      },
+      {
+        "title": "Links stamped in sequence",
+        "scenario": "A paper chain where **every link is stamped** with the number of **the one before**. **Cut one out**, and the next link **no longer fits**.",
+        "detail": "An insider deletes the log line showing he approved a suspicious payment. Each entry stores the hash of the one before it:\n1. Entry 41: hash `a91f…`.\n2. Entry 42 (deleted): hash `7c02…`, previous `a91f…`.\n3. Entry 43: previous `7c02…`.\nThe link no longer fits: entry 43 points to a hash that's gone. The nightly check fails and flags the gap.",
+        "why": "Each log entry is a link stamped with the previous hash. Hash chaining doesn't stop edits, but it makes any change detectable."
       }
     ],
     "context": [
@@ -502,6 +602,26 @@
         ],
         "correct": 0,
         "why": "Recording who decided what lets decisions be reviewed and proven, and supports segregation of duties."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Cheque at the car dealer",
+        "scenario": "At a car dealer, a large cheque arrives. **One salesperson phones** to check it's genuine; the **manager reviews the notes** and signs off before the **keys are handed over**.",
+        "detail": "A customer sends £7,500 to a new payee late at night.\n1. 23:10 — held: score 0.88; new payee, 10× usual amount.\n2. 08:15 — the salesperson: analyst A calls the customer, who confirms a house deposit, and proposes release.\n3. 08:22 — the manager: analyst B reviews the notes and approves.\n4. 08:23 — keys handed over: released.\nThe audit trail has four entries, each with who, what and when.",
+        "why": "Analyst A is the salesperson and analyst B the manager. Genuine payments go after a check, but no single analyst can release money alone."
+      },
+      {
+        "title": "The cashier asks gently",
+        "scenario": "A cashier sees an elderly customer **withdrawing all their savings** for a **\"friend online\"**, and **gently asks a few questions** before handing it over.",
+        "detail": "An elderly customer sends £12,000 to a \"crypto investment adviser\"; it lands in the analyst queue.\n1. All their savings: first-ever crypto payee, savings emptied, rushed reference \"URGENT\".\n2. A few questions: the analyst calls, and hears a classic investment scam.\n3. The analyst proposes reject; a second analyst confirms.\n4. The money stays; the customer gets scam advice.\n5. The payee goes on the bank's watch list.",
+        "why": "The analyst queue is the cashier pausing to ask. Talking to the customer is often the only way to stop an APP scam."
+      },
+      {
+        "title": "The doctor's notes",
+        "scenario": "Years later, a **doctor's notes** show **who prescribed what**, **why**, and **who countersigned**, even when nobody remembers the appointment.",
+        "detail": "Six months later an auditor asks why a flagged £30,000 payment, pay_6610, was released. The audit trail shows:\n1. Flagged by: rule new-payee-large and model score 0.86.\n2. Who prescribed: analyst r.osei proposed release.\n3. Why: customer confirmed a car purchase; invoice seen.\n4. Who countersigned: analyst d.lin approved.\n5. When: 2 June 2025, 10:41:12 UTC.",
+        "why": "The audit trail is the doctor's notes: it proves the release was checked by two people, long after everyone has forgotten the case."
       }
     ],
     "context": [

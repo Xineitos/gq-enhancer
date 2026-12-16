@@ -86,6 +86,26 @@
       }
     ],
     "watchOut": "A While Controller with no try limit loops forever if the status never changes. Always cap it, for example at 10 tries.",
+    "examples": [
+      {
+        "title": "Checking if the cake's done",
+        "scenario": "You **check the oven every 5 minutes** until the cake is golden. But after **10 checks** you stop waiting and phone for help, instead of standing there all night.",
+        "code": "# While Controller (keep checking the oven)\n#   Condition: ${__groovy(vars.get(\"status\") != \"COMPLETE\" && ((vars.get(\"tries\") ?: \"0\") as int) < 10)}\n#   ├─ GET /orders/${orderId}/status   -> JSON Extractor: status\n#   ├─ Counter: tries (start 1, +1)     -> one more check\n#   └─ Constant Timer: 5000 ms          -> wait between checks\n\n# Run 1: PENDING, PENDING, COMPLETE        -> stops after 3 checks\n# Run 2: PENDING x 10                      -> gives up after 10 checks",
+        "why": "The While Controller is checking the oven, `status` is the cake, and `tries < 10` is the limit before you give up, so a stuck order can't loop forever."
+      },
+      {
+        "title": "Only if the shop is open",
+        "scenario": "You **only go inside the bakery if the sign says OPEN**. If it says CLOSED, you skip the whole shopping trip.",
+        "code": "// Before the If Controller: read the sign\nvars.put(\"sign\", prev.getResponseDataAsString().contains(\"OPEN\") ? \"OPEN\" : \"CLOSED\")\nlog.info(\"Sign says: \" + vars.get(\"sign\"))\n\n// If Controller condition (Interpret condition as variable expression):\n//   ${__groovy(vars.get(\"sign\") == \"OPEN\")}\n//   ├─ GET /bread      runs only when the sign says OPEN\n//   └─ POST /basket\n// Sign says: CLOSED  -> both requests skipped",
+        "why": "The If Controller is the shop door: its children, the shopping trip, run only when the condition, the OPEN sign, is true."
+      },
+      {
+        "title": "Ticking off a shopping list",
+        "scenario": "You walk down your shopping list and **put each item in the basket**, one after another, until the **list runs out**.",
+        "code": "// An extractor found 3 products: product_1..product_3, product_matchNr=3\nvars.put(\"product_1\", \"apples\")\nvars.put(\"product_2\", \"bread\")\nvars.put(\"product_3\", \"milk\")\nvars.put(\"product_matchNr\", \"3\")\n\n// ForEach Controller: input prefix = product, output = item\n//   └─ POST /basket  body: {\"name\": \"${item}\"}\n// Runs 3 times: apples, bread, milk",
+        "why": "The list is `product_1` to `product_3`, and the ForEach Controller goes down it, putting each value into `item` for one request, like each item into the basket."
+      }
+    ],
     "context": [
       {
         "term": "Polling",
@@ -165,6 +185,26 @@
         ],
         "correct": 0,
         "why": "Concurrency, Ultimate and Arrivals Thread Groups are plugins. Standard, setUp and tearDown come with JMeter."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Setting up the party",
+        "scenario": "Before guests arrive, someone **lays the tables**. After they leave, someone **clears up**. The party itself is in between.",
+        "code": "# Test Plan (the party)\n# ├─ setUp Thread Group (1 user)        -> lay the tables\n# │    └─ POST /admin/users  x 500      create 500 test users\n# ├─ Thread Group (100 users, 30 min)   -> the guests\n# │    └─ login, browse, checkout\n# └─ tearDown Thread Group (1 user)     -> clear up\n#      └─ DELETE /admin/users?tag=perf  remove the 500 test users",
+        "why": "The setUp group lays the tables: it creates data before the main group starts. The tearDown group clears up after it finishes, so each run starts clean."
+      },
+      {
+        "title": "Opening checkouts in steps",
+        "scenario": "A supermarket opens **20 tills every 5 minutes** until all **100** are running, then keeps them open for the rest of the shift.",
+        "code": "# Concurrency Thread Group (plugin)\n# Target Concurrency:  100     -> all 100 tills\n# Ramp Up Time:        25 min\n# Ramp-Up Steps Count: 5       -> 20 more tills each step\n# Hold Target Rate:    30 min\n\n# min 0: 20, min 5: 40, min 10: 60, min 15: 80, min 20: 100\n# then hold 100 until the end of the 55-minute test",
+        "why": "Target concurrency is the 100 tills, and 5 steps over 25 minutes open 20 at a time. The hold time is the rest of the shift at full strength."
+      },
+      {
+        "title": "Customers walk in anyway",
+        "scenario": "A café's customers come through the door **about 5 a minute**, whether or not the barista is keeping up. Nobody waits outside until a seat frees up.",
+        "code": "# Arrivals Thread Group (plugin): an open model\n# Target Rate (arrivals/sec): 5      -> 5 new customers a second\n# Ramp Up Time: 2 min\n# Hold Target Rate Time: 20 min\n\n# Arrivals in the hold phase: 5 x 1,200 s = 6,000 new iterations\n# If each takes 1 s:  about 5 threads busy\n# If each takes 6 s:  about 30 threads busy (5 x 6), and queueing shows",
+        "why": "New iterations start at 5 a second whatever the server does, like customers coming through the door. A slower server just means more threads in use at once."
       }
     ],
     "context": [
@@ -248,6 +288,26 @@
         "why": "In an open model arrivals stay fixed whatever the server does, so the rate stays 10 per second and work piles up."
       }
     ],
+    "examples": [
+      {
+        "title": "Ten friends at a bar",
+        "scenario": "**Ten friends** each order a drink, wait for it, then order the next. If the barman **slows down**, they order **less often**, so the bar looks less busy than it is.",
+        "detail": "Closed model: 10 users, no think time.\n1. Server responds in 0.5 s: X = 10 ÷ 0.5 = 20 requests a second.\n2. Server slows to 2 s: X = 10 ÷ 2 = 5 requests a second.\n3. The load fell from 20 to 5 because the users wait for each response, like the friends ordering less often.\n4. The server looks calmer than it would under real traffic.",
+        "why": "The ten friends are a closed group of looping users. When responses slow, each user sends fewer requests, so the load drops from 20 to 5 per second."
+      },
+      {
+        "title": "Cars on a motorway",
+        "scenario": "At rush hour, cars **keep joining** the motorway at the same rate, whether traffic ahead is moving or stuck. When it slows, the **queue just grows**.",
+        "detail": "Open model: 20 arrivals a second.\n1. Response 0.5 s: in flight = 20 × 0.5 = 10 requests.\n2. Response 2 s: in flight = 20 × 2 = 40 requests.\n3. Arrivals stay at 20 a second; nothing slows them down.\n4. If the server can only process 10 at once, the other 30 queue, and the queue keeps growing.\nThis is the queueing a closed test hides.",
+        "why": "Cars joining the motorway are arrivals at a fixed rate. When the road slows, cars in flight grow from 10 to 40, exposing the queue."
+      },
+      {
+        "title": "Same server, two verdicts",
+        "scenario": "A restaurant critic visits with **a fixed party of 10**, while another counts **walk-ins on a busy Friday**. Same kitchen, very different reviews.",
+        "code": "# Same app, slowed by a heavy DB query in minute 10\n# Closed: 100 users looping, no think time\nminute   avg response   throughput\n5        0.5 s          200/s\n15       2.0 s          50/s      # load fell, looks calm\n\n# Open: 200 arrivals/s fixed\nminute   avg response   throughput   in flight\n5        0.5 s          200/s        100\n15       9.8 s          200/s        1,960   # queue builds",
+        "why": "The fixed party is the closed test: throughput falls to 50/s. The Friday walk-ins are the open test: 200/s keeps coming, so in-flight requests grow to about 1,960."
+      }
+    ],
     "context": [
       {
         "term": "Closed vs open model, in plain words",
@@ -327,6 +387,26 @@
         ],
         "correct": 1,
         "why": "View Results Tree has RegExp and JSON testers that run your pattern against a real response."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Numbered tickets at a deli",
+        "scenario": "A deli counter hands each customer the **next numbered ticket**, and stamps an **expiry time 30 minutes from now** on the receipt.",
+        "code": "# Ticket and receipt, built with JMeter functions\n# ${__counter(FALSE,ticket)}                    -> 1, 2, 3 ... shared by all threads\n# ${__time(HH:mm,)}                            -> 14:05   (now)\n# ${__timeShift(HH:mm,,PT30M,,)}                -> 14:35   (expires in 30 min)\n\n# Request body\n# {\"ticket\": ${__counter(FALSE,ticket)}, \"expires\": \"${__timeShift(HH:mm,,PT30M,,)}\"}\n# Thread 3, first call: {\"ticket\": 7, \"expires\": \"14:35\"}",
+        "why": "`__counter(FALSE,...)` is the deli's ticket machine, one global sequence for all threads. `__timeShift` with `PT30M` stamps the expiry 30 minutes ahead."
+      },
+      {
+        "title": "Labelled jars on a shelf",
+        "scenario": "A recipe card says **\"use jar number 2\"**. You build the label from the number, \"jar_2\", then fetch **what's inside that jar**.",
+        "code": "// The jars on the shelf\nvars.put(\"jar_1\", \"flour\")\nvars.put(\"jar_2\", \"sugar\")\nvars.put(\"n\", \"2\")   // the recipe card's number\n\n// ${jar_${n}} doesn't work; __V builds the label, then opens the jar\n// ${__V(jar_${n})}  -> sugar\nlog.info(\"Jar \" + vars.get(\"n\") + \": \" + vars.get(\"jar_\" + vars.get(\"n\")))\n// Jar 2: sugar",
+        "why": "`n` is the recipe card's number. `__V(jar_${n})` builds the label `jar_2` and then reads that variable, giving `sugar`, like opening the right jar."
+      },
+      {
+        "title": "One test drive first",
+        "scenario": "A mechanic takes a repaired car for **one slow lap of the car park**, watching every gauge, before letting it on the motorway.",
+        "code": "// 1 user, 1 loop, with View Results Tree open (one lap, every gauge)\nlog.info(\"token=\" + vars.get(\"token\") + \" orderId=\" + vars.get(\"orderId\"))\n// jmeter.log:\n// INFO o.a.j.p.j.JSR223PostProcessor: token=eyJhbGci... orderId=NOT_FOUND\n\n// orderId wasn't extracted: fix the extractor now,\n// not after 500 users have each failed 1,000 times",
+        "why": "One user for one loop is the lap of the car park, and `log.info` with View Results Tree are the gauges. Catching `NOT_FOUND` here saves a wasted full-load run."
       }
     ],
     "context": [
@@ -409,6 +489,26 @@
         "why": "Arrivals stay at 5 per second, so slower responses mean more users in flight at once. That is the queueing an open model shows."
       }
     ],
+    "examples": [
+      {
+        "title": "The key at reception",
+        "scenario": "The manager **leaves the master key at reception** before the shift. Every cleaner who starts later **picks it up from there**, instead of each going to the manager.",
+        "code": "// setUp Thread Group, after the admin login (leave the key at reception)\nprops.put(\"adminToken\", vars.get(\"token\"))\n\n// Main Thread Group, JSR223 PreProcessor (pick it up)\nString key = props.get(\"adminToken\")\nsampler.getHeaderManager().add(\n    new org.apache.jmeter.protocol.http.control.Header(\"Authorization\", \"Bearer \" + key))\nlog.info(\"Using admin token \" + key.take(8) + \"...\")",
+        "why": "`props` is the reception desk, shared by every thread group. `vars` would be the manager's own pocket, visible only in the setUp thread, so the token goes into `props`."
+      },
+      {
+        "title": "Filling an order slip",
+        "scenario": "A waiter writes **a new order slip** for each table: **today's date**, a **slip number nobody else has**, and **how many plates** the table wants.",
+        "code": "// JSR223 PreProcessor: a fresh order slip for every request\nint qty = new Random().nextInt(5) + 1          // 1 to 5 plates\nString today = new Date().format(\"yyyy-MM-dd\")\nString slip = UUID.randomUUID().toString()\nvars.put(\"body\", \"\"\"{\"orderId\":\"${slip}\",\"qty\":${qty},\"date\":\"${today}\"}\"\"\".toString())\nlog.info(vars.get(\"body\"))\n// {\"orderId\":\"3f2a...\",\"qty\":4,\"date\":\"2026-12-16\"}\n// HTTP Request body: ${body}",
+        "why": "Each request is a new slip: the UUID is the slip number nobody else has, the date is today's, and `qty` is the plates for that table."
+      },
+      {
+        "title": "Doors keep opening anyway",
+        "scenario": "Swap the **fixed group of regulars** for **customers walking in at 5 a minute**. When the kitchen slows, the regulars order less, but walk-ins **keep coming**, and the queue shows.",
+        "code": "# Lab step 7: same app, slowed in minute 4\n# Standard Thread Group, 10 users looping (the regulars)\nminute   avg response   throughput\n2        1.0 s          10/s\n6        4.0 s          2.5/s     # load quietly dropped\n\n# Arrivals Thread Group, 5/s (the walk-ins)\nminute   avg response   throughput   threads in use\n2        1.0 s          5/s          5\n6        4.0 s          5/s          20     # 5 x 4 s: queue visible",
+        "why": "The regulars are the closed group: 10 ÷ 4 s drops throughput to 2.5/s. Walk-ins keep arriving at 5/s, so threads in use rise to 5 × 4 = 20."
+      }
+    ],
     "context": [
       {
         "term": "`vars` vs `props`",
@@ -488,6 +588,26 @@
         ],
         "correct": 1,
         "why": "In a closed model, slower responses mean fewer requests, so the test eased off. Real arrivals do not, so queues formed."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Booked tables, walk-in queue",
+        "scenario": "A restaurant with **only booked tables** gets quieter when the kitchen is slow. One with a **walk-in queue** gets a longer line instead. Which one is your test?",
+        "detail": "1. Closed: 50 users, 0.5 s response: 50 ÷ 0.5 = 100 req/s.\n2. The app slows to 2 s: 50 ÷ 2 = 25 req/s. Load fell, like the booked restaurant getting quieter.\n3. Open: 100 arrivals/s fixed by the Arrivals Thread Group.\n4. The app slows to 2 s: in flight = 100 × 2 = 200, like the walk-in line growing.\n5. Interview answer: the open model exposes the queueing real users would hit.",
+        "why": "Booked tables are the closed model, the walk-in queue the open one. The numbers show closed load dropping to 25/s while open load keeps 200 in flight."
+      },
+      {
+        "title": "Reading the last receipt",
+        "scenario": "A cashier **before ringing up** your shopping can only see **the previous customer's receipt**. Yours doesn't exist until **after** the till prints it.",
+        "code": "// JSR223 PreProcessor on \"Checkout\" (before ringing up)\nlog.info(\"pre: \" + prev.getSampleLabel())\n// pre: Add to basket          <- the previous customer's receipt\n\n// JSR223 PostProcessor on \"Checkout\" (after the till prints)\nlog.info(\"post: \" + prev.getSampleLabel() + \" \" + prev.getResponseCode())\n// post: Checkout 200          <- your receipt",
+        "why": "In a PreProcessor `prev` is the previous sampler's result, the last customer's receipt. From PostProcessors onward, `prev` is the current sampler's response, your receipt."
+      },
+      {
+        "title": "The arrivals door",
+        "scenario": "A theme park's turnstile lets in **exactly 4 people a minute** for an hour, no matter how long the rides' queues get.",
+        "code": "# Which thread group models an open workload? (the turnstile)\n# Arrivals Thread Group\n#   Target Rate (arrivals/min): 4\n#   Hold Target Rate Time: 60 min      -> 4 x 60 = 240 iterations started\n#   Concurrency Limit: 100             -> a safety cap on threads\n\n# Free-Form Arrivals Thread Group: the same, but the rate can\n# change over time (e.g. 4/min, then 8/min, then 2/min)",
+        "why": "The Arrivals Thread Group is the turnstile: it starts iterations at a fixed rate, 240 in an hour, whatever the response times. Free-Form lets the rate vary."
       }
     ],
     "context": [

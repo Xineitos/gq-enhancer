@@ -95,6 +95,26 @@
         "why": "For Java, Test Optimization uses the same tracer you already use for APM."
       }
     ],
+    "examples": [
+      {
+        "title": "The lost pantry list",
+        "scenario": "Someone throws out the **pantry list**, so every day you do the **whole weekly shop from scratch**. Same meals — the shopping just takes far longer.",
+        "detail": "1. Builds jump from 6 to 14 minutes on Monday; nobody changed the tests.\n2. CI Visibility step breakdown: `Restore Maven cache` takes 2 s and finds nothing — the pantry list is gone.\n3. `mvn package` then downloads every dependency for 8 minutes — the full shop.\n4. Cause: a workflow edit put the commit SHA in the cache key, so it never matches.\n5. Fix the key; builds return to 6 minutes.",
+        "why": "The Maven cache is the pantry list. Per-step durations in CI Visibility show the cache step finding nothing and the download step ballooning."
+      },
+      {
+        "title": "Timing each relay leg",
+        "scenario": "A relay team's total time is bad. Timing **each runner** shows **one leg** takes as long as the other three combined.",
+        "detail": "1. The suite (whole race) takes 9 minutes.\n2. Test Optimization, sorted by duration (each leg's time).\n3. `ReportExportIT.exportsLargeReport` takes 3 min 40 s — 40% of the suite.\n4. It generates a real 50 MB PDF.\n5. A smaller fixture cuts it to 12 s; the suite drops under 6 minutes.",
+        "why": "Each test is a runner and the suite is the race. Per-test timings point at the one slow leg instead of guessing."
+      },
+      {
+        "title": "Cold Monday mornings",
+        "scenario": "A car that won't start **only on cold Monday mornings** isn't a bad engine. The **pattern across days** points at the battery.",
+        "detail": "1. Main fails every Monday morning, then passes on re-run.\n2. CI Visibility, failure rate by day: Monday 70%, other days 3% — the pattern.\n3. Failing job: `integration-tests`, which calls a staging service.\n4. The battery: staging scales to zero over the weekend and takes 4 minutes to wake.\n5. Fix: a warm-up step, or don't scale down on Sunday night.",
+        "why": "One red build is one failed start. Failure rate across many runs shows the Monday pattern, which points at the cold staging service."
+      }
+    ],
     "context": [
       {
         "term": "Pipeline, job and step",
@@ -173,6 +193,26 @@
         ],
         "correct": 1,
         "why": "Incidents come from Datadog Incident Management or PagerDuty; deployments come from CI or the `datadog-ci` CLI."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Stuck in the depot",
+        "scenario": "A parcel takes **four days**. Tracking shows it moved quickly — but **sat in the depot** waiting for three of them.",
+        "detail": "1. Lead time for changes: 4 days; leadership wants under 1.\n2. Commit to PR opened: 2 hours.\n3. PR waiting for review: 2.5 days — the depot.\n4. Merge to production: 1 day (deploys only Tuesdays and Thursdays) — more depot.\n5. Actual build and test: 25 minutes — the van.\n6. Fix review habits and deploy more often, not faster CI.",
+        "why": "Lead time is the parcel's whole journey. Breaking it into stages shows the delay is waiting time, which faster CI machines wouldn't fix."
+      },
+      {
+        "title": "Journeys but no accidents",
+        "scenario": "To work out a driver's **accident rate**, you need their **journeys** and a record of their **accidents**. Knowing only the journeys, you can't.",
+        "detail": "1. The DORA page shows deployment frequency and lead time, but change failure rate is empty.\n2. Journeys: deployments arrive from `datadog-ci dora deployment`.\n3. Accidents: incidents live in a spreadsheet, not Datadog.\n4. Connect PagerDuty (or Datadog Incident Management) and tag incidents with the service.\n5. Next month: 3 incidents over 40 deploys = 7.5%.",
+        "why": "Deployments are the journeys and incidents the accidents. Change failure rate divides one by the other, so both must reach Datadog."
+      },
+      {
+        "title": "The runner's training log",
+        "scenario": "A runner's **training log** shows more runs a week, faster times and **quicker recovery** — with **no extra injuries**. The new plan works.",
+        "detail": "1. The team moved from weekly releases to deploying on every merge.\n2. More runs: deployment frequency 1/week → 6/day.\n3. Faster times: lead time 5 days → 7 hours.\n4. No extra injuries: change failure rate 18% → 9% (smaller changes break less).\n5. Quicker recovery: time to restore 3 hours → 40 minutes.",
+        "why": "The four DORA metrics are the training log. Read together, they prove the team got faster without trading away safety."
       }
     ],
     "context": [
@@ -263,6 +303,26 @@
         ],
         "correct": 2,
         "why": "The CLI needs `DD_API_KEY` to send data to your account. The lab sets it from repository secrets."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Signing the visitor book",
+        "scenario": "You **sign the visitor book** each time you leave the building, so someone can count **how often** you go out — and when.",
+        "code": "# Last steps of the deploy job\n- run: echo \"DEPLOY_START=$(date +%s)\" >> $GITHUB_ENV\n- run: ./deploy.sh\n# Sign the visitor book: record this deploy\n- name: Mark deployment in Datadog\n  run: npx @datadog/datadog-ci dora deployment --service order-service --env prod --started-at $DEPLOY_START\n  env:\n    DD_API_KEY: ${{ secrets.DD_API_KEY }}\n    DD_SITE: datadoghq.com",
+        "why": "`datadog-ci dora deployment` is the signature in the book: each deploy is recorded with its service, env and commit, which feeds the DORA metrics."
+      },
+      {
+        "title": "The item scanned twice",
+        "scenario": "The bill is wrong. Instead of blaming **the last thing in the bag**, you check the **receipt** and find the item that scanned twice.",
+        "detail": "1. Main is red; three PRs merged in the last hour; everyone blames the last one.\n2. Check the receipt: the failed run's `mvn test` job in CI Visibility.\n3. Test Optimization: `PaymentRetryTest.retriesThreeTimes` failed.\n4. Its history: failed 6 of the last 50 runs, across branches — flaky.\n5. Nobody's PR broke it: quarantine the test, open a ticket.",
+        "why": "The last PR is the last thing in the bag. The test's run history is the receipt, showing a flaky test rather than a real regression."
+      },
+      {
+        "title": "No staff badge",
+        "scenario": "A visitor **without a staff badge** can use the lobby, but the **back-office door** stays locked for them.",
+        "detail": "1. An outside contributor opens a PR from a fork.\n2. The Datadog step fails: \"API key is missing\".\n3. No badge: GitHub doesn't pass repository secrets to fork-PR workflows, so `DD_API_KEY` is empty.\n4. Make the Datadog step run only when the secret is present.\n5. Internal PRs and merges still report; the key never reaches outsiders.",
+        "why": "The fork is the visitor and `DD_API_KEY` is the staff badge. The build can run in the lobby, but the Datadog step needs the secret."
       }
     ],
     "context": [

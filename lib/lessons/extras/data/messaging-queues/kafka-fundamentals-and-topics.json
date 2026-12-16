@@ -101,6 +101,26 @@
         "why": "Queues remove a message once processed; Kafka keeps events for the retention period and tracks offsets."
       }
     ],
+    "examples": [
+      {
+        "title": "Flatmates sharing a box set",
+        "scenario": "Two flatmates watch **the same box set**, each **at their own episode**. Watching an episode doesn't delete it, so the slower one never misses anything.",
+        "code": "box_set = [\"o1\", \"o2\", \"o3\", \"o4\", \"o5\"]  # the orders topic: kept, not deleted\n\n# Each flatmate's own episode = each consumer group's offset\nwatched_up_to = {\"payments\": 5, \"analytics\": 2}\n\nfor viewer, pos in watched_up_to.items():\n    print(viewer, \"still to read:\", box_set[pos:])\n# payments still to read: []\n# analytics still to read: ['o3', 'o4', 'o5']",
+        "why": "The `orders` topic is the box set and each group's offset is the episode they're on: real-time payments and the hourly analytics job read the same events without affecting each other."
+      },
+      {
+        "title": "Rewinding the CCTV",
+        "scenario": "A shop keeps its **CCTV recording for a week**. If something was missed on Sunday, you **rewind and watch again**, as long as it's still within the week.",
+        "detail": "On Tuesday, the loyalty service is found to have given 1 point instead of 10 per order since Sunday. The code is fixed:\n1. Kafka still holds every order since Sunday (7-day retention: the week of recording).\n2. The team moves the loyalty group's offset back to Sunday 00:00 (rewind).\n3. The fixed service re-reads 48,000 orders and tops up the missing 9 points each.\n4. Payments and shipping are untouched: their offsets never moved.\n\nA classic queue would have deleted those messages on Sunday.",
+        "why": "Retention is the week of CCTV: events stay whether or not they were read, so the loyalty group rewinds its offset and redoes its work."
+      },
+      {
+        "title": "One central noticeboard",
+        "scenario": "Every department **pins its notices once** on a **central noticeboard**. Anyone who needs them **reads the board**, instead of each department copying notices to everyone.",
+        "detail": "A streaming site runs 200 web servers:\n1. Each server sends log lines to the `web-logs` topic (pins them on the board): about 50,000 per second in total.\n2. The cluster spreads that load over several brokers and partitions.\n3. The security tool reads `web-logs` as one consumer group.\n4. The ops dashboard reads it as another group, counting errors per minute.\n\nNo server writes its logs twice, and a third reader later costs the servers nothing.",
+        "why": "`web-logs` is the noticeboard: log aggregation at high volume, written once and read by as many independent groups as need it."
+      }
+    ],
     "context": [
       {
         "term": "Distributed",
@@ -192,6 +212,26 @@
         "why": "Partitions are independent portions of a topic, so several brokers and consumers can work on it at once."
       }
     ],
+    "examples": [
+      {
+        "title": "The backup singer",
+        "scenario": "A band has a **backup singer who knows every song**. If the **lead singer** loses their voice, the backup **steps up** and the show goes on.",
+        "detail": "3 brokers; `payments` has replication factor 3. Partition 0's leader (lead singer) is on broker 1, followers (backup singers) on brokers 2 and 3.\n1. 12:30:00: broker 1 loses power.\n2. Within seconds the cluster makes broker 2 the leader for partition 0 (the backup steps up).\n3. Producers and consumers find the new leader and carry on.\n4. 13:10: broker 1 returns as a follower and catches up.\n\nNo payment was lost: the followers already had copies.",
+        "why": "Replication gives each partition backup singers on other brokers, so losing the leader's broker means a short leader switch, not lost data."
+      },
+      {
+        "title": "Tills and cashiers",
+        "scenario": "A shop has **3 tills** and each till needs **exactly one cashier**. A **fourth cashier** has no till and waits until one frees up.",
+        "code": "tills = [0, 1, 2]  # the orders topic's 3 partitions\n\ndef assign(cashiers):  # consumers in the fulfilment group\n    rota = {c: [] for c in cashiers}\n    for i, till in enumerate(tills):\n        rota[cashiers[i % len(cashiers)]].append(till)  # one cashier per till\n    return rota\n\nprint(assign([\"A\", \"B\"]))\n# {'A': [0, 2], 'B': [1]}\nprint(assign([\"A\", \"B\", \"C\", \"D\"]))  # D has no till\n# {'A': [0], 'B': [1], 'C': [2], 'D': []}",
+        "why": "Partitions are tills and consumers are cashiers: each partition goes to one consumer in a group, so with 3 partitions, a fourth consumer sits idle as a standby."
+      },
+      {
+        "title": "A game's save point",
+        "scenario": "You **save your game** at level 4 and switch off. Tomorrow you load it and carry on **from level 4**, not from the start.",
+        "code": "partition_0 = [\"A\", \"B\", \"C\", \"D\", \"E\", \"F\"]  # offsets 0-5\nsave_point = 4  # committed offset: the next record to read\n\n# ... the invoice service is redeployed (game switched off) ...\n\n# Load the save and carry on from there\nfor offset in range(save_point, len(partition_0)):\n    print(offset, partition_0[offset])\n# 4 E\n# 5 F",
+        "why": "The committed offset 4 is the save point: after the restart the invoice service resumes at record E, without reprocessing A–D or skipping anything."
+      }
+    ],
     "context": [
       {
         "term": "Broker and cluster",
@@ -279,6 +319,26 @@
         "why": "Other applications subscribe to the topic and process the event."
       }
     ],
+    "examples": [
+      {
+        "title": "Choosing TV channels",
+        "scenario": "News, sport and weather are **separate TV channels**. Each viewer **tunes into the ones they care about** instead of watching everything.",
+        "detail": "A food delivery company's topics (channels):\n- `orders`: placed, cancelled\n- `payments`: charged, refunded\n- `driver-locations`: a GPS point every 5 seconds per driver\n\nWho tunes in:\n- Kitchen app: `orders`.\n- Finance: `payments`.\n- Live map: `driver-locations`.\n- Customer notifications: `orders` and `driver-locations`.\n\nFinance never wades through millions of GPS points.",
+        "why": "Each topic is a channel named after its business data, so each service subscribes to just the streams it needs."
+      },
+      {
+        "title": "A podcast backlog",
+        "scenario": "You subscribe to a podcast but **listen slowly**. **Episodes pile up** in your feed, but nobody forces you to play two at once.",
+        "code": "new_episodes_per_s = 100  # order events arriving on a busy evening\nlistened_per_s = 60       # the receipt service pulls only 60/s\n\n# Episodes pile up in the feed (consumer lag), nothing is forced on you\nfor minute in (1, 5, 10):\n    lag = (new_episodes_per_s - listened_per_s) * 60 * minute\n    print(f\"after {minute} min: {lag} events behind\")\n# after 1 min: 2400 events behind\n# after 5 min: 12000 events behind\n# after 10 min: 24000 events behind",
+        "why": "The receipt service is the slow listener: because consumers pull at their own pace, the backlog grows as lag in the topic instead of flooding and crashing the service."
+      },
+      {
+        "title": "Post piles up on holiday",
+        "scenario": "Post **piles up in your mailbox** while you're on holiday. It **waits there**, and when you're back you go through it **at your own pace**.",
+        "detail": "The shipping-email service is offline 14:00–15:00 for an upgrade (on holiday):\n1. 14:00–15:00: 3,000 `shipped` events land in `shipments`. Nobody is pulling for emails.\n2. 15:00: the service restarts and polls from its saved offset (opens the mailbox).\n3. It works through the 3,000 in batches, as fast as it can send.\n4. 15:20: it has caught up and reads new events live.\n\nNothing was pushed at a service that wasn't there.",
+        "why": "The `shipments` topic is the mailbox: a pulling consumer just resumes from its offset, and the producer never needed to know it was away."
+      }
+    ],
     "context": [
       {
         "term": "Topic",
@@ -359,6 +419,26 @@
         ],
         "correct": 1,
         "why": "With only one copy, losing the broker's disk loses the data, so production commonly uses 3."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Contract copies in three offices",
+        "scenario": "You keep **three copies of a contract** in **three different offices**. Lose one office to a flood and **you still have two**.",
+        "code": "# A real 3-broker cluster (three offices).\n# 3 copies of every partition, 6 partitions, keep 14 days (in ms)\nkafka-topics.sh --bootstrap-server broker1:9092 \\\n  --create --topic payments \\\n  --partitions 6 \\\n  --replication-factor 3 \\\n  --config retention.ms=1209600000\n# One broker floods: two copies of every payment remain",
+        "why": "`--replication-factor 3` is the three copies, one per broker, so one lost disk doesn't lose payments. Factor 1 is only for a single-broker laptop."
+      },
+      {
+        "title": "A missing name on the sheet",
+        "scenario": "On a **sign-in sheet** for a three-person shift, **one name is missing** on one line. You know exactly **who to check on**.",
+        "code": "# kafka-topics.sh --bootstrap-server localhost:9092 --describe --topic orders\n# Topic: orders  PartitionCount: 3  ReplicationFactor: 3\n#   Partition: 0  Leader: 1  Replicas: 1,2,3  Isr: 1,2,3\n#   Partition: 1  Leader: 2  Replicas: 2,3,1  Isr: 2,1\n#   Partition: 2  Leader: 3  Replicas: 3,1,2  Isr: 3,1,2\n# The sign-in sheet: Isr lists the in-sync copies.\n# Partition 1 is missing broker 3, so its copy is behind.\n# Check broker 3's health and disk.",
+        "why": "Each partition's `Isr` list is the sign-in sheet: broker 3 missing from partition 1's line points straight at the lagging broker."
+      },
+      {
+        "title": "Widening a motorway",
+        "scenario": "You can **add lanes to a motorway**, but you **can't easily narrow it** again, and some drivers end up in **different lanes**.",
+        "code": "# Traffic has tripled: widen orders from 3 to 6 lanes (partitions)\nkafka-topics.sh --bootstrap-server localhost:9092 \\\n  --alter --topic orders --partitions 6\n\n# Narrowing back to 3 later is refused:\n# the partition count can't be reduced.\n# Keys may now map to different partitions (drivers change lanes).",
+        "why": "Partitions are lanes: going from 3 to 6 lets 6 consumers work in parallel, but it's one-way and moves some keys, so choose the starting count with care."
       }
     ],
     "context": [
@@ -444,6 +524,26 @@
         ],
         "correct": 2,
         "why": "Ctrl+C exits the console producer. `END` is for MQSC, and an empty line is IBM MQ's `amqsput`."
+      }
+    ],
+    "examples": [
+      {
+        "title": "One folder per patient",
+        "scenario": "A doctor's surgery files **each patient's letters** in **that patient's own folder**, so they always read in date order.",
+        "code": "# Type key:value lines: the key (patient) picks the folder (partition)\nkafka-console-producer.sh --bootstrap-server localhost:9092 \\\n  --topic orders \\\n  --property parse.key=true \\\n  --property key.separator=:\n\n# > CUST100:{\"orderId\":\"1001\",\"status\":\"CREATED\"}\n# > CUST100:{\"orderId\":\"1001\",\"status\":\"PAID\"}\n# > CUST200:{\"orderId\":\"1002\",\"status\":\"CREATED\"}\n# Both CUST100 letters go in the same folder, in order",
+        "why": "The customer ID key is the patient's name on the folder: both CUST100 records land in one partition and stay in order for the loyalty service."
+      },
+      {
+        "title": "The coat-check rails",
+        "scenario": "A coat check **always hangs surnames A–H on rail 1**. The **same name always ends up on the same rail**.",
+        "code": "from zlib import crc32  # Kafka uses its own hash; crc32 stands in\n\ndef rail_for(name, rails=3):  # rail = partition\n    return crc32(name.encode()) % rails\n\n# The same name always goes to the same rail\nfor name in [\"CUST100\", \"CUST200\", \"CUST100\"]:\n    print(name, \"->\", rail_for(name))\n# CUST100 -> 0\n# CUST200 -> 1\n# CUST100 -> 0",
+        "why": "The key is the surname and the partition is the rail: CUST100 always hashes to partition 0, and since order is kept within a partition, its events stay in sequence."
+      },
+      {
+        "title": "A typist handed a letter",
+        "scenario": "A typist can **take dictation** line by line, or be **handed a whole letter**. Either way, **each line becomes one typed line**.",
+        "code": "# Instead of typing (dictation), hand over the whole file:\n$ kafka-console-producer.sh --bootstrap-server localhost:9092 \\\n    --topic orders-staging < test-orders.jsonl\n# Each line of the file becomes one record\n\n$ wc -l test-orders.jsonl\n500 test-orders.jsonl\n# 500 lines handed over = 500 records in orders-staging",
+        "why": "The console producer is the typist: it reads standard input line by line, so QA's 500-line file becomes 500 records, just like 500 typed lines."
       }
     ],
     "context": [
@@ -532,6 +632,26 @@
       }
     ],
     "watchOut": "Forgetting `--from-beginning` makes a topic that's working fine look empty.",
+    "examples": [
+      {
+        "title": "Arriving halfway through a film",
+        "scenario": "You walk into a cinema **halfway through**. If you only watch from now, you'd swear the film had **no opening**. **Rewind** and the opening scenes are there.",
+        "code": "# A developer's consumer shows nothing; they blame the producer.\n# Watch from the opening, and show where each record lives:\nkafka-console-consumer.sh --bootstrap-server localhost:9092 \\\n  --topic orders --from-beginning --max-messages 5 \\\n  --property print.partition=true \\\n  --property print.offset=true\n# Records appear: the producer was fine, the consumer\n# had simply walked in halfway (started at the end)",
+        "why": "Without `--from-beginning`, a new consumer starts at the end of each partition, like arriving mid-film. With it, earlier records print and prove the producer worked."
+      },
+      {
+        "title": "Page one or the bookmark",
+        "scenario": "\"Start from page one\" is advice for a **new reader**. If you've **already left a bookmark**, you open the book **at the bookmark**.",
+        "detail": "The lesson's consumer, `--group order-readers --from-beginning`, run twice:\n1. Run 1: the group has no saved offsets (a new reader), so `--from-beginning` applies and 3 records print. The group commits offsets (leaves a bookmark).\n2. Run 2: the saved offsets win. `--from-beginning` is ignored; only new records would print.\n\nTo re-read: drop `--group` (a fresh temporary group each run), or reset the stopped group with `--reset-offsets --to-earliest --execute`.",
+        "why": "The committed offsets are the bookmark: `--from-beginning` only applies to a group with no saved offsets, which is why the second run prints nothing."
+      },
+      {
+        "title": "Three post office counters",
+        "scenario": "Three post office **counters serve at once**. Within each counter the line is fair, but **who leaves the building first** depends on which counter was quicker.",
+        "code": "# The three counters: orders 1001-1003 spread over 3 partitions\ncounters = {0: [\"1002\"], 1: [\"1001\", \"1003\"], 2: []}\n\n# The consumer serves counter 0 first, then counter 1\nleft_building = counters[0] + counters[1] + counters[2]\nprint(left_building)  # ['1002', '1001', '1003']\n\n# Within one counter, the line is fair: order is kept\nprint(counters[1])  # ['1001', '1003']",
+        "why": "Each partition is a counter: order holds inside partition 1, but output across partitions can mix, so it isn't a bug. Use a key when events must stay in sequence."
+      }
+    ],
     "context": [
       {
         "term": "`--from-beginning`",
@@ -611,6 +731,26 @@
         ],
         "correct": 2,
         "why": "Lag is the gap between the latest offset and the committed offset, so a group that read everything has 0 lag."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Page numbers on a reading list",
+        "scenario": "A reading list notes **\"read up to page 3 of 4\"** for each book, so you know **exactly how much is left** in each one.",
+        "code": "# kafka-consumer-groups.sh --bootstrap-server localhost:9092 \\\n#   --describe --group order-readers\n# Each line: page read up to, last page, pages left\n# TOPIC   PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG\n# orders  0          0               0               0\n# orders  1          3               4               1\n# orders  2          0               1               1\n# 5 records produced, 3 read: total lag = 2",
+        "why": "Each partition is a book: `CURRENT-OFFSET` is the page you've read to, `LOG-END-OFFSET` the last page, and `LAG` what's left, 2 records in total."
+      },
+      {
+        "title": "A car that won't start",
+        "scenario": "A car won't start. You **check the fuel and the battery** before you start **taking the engine apart**.",
+        "detail": "A trainee's lab fails at the first step:\n1. Starting the broker prints `UnsupportedClassVersionError`. `java -version` says 11. Kafka 4.x needs Java 17 or later (the fuel): install 17 and restart.\n2. `kafka-topics.sh --list` then hangs: `Connection to node -1 (localhost/127.0.0.1:9092) could not be established`. The broker had stopped after the Java error (the battery); start it and `--list` returns at once.\n\nWith both fixed, the rest of the lab runs as written.",
+        "why": "Java 17 and a running broker are the fuel and battery: check those prerequisites first, before suspecting topics or code."
+      },
+      {
+        "title": "Renting an equipped kitchen",
+        "scenario": "For a cooking class you **rent a fully equipped kitchen** instead of buying every pan yourself, and **get straight to the cooking**.",
+        "code": "# Rent the kitchen: a single-node broker with Java and the tools inside\n$ docker run -d --name kafka -p 9092:9092 apache/kafka:4.0.0\n\n# Get straight to cooking: run the lab's tools in the container\n$ docker exec -it kafka /opt/kafka/bin/kafka-topics.sh \\\n    --bootstrap-server localhost:9092 \\\n    --create --topic orders --partitions 3 --replication-factor 1",
+        "why": "The `apache/kafka` image is the rented kitchen: a running broker, the right Java and the CLI tools in one command, so the lab is about topics, not installation."
       }
     ],
     "context": [

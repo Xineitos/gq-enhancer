@@ -98,6 +98,26 @@
       }
     ],
     "watchOut": "Access keys pasted into a script end up in Git and logs, and keep working until someone deletes them. Give the service a role instead.",
+    "examples": [
+      {
+        "title": "A hotel key card",
+        "scenario": "A house key works **for ever**, until you change the locks. A **hotel key card** is handed out at check-in and **stops working by itself** at checkout.",
+        "code": "# check in: take on the role and get a key card that expires by itself\naws sts assume-role \\\n  --role-arn arn:aws:iam::123456789012:role/glue-orders-job \\\n  --role-session-name nightly-load \\\n  --duration-seconds 3600\n# returns AccessKeyId, SecretAccessKey, SessionToken and an Expiration time:\n# after an hour the card stops working, with no locks to change",
+        "why": "Checking in is `sts assume-role`: the role hands back temporary credentials with an `Expiration`. An IAM user's access key is the house key that never expires."
+      },
+      {
+        "title": "A key under the doormat",
+        "scenario": "Hiding a **spare key under the doormat** is handy, but anyone who looks finds it, and it **keeps working** until you notice and change the locks.",
+        "detail": "1. A developer pastes `AKIA...` and its secret into `etl.py` \"just for testing\".\n2. The file is pushed to Git; the key is now in every clone, fork and CI log.\n3. Months later someone finds it and reads the data lake. The key **still works**, because long-term keys only stop when someone deletes them.\n4. The fix: give the Glue job or Lambda function a **role**. The AWS SDK picks up its temporary credentials automatically, so there is no key in the code to find.",
+        "why": "The doormat key is an access key pasted into code. A role is the hotel key card: the service gets short-lived credentials and nothing is written down."
+      },
+      {
+        "title": "The team's key cupboard",
+        "scenario": "In an office, new starters don't get keys cut one by one. They join a team and use **the team's key cupboard**, and leavers simply **leave the team**.",
+        "code": "# one cupboard for the team: permissions go on the group, not on each person\naws iam create-group --group-name analysts\naws iam attach-group-policy --group-name analysts \\\n  --policy-arn arn:aws:iam::aws:policy/AmazonAthenaFullAccess\n# a new starter joins the team and gets the team's keys\naws iam add-user-to-group --group-name analysts --user-name maria\n# a leaver: remove them from the group and the keys go with it\naws iam remove-user-from-group --group-name analysts --user-name maria",
+        "why": "The cupboard is an IAM group: the policy is attached to `analysts` once, and adding `maria` to the group gives her the team's permissions."
+      }
+    ],
     "context": [
       {
         "term": "User, group and role",
@@ -190,6 +210,26 @@
       }
     ],
     "watchOut": "A role also needs a trust policy saying who may assume it — permissions alone aren't enough.",
+    "examples": [
+      {
+        "title": "What a key card opens",
+        "scenario": "In a hotel **every door starts locked**. Your key card **opens the doors listed on it**, but a **\"staff only\" sign** beats any card, even one that would otherwise open that door.",
+        "code": "from fnmatch import fnmatch\n\ndef can_open(statements, action, resource):\n    allowed = False                           # every door starts locked\n    for s in statements:\n        if fnmatch(action, s[\"Action\"]) and fnmatch(resource, s[\"Resource\"]):\n            if s[\"Effect\"] == \"Deny\":\n                return False                  # \"staff only\" beats any card\n            allowed = True                    # the card opens this door\n    return allowed\n\ncard = [{\"Effect\": \"Allow\", \"Action\": \"s3:GetObject\", \"Resource\": \"arn:aws:s3:::hotel/*\"},\n        {\"Effect\": \"Deny\", \"Action\": \"s3:*\", \"Resource\": \"arn:aws:s3:::hotel/staff/*\"}]\nprint(can_open(card, \"s3:GetObject\", \"arn:aws:s3:::hotel/room-12/minibar\"))  # True\nprint(can_open(card, \"s3:GetObject\", \"arn:aws:s3:::hotel/staff/safe\"))       # False\nprint(can_open(card, \"s3:PutObject\", \"arn:aws:s3:::hotel/room-12/minibar\"))  # False",
+        "why": "This simplified model checks statements like AWS does: nothing allowed by default, an `Allow` opens a door, and any matching `Deny` wins at once."
+      },
+      {
+        "title": "Who may get a key card",
+        "scenario": "The front desk has two separate rules: **who may be given** a room's key card, and **which doors** that card opens. Without the first, nobody can pick the card up.",
+        "code": "# rule 1, the trust policy: only the Glue service may pick up this card\naws iam create-role --role-name glue-orders-job \\\n  --assume-role-policy-document '{\n    \"Version\": \"2012-10-17\",\n    \"Statement\": [{\n      \"Effect\": \"Allow\",\n      \"Principal\": {\"Service\": \"glue.amazonaws.com\"},\n      \"Action\": \"sts:AssumeRole\"\n    }]\n  }'\n# rule 2, the permissions: which doors the card opens, attached separately\naws iam attach-role-policy --role-name glue-orders-job \\\n  --policy-arn arn:aws:iam::123456789012:policy/orders-read-write",
+        "why": "\"Who may be given it\" is the trust policy (`Principal`: the Glue service, `sts:AssumeRole`). \"Which doors\" is the permissions policy attached separately."
+      },
+      {
+        "title": "A note on the door",
+        "scenario": "A neighbour pins a **note on her own front door**: \"the plumber from **Acme Plumbing** may come in\". The permission lives **on the door**, and the plumbing firm must still send its plumber.",
+        "code": "# the note on the door: account 222233334444 may read the reports\naws s3api put-bucket-policy --bucket acme-curated --policy '{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [{\n    \"Effect\": \"Allow\",\n    \"Principal\": {\"AWS\": \"arn:aws:iam::222233334444:root\"},\n    \"Action\": \"s3:GetObject\",\n    \"Resource\": \"arn:aws:s3:::acme-curated/reports/*\"\n  }]\n}'\n# the other account must still allow its own role to read it (its side of the deal)",
+        "why": "The note is a bucket policy (resource-based) naming another account. That account must also allow its own role to read, with an identity policy on its side."
+      }
+    ],
     "context": [
       {
         "term": "How AWS decides: deny, allow, deny wins",
@@ -282,6 +322,26 @@
         "why": "Object actions such as `GetObject` apply to objects, so they use `bucket/key` ARNs like `arn:aws:s3:::acme-raw/orders/*`."
       }
     ],
+    "examples": [
+      {
+        "title": "The cleaner's key card",
+        "scenario": "A hotel cleaner's card opens **the rooms on her floor** and **the linen cupboard**, and only to clean. It never opens the **manager's office** or the **safe**.",
+        "code": "# the cleaner's card: two doors, only the actions needed, nothing else\naws iam put-role-policy --role-name invoice-loader --policy-name invoices-only \\\n  --policy-document '{\n    \"Version\": \"2012-10-17\",\n    \"Statement\": [\n      {\"Effect\": \"Allow\",\n       \"Action\": [\"sqs:ReceiveMessage\", \"sqs:DeleteMessage\", \"sqs:GetQueueAttributes\"],\n       \"Resource\": \"arn:aws:sqs:eu-west-1:123456789012:invoices-in\"},\n      {\"Effect\": \"Allow\", \"Action\": \"dynamodb:PutItem\",\n       \"Resource\": \"arn:aws:dynamodb:eu-west-1:123456789012:table/invoices\"}\n    ]\n  }'\n# never \"Action\": \"*\" on \"Resource\": \"*\" (the master key)",
+        "why": "The two doors are the two statements: only the SQS and DynamoDB actions the loader needs, on one queue and one table, not `*` on `*`."
+      },
+      {
+        "title": "The lobby board and the rooms",
+        "scenario": "In a hotel, the **board in the lobby** listing every room belongs to the **building**; each **room** is inside it. A card for \"every room\" doesn't let you read the lobby board.",
+        "code": "from fnmatch import fnmatch\ndef allowed(policy, action, resource):\n    return any(a == action and fnmatch(resource, r) for a, r in policy)\n\nlobby_board = (\"s3:ListBucket\", \"arn:aws:s3:::hotel-data\")              # the building\nroom_door = (\"s3:GetObject\", \"arn:aws:s3:::hotel-data/rooms/12.json\")   # inside it\n\nwrong = [(\"s3:ListBucket\", \"arn:aws:s3:::hotel-data/*\"),   # \"every room\" for the board\n         (\"s3:GetObject\", \"arn:aws:s3:::hotel-data/*\")]\nright = [(\"s3:ListBucket\", \"arn:aws:s3:::hotel-data\"),     # the building itself\n         (\"s3:GetObject\", \"arn:aws:s3:::hotel-data/*\")]\nprint(allowed(wrong, *lobby_board), allowed(wrong, *room_door))   # False True\nprint(allowed(right, *lobby_board), allowed(right, *room_door))   # True True",
+        "why": "The lobby board is `s3:ListBucket` on the bucket ARN; the rooms are objects under `bucket/*`. Granting `ListBucket` on `/*` matches nothing."
+      },
+      {
+        "title": "Reviewing the key-card log",
+        "scenario": "Every few months the hotel manager reads the **key-card log** and **takes back access** to doors a cleaner **hasn't opened in months**.",
+        "code": "# step 1: ask which services this role has actually used\naws iam generate-service-last-accessed-details \\\n  --arn arn:aws:iam::123456789012:role/invoice-loader\n# step 2: read the report, using the JobId that step 1 returned\naws iam get-service-last-accessed-details --job-id <JobId>\n# → dynamodb and sqs: used yesterday | s3: never used\n# step 3: remove the S3 permissions from the role's policy",
+        "why": "The log is IAM's last-accessed data: it shows which services the role really used, so unused permissions can be removed from its policy."
+      }
+    ],
     "context": [
       {
         "term": "Least privilege",
@@ -369,6 +429,26 @@
       }
     ],
     "watchOut": "With SSE-KMS, read access to the bucket isn't enough — the role also needs `kms:Decrypt` on the key.",
+    "examples": [
+      {
+        "title": "A safe inside the vault",
+        "scenario": "In a bank, getting into the **vault room** isn't enough: each box is in a **safe with its own key**, and the key office **writes down every time** that key is used.",
+        "code": "# lock the box with your own key (SSE-KMS) when it goes into the vault\naws s3 cp payroll.parquet s3://acme-curated/payroll/ \\\n  --sse aws:kms \\\n  --sse-kms-key-id arn:aws:kms:eu-west-1:123456789012:key/1234abcd-12ab-34cd-56ef-1234567890ab\n# to read it back, a role needs BOTH:\n#   s3:GetObject on the object   (entry to the vault room)\n#   kms:Decrypt on the key       (the safe's own key: every use logged in CloudTrail)",
+        "why": "The vault room is `s3:GetObject`, the safe's key is the KMS key needing `kms:Decrypt`, and the key office's log is CloudTrail."
+      },
+      {
+        "title": "Sealed envelopes only",
+        "scenario": "A company post room **refuses any letter that isn't in a sealed envelope**, whoever sent it. Postcards anyone could read on the way are turned away at the door.",
+        "detail": "The bucket `acme-curated` has a policy that **denies** every request where `aws:SecureTransport` is `false`.\n1. A job calls S3 over plain **http://**: a postcard. The condition matches, and because an explicit Deny beats any Allow, S3 returns **403 AccessDenied**, even for an admin.\n2. The same job over **https://**: a sealed envelope. The Deny doesn't match, so the normal permission checks carry on.\n3. The AWS CLI and SDKs use HTTPS by default, so correctly built pipelines never notice the rule. Only careless ones get turned away.",
+        "why": "The sealed envelope is TLS (HTTPS). A bucket policy that denies requests where `aws:SecureTransport` is false turns away the postcards."
+      },
+      {
+        "title": "A lockbox for the door code",
+        "scenario": "A holiday-let owner keeps the door code in a **locked key box** and gives it to guests **when they arrive**, instead of printing it in the **brochure** for anyone to read.",
+        "code": "# put the password in the key box once\naws secretsmanager create-secret --name prod/redshift/loader \\\n  --secret-string '{\"username\": \"loader\", \"password\": \"<generated>\"}'\n# the job fetches it when it runs (its role needs secretsmanager:GetSecretValue)\naws secretsmanager get-secret-value --secret-id prod/redshift/loader \\\n  --query SecretString --output text\n# nothing in the code, the .env file or the Docker image to leak",
+        "why": "The key box is Secrets Manager: the password is stored once, and the job fetches it at run time, so it never sits in code, `.env` files or images."
+      }
+    ],
     "context": [
       {
         "term": "SSE-S3 vs SSE-KMS",
@@ -462,6 +542,26 @@
       }
     ],
     "watchOut": "`s3:ListBucket` on `arn:aws:s3:::bucket/*` grants nothing — it must use the bucket ARN without `/*`.",
+    "examples": [
+      {
+        "title": "A private corridor",
+        "scenario": "Staff walk between the hospital's buildings through a **private corridor** instead of **crossing the public street**. Same destination, never outside.",
+        "code": "# build the private corridor: a gateway endpoint from the VPC to S3\naws ec2 create-vpc-endpoint \\\n  --vpc-id vpc-0a1b2c3d \\\n  --service-name com.amazonaws.eu-west-1.s3 \\\n  --vpc-endpoint-type Gateway \\\n  --route-table-ids rtb-0a1b2c3d\n# jobs in private subnets now reach S3 without crossing the public internet",
+        "why": "The corridor is a gateway VPC endpoint: traffic from the VPC's private subnets to S3 stays on the AWS network instead of going over the public internet."
+      },
+      {
+        "title": "Labels yes, contents no",
+        "scenario": "Your card gets you into the vault room and you can **read the label on every safe**, but you **can't open any of them**: nobody gave you the **safes' key**.",
+        "detail": "Debugging a Glue job that fails on SSE-KMS files:\n1. `aws s3 ls s3://acme-curated/payroll/` works: the role has `s3:ListBucket`.\n2. `aws s3 cp s3://acme-curated/payroll/2026-12.parquet .` fails with **AccessDenied**.\n3. CloudTrail shows the failed call was **kms:Decrypt** on the bucket's key, not an S3 action.\n4. Fix: allow `kms:Decrypt` on that key's ARN in the role's policy (and check the key policy lets the account use IAM policies).\n5. Run again: the file opens.",
+        "why": "Reading labels is `s3:ListBucket`, opening is `s3:GetObject` on SSE-KMS objects, and the missing safe key is `kms:Decrypt`."
+      },
+      {
+        "title": "Head office closes a floor",
+        "scenario": "Your hotel key card says \"**all floors**\", but the **hotel group's head office** has put up a notice: \"**floor 9 closed** in every hotel\". No card can open it.",
+        "detail": "1. A role's policy allows `s3:*` on everything: the \"all floors\" card.\n2. The organisation has an **SCP** that denies every action outside `eu-west-1`: head office's notice.\n3. A job tries to create a bucket in `us-east-1` and gets **AccessDenied**.\n4. Adding more Allows to the role changes nothing, because an explicit Deny always wins.\n5. Fix: create the bucket in `eu-west-1`, or ask whoever owns the SCP to change it.",
+        "why": "Head office is the organisation and its notice is a Service Control Policy (SCP). Its explicit Deny overrides any Allow in the account's own policies."
+      }
+    ],
     "context": [
       {
         "term": "VPC endpoint",

@@ -138,6 +138,26 @@
       }
     ],
     "watchOut": "`switch (\"1\")` never matches `case 1` — `switch` compares strictly, and text `\"1\"` isn't the number `1`.",
+    "examples": [
+      {
+        "title": "Cloakroom ticket rails",
+        "scenario": "A cloakroom attendant matches **ticket colours to rails**: green, rail one; amber, rail two; **red or pink, rail three**; **anything else** goes on the grey spare rail.",
+        "code": "function railFor(ticket) {\n  switch (ticket) {\n    case \"green\": return \"rail 1\";\n    case \"amber\": return \"rail 2\";\n    case \"red\":                 // red falls through to pink:\n    case \"pink\": return \"rail 3\"; // they share rail 3\n    default: return \"grey spare rail\"; // anything else\n  }\n}\nconsole.log(railFor(\"pink\"));   // rail 3\nconsole.log(railFor(\"purple\")); // grey spare rail\nconsole.log(railFor(\"Green\"));  // grey spare rail  (=== is exact)",
+        "why": "Each colour is a `case`, compared with `===`. Red has no `return`, so it falls through to pink's rail, and `default` is the spare rail."
+      },
+      {
+        "title": "Filling in a blank",
+        "scenario": "A printed card says **\"You have 3 ___\"**. You **glance at the number** and write **\"item\" or \"items\"** right in the gap.",
+        "code": "function fillCard(count) {\n  // Glance at the number, write the word right in the gap\n  return `You have ${count} ${count === 1 ? \"item\" : \"items\"}`;\n}\nconsole.log(fillCard(1)); // You have 1 item\nconsole.log(fillCard(3)); // You have 3 items",
+        "why": "The ternary is the glance: because it's an expression, its answer drops straight into the gap in the text, with no separate `if` statement."
+      },
+      {
+        "title": "A fairground height chart",
+        "scenario": "A height chart has **bands** for the big, medium and small rides. You **check from the top** and **stop at the first band** the child reaches.",
+        "code": "function rideFor(heightCm) {\n  // Check from the top band down; stop at the first one reached\n  if (heightCm >= 140) return \"big ride\";\n  else if (heightCm >= 110) return \"medium ride\";\n  else return \"small ride\";\n}\nconsole.log(rideFor(150)); // big ride  (also >= 110, but the first band wins)\nconsole.log(rideFor(120)); // medium ride\nconsole.log(rideFor(95));  // small ride",
+        "why": "Each band is a branch. `if` / `else if` runs only the first branch whose condition is true, so a tall child never reaches the medium check."
+      }
+    ],
     "context": [
       {
         "term": "Expression vs statement",
@@ -262,6 +282,26 @@
       }
     ],
     "watchOut": "Don't use `for...in` on arrays — you get text keys like `\"0\"`, not the values, so `key + 1` gives `\"01\"`, not `1`.",
+    "examples": [
+      {
+        "title": "Phoning taxi drivers",
+        "scenario": "You **phone taxi drivers** in order of distance. You **hang up on anyone busy** and move on, and **stop calling** once one says yes.",
+        "code": "const drivers = [\n  { name: \"Ali\", busy: true },\n  { name: \"Bea\", busy: false },\n  { name: \"Cy\", busy: false },\n];\nfor (const driver of drivers) {   // phone them in order\n  if (driver.busy) {\n    console.log(`${driver.name}: busy, hang up`);\n    continue;                      // move on to the next driver\n  }\n  console.log(`${driver.name}: yes! Booked`);\n  break;                           // stop calling\n}\n// Ali: busy, hang up\n// Bea: yes! Booked",
+        "why": "`for...of` gives each driver in order. `continue` is hanging up and moving on; `break` is stopping once booked, so Cy is never called."
+      },
+      {
+        "title": "Reading drawer labels",
+        "scenario": "You read the **labels on a row of drawers** and say what's in each: \"socks: blue, shirts: white\". You go **by the labels**, not by drawer numbers.",
+        "code": "const drawers = { socks: \"blue\", shirts: \"white\", scarves: \"red\" };\n\n// Go by the labels (the keys)\nfor (const label in drawers) {\n  console.log(`${label}: ${drawers[label]}`);\n}\n// socks: blue\n// shirts: white\n// scarves: red\n\n// On numbered drawers (an array), the \"labels\" are text\nfor (const k in [\"hat\", \"belt\"]) console.log(k + 1); // 01, then 11",
+        "why": "`for...in` walks an object's keys — the drawer labels. On an array it gives the positions as text, so `k + 1` glues strings instead of adding."
+      },
+      {
+        "title": "A bouncer checking ID",
+        "scenario": "A bouncer **always asks for ID at least once**, and **keeps asking until** you show a valid one.",
+        "code": "const idsShown = [\"library card\", \"expired licence\", \"passport\"];\nlet asks = 0;\nlet id;\ndo {                              // ask at least once...\n  id = idsShown[asks++];\n  console.log(`Shown: ${id}`);\n} while (id !== \"passport\");      // ...until it's valid\nconsole.log(`Let in after ${asks} asks`);\n// Shown: library card\n// Shown: expired licence\n// Shown: passport\n// Let in after 3 asks",
+        "why": "`do...while` runs its body first and checks afterwards, so the bouncer always asks once; the `while` condition keeps him asking until the passport appears."
+      }
+    ],
     "context": [
       {
         "term": "Iterate / iteration",
@@ -388,6 +428,26 @@
       }
     ],
     "watchOut": "`process.env.PORT || 3000` also replaces an empty string or `0`. Fine for a port, but for a count a real `0` would be lost.",
+    "examples": [
+      {
+        "title": "A receptionist reading name tags",
+        "scenario": "A receptionist looks for a **name tag**. **No visitor**, or a visitor **with no tag**, and she just says **\"Hi there!\"** instead of freezing.",
+        "code": "function greet(visitor) {\n  // No visitor or no tag? Fall back to \"there\" instead of crashing\n  return `Hi ${visitor?.tag?.name ?? \"there\"}!`;\n}\nconsole.log(greet({ tag: { name: \"Ana\" } })); // Hi Ana!\nconsole.log(greet({}));                       // Hi there!\nconsole.log(greet(null));                     // Hi there!",
+        "why": "`?.` stops at a missing visitor or tag and gives `undefined` instead of a `TypeError`; `??` then fills in \"there\"."
+      },
+      {
+        "title": "A thermostat set to zero",
+        "scenario": "The heating is **set to 0 on purpose**. A helper who treats 0 as **\"never set\"** turns the heat back up; one who only fills in **truly blank settings** leaves it alone.",
+        "code": "const settings = { heat: 0 }; // set to 0 on purpose\n\n// Helper 1: any falsy value counts as \"never set\"\nconsole.log(settings.heat || 20); // 20  (turns the heat back up!)\n\n// Helper 2: only fills in truly blank settings\nconsole.log(settings.heat ?? 20);    // 0\nconsole.log(settings.fan ?? \"auto\"); // auto  (fan really was never set)",
+        "why": "`||` is the first helper: `0` is falsy, so it's replaced. `??` is the second: it only steps in for `null` or `undefined`, so the deliberate 0 stays."
+      },
+      {
+        "title": "A note-taker's recording light",
+        "scenario": "A note-taker only writes things down when the **\"recording\" light is on**. When it's off, they **don't even pick up the pen**.",
+        "code": "let pagesUsed = 0;\nfunction writeNote(text) {\n  pagesUsed++;                  // picking up the pen\n  return `noted: ${text}`;\n}\nlet recording = false;\nrecording && writeNote(\"first idea\");  // light off: the pen is never picked up\n\nrecording = true;\nconsole.log(recording && writeNote(\"second idea\")); // noted: second idea\nconsole.log(pagesUsed); // 1",
+        "why": "`recording` is the light. When it's falsy, `&&` stops there and `writeNote` never runs — the page count proves the first note was never written."
+      }
+    ],
     "context": [
       {
         "term": "Short-circuit",
@@ -515,6 +575,26 @@
         "hint": "There's a flag that makes a regex ignore upper and lower case.",
         "solution": "const yes = /^yes$/i;\nconsole.log(yes.test(\"Yes\"));\nconsole.log(yes.test(\"YES\"));",
         "explain": "Regexes are case-sensitive by default. The `i` flag makes `y` match `Y` too."
+      }
+    ],
+    "examples": [
+      {
+        "title": "A stencil for phone numbers",
+        "scenario": "A **stencil** has exact slots: **three digits, a dash, three digits, a dash, four digits**. If the number doesn't **fill the stencil exactly**, it's rejected.",
+        "code": "// The stencil: 3 digits - 3 digits - 4 digits, and nothing else\nconst stencil = /^\\d{3}-\\d{3}-\\d{4}$/;\n\nconsole.log(stencil.test(\"555-123-4567\"));     // true\nconsole.log(stencil.test(\"555-1234-567\"));     // false  (wrong slots)\nconsole.log(stencil.test(\"tel 555-123-4567\")); // false  (extra text around it)",
+        "why": "`\\d{3}` and `\\d{4}` are the digit slots and `-` the dashes. `^` and `$` pin the stencil to the whole text, so anything extra is rejected."
+      },
+      {
+        "title": "Highlighting a customer's word",
+        "scenario": "A customer tells you a word, and you go through a page with a highlighter, **marking it every time**, **whether it starts with a capital or not**.",
+        "code": "const page = \"Tea time. Green tea, black TEA, teapot.\";\nconst customerWord = \"tea\"; // only known at runtime\n\n// Every time (g), any capitals (i)\nconst highlighter = new RegExp(customerWord, \"gi\");\n\nconsole.log(page.replace(highlighter, (w) => `[${w}]`));\n// [Tea] time. Green [tea], black [TEA], [tea]pot.",
+        "why": "The word arrives at runtime, so `new RegExp` builds the pattern. `g` marks every match and `i` ignores capitals — even the \"tea\" inside \"teapot\"."
+      },
+      {
+        "title": "A paint shop code card",
+        "scenario": "A paint code is **a hash sign then exactly six characters** from a set list. Five or seven characters, or **no hash**, and the mixing machine **refuses** it.",
+        "code": "// A hash, then exactly six characters from the set 0-9 / a-f\nconst paintCode = /^#[0-9a-f]{6}$/i;\n\nconsole.log(paintCode.test(\"#1A2b3C\")); // true\nconsole.log(paintCode.test(\"#1A2B3\"));  // false  (only five)\nconsole.log(paintCode.test(\"1A2B3C\"));  // false  (no hash)\nconsole.log(paintCode.test(\"#1A2B3G\")); // false  (G isn't on the list)",
+        "why": "`#` is the hash, `[0-9a-f]` the set list and `{6}` \"exactly six\". `^`/`$` reject extra characters, and `i` accepts capitals."
       }
     ],
     "context": [
@@ -645,6 +725,26 @@
       }
     ],
     "watchOut": "`matchAll` throws a `TypeError` if the regex has no `g` flag.",
+    "examples": [
+      {
+        "title": "A magnet in a sandbox",
+        "scenario": "You run a **magnet** over a sandbox and lift out **every paperclip at once** — not just **the first one** it touches.",
+        "code": "const sandbox = \"Sunny day #beach at the #lake, #sunset soon\";\n\n// One sweep lifts EVERY paperclip (g)\nconsole.log(sandbox.match(/#\\w+/g)); // [ \"#beach\", \"#lake\", \"#sunset\" ]\n\n// Without g, it stops at the first one it touches\nconsole.log(sandbox.match(/#\\w+/)[0]); // #beach",
+        "why": "Each hashtag is a paperclip. With `g`, `match` returns every match in one array; without it, you get only the first match (with its details)."
+      },
+      {
+        "title": "Sticky notes on a receipt",
+        "scenario": "You put **a sticky note over each block of four digits** on a receipt, leaving **only the last block uncovered**.",
+        "code": "const receipt = \"Card: 4111 2222 3333 4444\";\n\n// A note over every block of four that's followed by a space\nconsole.log(receipt.replace(/\\d{4} /g, \"#### \"));\n// Card: #### #### #### 4444\n\n// Without g, only the first block gets a note\nconsole.log(receipt.replace(/\\d{4} /, \"#### \"));\n// Card: #### 2222 3333 4444",
+        "why": "Each sticky note is one replacement. The last block has no space after it, so it stays uncovered; `g` is what makes `replace` cover every block."
+      },
+      {
+        "title": "Sorting delivery slips",
+        "scenario": "You sort delivery slips into **columns: who sent it, where it's going, its status**. Every slip has the **same layout**, so each part lands in its labelled column.",
+        "code": "const slips = \"from=Ana to=Leeds status=delivered\\nfrom=Ben to=York status=delayed\";\n\n// Same layout every time: each part lands in its named column\nconst slip = /from=(?<sender>\\w+) to=(?<city>\\w+) status=(?<status>\\w+)/g;\n\nfor (const m of slips.matchAll(slip)) {\n  const { sender, city, status } = m.groups;\n  console.log(`${sender} → ${city}: ${status}`);\n}\n// Ana → Leeds: delivered\n// Ben → York: delayed",
+        "why": "Each slip is a match and the named groups are the columns. `matchAll` (it needs `g`) gives every slip with its groups, which `match` with `g` would drop."
+      }
+    ],
     "context": [
       {
         "term": "Global flag (`g`)",
@@ -769,6 +869,26 @@
       }
     ],
     "watchOut": "Reusing one `g` regex for many `.test()` calls can make valid input fail every other time — leave `g` off validation patterns.",
+    "examples": [
+      {
+        "title": "A bookmark in the guest list",
+        "scenario": "Someone **leaves a bookmark** in the guest list. The next check **starts reading from the bookmark**, misses the name, and resets — so the same guest is turned away **every second time**.",
+        "code": "const guestList = /ana/g; // g leaves a bookmark (lastIndex)\nconsole.log(guestList.test(\"ana\")); // true   (bookmark now at 3)\nconsole.log(guestList.test(\"ana\")); // false  (reading starts at the bookmark)\nconsole.log(guestList.test(\"ana\")); // true   (bookmark reset to 0)\n\n// No g, no bookmark: the same answer every time\nconst fairList = /ana/;\nconsole.log(fairList.test(\"ana\"), fairList.test(\"ana\")); // true true",
+        "why": "`lastIndex` is the bookmark a `g` regex keeps. Each `test` starts from it, so a valid guest fails every other check; leaving `g` off removes the bookmark."
+      },
+      {
+        "title": "A coat that fits one sleeve",
+        "scenario": "A coat **\"fits\" because one sleeve fits**, even though the rest is far too big. A proper fitting checks the **whole coat, from collar to hem**.",
+        "code": "const username = \"averyveryverylongname\";\n\n// \"Fits\" if any piece inside is 3–8 letters\nconst sleeveCheck = /[a-z]{3,8}/;\n// Checks the whole coat: collar (^) to hem ($)\nconst wholeCoat = /^[a-z]{3,8}$/;\n\nconsole.log(sleeveCheck.test(username)); // true   (one sleeve fits)\nconsole.log(wholeCoat.test(username));   // false",
+        "why": "Without `^` and `$` the regex only needs one matching piece — a sleeve. The anchors make it check the whole username, which is too long."
+      },
+      {
+        "title": "Dictating a backslash",
+        "scenario": "You **dictate a pattern over the phone**. Say **\"backslash d\" once** and the listener drops the backslash; you have to **say it twice** so it arrives written down.",
+        "code": "// Said once: the string swallows the backslash; the regex hears \"d\"\nconst heardOnce = new RegExp(\"^\\d+$\");\nconsole.log(heardOnce.source, heardOnce.test(\"123\")); // ^d+$ false\n\n// Said twice: one backslash arrives\nconst heardTwice = new RegExp(\"^\\\\d+$\");\nconsole.log(heardTwice.source, heardTwice.test(\"123\")); // ^\\d+$ true",
+        "why": "The string is the phone line: it turns `\\\\d` into `\\d` and drops a lone `\\d` to `d`. `.source` shows what the regex actually received."
+      }
+    ],
     "context": [
       {
         "term": "`lastIndex`",

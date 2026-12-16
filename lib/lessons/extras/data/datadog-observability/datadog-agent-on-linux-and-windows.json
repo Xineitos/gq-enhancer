@@ -100,6 +100,26 @@
         "why": "The log agent reads log files and sends the lines to Datadog. The trace agent only handles APM data."
       }
     ],
+    "examples": [
+      {
+        "title": "Posting yourself a postcard",
+        "scenario": "To test a **mailbox**, you **post yourself a postcard**. If it arrives, the box works — and the problem is with whoever was meant to write.",
+        "code": "# Post yourself a postcard: one test metric to DogStatsD (UDP 8125)\necho -n \"lab.test.ping:1|c\" | nc -u -w1 127.0.0.1 8125\n\n# Did it arrive in the mailbox?\nsudo datadog-agent status | grep -A3 DogStatsD\n# Udp Packets: 1\n# Metric Packets: 1\n\n# It arrived -> DogStatsD works; check the app's orders.placed code",
+        "why": "DogStatsD is the mailbox on UDP 8125 and the test ping is the postcard. It arrived, so the Agent is fine and the app is the one not writing."
+      },
+      {
+        "title": "The courier's drop-off door",
+        "scenario": "A courier **packs the parcels**, but needs to know **which door** to drop them at. Without an address, they go nowhere.",
+        "code": "# The courier (Java tracer) packs spans into parcels\njava -javaagent:dd-java-agent.jar \\\n  -Ddd.service=orders -Ddd.env=lab \\\n  -Ddd.agent.host=localhost -Ddd.trace.agent.port=8126 \\\n  -jar orders.jar\n\n# The door: the trace agent listening on localhost:8126",
+        "why": "The tracer is the courier and the trace agent on port 8126 is the drop-off door, so you know exactly which port and process it must reach."
+      },
+      {
+        "title": "The tap left running",
+        "scenario": "The household **water meter** says usage tripled. **Walking room to room** finds the one tap left running.",
+        "detail": "1. The water meter: the core collector shows `system.cpu.user` at 98%.\n2. It can't say which program — the meter doesn't know about taps.\n3. Room to room: with the process agent on, Infrastructure > Processes lists every process.\n4. Sort by CPU: a stuck `logrotate` cron job at 95% — the running tap.\n5. Kill it; CPU drops back to 20%.",
+        "why": "The core collector is the water meter: host totals. The process agent walks room to room, giving the per-process detail that finds the culprit."
+      }
+    ],
     "context": [
       {
         "term": "The Agent's parts",
@@ -185,6 +205,26 @@
         ],
         "correct": 1,
         "why": "On Windows the Agent's config lives under `C:\\ProgramData\\Datadog\\`, the counterpart of `/etc/datadog-agent/` on Linux."
+      }
+    ],
+    "examples": [
+      {
+        "title": "A card per appliance",
+        "scenario": "Adding a new appliance to a **smart-home app** gives it **its own small card** — you don't rewrite the whole house's settings.",
+        "code": "# The new appliance's card:\n# /etc/datadog-agent/conf.d/nginx.d/conf.yaml\ninit_config:\n\ninstances:\n  - nginx_status_url: http://localhost:81/nginx_status/\n    tags:\n      - service:web\n\n# datadog.yaml (the house settings) is untouched\n# sudo systemctl restart datadog-agent\n# -> the nginx check now runs every 15 s",
+        "why": "Each check gets its own card, `conf.d/nginx.d/conf.yaml`, so adding nginx never touches the main `datadog.yaml`."
+      },
+      {
+        "title": "Same shop, another town",
+        "scenario": "The same supermarket chain in two towns: different buildings, but **dairy is always next to bread**. You find things without asking.",
+        "code": "# Another town (Windows), same aisles:\n# main file     C:\\ProgramData\\Datadog\\datadog.yaml\n# a check       C:\\ProgramData\\Datadog\\conf.d\\sqlserver.d\\conf.yaml\n\n# Linux equivalents:\n# main file     /etc/datadog-agent/datadog.yaml\n# a check       /etc/datadog-agent/conf.d/postgres.d/conf.yaml\n\n# Restart on Windows (PowerShell):\n& \"C:\\Program Files\\Datadog\\Datadog Agent\\bin\\agent.exe\" restart-service",
+        "why": "Linux and Windows are the two towns. The layout — main file plus `conf.d/<name>.d` — is the same aisle plan, so the knowledge carries over."
+      },
+      {
+        "title": "One recipe card, 300 kitchens",
+        "scenario": "A franchise sends **one recipe card** to all 300 restaurants, instead of each chef guessing. Every burger comes out **the same**.",
+        "code": "# playbook.yml: the recipe card for all 300 servers\n- hosts: all\n  roles:\n    - role: datadog.dd.agent\n  vars:\n    datadog_api_key: \"{{ vault_dd_api_key }}\"\n    datadog_site: \"datadoghq.com\"\n    datadog_config:\n      tags: [\"env:prod\", \"team:platform\"]\n      logs_enabled: true\n\n# Every server gets the identical datadog.yaml: no typo'd key",
+        "why": "The Ansible playbook is the recipe card. It writes the same `datadog.yaml` to every server, so none drifts with a typo or missing tags."
       }
     ],
     "context": [
@@ -278,6 +318,26 @@
         "why": "After the restart, the lab says your VM's processes should appear in Infrastructure > Processes."
       }
     ],
+    "examples": [
+      {
+        "title": "Card declined: invalid PIN",
+        "scenario": "Your bank card is **declined** with **\"invalid PIN\"**. The shop is open and the reader works — it's the code you typed.",
+        "code": "# The till's message:\nsudo datadog-agent status | grep -A4 Forwarder\n# API Keys errors:\n#   API Key ending with 9f3a: API Key invalid\n\n# The bank's record:\nsudo grep -i 403 /var/log/datadog/agent.log | tail -1\n# ... error 403 Forbidden while sending transaction\n\n# Fix the key (the PIN) in datadog.yaml and restart",
+        "why": "The running Agent is the open shop; the API key is the PIN. A 403 in status and `agent.log` means wrong key, not a broken install."
+      },
+      {
+        "title": "A box in the wrong place",
+        "scenario": "A form comes back because one box was **filled in the wrong place**. Nothing broke loudly — the office just **never processed it**.",
+        "code": "# Was the postgres form processed?\nsudo datadog-agent configcheck | grep -A2 postgres\n# (nothing: the check was never loaded)\n\n# Why was it returned?\nsudo datadog-agent status | grep -A3 \"Config Errors\"\n# postgres: yaml: line 4: mapping values are not allowed\n\n# Line 4 is indented wrong: the box in the wrong place",
+        "why": "The YAML file is the form and a bad indent is the box in the wrong place. `configcheck` and `status` show the check was never loaded, and why."
+      },
+      {
+        "title": "Photos for a remote mechanic",
+        "scenario": "A mechanic **can't come to your driveway**, so you send your car's **service history and dashboard photos** instead.",
+        "code": "# Send the mechanic (support) everything for case 1234567\nsudo datadog-agent flare 1234567\n# Asking the agent to build the flare archive.\n# Your logs were successfully uploaded.\n\n# Inside: configs (API keys scrubbed), agent logs, status output",
+        "why": "The flare is the bundle of photos and service history: configs and logs, keys removed, attached to your case so support needs no SSH access."
+      }
+    ],
     "context": [
       {
         "term": "403 error",
@@ -369,6 +429,26 @@
       }
     ],
     "watchOut": "The Agent only reads `datadog.yaml` when it starts. After editing it, run `sudo systemctl restart datadog-agent`, or nothing changes.",
+    "examples": [
+      {
+        "title": "Department code on the form",
+        "scenario": "You write your **department code** on the stationery order form **once**, and every item delivered is charged to the right team.",
+        "code": "# /etc/datadog-agent/datadog.yaml\n# Write the department code once:\ntags:\n  - env:prod\n  - team:search\n  - cost_center:cc-420\n\n# sudo systemctl restart datadog-agent\n# Every metric, log and trace from this host now carries team:search",
+        "why": "Host tags are the department code. Set once in `datadog.yaml`, they're attached to everything the host sends, so finance can group by `team`."
+      },
+      {
+        "title": "Forwarding the post",
+        "scenario": "To forward your mail, you **switch forwarding on** — then name the **exact address** it should collect from.",
+        "code": "# datadog.yaml: switch forwarding on\nlogs_enabled: true\n\n# conf.d/orders.d/conf.yaml: the address to collect from\nlogs:\n  - type: file\n    path: /var/log/orders/app.log\n    service: orders\n    source: java",
+        "why": "`logs_enabled: true` switches forwarding on; the `conf.d` entry is the address, naming the file to follow and how to label its lines."
+      },
+      {
+        "title": "The alarm clock not saved",
+        "scenario": "You change your alarm time but **don't press \"save\"**. Tomorrow it still rings at the **old time**.",
+        "detail": "1. You turned on process collection 20 minutes ago; Infrastructure > Processes is empty.\n2. `datadog.yaml` has `process_collection: enabled: true` — the new alarm time.\n3. `systemctl status datadog-agent` shows it started yesterday.\n4. It read the file before your edit — not saved.\n5. Press save: `sudo systemctl restart datadog-agent`; processes appear within a minute.",
+        "why": "Editing `datadog.yaml` is setting the time; restarting is pressing save. The Agent only reads its config at start-up."
+      }
+    ],
     "context": [
       {
         "term": "`systemctl restart`",
@@ -452,6 +532,26 @@
         ],
         "correct": 3,
         "why": "`logs_enabled: true` in `datadog.yaml` switches log collection on. Without it, log configs do nothing."
+      }
+    ],
+    "examples": [
+      {
+        "title": "The post room blocks outgoing",
+        "scenario": "A letter never arrives because the building's **post room blocks outgoing mail**. The address and stamp were fine.",
+        "code": "# Any letters sent?\nsudo datadog-agent status | grep -A3 \"Transaction Successes\"\n# Transaction Successes: 0\n\n# Try posting one yourself:\ncurl -sv https://api.datadoghq.com 2>&1 | grep -i connect\n# connect to 3.233.x.x port 443 failed: Connection timed out\n\n# The post room (firewall) blocks outbound 443",
+        "why": "The API key and site are the address and stamp, both fine. The firewall is the post room: outbound 443 must be opened by the network team."
+      },
+      {
+        "title": "The locked study",
+        "scenario": "A cleaner has a **key to the house** but **not to the locked study**. They can't tidy a room they can't open.",
+        "code": "# Why can't the cleaner (dd-agent) tidy the study (the log)?\nsudo datadog-agent status | grep -A3 nginx\n# Status: Error: open /var/log/nginx/access.log: permission denied\n\nls -l /var/log/nginx/access.log\n# -rw-r----- 1 www-data adm ...   <- only group adm may read\n\n# Give the cleaner the study key:\nsudo usermod -a -G adm dd-agent\nsudo systemctl restart datadog-agent",
+        "why": "The Agent runs as the `dd-agent` user, the cleaner. Adding it to `adm` hands over the study key, so it can read the nginx logs."
+      },
+      {
+        "title": "Shouting with the door shut",
+        "scenario": "You shout **\"Mum!\"** with your **bedroom door shut**. You're calling the right person, but from inside your own room she can't hear.",
+        "code": "# In the container: shout to the host, not to your own room\nDD_AGENT_HOST=172.17.0.1\nDD_TRACE_AGENT_PORT=8126\n\n# datadog.yaml on the host: listen beyond the hallway\napm_config:\n  enabled: true\n  apm_non_local_traffic: true",
+        "why": "Inside a container `localhost` is your own bedroom. Pointing the tracer at the host and letting the Agent accept non-local traffic opens the door."
       }
     ],
     "context": [

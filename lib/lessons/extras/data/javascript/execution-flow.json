@@ -138,6 +138,26 @@
       }
     ],
     "watchOut": "A function that calls itself with no stopping point always ends in a stack overflow (`RangeError`).",
+    "examples": [
+      {
+        "title": "Interrupted while cooking",
+        "scenario": "You're **cooking**, the **phone rings**, and during the call the **doorbell goes**. You deal with the door, **finish the call**, then go **back to cooking**: last thing started, first thing finished.",
+        "code": "function doorbell() {\n  console.log(\"  Answering the door\");\n}\nfunction phoneCall() {\n  console.log(\" Phone call starts\");\n  doorbell();                       // interrupted again\n  console.log(\" Phone call ends\");  // back to the call\n}\nfunction cook() {\n  console.log(\"Cooking starts\");\n  phoneCall();                      // interrupted\n  console.log(\"Cooking ends\");      // back to cooking\n}\ncook();\n// Cooking starts / Phone call starts / Answering the door\n// Phone call ends / Cooking ends",
+        "why": "Each call pushes a frame on the stack: `cook`, then `phoneCall`, then `doorbell`. The top one finishes first, popping back down to cooking."
+      },
+      {
+        "title": "Asking up the chain",
+        "scenario": "You ask your **manager**, who has to ask **their boss**. The answer comes **back down the chain**, one person at a time, until it reaches you.",
+        "code": "function boss() {\n  return \"yes\"; // the top of the chain answers\n}\nfunction manager() {\n  const answer = boss();      // waits for the boss\n  return `Boss says ${answer}`;\n}\nfunction you() {\n  const reply = manager();    // waits for the manager\n  return `My manager says: ${reply}`;\n}\n\nconsole.log(you()); // My manager says: Boss says yes",
+        "why": "`you` is at the bottom of the call stack and `boss` at the top. Each frame waits for the one above it to return, then is popped in turn."
+      },
+      {
+        "title": "Two facing mirrors",
+        "scenario": "Stand between **two facing mirrors** and the reflections **go on and on**, each one inside the last, with **nothing to stop them**.",
+        "code": "function reflect(depth) {\n  return reflect(depth + 1); // each reflection makes another; nothing stops it\n}\n\ntry {\n  reflect(1);\n} catch (err) {\n  console.log(err.name);    // RangeError\n  console.log(err.message); // Maximum call stack size exceeded\n}",
+        "why": "Each `reflect` call pushes another frame and none ever returns. With no stopping point the stack fills up: a stack overflow, reported as a `RangeError`."
+      }
+    ],
     "context": [
       {
         "term": "Single-threaded",
@@ -269,6 +289,26 @@
       }
     ],
     "watchOut": "A `0` delay is a minimum wait, not a promise to run straight away — it still waits for the stack to empty.",
+    "examples": [
+      {
+        "title": "One cashier, one queue",
+        "scenario": "A shop has **one cashier**. They **finish serving** the customer in front of them **completely** before calling **\"next, please\"**.",
+        "code": "// The next customer joins the queue\nsetTimeout(() => console.log(\"Serving the next customer\"), 0);\n\n// The current customer, served completely first\nconsole.log(\"Scanning items\");\nconsole.log(\"Taking payment\");\nconsole.log(\"Printing receipt\");\n\n// Scanning items / Taking payment / Printing receipt / Serving the next customer",
+        "why": "The cashier is the single thread. The `setTimeout` callback waits in the queue, and the event loop only runs it once the current code has finished."
+      },
+      {
+        "title": "The chatty customer",
+        "scenario": "A customer **chats with the cashier for ages**. The **whole queue waits**, including someone who only wanted to pay for a coffee.",
+        "code": "const queued = Date.now();\n// Just paying for a coffee: should be quick\nsetTimeout(() => {\n  console.log(\"Coffee customer waited 100ms+:\", Date.now() - queued >= 100);\n}, 0);\n\n// The chatty customer: busy for 100ms\nconst start = Date.now();\nwhile (Date.now() - start < 100) {} // nobody else can be served\nconsole.log(\"Chat finished\");\n\n// Chat finished\n// Coffee customer waited 100ms+: true",
+        "why": "The busy `while` loop is the chat: it blocks the single thread, so the `0` ms timer waits behind it. A `0` delay is a minimum, not \"now\"."
+      },
+      {
+        "title": "Washing up in batches",
+        "scenario": "Washing a huge pile of dishes, you do **a few at a time** and **answer the phone between batches**, instead of ignoring it until the pile is gone.",
+        "code": "const pile = [\"plate\", \"bowl\", \"cup\", \"pan\"];\n\nfunction washBatch() {\n  console.log(\"Washed\", pile.splice(0, 2)); // a few at a time\n  if (pile.length) setTimeout(washBatch, 0); // rest goes back in the queue\n}\n\nsetTimeout(() => console.log(\"Answered the phone\"), 0); // phone rings\nwashBatch();\n// Washed [ \"plate\", \"bowl\" ]\n// Answered the phone\n// Washed [ \"cup\", \"pan\" ]",
+        "why": "Each batch is a separate task. Between them the event loop can run other queued tasks, like the phone call, so nothing is blocked for long."
+      }
+    ],
     "context": [
       {
         "term": "Event loop",
@@ -393,6 +433,26 @@
       }
     ],
     "watchOut": "A chained `.then()` is only queued when the one before it finishes — but it still runs before any macrotask.",
+    "examples": [
+      {
+        "title": "The guest list goes first",
+        "scenario": "At a club, the bouncer lets in **everyone on the guest list**, even names **added while he's checking**, before taking **the next person from the general queue**.",
+        "code": "// The general queue (macrotask)\nsetTimeout(() => console.log(\"Next from the queue\"), 0);\n\n// The guest list (microtasks)\nPromise.resolve()\n  .then(() => console.log(\"Guest 1 in\"))\n  .then(() => console.log(\"Guest 2 in\")); // added once guest 1 is in\n\nconsole.log(\"Doors open\");\n// Doors open → Guest 1 in → Guest 2 in → Next from the queue",
+        "why": "Promise callbacks are the guest list, microtasks. Guest 2 is queued only after guest 1, but the whole list is drained before the `setTimeout` macrotask."
+      },
+      {
+        "title": "One more question, doctor",
+        "scenario": "At the doctor's, you **ask a follow-up question** before you leave. It's answered **before the next patient is called in**.",
+        "code": "function appointment(patient) {\n  console.log(`${patient}: seen`);\n  // Follow-up question: answered before the next patient\n  Promise.resolve().then(() => console.log(`${patient}: follow-up answered`));\n}\n\n// Each patient is called in as a separate task\nsetTimeout(() => appointment(\"Ana\"), 0);\nsetTimeout(() => appointment(\"Leo\"), 0);\n// Ana: seen → Ana: follow-up answered → Leo: seen → Leo: follow-up answered",
+        "why": "Each appointment is a macrotask. Its follow-up is a microtask, and all microtasks are drained after each macrotask, before the next patient."
+      },
+      {
+        "title": "A quick note to self",
+        "scenario": "Between customers, a barista **jots down a quick note** to reorder milk. It's done **before calling the next customer**, however short the wait.",
+        "code": "// The next customer (macrotask)\nsetTimeout(() => console.log(\"Calling the next customer\"), 0);\n\n// A quick note to self (microtask)\nqueueMicrotask(() => console.log(\"Note: reorder milk\"));\n\nconsole.log(\"Handing over a latte\");\n// Handing over a latte → Note: reorder milk → Calling the next customer",
+        "why": "`queueMicrotask` puts the note in the microtask queue, which is emptied before any macrotask, so the `setTimeout` customer comes last."
+      }
+    ],
     "context": [
       {
         "term": "Microtask vs macrotask",
@@ -524,6 +584,26 @@
       }
     ],
     "watchOut": "Microtasks don't wait for all macrotasks — only for the current one to finish.",
+    "examples": [
+      {
+        "title": "A teacher's afternoon",
+        "scenario": "A teacher **finishes the lesson**, **answers quick questions**, then **starts the next lesson**. A question **asked in that lesson** is answered **before the one after**.",
+        "code": "console.log(\"A: lesson 1\");\n\nsetTimeout(() => {\n  console.log(\"B: lesson 2\");\n  Promise.resolve().then(() => console.log(\"C: question from lesson 2\"));\n}, 0);\n\nPromise.resolve().then(() => console.log(\"D: question from lesson 1\"));\n\nconsole.log(\"E: lesson 1 wraps up\");\n// A → E → D → B → C",
+        "why": "Lesson 1 is the synchronous code (A, E). Its question D is a microtask, so it comes next; lesson 2 is the macrotask B, and its question C follows straight after."
+      },
+      {
+        "title": "Airport check-in",
+        "scenario": "At check-in, each passenger's **bag tag is printed straight after their check-in**, before the **next passenger** steps up.",
+        "code": "console.log(\"1. Desk opens\");\nsetTimeout(() => {\n  console.log(\"4. Passenger A checks in\");\n  Promise.resolve().then(() => console.log(\"5. A's bag tag printed\"));\n}, 0);\nsetTimeout(() => console.log(\"6. Passenger B checks in\"), 0);\nPromise.resolve().then(() => console.log(\"3. Screens switched on\"));\nconsole.log(\"2. Agent logs in\");\n// 1 → 2 → 3 → 4 → 5 → 6",
+        "why": "Synchronous code first (1, 2), then microtasks (3), then one macrotask (4). Its microtask (5) runs before the next macrotask (6), not after all of them."
+      },
+      {
+        "title": "Chores that come up",
+        "scenario": "While doing an **urgent chore**, you spot **another urgent one** (do it now) and a **non-urgent one** (write it on tomorrow's list).",
+        "code": "Promise.resolve().then(() => {\n  console.log(\"Urgent: unblock the sink\");\n  setTimeout(() => console.log(\"Tomorrow: clean the oven\"), 0);    // non-urgent\n  Promise.resolve().then(() => console.log(\"Urgent: mop the floor\")); // urgent\n});\n\nconsole.log(\"Notice the leak\");\n// Notice the leak\n// Urgent: unblock the sink\n// Urgent: mop the floor\n// Tomorrow: clean the oven",
+        "why": "The microtasks, urgent chores, run right after the synchronous code, including one added mid-chore. The `setTimeout`, tomorrow's list, waits until all of them are done."
+      }
+    ],
     "context": [
       {
         "term": "How to trace the order by hand",

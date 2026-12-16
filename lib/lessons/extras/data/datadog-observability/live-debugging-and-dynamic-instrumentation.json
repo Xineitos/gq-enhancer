@@ -102,6 +102,26 @@
       }
     ],
     "watchOut": "Sensitive values are hidden by default, but still never set a probe to capture passwords or card data.",
+    "examples": [
+      {
+        "title": "A heart monitor for an afternoon",
+        "scenario": "A doctor **clips a heart monitor on for one afternoon**, instead of booking surgery to install a permanent one. When the answer comes, it comes off.",
+        "detail": "1. A few customers get no discount at checkout; a new log line would need a day-long release (the surgery).\n2. Clip it on: a log probe on `DiscountService.apply`, line 57, capturing locals.\n3. Within minutes a snapshot shows `loyaltyTier = null` for customers created before 2019.\n4. The code assumes every customer has a tier.\n5. Take it off: delete the probe; ship a null check in the next release.",
+        "why": "The log probe is the clip-on monitor: it reads variables in running code for a while and comes off, with no redeploy (surgery)."
+      },
+      {
+        "title": "A stopwatch on one worker",
+        "scenario": "You put a **stopwatch on one worker** for an hour, to see whether they're the slow step on the assembly line.",
+        "detail": "1. A checkout trace has a 700 ms gap; you suspect `FraudScore.compute()`, which has no span.\n2. The stopwatch: a span probe on `FraudScore.compute`.\n3. New traces show a `FraudScore.compute` span: 680 ms.\n4. No child spans, so the time is inside the method itself.\n5. Remove the probe; add a permanent `@Trace` in the next release if you want to keep it.",
+        "why": "The span probe is the stopwatch on one worker: it adds a temporary span to running code, turning the gap into a named, measured step."
+      },
+      {
+        "title": "The date stamp on a photo",
+        "scenario": "A photo with the **date stamped** on it tells you **exactly which day** it was taken — not just roughly when.",
+        "code": "# Stamp the date on the photo: set at build time (Dockerfile / CI)\nENV DD_GIT_REPOSITORY_URL=github.com/shop/payment-service\nENV DD_GIT_COMMIT_SHA=8f3c2e1a\n\n# Before: PaymentService.java:212 (which version? roughly when?)\n# After: error traces link to the exact line at that commit:\n# github.com/shop/payment-service/blob/8f3c2e1a/src/.../PaymentService.java#L212",
+        "why": "The commit SHA is the date stamp. With the repository and SHA set, stack traces and probes show the exact code that's running."
+      }
+    ],
     "context": [
       {
         "term": "Probe",
@@ -191,6 +211,26 @@
         ],
         "correct": 1,
         "why": "The lab ends by deleting the probes. They're meant to be temporary."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Photographing one person's post",
+        "scenario": "You ask the post office to **photograph only letters addressed to one person** — not every letter in the sorting room.",
+        "code": "# Log probe on InvoiceService.calculateTotal\n# Only letters for one person:\n#   condition:  customerId == \"C-1042\"\n#   capture:    arguments and locals\n\n# The photo (snapshot):\n# customerId = \"C-1042\", currency = \"JMD\", taxRate = 0.15\n# lineTotal = 12500.0, rounded = 12000.0   <- rounds to the nearest 1000",
+        "why": "The probe condition is \"only this addressee\". Millions of other invoices pass untouched, and one snapshot shows the rounding bug."
+      },
+      {
+        "title": "A tally counter at the door",
+        "scenario": "You stand a **tally counter** at a door for a day, instead of **rebuilding the door** with a sensor.",
+        "detail": "1. A `TimeoutException` is caught and swallowed in the inventory client; how often does it happen?\n2. The tally counter: a metric probe (count) on the catch block's line.\n3. The metric appears in Datadog like any other.\n4. After an hour: about 140 timeouts, almost all between 12:00 and 13:00.\n5. Evidence for a proper fix, without rebuilding anything (a release).",
+        "why": "The metric probe is the tally counter: it counts a hidden code path in running code, while a release would be rebuilding the door."
+      },
+      {
+        "title": "Last four digits only",
+        "scenario": "A bank statement shows only the **last four digits** of your card: enough to recognise it, not enough to misuse it. And you still **don't post the statement online**.",
+        "detail": "1. You capture the arguments of `BankClient.send()`.\n2. The snapshot shows `request.amount = 750.00`, `request.currency = \"USD\"`.\n3. The last four digits: `request.accessToken` is redacted, as names like `token` are hidden by default.\n4. Not posting it online: you never probe the card-entry method at all.\n5. Delete the probe as soon as you have the answer.",
+        "why": "Default redaction is the masked card number, a safety net. Choosing not to probe sensitive methods is what really keeps card data out."
       }
     ],
     "context": [

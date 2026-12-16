@@ -133,6 +133,26 @@
       }
     ],
     "watchOut": "A `return` in `try` doesn't skip `finally` — its code still runs before the function returns.",
+    "examples": [
+      {
+        "title": "Trying a new recipe",
+        "scenario": "You **try** a new recipe. If it **burns**, you **order a takeaway** instead. **Either way**, you **wash the dishes** at the end.",
+        "code": "function cookDinner(burns) {\n  try {\n    if (burns) throw new Error(\"The curry burned\");\n    console.log(\"Dinner is served\");       // the recipe worked\n  } catch (err) {\n    console.log(`${err.message}: ordering a takeaway`); // plan B\n  } finally {\n    console.log(\"Washing the dishes\");     // either way\n  }\n}\n\ncookDinner(false); // Dinner is served / Washing the dishes\ncookDinner(true);  // The curry burned: ordering a takeaway / Washing the dishes",
+        "why": "The recipe is the `try`. A burn is the `throw` that jumps to `catch`, the takeaway, and washing up is `finally`, which runs both times."
+      },
+      {
+        "title": "Lights off, even leaving early",
+        "scenario": "Even when you **leave work early**, you still **switch off the lights** on your way out.",
+        "code": "function leaveWork() {\n  try {\n    return \"Heading home early\"; // leaving early\n  } finally {\n    console.log(\"Lights switched off\"); // still happens on the way out\n  }\n}\n\nconsole.log(leaveWork());\n// Lights switched off\n// Heading home early",
+        "why": "The `return` in `try` is leaving early. `finally` still runs first, switching off the lights, before the value reaches the caller."
+      },
+      {
+        "title": "The smudged recipe card",
+        "scenario": "Gran's recipe card got **smudged** in the rain. You **try to read it**; if you **can't make it out**, you ask her to **send it again** instead of guessing.",
+        "code": "function readCard(card) {\n  try {\n    const recipe = JSON.parse(card); // try to read it\n    return `Making ${recipe.dish}`;\n  } catch (err) {\n    return `Can't read it (${err.name}): asking Gran again`; // don't guess\n  }\n}\n\nconsole.log(readCard('{\"dish\": \"scones\"}')); // Making scones\nconsole.log(readCard('{\"dish\": sco~~'));     // Can't read it (SyntaxError): asking Gran again",
+        "why": "`JSON.parse` on the smudged card throws, so control jumps to `catch`. The error is in `err`, and the function returns a friendly fallback instead of crashing."
+      }
+    ],
     "context": [
       {
         "term": "Throw",
@@ -248,6 +268,26 @@
         "hint": "What does `typeof` say for any object? Which operator checks what kind of object it is?",
         "solution": "try {\n  undefined.length;\n} catch (err) {\n  if (err instanceof Error) console.log(\"Got an error:\", err.name);\n  else console.log(\"Not an error?\");\n}",
         "explain": "`typeof` gives `\"object\"` for every error. Built-in error types all inherit from `Error`, so `err instanceof Error` is the right test."
+      }
+    ],
+    "examples": [
+      {
+        "title": "The repair ticket",
+        "scenario": "When something breaks, the repair ticket says **what kind of fault** it is, **describes the problem**, and notes **where it happened**.",
+        "code": "const kettle = null; // there's no kettle\n\ntry {\n  kettle.boil();\n} catch (err) {\n  console.log(err.name);    // TypeError: the kind of fault\n  console.log(err.message); // Cannot read properties of null (reading 'boil')\n  console.log(typeof err.stack); // string: where it happened\n}",
+        "why": "The error object is the ticket: `name` is the kind of fault, `message` describes it, and `stack` records where in the code it happened."
+      },
+      {
+        "title": "Filed under incidents",
+        "scenario": "Every incident report, whether a **slip** or a **power cut**, gets filed under **\"Incidents\"**, and also under its own kind.",
+        "code": "const slip = new TypeError(\"Wet floor\");\nconst powerCut = new RangeError(\"Voltage too low\");\n\n// Every report is filed under \"Incidents\" (Error)...\nconsole.log(slip instanceof Error, powerCut instanceof Error); // true true\n\n// ...and under its own kind\nconsole.log(slip instanceof TypeError);   // true\nconsole.log(powerCut instanceof TypeError); // false",
+        "why": "`Error` is the \"Incidents\" folder: every built-in type inherits from it. `instanceof` checks either the general folder or the specific kind."
+      },
+      {
+        "title": "The help desk sorts complaints",
+        "scenario": "A help desk reads the **type label** on each complaint and **sends it to the right team**.",
+        "code": "function helpDesk(err) {\n  // Read the type label, send it to the right team\n  if (err.name === \"TypeError\") return \"→ Product team\";\n  if (err.name === \"RangeError\") return \"→ Limits team\";\n  return \"→ General inbox\";\n}\n\ntry { undefined.size; }\ncatch (err) { console.log(err.name, helpDesk(err)); } // TypeError → Product team\n\ntry { \"ab\".repeat(-1); }\ncatch (err) { console.log(err.name, helpDesk(err)); } // RangeError → Limits team",
+        "why": "`err.name` is the type label. Checking it lets the code handle each kind of error differently, just as the desk routes complaints."
       }
     ],
     "context": [
@@ -378,6 +418,26 @@
         "explain": "Passing a value outside what a function allows throws a `RangeError`. `toFixed(-2)` has no meaning; it needs `2`."
       }
     ],
+    "examples": [
+      {
+        "title": "Asking the toaster to call",
+        "scenario": "You **ask the toaster to make a phone call**. The toaster exists, but it's the **wrong kind of thing** for the job.",
+        "code": "const toaster = { toast: () => \"Golden toast\" };\n\nconsole.log(toaster.toast()); // Golden toast\n\ntry {\n  toaster.call(\"Mum\"); // the wrong kind of thing for the job\n} catch (err) {\n  console.log(err.name);    // TypeError\n  console.log(err.message); // toaster.call is not a function\n}",
+        "why": "The toaster is a real value, but `toaster.call` isn't a function. Using a value the wrong way is a `TypeError`."
+      },
+      {
+        "title": "Nobody by that name",
+        "scenario": "You ring the office and ask for **\"the receptionist\"**, but the office **has no one by that name**.",
+        "code": "const manager = \"Ana\"; // the only person here\n\ntry {\n  console.log(receptionist); // asking for someone who isn't here\n} catch (err) {\n  console.log(err.name);    // ReferenceError\n  console.log(err.message); // receptionist is not defined\n}",
+        "why": "`receptionist` was never declared, so there's nobody to find. A name that doesn't exist in scope is a `ReferenceError`."
+      },
+      {
+        "title": "A table for minus two",
+        "scenario": "You ask a restaurant for **a table for minus two**. The request makes sense in shape, but the **number is impossible**.",
+        "code": "function bookTable(guests) {\n  return new Array(guests).fill(\"chair\");\n}\n\nconsole.log(bookTable(2)); // [ \"chair\", \"chair\" ]\n\ntry {\n  bookTable(-2); // an impossible number of guests\n} catch (err) {\n  console.log(err.name, \"-\", err.message); // RangeError - Invalid array length\n}",
+        "why": "`new Array(-2)` asks for a length that can't exist. A value outside the allowed range is a `RangeError`."
+      }
+    ],
     "context": [
       {
         "term": "The four common error types",
@@ -501,6 +561,26 @@
       }
     ],
     "watchOut": "Catching every error and doing nothing hides real bugs — they vanish silently. Re-throw what you didn't expect.",
+    "examples": [
+      {
+        "title": "Sold out or broken till?",
+        "scenario": "At the counter, **\"sold out\"** is a normal problem: you offer something else. A **broken till** isn't something you can fix at the counter, so you **call the manager**.",
+        "code": "class SoldOutError extends Error {\n  constructor(item) { super(`${item} is sold out`); this.name = \"SoldOutError\"; }\n}\n\nfunction serve(problem) {\n  try { throw problem; }\n  catch (err) {\n    if (err instanceof SoldOutError) return `${err.message}: try the muffin?`;\n    throw err; // not ours to handle: call the manager\n  }\n}\n\nconsole.log(serve(new SoldOutError(\"Croissant\"))); // Croissant is sold out: try the muffin?\ntry { serve(new Error(\"Till broken\")); }\ncatch (err) { console.log(\"Manager:\", err.message); } // Manager: Till broken",
+        "why": "`SoldOutError` is the problem the counter expects, so it's handled. Anything else is re-thrown, passed to the manager, instead of being hidden."
+      },
+      {
+        "title": "The box circled in red",
+        "scenario": "A form comes back with **one box circled in red** and a note: \"**required**\". You know **exactly which box** to fix.",
+        "code": "class FormError extends Error {\n  constructor(message, box) {\n    super(message);\n    this.name = \"FormError\";\n    this.box = box; // the box circled in red\n  }\n}\n\nconst returnedForm = new FormError(\"Required\", \"email\");\ntry {\n  throw returnedForm;\n} catch (err) {\n  console.log(`${err.name}: fix the ${err.box} box (${err.message})`);\n  // FormError: fix the email box (Required)\n}",
+        "why": "A custom error can carry extra details. `box` is the circled box, so the code catching it knows which field to highlight."
+      },
+      {
+        "title": "Labelling the fuse box",
+        "scenario": "If **every fuse is labelled just \"Fuse\"**, you can't tell which one tripped. **Label each one** and the fault is obvious at a glance.",
+        "code": "class PowerCut extends Error {}\nclass LabelledPowerCut extends Error {\n  constructor(message) {\n    super(message);\n    this.name = \"PowerCut\"; // the label on the fuse\n  }\n}\n\nconst unlabelled = new PowerCut(\"Kitchen\");\nconst labelled = new LabelledPowerCut(\"Kitchen\");\nconsole.log(unlabelled.name);   // Error: which fuse?\nconsole.log(String(labelled)); // PowerCut: Kitchen",
+        "why": "Without `this.name`, a custom error still reports itself as plain `Error`. Setting the name labels it, so logs and stack traces show which kind tripped."
+      }
+    ],
     "context": [
       {
         "term": "Domain-specific error",
@@ -623,6 +703,26 @@
       }
     ],
     "watchOut": "Don't mix `.catch()` and `try` / `catch` on one `await` — the `.catch()` handles the error first, so your `catch` block never runs.",
+    "examples": [
+      {
+        "title": "The lost parcel",
+        "scenario": "You **wait for a parcel**. If the courier says it's **lost**, you **ask for a refund** instead of waiting forever.",
+        "code": "const courier = async (tracking) => {\n  if (tracking === \"X9\") throw new Error(\"Parcel lost\");\n  return \"Parcel delivered\";\n};\n\nasync function waitForParcel(tracking) {\n  try {\n    console.log(await courier(tracking)); // wait for it\n  } catch (err) {\n    console.log(`${err.message}: asking for a refund`); // it's lost\n  }\n}\n\nawait waitForParcel(\"A1\"); // Parcel delivered\nawait waitForParcel(\"X9\"); // Parcel lost: asking for a refund",
+        "why": "Waiting is `await`. When the courier's Promise rejects, `try` / `catch` handles it like any synchronous error, the refund."
+      },
+      {
+        "title": "Passed up to the manager",
+        "scenario": "A new assistant **doesn't deal with a complaint**; it simply **goes up to the manager**, who handles it.",
+        "code": "const supplier = async () => { throw new Error(\"Delivery cancelled\"); };\n\n// The assistant: no try/catch, so the problem goes up\nasync function assistant() {\n  await supplier();\n  return \"All sorted\"; // never reached\n}\n\n// The manager handles it\ntry {\n  await assistant();\n} catch (err) {\n  console.log(\"Manager handles:\", err.message); // Manager handles: Delivery cancelled\n}",
+        "why": "`assistant` has no `try` / `catch`, so the rejection propagates: its own Promise rejects, and the caller's `catch`, the manager, deals with it."
+      },
+      {
+        "title": "Two people answer one complaint",
+        "scenario": "A receptionist answers a complaint with **\"all fine\"** before the **manager** sees it. The manager **never hears** there was a problem.",
+        "code": "const kitchen = async () => { throw new Error(\"Oven broken\"); };\n\ntry {\n  // The receptionist (.catch) answers first\n  const reply = await kitchen().catch(() => \"all fine\");\n  console.log(\"Carrying on with:\", reply); // Carrying on with: all fine\n} catch (err) {\n  // The manager (catch block) never hears about it\n  console.log(\"Manager:\", err.message);\n}",
+        "why": "The `.catch()` handles the rejection and returns `\"all fine\"`, so `await` gets a normal value and the `catch` block never runs. Pick one style."
+      }
+    ],
     "context": [
       {
         "term": "Propagate",
@@ -746,6 +846,26 @@
       }
     ],
     "watchOut": "Always throw `Error` objects yourself — but never assume other code did. Its `.message` may be `undefined`.",
+    "examples": [
+      {
+        "title": "A scribbled note",
+        "scenario": "Instead of filling in the **incident form**, someone hands you a **scribbled note**. The form's \"description\" box **isn't there to read**.",
+        "code": "const note = \"printer jammed\"; // a scribbled note, not a form\ntry {\n  throw note;\n} catch (err) {\n  console.log(err.message); // undefined: no description box\n  console.log(String(err)); // printer jammed\n}",
+        "why": "`throw` accepted a plain string, the note. Strings have no `.message`, so reading it gives `undefined`; `String(err)` shows what was actually thrown."
+      },
+      {
+        "title": "Is it a proper form?",
+        "scenario": "Before reading the description box, you **check it's a proper incident form**. If not, you **read whatever was handed in** as it is.",
+        "code": "function report(err) {\n  // A proper form? Then read its boxes\n  if (err instanceof Error) return `${err.name}: ${err.message}`;\n  return `Note: ${String(err)}`; // anything else, read as it is\n}\n\nfor (const thrown of [new TypeError(\"Bad input\"), \"oops\", 404]) {\n  try { throw thrown; }\n  catch (err) { console.log(report(err)); }\n}\n// TypeError: Bad input\n// Note: oops\n// Note: 404",
+        "why": "`err instanceof Error` is checking for a proper form. Only then is `.message` safe; strings and numbers are handled separately."
+      },
+      {
+        "title": "The empty envelope",
+        "scenario": "Someone hands you an **empty envelope** as a complaint. Reaching in for the letter **finds nothing**, and now *you* have a problem.",
+        "code": "const emptyEnvelope = null;\ntry {\n  throw emptyEnvelope;\n} catch (err) {\n  try {\n    console.log(err.message); // reaching in for the letter\n  } catch (oops) {\n    console.log(oops.name); // TypeError: a new problem\n  }\n  // Safe: check first\n  console.log(err instanceof Error ? err.message : `Got: ${err}`); // Got: null\n}",
+        "why": "Thrown `null` has no properties at all, so reading `.message` throws a fresh `TypeError`. The `instanceof Error` check avoids it."
+      }
+    ],
     "context": [
       {
         "term": "`unknown` (TypeScript)",

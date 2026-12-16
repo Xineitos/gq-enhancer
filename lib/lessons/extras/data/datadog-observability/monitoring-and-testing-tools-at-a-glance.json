@@ -95,6 +95,26 @@
         "why": "Database Monitoring is the covered tool that looks inside the database, such as which queries are slow."
       }
     ],
+    "examples": [
+      {
+        "title": "The doctor's instrument tray",
+        "scenario": "A doctor's tray holds a **thermometer, a stethoscope, a blood test and an X-ray**. Each answers a different question — and a good doctor knows **which to pick up next**.",
+        "detail": "1. Thermometer — a monitor fires: checkout p95 at 2 s.\n2. Stethoscope — Infrastructure and Kubernetes views: hosts and pods look healthy.\n3. Blood test — APM: the trace shows 1.7 s in one `postgres.query` span.\n4. X-ray — Database Monitoring: the explain plan shows a sequential scan.\n5. Patient notes — Log Management: the same minute logs \"slow query\" warnings.\n6. Treatment: add the index; the monitor recovers.",
+        "why": "Each course tool is one instrument on the tray. Knowing what each answers lets you move from a symptom to the exact cause without guessing."
+      },
+      {
+        "title": "Gauges on the car",
+        "scenario": "A car has a **temperature gauge**, a **speedometer**, a **trip computer** and a **service logbook**. Each one answers its own question about the same journey.",
+        "code": "# Is the engine hot? Infrastructure metrics\navg:system.cpu.user{service:checkout} by {host}\n\n# How fast is the journey? APM\np95:trace.http.request{service:checkout}\n\n# What did the driver write down? Log Management\nservice:checkout status:error\n\n# Which part of the engine works hardest? Continuous Profiler\n# APM > Profiles, service:checkout, CPU by method",
+        "why": "Infrastructure, APM, logs and the profiler are separate gauges on one dashboard. All filter by `service:checkout`, so they describe the same journey."
+      },
+      {
+        "title": "The neighbour who notices",
+        "scenario": "A good **neighbour** notices your curtains **haven't opened** by noon — though you never asked them to watch. And they ring **once**, not ten times.",
+        "detail": "1. Nobody wrote a monitor for `POST /export`.\n2. The neighbour noticing: Watchdog flags a latency anomaly on it, unprompted.\n3. Meanwhile six monitors fire about the same database.\n4. Ringing once: Event Management correlates them into one case.\n5. CI Visibility and DORA then show which deploy caused it and how fast you recovered.",
+        "why": "Watchdog is the neighbour who notices without being asked; Event Management makes sure the warning arrives once, as one case."
+      }
+    ],
     "context": [
       {
         "term": "Watchdog",
@@ -178,6 +198,26 @@
         ],
         "correct": 2,
         "why": "Cloud Network Monitoring (formerly NPM) shows traffic, latency and retransmits between services, hosts and zones."
+      }
+    ],
+    "examples": [
+      {
+        "title": "CCTV of the customer",
+        "scenario": "A customer says the **till did nothing**. The shop plays back the **CCTV** and sees exactly what they saw: the card reader froze on the same screen.",
+        "detail": "1. A customer reports: \"I pressed Pay and nothing happened.\"\n2. RUM shows a JS error on `/checkout`, Safari only.\n3. Session Replay — the CCTV: they click Pay, the spinner appears, then stops.\n4. Error: `TypeError: cannot read properties of undefined (reading 'postcode')`.\n5. No backend trace exists for that click — the request was never sent.",
+        "why": "Session Replay is the CCTV of a real user's session. RUM shows what real browsers experienced, including errors the backend never sees."
+      },
+      {
+        "title": "The complaints folder",
+        "scenario": "A complaints desk puts **identical complaints in one folder**, writes who **owns** it, and notes when an old problem **comes back**.",
+        "detail": "1. 4,800 exceptions from payment-service today.\n2. Error Tracking groups them into 3 issues — three folders.\n3. Issue 1: `BankTimeoutException`, first seen 3 weeks ago, 4,500 events.\n4. Issue 2: `NullPointerException` in `RefundService`, marked regression — fixed in 2.3, back in 2.4.\n5. Owner: assigned to Ana, who links the fix PR.",
+        "why": "Each issue is a folder of identical complaints with an owner. Error Tracking turns thousands of stack traces into a short to-do list, flagging regressions."
+      },
+      {
+        "title": "Counting at the toll booth",
+        "scenario": "A **toll booth** counts every car, how many break down and how long each takes — without fitting **a tracker in any car**.",
+        "code": "# /etc/datadog-agent/system-probe.yaml\n# The toll booth: watch the traffic, no tracker in each car\nservice_monitoring_config:\n  enabled: true\n\n# sudo systemctl restart datadog-agent\n\n# legacy-billing has no tracer, yet shows RED metrics:\n# requests 120/s | errors 0.4% | p95 210 ms",
+        "why": "Universal Service Monitoring is the toll booth: the Agent watches network traffic, so a service with no tracer (no tracker) still gets RED metrics."
       }
     ],
     "context": [
@@ -271,6 +311,26 @@
         "why": "Load and chaos tools create the stress. Datadog watches it and shows what broke, where, and whether your alerts and automation reacted."
       }
     ],
+    "examples": [
+      {
+        "title": "Mystery shopper and reviews",
+        "scenario": "A **mystery shopper** visits every hour on a schedule and reports problems early. **Real customer reviews** show what actual shoppers experience.",
+        "detail": "1. The mystery shopper: a Synthetic browser test buys a product every 15 minutes from 2 locations.\n2. 03:10 — it fails: the checkout button is missing. No real users are awake yet.\n3. The team fixes it before the morning rush.\n4. The reviews: RUM shows real users' page loads — fine on desktop, but p75 LCP of 4.1 s on older Android phones.\n5. Synthetics never used an old phone, so only RUM saw that.",
+        "why": "Synthetics are the scheduled mystery shopper, catching breaks before users do. RUM is the real reviews, showing the experience actual users get."
+      },
+      {
+        "title": "A test before the keys",
+        "scenario": "A new driver must **pass the driving test** before they get the **car keys**. Fail it, and they don't drive today.",
+        "code": "# After deploying to staging: the driving test\nnpx @datadog/datadog-ci synthetics run-tests -s 'tag:checkout'\n\n# Output when the API is broken:\n# ✖ [abc-123-xyz] Place order - POST /order returned 500\n# 1 test failed\n# -> exit code 1: the pipeline stops, no production deploy",
+        "why": "The synthetic tests are the driving test and production is the car keys. Continuous Testing runs them in CI, and a failure blocks the deploy."
+      },
+      {
+        "title": "The fire drill",
+        "scenario": "A school runs a **fire drill**: it sets off the alarm on purpose to check that everyone **hears it** and the **evacuation works**.",
+        "code": "# Chaos Mesh: kill one payment-service pod every 2 minutes\napiVersion: chaos-mesh.org/v1alpha1\nkind: Schedule\nmetadata:\n  name: payment-pod-kill\nspec:\n  schedule: \"*/2 * * * *\"\n  type: PodChaos\n  concurrencyPolicy: Forbid\n  podChaos:\n    action: pod-kill\n    mode: one\n    selector:\n      labelSelectors:\n        app: payment-service\n# Watch Datadog: did the restart monitor fire? did self-heal run?",
+        "why": "The pod kill is the drill alarm. Datadog shows whether the monitor heard it and the self-heal workflow evacuated, before a real fire does it."
+      }
+    ],
     "context": [
       {
         "term": "Load testing",
@@ -360,6 +420,26 @@
         ],
         "correct": 2,
         "why": "Feature Flags turn features on for some users and come with built-in monitoring of how that change behaves."
+      }
+    ],
+    "examples": [
+      {
+        "title": "The level-crossing barrier",
+        "scenario": "A **level-crossing barrier** stays down while a train is coming. Cars wait — however keen they are — until the line is **clear**.",
+        "detail": "1. A canary deploy of checkout 2.5 goes to 5% of traffic.\n2. The train: the checkout error-rate monitor is in alert.\n3. The barrier: a Deployment Gate checks that monitor before rolling out further.\n4. The gate stays closed: the rollout to 100% is blocked automatically.\n5. The team rolls back the canary; the monitor clears; the next attempt passes.",
+        "why": "The failing monitor is the oncoming train and the Deployment Gate the barrier: the rollout waits until the checks are clear."
+      },
+      {
+        "title": "The sorting office",
+        "scenario": "A **sorting office** bins the junk mail, sends parcels to the right address, and keeps a copy of anything important — **before** it reaches your house.",
+        "detail": "1. 2 TB of logs a day leave your servers.\n2. Observability Pipelines (the sorting office) runs in your network.\n3. Bin the junk: drop `DEBUG` lines.\n4. Sample the routine: keep 10% of `INFO`.\n5. Copy the important: send everything to S3 as an archive.\n6. Deliver: errors and warnings go to Datadog. Volume to Datadog drops to 300 GB a day.",
+        "why": "Observability Pipelines sorts logs before they reach Datadog: dropping, sampling and routing, so you only pay to send what matters."
+      },
+      {
+        "title": "Notes beside the weight chart",
+        "scenario": "You keep **notes beside your weight chart** — \"new diet Monday\", \"holiday Friday\" — so every jump on the chart has a **reason next to it**.",
+        "detail": "1. Checkout p95 jumps at 14:07.\n2. The notes: Change Tracking shows, on the same graph, a deploy of payment-service at 14:05.\n3. Also listed: a feature flag `new-tax-engine` turned on at 14:06.\n4. Turn the flag off: p95 recovers at 14:09.\n5. No deploy rollback needed.",
+        "why": "Change Tracking is the notes beside the chart: deploys and config changes sit next to the graphs, so the jump's cause is right there."
       }
     ],
     "context": [
@@ -453,6 +533,26 @@
         "why": "The load test lab has you watch p95, CPU and heap on your Datadog dashboard while k6 creates the load."
       }
     ],
+    "examples": [
+      {
+        "title": "One tracking number",
+        "scenario": "A parcel keeps **one tracking number** from the shop till to your doorstep, so you can follow **every step** of the same journey.",
+        "detail": "1. The RUM snippet on the order page sets `allowedTracingUrls: [\"https://shop.example.com\"]`.\n2. The tracking number: RUM adds trace headers to requests to that URL.\n3. A user clicks \"Place order\" — the till.\n4. In the RUM session, that click links to the backend trace: order-service → payment-service — the doorstep.\n5. One view: 300 ms in the browser, 1.9 s in payment.",
+        "why": "The trace headers are the tracking number. `allowedTracingUrls` lets a browser click and its backend trace share it, so you follow one journey end to end."
+      },
+      {
+        "title": "Plates piling on the belt",
+        "scenario": "In a sushi restaurant, plates **pile up on the conveyor belt** when the chef makes them faster than diners take them. The pile tells you who's behind.",
+        "code": "# The chef and the diners report the belt\njava -javaagent:dd-java-agent.jar -Ddd.data.streams.enabled=true \\\n  -Ddd.service=order-service -jar order-service.jar     # chef: produces\njava -javaagent:dd-java-agent.jar -Ddd.data.streams.enabled=true \\\n  -Ddd.service=billing-service -jar billing-service.jar # diner: consumes\n\n# Data Streams Monitoring, topic order-created:\n# end-to-end latency 4.2 s | consumer lag 18,000 messages\n# -> the diner (billing-service) is behind",
+        "why": "The Kafka topic is the belt and consumer lag the pile of plates. Data Streams Monitoring shows which side of the pipeline is falling behind."
+      },
+      {
+        "title": "Loaded lorries on a bridge",
+        "scenario": "Before a new bridge opens, engineers drive **loaded lorries** across it while **sensors** record how it bends.",
+        "detail": "1. The lorries: a k6 script sends 50 virtual users to `/order` for 5 minutes.\n2. The sensors: your Datadog dashboard.\n3. Minute 2: p95 rises from 200 ms to 800 ms.\n4. Minute 4: heap reaches 85%; the heap monitor fires — the alert works.\n5. CPU stays at 60%, so the limit is memory, not CPU.",
+        "why": "The load test is the lorries and Datadog the sensors. It shows where the service bends first and confirms the alerts react under stress."
+      }
+    ],
     "context": [
       {
         "term": "Snippet (RUM)",
@@ -541,6 +641,26 @@
         ],
         "correct": 0,
         "why": "Install commands change between releases. The official guide has the current command for your version."
+      }
+    ],
+    "examples": [
+      {
+        "title": "The renamed street",
+        "scenario": "Your old street map sends you down **Station Road** — but it was **renamed** last year. The current map has the new name.",
+        "detail": "1. A lab step says: APM > Dynamic Instrumentation.\n2. In today's UI that menu item is called Live Debugger — the renamed street.\n3. The current map: the Getting Started guide on docs.datadoghq.com shows the current menu path.\n4. Five minutes of reading instead of twenty of clicking around.",
+        "why": "Old lab instructions are the old map. Menu names change between releases, and the official guide is the current map."
+      },
+      {
+        "title": "Last year's recipe packet",
+        "scenario": "You cook from **last year's packet**, but the recipe has changed — a different oven setting. **This year's packet** has the right one.",
+        "code": "# Last year's packet (an old blog post):\nDD_AGENT_MAJOR_VERSION=7 DD_API_KEY=<key> \\\n  bash -c \"$(curl -L https://s3.amazonaws.com/dd-agent/scripts/install_script.sh)\"\n\n# This year's packet (current guide / in-app install page):\nDD_API_KEY=<key> DD_SITE=\"datadoghq.com\" \\\n  bash -c \"$(curl -L https://install.datadoghq.com/scripts/install_script_agent7.sh)\"",
+        "why": "The old script URL is last year's packet. Install commands change between releases, so copy them from the current guide, which also includes your site."
+      },
+      {
+        "title": "Instructions before the box",
+        "scenario": "You **read the assembly instructions** before opening the flat-pack box, and spot that step 1 needs a part you'd otherwise have missed.",
+        "code": "# The OpenTelemetry guide's step 1 (the part you'd have missed):\n# turn on the Agent's OTLP receiver in datadog.yaml\notlp_config:\n  receiver:\n    protocols:\n      grpc:\n        endpoint: 0.0.0.0:4317\n      http:\n        endpoint: 0.0.0.0:4318\n\n# Without it, the OTel SDK's spans are refused on 4317/4318",
+        "why": "The guide is the assembly instructions. Reading it before the OpenTelemetry lab reveals the OTLP receiver step, instead of an hour of debugging refused spans."
       }
     ],
     "context": [

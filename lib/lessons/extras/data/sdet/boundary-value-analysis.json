@@ -90,6 +90,26 @@
         "why": "BVA applies only to ordered data. A list of fruit names has no edges to test, so equivalence partitioning or simple listing fits better."
       }
     ],
+    "examples": [
+      {
+        "title": "Testing a lift's limit",
+        "scenario": "A lift is rated for **1 to 10 people**. The inspector doesn't test it with 5 — they load **exactly 10**, then **11**, because the middle is never where the overload alarm goes wrong.",
+        "detail": "Quantity box on a shop: 1–10 items per order.\nPartitions: 0 or less (invalid), 1–10 (valid), 11+ (invalid).\nThe inspector's checks, at the edges:\n1. 0 → rejected (\"Minimum 1\")\n2. 1 → accepted\n3. 10 → accepted (full lift)\n4. 11 → rejected (\"Maximum 10\") — the overload alarm\nA developer who wrote `qty < 10` instead of `qty <= 10` is caught by the 10 test.",
+        "why": "The lift's 1–10 rating is the valid partition; 10 and 11 people are the boundary values, exactly where a `<` vs `<=` slip shows up."
+      },
+      {
+        "title": "The fairground height bar",
+        "scenario": "A ride needs riders **at least 120 cm**. Staff look hard at the child **right at the line** and the one **just under it** — the tall teenager needs no checking.",
+        "detail": "Height is ordered data, so BVA applies:\n- 119 cm → turned away\n- 120 cm → allowed on\nA tall rider (170 cm) and a toddler (90 cm) are partition picks — they'd pass even if the rule were coded as `height > 120`.\nOnly the 120 cm child shows that bug: they'd be wrongly turned away.",
+        "why": "The bar at 120 cm is the boundary between two partitions; testing 119 and 120 checks the exact spot where `>` vs `>=` matters."
+      },
+      {
+        "title": "Ordering by shoe size",
+        "scenario": "A shop stocks **shoe sizes 3 to 12**. Asking \"is size 7 available?\" tells you little — the questions that catch a wrong stock list are **size 3, size 12** and what happens at **2 and 13**.",
+        "detail": "Shoe size field accepts 3–12.\n1. Partitions first (EP): below 3, 3–12, above 12.\n2. Then the edges of each partition (BVA):\n   2 → \"not stocked\"\n   3 → available\n   12 → available\n   13 → \"not stocked\"\nSize 7 only represents the middle; it can't reveal an edge mistake.",
+        "why": "The stocked sizes 3–12 are the partition found by EP; BVA then tests its edges, 2, 3, 12 and 13, because sizes have an order."
+      }
+    ],
     "context": [
       {
         "term": "Ordered data",
@@ -163,6 +183,26 @@
         ],
         "correct": 0,
         "why": "Three-value BVA tests one more value inside each edge, so it catches mistakes two-value can miss. Two-value is the leaner option."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Bouncer checking ages",
+        "scenario": "A bouncer is told **18 to 65** only. A new one lets in **exactly 18-year-olds** and nobody older. Checking a **17** and an **18** looks fine; only a **19-year-old** turned away shows the mistake.",
+        "detail": "The door code says `age == 18` where `age >= 18` was meant.\nTwo-value BVA tests 17, 18, 65, 66:\n- 17 → refused ✓  18 → let in ✓\n- 65 → refused ✗ (bug found at the top edge only)\nThree-value BVA also tests 19 and 64:\n- 19 → refused ✗ — the bouncer is wrong right next to the line.",
+        "why": "The 19-year-old is the third-value neighbour inside the partition; it shows the bouncer checking \"equals 18\" instead of \"18 or more\"."
+      },
+      {
+        "title": "Seating a minibus",
+        "scenario": "A minibus has **9 seats**. A careful driver checks **0 and 10** people (the limits) and also **1, 2, 8 and 9** — nearly empty and nearly full both work. More checks, more confidence.",
+        "code": "# Flight search: 1–9 passengers\n\n2-value BVA: 0 | 1 ... 9 | 10          → 4 tests\n3-value BVA: 0 1 2 ... 8 9 10          → 6 tests\n\n# 0 and 10 = nobody / one too many for the minibus\n# 2 and 8   = the extra inside neighbours",
+        "why": "The 9-seat minibus is the 1–9 range; two-value BVA checks 0, 1, 9, 10, and three-value adds 2 and 8, the inside neighbours."
+      },
+      {
+        "title": "The 65+ cinema discount",
+        "scenario": "A cinema gives the senior price **from 65 upwards**. The cashier was told \"65\" and only discounts people who are **exactly 65** — a **66-year-old** pays full price.",
+        "detail": "Code: `if (age == 65) discount();` (should be `>=`).\nTwo-value BVA: 64 → full price ✓, 65 → discount ✓. Both pass, the bug ships.\nThree-value BVA adds 66 → full price ✗ — should be discounted.\nThe single extra test at 66 catches the cashier's misunderstanding.",
+        "why": "The 66-year-old is the extra inside neighbour three-value BVA adds; only that value exposes `==` where a range check `>=` was meant."
       }
     ],
     "context": [
@@ -241,6 +281,26 @@
       }
     ],
     "watchOut": "Using ±1 on a money field ($99 and $101) skips the real edge values $99.99 and $100.01.",
+    "examples": [
+      {
+        "title": "Counting change at the till",
+        "scenario": "Free delivery **from £100**. A shop assistant who only counts **whole pounds** checks £99 and £101 — and misses a customer at **£99.99** wrongly getting it free.",
+        "detail": "The field stores pence, so the step is 0.01:\n- £99.99 → delivery charged\n- £100.00 → free delivery\nUsing ±1 (£99 and £101) skips both real edge values.\nIf the code says `total > 99.9`, only the £99.99 test catches it.",
+        "why": "Pennies are the field's precision, so the neighbours of £100 are £99.99 and £100.00, not the whole-pound £99 and £101."
+      },
+      {
+        "title": "Hotel late checkout dates",
+        "scenario": "A hotel offers a deal for stays **up to 31 January**. The receptionist checks guests leaving on **31 January** and **1 February** — the day-level edges.",
+        "detail": "Offer valid for check-out dates up to 2025-01-31.\nThe step for a date is ±1 day:\n1. 2025-01-31 → offer applied\n2. 2025-02-01 → offer refused\nAlso watch month and year ends: a 30-day booking from 2025-01-15 lands on 2025-02-14, crossing the month line.\nTesting 2025-01-30 and 2025-02-02 would skip the real edges.",
+        "why": "Dates step by one day, so the boundary pair is 31 January and 1 February — the receptionist checks the last valid day and the first invalid one."
+      },
+      {
+        "title": "Name on a cake",
+        "scenario": "A bakery writes names up to **20 letters** on a cake. The decorator tests a **20-letter** name and a **21-letter** one — one letter is the step.",
+        "detail": "Name field: 1–20 characters, the step is 1 character.\n- \"\" (0) → rejected\n- \"A\" (1) → accepted\n- 20 characters → accepted, fits the cake\n- 21 characters → rejected (\"Max 20 characters\")\nTesting 10 and 30 characters says nothing about whether the limit is 20 or 25.",
+        "why": "For text the step is one character, so the decorator's 20- and 21-letter names are exactly the values on either side of the edge."
+      }
+    ],
     "context": [
       {
         "term": "Precision",
@@ -317,6 +377,26 @@
         "why": "BVA covers the edges and EP adds one typical value per partition, so a few tests cover both the middle and the risky edges."
       }
     ],
+    "examples": [
+      {
+        "title": "Booking a party room",
+        "scenario": "A café's party room holds **3 to 15 guests**. The manager checks a booking for **2, 3, 15 and 16**, plus one **normal party of 8** and an **empty booking** form.",
+        "detail": "Username: 3–15 characters (same shape as the party room).\nTwo-value BVA lengths: 2, 3, 15, 16.\nEP representatives: 8 (valid middle) and empty (invalid).\nFinal set — 6 tests:\n1. \"\" → \"Required\"\n2. \"ab\" (2) → too short\n3. \"abc\" (3) → accepted\n4. 8 chars → accepted\n5. 15 chars → accepted\n6. 16 chars → too long",
+        "why": "The room's 3–15 limit is the username length range: BVA gives 2, 3, 15, 16, and EP adds the normal party (8) and the empty booking."
+      },
+      {
+        "title": "Free coffee at ten stamps",
+        "scenario": "A loyalty card gives a free coffee **at 10 stamps**. There's only one line here, so the barista checks a card with **9 stamps** and one with **10**.",
+        "detail": "Free shipping at $50.00 or more works the same way.\nOne threshold → one boundary → two values:\n- $49.99 → shipping charged (9 stamps)\n- $50.00 → free shipping (10 stamps)\nAdd an EP pick from each side if you like ($20, $80), but the two edge values carry the most weight.",
+        "why": "A single threshold like 10 stamps or $50 has one boundary, so the test pair is the value just under it and the value on it."
+      },
+      {
+        "title": "Kids' menu age range",
+        "scenario": "A restaurant's kids' menu is for **ages 4 to 12**. The waiter's quick check list: **3, 4, 12, 13** — and one clearly-in **7-year-old** for good measure.",
+        "code": "@ParameterizedTest\n@CsvSource({\n    \"3,  false\",   // just too young for the kids' menu\n    \"4,  true\",    // youngest allowed\n    \"7,  true\",    // a typical kid (EP pick)\n    \"12, true\",    // oldest allowed\n    \"13, false\"    // just too old\n})\nvoid kidsMenuAge(int age, boolean allowed) {\n    assertEquals(allowed, menu.isKidsMenuAge(age));\n}",
+        "why": "The rows 3, 4, 12, 13 are the waiter's boundary checks; 7 is the EP representative, giving a compact set with both techniques."
+      }
+    ],
     "context": [
       {
         "term": "Combining EP and BVA",
@@ -390,6 +470,26 @@
         ],
         "correct": 2,
         "why": "The real limit may be set by storage or an API, not the form. Asking about those limits reveals boundaries the UI rule hides."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Choosing a pizza",
+        "scenario": "A pizza place lets you pick **ham, pineapple or mushroom**. There's no \"just below mushroom\" — the toppings have **no order**, so there's no edge to test.",
+        "detail": "Payment method: card, PayPal, voucher.\nThese values have no order, so BVA doesn't apply.\nUse EP instead: one test per option.\n1. card → charged\n2. PayPal → redirected\n3. voucher → code box shown\nBVA only works on numbers, lengths, dates and counts.",
+        "why": "Toppings and payment methods are unordered choices, so there are no boundaries; each option is simply its own partition."
+      },
+      {
+        "title": "Club entry with a guest",
+        "scenario": "A club lets you in if you're **a member, or 21+ with a member**. The bouncer's decision depends on **two things together** — checking ages alone can't cover it.",
+        "detail": "BVA on age gives 20 and 21, but entry depends on combinations:\n| Member? | Age 21+? | With member? | Enter? |\n| Y       | –        | –            | Yes    |\n| N       | Y        | Y            | Yes    |\n| N       | Y        | N            | No     |\n| N       | N        | –            | No     |\nThat's a decision table. Use BVA only for the age edges inside it.",
+        "why": "The bouncer's rule combines conditions, so the combinations need a decision table; BVA still tests the 20/21 age edge within it."
+      },
+      {
+        "title": "A coat hook that's too small",
+        "scenario": "The cloakroom sign says **any coat accepted**, but the hooks only hold coats under **5 kg**. The real limit is **hidden behind the counter**, not on the sign.",
+        "detail": "The UI says a bio can be \"as long as you like\".\nThe database column is VARCHAR(255) — a hidden boundary.\nAsk about storage and API limits, then test:\n1. 255 characters → saved\n2. 256 characters → error or silently cut off?\nWithout asking, no UI rule tells you to test 255.",
+        "why": "The 5 kg hook is the 255-character database column: a boundary that isn't on the sign (the UI), so you only find it by asking."
       }
     ],
     "context": [

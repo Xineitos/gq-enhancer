@@ -102,6 +102,26 @@
       }
     ],
     "watchOut": "A test that hits a real database or another service is no longer a unit test, even if it's written in a unit-test framework.",
+    "examples": [
+      {
+        "title": "Building a car",
+        "scenario": "A car maker tests **each spark plug** on a bench, then the **engine with its gearbox**, then **the whole car** on a test track — and finally a **customer takes a test drive**.",
+        "detail": "An online shop, the same four levels:\n1. Unit (the spark plug): PriceCalculator.applyDiscount(100, \"SAVE10\") returns 90 — no database, milliseconds\n2. Integration (engine + gearbox): OrderRepository saves an order to a real test database and reads it back\n3. System (the test track): the full app on staging — search, add to cart, pay, receive email\n4. Acceptance (the customer's drive): the product owner runs the checkout journey and signs off the release.",
+        "why": "Each level is a bigger piece of the car: one part alone, parts together, the whole car, then the customer's verdict."
+      },
+      {
+        "title": "The sauce, then the plate",
+        "scenario": "A **food taster** first tastes the **sauce on its own** in the kitchen. Later they taste it **poured on the pasta**, to check the two work together.",
+        "code": "// Taste the sauce alone: no database, no other classes (unit)\n@Test\nvoid saveTenTakesTenPercentOff() {\n    assertEquals(90.0, new PriceCalculator().applyDiscount(100.0, \"SAVE10\"), 0.001);\n}\n\n// Sauce on the pasta: calculator + real test database (integration)\n@Test\nvoid savedOrderKeepsItsDiscount() {\n    orderRepository.save(new Order(100.0, \"SAVE10\"));\n    assertEquals(90.0, orderRepository.findLatest().total(), 0.001);\n}",
+        "why": "The first test tastes `PriceCalculator` alone, a unit test. The second checks it together with a real database — the pasta — so it's an integration test."
+      },
+      {
+        "title": "Staff meal, then the specials board",
+        "scenario": "A chef tries a new dish at the **staff meal** first. Once the team likes it, it goes on the **specials board** for **real diners** to try.",
+        "detail": "New mobile banking app:\n1. Alpha (the staff meal): 40 bank employees use it in-house for two weeks; 23 issues logged\n2. Fixes released\n3. Beta (the specials board): 2,000 real customers opt in and use it on their own phones and networks\n4. Beta finds problems the office never could: an old Android version, a slow rural connection\n5. UAT sign-off, then general release.",
+        "why": "Alpha is the staff meal — in-house users. Beta is the specials board — real users in their own environments, before everyone gets it."
+      }
+    ],
     "context": [
       {
         "term": "In isolation",
@@ -189,6 +209,26 @@
       }
     ],
     "watchOut": "The pyramid is about proportions, not a ban — you still need a few end-to-end tests for critical journeys.",
+    "examples": [
+      {
+        "title": "Smoke alarms and a fire drill",
+        "scenario": "A building has **smoke alarms in every room** (cheap, always on), **sprinklers on each floor**, and **one full fire drill a year** — slow, but it proves everyone gets out.",
+        "detail": "A healthy suite for the shop:\n1. Unit tests: 1,200 tests, run in 40 seconds on every commit (the smoke alarms)\n2. API / integration tests: 200 tests, 6 minutes (the sprinklers)\n3. End-to-end UI tests: 25 critical journeys, 20 minutes, run before each release (the fire drill)\nWhen a unit test fails, it names the broken method. When the drill fails, you still have to find out why.",
+        "why": "Many cheap alarms, fewer sprinklers, one drill: most checks sit low in the pyramid where they're fast and precise, with a few full journeys on top."
+      },
+      {
+        "title": "Only tasting the finished meal",
+        "scenario": "A kitchen that **never tastes anything** until the full meal reaches the diner. When it's wrong, nobody knows **which step** caused it — and it's found far too late.",
+        "detail": "An \"ice-cream cone\" suite:\n1. Unit tests: 40\n2. API tests: 60\n3. UI tests: 900, run nightly, taking 4 hours\n4. Every night 30–50 fail at random (timing, layout changes); the team reruns and ignores them\n5. A wrong discount rule ships: its UI test was \"probably flaky again\".\nOne unit test would have caught it on the commit, in seconds.",
+        "why": "Tasting only the finished meal is the UI-heavy cone: slow, late and vague about the cause, so real failures hide among the random ones."
+      },
+      {
+        "title": "Driving the finished car",
+        "scenario": "A car factory tests every part on its own — but **still drives each finished car** round the test track once, because only that shows **it all works together**.",
+        "detail": "The shop's pyramid still has a small top:\n1. Thousands of unit tests and hundreds of API tests cover the rules\n2. Plus 6 end-to-end journeys through a real browser (the lap of the track), such as register → log in, and search → add to cart → pay by card\nThese catch wiring problems, such as a button calling the wrong API, that lower tests can't see.",
+        "why": "The lap of the track is the few end-to-end tests: the pyramid limits their number, but critical journeys still get one."
+      }
+    ],
     "context": [
       {
         "term": "Anti-pattern",
@@ -276,6 +316,26 @@
       }
     ],
     "watchOut": "Load and stress are not the same: load uses expected traffic, stress deliberately goes past capacity.",
+    "examples": [
+      {
+        "title": "Right dish, hot and on time",
+        "scenario": "At a restaurant you check you got **the dish you ordered**. You also care that it came **within 15 minutes** and **still hot**.",
+        "detail": "Login feature:\nFunctional (the right dish):\n1. Valid email and password → dashboard\n2. Wrong password → \"Invalid email or password\"\nNon-functional (on time and hot):\n1. Performance: login under 2 s with 1,000 concurrent users\n2. Security: account locks after 5 wrong attempts\n3. Accessibility: a screen reader announces the error message\nA release can pass every functional test and still fail on these.",
+        "why": "Getting the right dish is functional testing; speed, safety and accessibility are non-functional — how well the right thing is delivered."
+      },
+      {
+        "title": "A bridge's weight limit",
+        "scenario": "A new bridge is tested with **normal daily traffic**. Then engineers **pile on more and more weight** until it starts to creak, to learn where its limit really is.",
+        "detail": "Checkout service, expected peak = 500 users:\nLoad test (daily traffic): 500 users for 1 hour → 1.4 s average, 0 errors ✓\nStress test (piling on weight):\n1. 800 users → 2.9 s\n2. 1,100 users → 6 s, 2% errors\n3. 1,300 users → 40% errors, service restarts (the creak)\n4. Back to 500 → recovers in 3 minutes\nBreaking point: about 1,100–1,300 users.",
+        "why": "Daily traffic is the load test; adding weight until it creaks is the stress test. They answer different questions: does it cope, and where does it break?"
+      },
+      {
+        "title": "A fridge that slowly frosts up",
+        "scenario": "A new fridge works perfectly for an hour. But over **a week** the ice **slowly builds up** until the door won't close.",
+        "detail": "Soak test of the order API at normal load (300 users):\nHour 1: response 0.8 s, memory 1.9 GB\nHour 6: response 1.1 s, memory 3.6 GB\nHour 11: response 4.5 s, memory 6.8 GB (the ice building up)\nHour 12: out of memory, service restarts\nA 10-minute test showed 0.8 s and passed. The cause: a cache that never removes old entries.",
+        "why": "The week of frost is the soak test: normal load held for hours reveals the memory leak that only builds up slowly."
+      }
+    ],
     "context": [
       {
         "term": "Spike test",
@@ -369,6 +429,26 @@
       }
     ],
     "watchOut": "Smoke and sanity are both quick — the difference is breadth: smoke covers critical paths, sanity targets one change.",
+    "examples": [
+      {
+        "title": "Moving into a holiday rental",
+        "scenario": "At a holiday rental you **flick the lights, run the taps, check the boiler** — a quick tour. Later the owner fixes the shower, so you **test just the shower**.",
+        "detail": "Build 4.3.0 arrives on staging:\nSmoke test (the quick tour, 10 min):\n1. App starts and the home page loads\n2. Log in, search, add to cart, open checkout\n→ all fine, so deeper testing can start.\nBuild 4.3.1 fixes BUG-512 (coupon rounding).\nSanity test (just the shower):\n1. Apply SAVE15 to a $33.33 cart → $28.33\n→ the fix works; nothing else is checked yet.",
+        "why": "Both checks are quick; the smoke test tours every critical room, the sanity test checks only the one thing that was just fixed."
+      },
+      {
+        "title": "After the clutch repair",
+        "scenario": "The garage replaces your **clutch**. Before driving off, you also check **the brakes and lights still work** — a repair can disturb things next to it.",
+        "detail": "A change to the tax calculation is merged:\n1. New tests for the tax change pass (the clutch)\n2. The regression suite re-runs 1,400 existing tests: login, cart, coupons, refunds (brakes and lights)\n3. 2 refund tests fail: refunds now include tax twice\n4. Caught before release.\nThis happens after every change, so the suite is automated and runs in CI in 12 minutes — by hand it would take days.",
+        "why": "The brakes and lights are old behaviour. Regression testing re-runs those tests after each change, which is why it's the first thing to automate."
+      },
+      {
+        "title": "Food taster and chef",
+        "scenario": "A **food taster** judges a dish only by eating it — they never see the recipe. The **chef** checks **every step of the recipe** was actually used.",
+        "code": "// The chef can read the recipe (white-box view)\ndouble shippingFee(double total, boolean express) {\n    if (total >= 50) return 0.0;      // step A: free over $50\n    if (express) return 9.99;         // step B: express\n    return 4.99;                      // step C: standard\n}\n\n// Food taster (black-box): tests from the spec only\n//   \"Free shipping over $50\"   -> shippingFee(60, false) == 0.0\n//   \"Standard shipping $4.99\"  -> shippingFee(20, false) == 4.99\n// Chef (white-box): adds a test so every branch runs\n//   shippingFee(20, true) == 9.99    (step B was never tasted)",
+        "why": "The taster's tests come from the spec, black-box. The chef reads the code and adds a test for branch B, which the taster missed — white-box coverage."
+      }
+    ],
     "context": [
       {
         "term": "Build",
@@ -458,6 +538,26 @@
         ],
         "correct": 1,
         "why": "Dynamic testing runs the software. Static testing examines it without running it."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Proofreading the recipe",
+        "scenario": "Before cooking, you **read the recipe through** and notice it says \"add sugar\" twice. Nobody has cooked anything yet — **reading found it**.",
+        "detail": "Requirements review of story SHOP-300 (static — nothing runs):\n1. Line 4: \"Members get 10% off orders over $50\"\n2. Line 9: \"Members get 15% off all orders\"\n3. Reviewer flags the contradiction; the product owner confirms 10% over $50.\nLater, dynamic testing (cooking and tasting):\n1. Run the app, order $60 as a member → $54 charged ✓",
+        "why": "Reading the recipe is static testing: the review found the contradiction without running anything. Running the app and checking the total is dynamic testing."
+      },
+      {
+        "title": "A spellchecker",
+        "scenario": "A **spellchecker** underlines mistakes **as you type** — before anyone ever reads the letter.",
+        "code": "// The linter underlines these before the code ever runs\nString status = order.getStatus();\nif (status == \"SHIPPED\") {          // Sonar: compare strings with equals()\n    notifyCustomer(order);\n}\n\nint retries = 3;                    // Sonar: unused local variable\n// No test ran; the static analysis report found both",
+        "why": "SonarQube is the spellchecker: it reads the code without running it and flags the `==` string comparison, a real bug, before any test executes."
+      },
+      {
+        "title": "Moving a wall on the drawing",
+        "scenario": "Moving a wall on the **architect's drawing** costs an eraser. Moving it **after the house is built** costs a builder, a skip and weeks.",
+        "detail": "The same wrong rule, \"free shipping over $500\" (should be $50), found at different times:\n1. Requirements review → fix the sentence: 5 minutes (the drawing)\n2. Code review → change one line: 30 minutes\n3. System testing → fix, retest, regression: 1 day\n4. Production → hotfix, redeploy, refund customers, support calls: a week (the built house)\nShift-left moves checks like 1 and 2 earlier on purpose.",
+        "why": "The drawing is the requirement or code under review: catching the error there, statically, is the cheap eraser. That's what shift-left aims for."
       }
     ],
     "context": [

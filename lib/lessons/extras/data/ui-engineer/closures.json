@@ -131,6 +131,26 @@
         "explain": "Inner functions can read and update outer variables — unless they declare one with the same name, which shadows the outer one."
       }
     ],
+    "examples": [
+      {
+        "title": "Price notice at the entrance",
+        "scenario": "A shop pins one **price notice** at the entrance. Every **cashier inside the shop** can read it, so the prices are written once for all of them.",
+        "code": "// The notice pinned at the shop entrance\nconst PRICE_NOTICE = { coffee: 3, cake: 4 };\n\n// Cashiers work inside the shop, so they can read the notice\nfunction cashierAnna(item) {\n  return `${item}: ${PRICE_NOTICE[item]} EUR`;\n}\nfunction cashierBen(item, qty) {\n  return `${qty} x ${item}: ${PRICE_NOTICE[item] * qty} EUR`;\n}\n\nconsole.log(cashierAnna(\"coffee\")); // coffee: 3 EUR\nconsole.log(cashierBen(\"cake\", 2)); // 2 x cake: 8 EUR",
+        "why": "`PRICE_NOTICE` is the notice at the entrance (the outer scope). Both cashier functions are written inside that scope, so they read it without anyone handing it over."
+      },
+      {
+        "title": "An assistant in your office",
+        "scenario": "Your **assistant works inside your office**. When writing up receipt lines, they glance at the **currency sign on your desk** — you don't repeat it for every line.",
+        "code": "function writeReceipt(lines, currency) {\n  // currency = the sign on your desk\n  function assistantWritesLine([item, price]) {\n    // The assistant is inside your office, so they can see it\n    return `${item}: ${price.toFixed(2)} ${currency}`;\n  }\n  return lines.map(assistantWritesLine);\n}\n\nconsole.log(writeReceipt([[\"Tea\", 2], [\"Cake\", 3.5]], \"EUR\"));\n// [ \"Tea: 2.00 EUR\", \"Cake: 3.50 EUR\" ]",
+        "why": "The office is `writeReceipt`; the assistant is the inner function. It reads `currency` from the enclosing scope, so you never pass it in for each line."
+      },
+      {
+        "title": "A clock set at home",
+        "scenario": "A wall clock was **set in the house it was fitted in**. Carry it to a friend's house in another time zone and it **still shows home time**.",
+        "code": "// The house the clock was fitted in\nconst timeZone = \"London\";\nfunction wallClock() {\n  return `showing ${timeZone} time`;\n}\n\nfunction visitFriend() {\n  const timeZone = \"Tokyo\"; // the friend's house\n  return wallClock();       // carried here, but set at home\n}\n\nconsole.log(visitFriend()); // showing London time",
+        "why": "`wallClock` was written next to the top-level `timeZone`, so that's the one it reads — where it's called (inside `visitFriend`) doesn't change what it sees."
+      }
+    ],
     "context": [
       {
         "term": "Scope",
@@ -253,6 +273,26 @@
       }
     ],
     "watchOut": "Expecting a closure to freeze a value. It reads the variable each time it runs, so later changes show up.",
+    "examples": [
+      {
+        "title": "A one-time voucher",
+        "scenario": "A voucher has a **\"used\" box**. The first person to use it **ticks the box**; every later attempt sees the tick and is turned away.",
+        "code": "function makeVoucher(prize) {\n  let used = false; // the \"used\" box on this voucher\n  return () => {\n    if (used) return \"Sorry, already used\";\n    used = true;    // tick the box\n    return `Enjoy your ${prize}!`;\n  };\n}\n\nconst redeem = makeVoucher(\"free coffee\");\nconsole.log(redeem()); // Enjoy your free coffee!\nconsole.log(redeem()); // Sorry, already used",
+        "why": "`used` is the box on the voucher. `makeVoucher` has finished, but the returned function keeps `used` alive and remembers the tick between calls."
+      },
+      {
+        "title": "The language sign",
+        "scenario": "A tour guide reads the **\"language today\" sign** at the door each time they greet a group. **Change the sign** and the very next greeting changes too.",
+        "code": "let languageSign = \"en\"; // the sign at the door\nconst hello = { en: \"Hello\", es: \"Hola\" };\n\n// The guide reads the sign at the moment they greet\nconst guideGreets = (group) => `${hello[languageSign]}, ${group}!`;\n\nconsole.log(guideGreets(\"group A\")); // Hello, group A!\nlanguageSign = \"es\";                // someone changes the sign\nconsole.log(guideGreets(\"group B\")); // Hola, group B!",
+        "why": "The guide's function captured the `languageSign` variable, not its first value. It reads the sign each time it runs, so the change shows up."
+      },
+      {
+        "title": "A clicker on the noticeboard",
+        "scenario": "Someone hangs a **clicker counter** on one noticeboard and leaves. The clicker **keeps its own tally** between clicks, long after they've gone.",
+        "code": "function hangClicker(board) {\n  let tally = 0; // the clicker's own count\n  return () => `${board}: ${++tally} clicks`;\n}\n\n// Whoever hung it has gone; the clicker stays\nconst clickCatBoard = hangClicker(\"Cat photos board\");\nclickCatBoard();\nclickCatBoard();\nconsole.log(clickCatBoard()); // Cat photos board: 3 clicks",
+        "why": "`hangClicker` returned long ago, but the clicker function still refers to `tally`, so that count stays alive and grows with each click."
+      }
+    ],
     "context": [
       {
         "term": "Closure",
@@ -367,6 +407,26 @@
         "hint": "`counter` is holding the function itself. The pattern only works if the function is called right away.",
         "solution": "const counter = (function () {\n  let count = 0;\n  return { inc: () => ++count };\n})();\nconsole.log(counter.inc());",
         "explain": "The module pattern is an immediately invoked function: calling it creates the private `count` and returns the public object. Without `()`, nothing runs."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Two ticket rolls",
+        "scenario": "A deli has **two ticket rolls**: one for orders, one for returns. Each roll keeps **its own count**, and customers can only **tear off the next ticket** — never rewind the roll.",
+        "code": "function makeTicketRoll(prefix) {\n  let count = 0; // hidden inside this roll\n  return { tearOff: () => `${prefix}-${++count}` };\n}\n\nconst orders = makeTicketRoll(\"order\");  // one roll\nconst returns = makeTicketRoll(\"ret\");   // a separate roll\n\nconsole.log(orders.tearOff());  // order-1\nconsole.log(orders.tearOff());  // order-2\nconsole.log(returns.tearOff()); // ret-1\nconsole.log(orders.count);      // undefined — nobody can reach the count",
+        "why": "Each call to `makeTicketRoll` is a new roll with its own `count`. Only `tearOff` can reach it, so the count is private and can't be rewound."
+      },
+      {
+        "title": "A safe with three tries",
+        "scenario": "A safe **locks after three wrong codes**. The counter is **inside the safe**: you can press buttons, but you can't reach in and reset it.",
+        "code": "function makeSafe(secret) {\n  let wrongTries = 0; // the counter inside the safe\n  return {\n    pressCode(code) {\n      if (wrongTries >= 3) return \"locked\";\n      if (code === secret) return \"open\";\n      wrongTries++;\n      return `wrong (${wrongTries}/3)`;\n    },\n  };\n}\n\nconst safe = makeSafe(\"1234\");\n[\"0000\", \"1111\", \"2222\"].forEach((c) => safe.pressCode(c));\nconsole.log(safe.pressCode(\"1234\")); // locked",
+        "why": "`wrongTries` lives inside the closure. The only button is `pressCode`, so after three misses even the right code gets `locked` — nothing outside can reset it."
+      },
+      {
+        "title": "Height bars at rides",
+        "scenario": "A theme park **cuts a height bar** for each ride — 120 cm for the coaster, 90 cm for the teacups. Each bar is **made once**, then any visitor just walks under it.",
+        "code": "// Cut a bar for one ride\nconst makeHeightBar = (minCm) => (visitorCm) => visitorCm >= minCm;\n\nconst coasterBar = makeHeightBar(120); // made once\nconst teacupsBar = makeHeightBar(90);  // a separate bar\n\n// Visitors just walk under it\nconsole.log(coasterBar(110)); // false\nconsole.log(teacupsBar(110)); // true",
+        "why": "`makeHeightBar` is the bar cutter (a function factory). Each bar remembers its own `minCm`, so `coasterBar` and `teacupsBar` check different heights."
       }
     ],
     "context": [
@@ -492,6 +552,26 @@
         "explain": "Partial application relies on the closure remembering the early arguments, but it still has to pass the later ones on. Missing `c` made the sum `NaN`."
       }
     ],
+    "examples": [
+      {
+        "title": "A ready-made WARNING stamp",
+        "scenario": "You have a **rubber stamp that already says \"WARNING\"**. Each time you stamp a note, **only the message** still needs writing.",
+        "code": "// Make a stamp with the level already on it\nconst makeStamp = (level) => (message) => `[${level}] ${message}`;\n\nconst warningStamp = makeStamp(\"WARNING\");\nconst errorStamp = makeStamp(\"ERROR\");\n\n// Only the message is written each time\nconsole.log(warningStamp(\"Disk 90% full\"));  // [WARNING] Disk 90% full\nconsole.log(errorStamp(\"Payment timeout\"));  // [ERROR] Payment timeout",
+        "why": "The level is fixed now (partial application) and the message comes later. `warningStamp` remembers \"WARNING\" through its closure."
+      },
+      {
+        "title": "One sieve per size",
+        "scenario": "You **make a sieve** for one kind of stone, then **pour the whole bucket** through it. Need another kind? Make another sieve — same bucket.",
+        "code": "// Make a sieve for one category (curried)\nconst sieveFor = (category) => (item) => item.category === category;\n\nconst bucket = [\n  { name: \"Boots\", category: \"shoes\" },\n  { name: \"Tote\", category: \"bags\" },\n  { name: \"Sneakers\", category: \"shoes\" },\n];\n\n// Pour the bucket through the shoe sieve\nconsole.log(bucket.filter(sieveFor(\"shoes\")).map((i) => i.name));\n// [ \"Boots\", \"Sneakers\" ]",
+        "why": "`sieveFor(\"shoes\")` is the sieve: it remembers the category and takes one item at a time, which is exactly the shape `filter` wants."
+      },
+      {
+        "title": "Cheat sheet by the phone",
+        "scenario": "The first caller asking about France makes you **look the price up**. You jot it on a **cheat sheet** by the phone, and the next caller just gets it **read off the sheet**.",
+        "code": "function withCheatSheet(lookUp) {\n  const cheatSheet = {}; // taped by the phone\n  return (country) =>\n    country in cheatSheet ? cheatSheet[country] : (cheatSheet[country] = lookUp(country));\n}\n\nlet lookUps = 0;\nconst shippingTo = withCheatSheet((c) => { lookUps++; return c === \"FR\" ? 15 : 5; });\n\nshippingTo(\"FR\"); shippingTo(\"FR\"); shippingTo(\"US\");\nconsole.log(lookUps); // 2 — the second France call was read off the sheet",
+        "why": "`cheatSheet` is the memo cache the closure keeps. Repeat questions are answered from it, so the slow `lookUp` only runs once per country."
+      }
+    ],
     "context": [
       {
         "term": "Partial application",
@@ -613,6 +693,26 @@
         "hint": "Each call gets a fresh, empty `timer`, so there's never an old timer to clear. It has to be remembered between calls.",
         "solution": "function debounce(fn, ms) {\n  let timer;\n  return (...args) => {\n    clearTimeout(timer);\n    timer = setTimeout(() => fn(...args), ms);\n  };\n}\nconst save = debounce(text => console.log(\"saved\", text), 20);\nsave(\"a\"); save(\"ab\"); save(\"abc\");",
         "explain": "Debounce works because `timer` lives in the closure created once by `debounce`, so each call can cancel the previous one's timer."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Envelopes with their own names",
+        "scenario": "You post **three envelopes**, each with its **own file name written inside**, a moment apart. Each one arrives saying its own name.",
+        "code": "const files = [\"a.png\", \"b.png\", \"c.png\"];\n\n// let = a fresh envelope (its own i) for every loop pass\nfor (let i = 0; i < files.length; i++) {\n  setTimeout(() => console.log(`Envelope ${i + 1}: ${files[i]}`), i * 10);\n}\n// Envelope 1: a.png\n// Envelope 2: b.png\n// Envelope 3: c.png",
+        "why": "Each loop pass gets its own `i` — its own envelope. Swap `let` for `var` and all three would share one `i`, and all would arrive after the loop reading its final value, 3."
+      },
+      {
+        "title": "Ordering from the waiter",
+        "scenario": "You tell one waiter **\"bring whatever's on the board\"** and another **\"bring the soup\"**. The board changes before they come back — only the second order is still what you meant.",
+        "code": "let board = \"soup\"; // today's special on the board\n\n// Reads the board when the dish is fetched (later)\nconst waiterReadsBoard = () =>\n  Promise.resolve().then(() => console.log(`Waiter 1 brings: ${board}`));\n// Takes the dish name now\nconst waiterTakesName = (dish) =>\n  Promise.resolve().then(() => console.log(`Waiter 2 brings: ${dish}`));\n\nwaiterReadsBoard();\nwaiterTakesName(board);\nboard = \"curry\"; // the board changes before they come back\n// Waiter 1 brings: curry\n// Waiter 2 brings: soup",
+        "why": "The first callback reads `board` when it finally runs, after the change. Passing the value in as `dish` fixes it at the moment you ordered."
+      },
+      {
+        "title": "Checking the oven",
+        "scenario": "You check the oven every few minutes and add a **tally mark on a sticky note**. On the **third mark** you stop checking.",
+        "code": "let marks = 0; // the sticky note\nconst checking = setInterval(() => {\n  marks++;    // add a tally mark\n  console.log(`Oven check ${marks}`);\n  if (marks === 3) {\n    clearInterval(checking); // third mark: stop checking\n    console.log(\"Stopped checking\");\n  }\n}, 10);\n// Oven check 1\n// Oven check 2\n// Oven check 3\n// Stopped checking",
+        "why": "Every later check reads the same `marks` variable when it runs, so the tally carries over between checks and the third one stops the timer."
       }
     ],
     "context": [
@@ -739,6 +839,26 @@
       }
     ],
     "watchOut": "An empty dependency array `[]` means the effect only ever sees first-render values, so anything it reads never updates.",
+    "examples": [
+      {
+        "title": "Two helpers keeping count",
+        "scenario": "Every minute, one helper is told **\"set the counter to 0 plus 1\"**; another is told **\"add one to whatever it shows now\"**. Only the second keeps counting.",
+        "code": "function App() {\n  const [stale, setStale] = useState(0);\n  const [fresh, setFresh] = useState(0);\n  useEffect(() => {\n    const id = setInterval(() => {\n      setStale(stale + 1);       // \"0 plus 1\" — stuck with the first render's 0\n      setFresh((now) => now + 1); // \"add one to whatever it shows now\"\n    }, 1000);\n    return () => clearInterval(id);\n  }, []);\n  return <p>Helper 1: {stale} · Helper 2: {fresh}</p>;\n}\n// After 4 seconds: Helper 1: 1 · Helper 2: 4",
+        "why": "The interval was made once, so `stale` is always the first render's 0 — the helper keeps setting 1. The functional update reads \"what it shows now\" every time."
+      },
+      {
+        "title": "Photo of the menu board",
+        "scenario": "One person took a **photo of the menu board** on day one; another just **looks at the board** itself. When the specials change, only the second sees today's.",
+        "code": "const menuBoard = { current: \"soup\" }; // a ref: the board itself\n\nfunction render(special) {\n  menuBoard.current = special;       // keep the board up to date\n  return () => `Photo says: ${special}`; // a photo of this render\n}\n\nconst photo = render(\"soup\"); // taken on day one\nrender(\"curry\");              // the specials change\n\nconsole.log(photo());                         // Photo says: soup\nconsole.log(`Board says: ${menuBoard.current}`); // Board says: curry",
+        "why": "The callback closed over one render's `special` — the old photo. A ref is the board itself: one object every render updates, so reading `.current` is always today's."
+      },
+      {
+        "title": "A cart chained to your locker",
+        "scenario": "You leave a **borrowed library cart chained to your locker**. As long as it's chained there, the library **can't take the books back**. Unchain it when you're done.",
+        "code": "const locker = new Set(); // listeners chained here\n\nfunction chainCart() {\n  const books = new Array(100000).fill(\"book\"); // the heavy cart\n  const listener = () => books.length;          // closes over the cart\n  locker.add(listener);\n  return () => locker.delete(listener);          // the unchain key\n}\n\nconst unchain = chainCart();\nconsole.log(locker.size); // 1 — books can't be freed\nunchain();\nconsole.log(locker.size); // 0 — the library can take them back",
+        "why": "The listener closes over `books`, and the locker holds the listener, so the cart stays in memory. Removing the listener lets it be freed."
+      }
+    ],
     "context": [
       {
         "term": "Render",

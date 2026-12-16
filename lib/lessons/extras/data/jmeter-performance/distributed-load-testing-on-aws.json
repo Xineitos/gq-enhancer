@@ -85,6 +85,26 @@
         "why": "JMeter's own GC pauses delay requests and add to measured times, a sign you need more or bigger generators."
       }
     ],
+    "examples": [
+      {
+        "title": "One cashier, empty shop",
+        "scenario": "A shop's tills sit **idle** while one tired cashier at the door hands out baskets as fast as she can. The queue outside isn't the shop's fault — **the basket handout is the bottleneck**.",
+        "code": "# Results from one generator (the cashier) vs the server (the tills)\n# target: 400 TPS\nGenerator  CPU 96%   GC pauses 1.8 s/min   # the cashier is worn out\nServer     CPU 22%   DB CPU 15%            # the tills are idle\nAchieved   230 TPS                         # the queue is outside the shop\n\n# Verdict: the generator is the bottleneck -> add workers",
+        "why": "The overloaded generator is the lone cashier and the idle server is the empty tills. Missing 400 TPS while the server idles means scale out the generator, not tune the server."
+      },
+      {
+        "title": "A van that is full",
+        "scenario": "A delivery van holds **120 parcels**. Today there are 300. Squeezing more in won't work — you need **three vans**, not a bigger push on the doors.",
+        "detail": "1. One tuned generator handles about 1,000 threads for this script before its CPU passes 75%.\n2. The target is 3,000 users.\n3. 3,000 ÷ 1,000 = 3 generators, like 300 parcels ÷ 120 per van rounding up to 3 vans.\n4. Squeezing 3,000 threads onto one machine would push its CPU near 100%, and the response times you measure would include JMeter's own queueing.",
+        "why": "Each generator is a van with a fixed capacity. When the load won't fit, you add generators instead of overfilling one."
+      },
+      {
+        "title": "A narrow driveway",
+        "scenario": "Ten cars can't leave a party quickly because they all share **one narrow driveway**. The cars are fine and the road is empty — the **driveway** limits everyone.",
+        "code": "# Generator network on a 1 Gbps link (the driveway)\nThreads   Avg response size   Network out\n200       2 MB                ~900 Mbps    # driveway nearly full\n400       2 MB                ~940 Mbps    # no faster: link saturated\nServer CPU stays at 30%                    # the road is empty\n\n# Fix: spread the threads over more generators",
+        "why": "Big 2 MB responses fill the generator's network link, the narrow driveway. Doubling threads adds no throughput, so the load must leave through more machines."
+      }
+    ],
     "context": [
       {
         "term": "Network saturation",
@@ -162,6 +182,26 @@
       }
     ],
     "watchOut": "The thread count isn't shared out between workers. It's per worker, so forget that and you send several times the planned load.",
+    "examples": [
+      {
+        "title": "A chef and three kitchens",
+        "scenario": "A head chef faxes **the same recipe card** to three branch kitchens. Each kitchen cooks **the whole order of 200 meals**, so 600 meals go out in total, and every kitchen reports back.",
+        "code": "# The recipe card: 200 threads in the plan\n# The three kitchens: 3 workers listed with -R\njmeter -n -t plan.jmx -R 10.0.1.11,10.0.1.12,10.0.1.13 -l out.jtl\n\n# Each kitchen cooks the full card:\n#   worker 1: 200 users\n#   worker 2: 200 users\n#   worker 3: 200 users\n# Total load = 3 x 200 = 600 users",
+        "why": "The plan is the recipe card and each worker a kitchen. The thread count isn't split; every worker runs all 200, so three give 600."
+      },
+      {
+        "title": "Planning a 900-guest party",
+        "scenario": "Three caterers each serve **every guest on their own list**. If you want 900 guests fed, you give each caterer a list of **300**, not 900.",
+        "detail": "1. Target: 900 concurrent users on 3 workers.\n2. Per worker = 900 ÷ 3 = 300 threads, like each caterer's list of 300.\n3. Set the Thread Group to `${__P(users)}` and run with `-Gusers=300`.\n4. Check: 3 × 300 = 900 users.\nSetting 900 in the plan would mean 3 × 900 = 2,700 users, three times the planned load.",
+        "why": "Each caterer is a worker serving its whole list. Divide the target by the worker count before setting threads, or the load multiplies."
+      },
+      {
+        "title": "Shop tills to head office",
+        "scenario": "Every branch till sends **each sale** to head office as it happens. Head office adds them up into **one sales report** for the day.",
+        "code": "# Workers (the branch tills) stream each sample to the controller\n# Controller (head office) writes one combined file\njmeter -n -t plan.jmx -R w1,w2 -l combined.jtl -e -o report\n\n# combined.jtl (excerpt)\n# timeStamp,label,elapsed,success,threadName\n# ...,Login,412,true,10.0.1.11-Users 1-5\n# ...,Login,398,true,10.0.1.12-Users 1-5",
+        "why": "Each worker is a branch till sending results as they happen. The controller is head office, writing one JTL and one report, with the worker's IP in each thread name."
+      }
+    ],
     "context": [
       {
         "term": "Controller and workers",
@@ -244,6 +284,26 @@
       }
     ],
     "watchOut": "CSV files aren't sent to the workers. Copy them to the same path on every worker before you start.",
+    "examples": [
+      {
+        "title": "Same recipe book everywhere",
+        "scenario": "A burger chain's branches all use **the same recipe book edition**. If one branch has an old edition, its burgers come out different and the reviews make no sense.",
+        "code": "# Check every machine before the test (same edition everywhere)\nhost         java     jmeter   plugins\ncontroller   17.0.9   5.6.3    jpgc-casutg 2.10\nworker-1     17.0.9   5.6.3    jpgc-casutg 2.10\nworker-2     11.0.21  5.5      (missing)          # old edition!\n\n# worker-2 fails to load the Concurrency Thread Group: rebuild it from the AMI",
+        "why": "Java, JMeter and plugin versions are the recipe book edition. One mismatched worker can't run the plan the same way, so build every machine from one image."
+      },
+      {
+        "title": "Each dealer's own deck",
+        "scenario": "At a card table, the head dealer **doesn't post decks** to the other tables. Each table needs **its own deck, in the same drawer**, and decks with different cards so no two hands match.",
+        "code": "# The head dealer doesn't send CSVs: copy them yourself\nscp users_w1.csv ec2-user@10.0.1.11:/opt/test/users.csv\nscp users_w2.csv ec2-user@10.0.1.12:/opt/test/users.csv\n\n# Same drawer on every worker: /opt/test/users.csv\n# Different cards: users_w1 = user0001-user0500\n#                  users_w2 = user0501-user1000",
+        "why": "CSV files are the decks. The controller never sends them, so each worker needs its own copy at the same path, with different users so logins don't clash."
+      },
+      {
+        "title": "The building's guest list",
+        "scenario": "A guard lets visitors in at **door 1099** and only through **numbered side doors** on the list. Anyone using an unlisted door is stopped, and the delivery never arrives.",
+        "code": "# user.properties: fix the side doors\n# worker\nserver.rmi.localport=50000\n# controller\nclient.rmi.localport=50001\n\n# security group (the guard's list), source = the same group\n# TCP 1099          RMI registry (the front door)\n# TCP 50000-50003   fixed RMI ports (the side doors)",
+        "why": "Port 1099 is the front door and the fixed RMI ports are the listed side doors. Without fixing and allowing them, the security group blocks results like the guard."
+      }
+    ],
     "context": [
       {
         "term": "Port and security group",
@@ -328,6 +388,26 @@
         ],
         "correct": 1,
         "why": "Running instances cost money. A test left running over a weekend can cost hundreds of dollars."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Hiring vans for removal day",
+        "scenario": "For moving day you hire **big vans built for hauling**, not sports cars. You return them **the same evening**, because every extra day is charged.",
+        "detail": "1. Pick compute-optimized generators, e.g. c6i.xlarge (4 vCPU), built for hauling load.\n2. Run the 2-hour test on 4 instances.\n3. At about $0.17 an hour each: 4 × 2 × $0.17 = $1.36.\n4. Forget to stop them over a 64-hour weekend: 4 × 64 × $0.17 = $43.52.\nTerminate right after the test, like returning the vans that evening.",
+        "why": "Compute-optimized EC2 types are the hauling vans. Stopping them right after the test is returning them that evening; leaving them running is paying for days of nothing."
+      },
+      {
+        "title": "One master key, many copies",
+        "scenario": "A locksmith cuts **one master key** carefully, then makes **copies** of it for every door. That's quicker than cutting each key from scratch, and they all match.",
+        "code": "# Cut the master once: an AMI with Java 17, JMeter 5.6.3 and plugins\naws ec2 create-image --instance-id i-0abc123 --name jmeter-5.6.3-java17\n\n# Make copies: launch 3 identical workers from it\naws ec2 run-instances --image-id ami-0def456 --count 3 \\\n  --instance-type c6i.large --security-group-ids sg-0jm\n\n# Scripts and results live in S3, not on the copies\naws s3 cp s3://perf-tests/shop.jmx /opt/test/",
+        "why": "The AMI is the master key and each launched instance a copy, so every worker matches. S3 holds the scripts and results, so terminating copies loses nothing."
+      },
+      {
+        "title": "A dashboard for the drivers",
+        "scenario": "A coach company watches **each driver's fatigue** on a screen during a long trip. If one driver is exhausted, the late arrival is the driver's fault, not the road's.",
+        "code": "# CloudWatch during the run (each driver's fatigue)\nInstance   CPUUtilization   NetworkOut\nworker-1   58%              310 Mbps   # fresh\nworker-2   61%              305 Mbps   # fresh\nworker-3   94%              480 Mbps   # exhausted: results suspect\n\n# Rerun with lighter load on worker-3 or add a worker",
+        "why": "CloudWatch is the fatigue screen for each generator. Worker 3 at 94% CPU means its slow response times may come from the generator, not the system under test."
       }
     ],
     "context": [
@@ -421,6 +501,26 @@
         "why": "These four steps make sure the test is allowed, expected and safe to stop."
       }
     ],
+    "examples": [
+      {
+        "title": "Fire drill in an office",
+        "scenario": "Before a fire drill, the building manager **gets written permission**, **tells the security desk** and the fire service, and agrees **who presses stop** if something goes wrong.",
+        "detail": "1. Written approval: an email from the system owner naming the target, date and load.\n2. Tell infrastructure and security: the window is 14:00 to 15:00, from the generators' IPs, so it isn't treated as an attack.\n3. Check the cloud provider's policy for load and stress testing.\n4. Stop plan: if errors pass 5% or production alarms fire, the test lead stops all workers at once.",
+        "why": "The drill's permission, the call to the security desk and the agreed stop button are the approval, the team notification and the stop plan."
+      },
+      {
+        "title": "Not your neighbour's car",
+        "scenario": "You can **crash-test your own car**, but not your neighbour's, however curious you are. Without their written yes, it's damage, not a test.",
+        "detail": "1. Your shop's staging site, owned by your team: test it.\n2. The payment gateway the shop calls, owned by another company: don't send load to it without their written approval.\n3. Instead, point that call at a stub or mock during the test.\n4. Record the approval and the targets in the test plan.",
+        "why": "Your staging system is your own car. The third-party gateway is the neighbour's car: load it only with written approval, or stub it."
+      },
+      {
+        "title": "The big red button",
+        "scenario": "A fairground ride has a **big red stop button** and an operator who knows **exactly when to press it**. You don't figure that out while the ride is running.",
+        "code": "# Stop plan, agreed before the run (the red button)\n# Stop when: error rate > 5% OR production alarms fire\n\n# Graceful stop from the controller (lets samples finish)\nbin/stoptest.sh\n\n# Hard stop if that doesn't work\nbin/shutdown.sh\n\n# Last resort: terminate the generators\naws ec2 terminate-instances --instance-ids i-0w1 i-0w2",
+        "why": "The stop conditions are knowing when to press, and the commands are the button. Writing both before the run means nobody hunts for them mid-incident."
+      }
+    ],
     "context": [
       {
         "term": "Stop plan",
@@ -497,6 +597,26 @@
         "why": "If every worker read the same file, several users would log in with the same accounts at once."
       }
     ],
+    "examples": [
+      {
+        "title": "Name badges by table",
+        "scenario": "At a wedding each table finds **a card with its own name** and picks up **its own guest list**. No table serves another table's guests.",
+        "code": "// setUp Thread Group: read this worker's name (the table card)\ndef host = InetAddress.getLocalHost().getHostName()\n// Hand it its own guest list as a plain String\nprops.put(\"dataFile\", \"users_${host}.csv\".toString())\nlog.info(\"Worker ${host} uses ${props.get('dataFile')}\")\n// on worker ip-10-0-1-11: users_ip-10-0-1-11.csv\n// on worker ip-10-0-1-12: users_ip-10-0-1-12.csv\n// CSV Data Set Config filename: ${__P(dataFile)}",
+        "why": "The hostname is the table card and the CSV is that table's guest list. Each worker builds its own file name, so no two workers log in the same users."
+      },
+      {
+        "title": "Initials on the cups",
+        "scenario": "In a busy office kitchen everyone writes their **initials on their cup** for one week, to find who leaves mugs unwashed. Then they stop, because the labels clutter the shelf.",
+        "code": "// JSR223 PostProcessor, debug run only: initial each cup\nString host = InetAddress.getLocalHost().getHostName()\nprev.setSampleLabel(prev.getSampleLabel() + \" [\" + host + \"]\")\n// Report rows before: Login, Search            (2 rows)\n// Report rows after on 3 workers:\n//   Login [w1], Login [w2], Login [w3],\n//   Search [w1], Search [w2], Search [w3]     (6 rows)\n// Remove it once you've found the slow worker",
+        "why": "The worker tag is the initials on the cup: it shows which worker is slow. With 3 workers, 2 report rows become 6, so remove it after debugging."
+      },
+      {
+        "title": "Same list, different readers",
+        "scenario": "A teacher reads the class list in **plain words**, not in squiggly handwriting a scanner can't read. The scanner only accepts **plain print**.",
+        "code": "def host = \"w1\"\n// A Groovy GString: squiggly handwriting the scanner skips\nprops.put(\"badFile\", \"users_${host}.csv\")\n// A plain String: printed clearly\nprops.put(\"dataFile\", \"users_${host}.csv\".toString())\n\nlog.info(props.getProperty(\"badFile\"))   // null\nlog.info(props.getProperty(\"dataFile\"))  // users_w1.csv",
+        "why": "`getProperty` and `__P` are the scanner: they only read plain `String` values. `.toString()` turns the GString into plain print so the CSV path is found."
+      }
+    ],
     "context": [
       {
         "term": "Hostname",
@@ -570,6 +690,20 @@
         ],
         "correct": 1,
         "why": "Terminating everything avoids ongoing charges, and noting cost and time helps plan the next test."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Two field kitchens",
+        "scenario": "For a festival you set up **one office** and **two field kitchens**, each feeding **100 people**. The office checks that 200 were fed, then everything is packed away and **the bill noted**.",
+        "code": "# The office: t3.medium controller; two kitchens: c6i.large workers\njmeter -n -t shop.jmx -R 10.0.1.11,10.0.1.12 \\\n  -Gusers=100 -Gduration=600 -l dist.jtl -e -o report\n\n# Each kitchen feeds 100: 2 x 100 = 200 users in the report\n# Duration 600 s = 10 minutes\n\n# Pack away and note the bill\naws ec2 terminate-instances --instance-ids i-ctl i-w1 i-w2",
+        "why": "The controller is the office, the workers the kitchens. `-Gusers=100` per worker gives 200 users, and terminating all three is packing away before the bill grows."
+      },
+      {
+        "title": "Doors only for the staff",
+        "scenario": "The festival's kitchen doors open **only for staff wristbands**, and the office door only for **the organiser's own key**. Members of the public can't wander in.",
+        "code": "# Security group for the lab (staff wristbands)\n# Type   Port          Source\n# SSH    22            203.0.113.7/32   # only your IP (the organiser's key)\n# TCP    1099          sg-0jm (itself)  # RMI registry, members only\n# TCP    50000-50003   sg-0jm (itself)  # fixed RMI ports, members only\n\n# Nothing open to 0.0.0.0/0",
+        "why": "The group referencing itself is the staff wristband: only the three machines reach the RMI ports. SSH from your IP alone is the organiser's key."
       }
     ],
     "context": [
@@ -650,6 +784,26 @@
         ],
         "correct": 0,
         "why": "Version mismatches cause errors in distributed mode. Identical images give every machine the same JMeter, Java and plugins."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Feeding 5,000 at a festival",
+        "scenario": "One kitchen can't feed 5,000 people. You set up **five kitchens of 1,000**, **near the crowd**, each with **its own ingredients**, and someone watches each kitchen's stoves.",
+        "detail": "1. Tune the script and run in CLI mode, so each generator manages about 1,000 threads.\n2. 5,000 ÷ 1,000 = 5 workers, run with `-Gusers=1000`: 5 × 1,000 = 5,000.\n3. Launch them in the target's region and VPC, near the crowd.\n4. Give each worker its own CSV slice of 1,000 users.\n5. Watch each generator's CPU in CloudWatch.",
+        "why": "Five kitchens of 1,000 are five workers, near the crowd is the same region, own ingredients are split CSVs, and the stove watcher is generator monitoring."
+      },
+      {
+        "title": "Why the post went missing",
+        "scenario": "Letters vanish when **the address is wrong**, **the gate is locked**, the sorter uses **an old postcode book**, or **the post office drowns** in mail. Each has its own fix.",
+        "detail": "1. Wrong address: RMI uses the wrong hostname. Fix: `-Djava.rmi.server.hostname=<private-ip>`.\n2. Locked gate: firewall. Fix: fixed RMI ports allowed in the security group.\n3. Old postcode book: version mismatch. Fix: one AMI for all.\n4. Missing or duplicate letters: CSVs absent or shared. Fix: split files at the same path.\n5. Post office drowning: overloaded controller. Fix: the compact CSV result format.",
+        "why": "Each postal failure matches one distributed-mode problem, and each fix is the interview answer for it."
+      },
+      {
+        "title": "Renting party gear cheaply",
+        "scenario": "For a one-night party you **rent** chairs instead of buying, book them **only for that evening**, take **cheaper stock** when the date is flexible, and set a **spending limit** on your card.",
+        "detail": "1. Rent, don't build: launch from a prebuilt AMI in minutes.\n2. Only for that evening: start instances for the 2-hour test window.\n3. Cheaper stock: spot instances at up to about 70% off, where an interruption is acceptable.\n4. Return them: terminate right after the run.\n5. Spending limit: a billing alarm at, say, $50.",
+        "why": "Each party-gear habit maps onto one way to keep cloud tests cheap: prebuilt images, short windows, spot where safe, prompt termination and billing alarms."
       }
     ],
     "context": [

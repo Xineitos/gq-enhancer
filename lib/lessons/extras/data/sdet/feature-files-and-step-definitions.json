@@ -95,6 +95,26 @@
         "why": "All steps in the glue are shared by every feature. Grouping by domain encourages reuse and avoids duplicate, ambiguous steps."
       }
     ],
+    "examples": [
+      {
+        "title": "Library shelves by subject",
+        "scenario": "A library puts books on **shelves by subject** — cooking, travel, history — so you walk straight to what you want. One **book per topic**, named on the spine.",
+        "code": "# Feature files: shelved by subject (business capability)\nsrc/test/resources/features/\n  login/\n    sign-in.feature          # one feature per file\n    password-reset.feature\n  checkout/\n    pay-by-card.feature\n    apply-coupon.feature\n  search/\n    product-search.feature",
+        "why": "Each folder is a subject shelf (a capability) and each `.feature` file is one book, named after what it covers, under `src/test/resources/features`."
+      },
+      {
+        "title": "Kitchen drawers by tool",
+        "scenario": "A kitchen keeps **knives in one drawer and spoons in another**, not a separate drawer per recipe. Every recipe reaches into the **same drawers**.",
+        "code": "# Step classes: drawers by domain, shared by every feature\nsrc/test/java/com/shop/steps/     # the glue package\n  LoginSteps.java      # \"I am signed in as ...\"\n  BasketSteps.java     # \"my basket contains ...\"\n  PaymentSteps.java    # \"I pay by card\"\n\n# Not: one drawer per recipe\n#   CheckoutFeatureSteps.java, WishlistFeatureSteps.java ...",
+        "why": "Each class is a drawer for one domain in the glue package. Any feature file can use any step, so the sign-in step is written once."
+      },
+      {
+        "title": "Two receptionists, one name",
+        "scenario": "Two desks both answer to **\"Reception!\"**. When you call out, **both stand up** and nobody knows who should help you.",
+        "code": "// Written per feature file — the same step twice\npublic class CheckoutSteps {\n    @Given(\"I am signed in\")\n    public void signedIn() { login.asDefaultUser(); }\n}\npublic class WishlistSteps {\n    @Given(\"I am signed in\")          // both answer \"Reception!\"\n    public void signedIn() { login.asDefaultUser(); }\n}\n// Run: AmbiguousStepDefinitionsException",
+        "why": "Every class in the glue serves every feature, so the two copies both match `I am signed in`. One shared `LoginSteps` class fixes it."
+      }
+    ],
     "context": [
       {
         "term": "Maven/Gradle layout",
@@ -181,6 +201,26 @@
         "why": "Cucumber supports both Cucumber Expressions like `{string}` and regular expressions for matching step text."
       }
     ],
+    "examples": [
+      {
+        "title": "A party invitation template",
+        "scenario": "The invitations are printed: \"**___** is invited for **___** o'clock\". You fill in **a name and a time**, and the host reads them off each card.",
+        "code": "# In the feature file:\n#   Given \"Ana\" is invited for 7 o'clock\n\npublic class PartySteps {\n    // {string} and {int} are the blanks on the card\n    @Given(\"{string} is invited for {int} o'clock\")\n    public void isInvited(String guest, int hour) {\n        party.invite(guest, hour);    // guest = \"Ana\", hour = 7\n    }\n}",
+        "why": "The expression is the printed card. `{string}` and `{int}` are the blanks, and what fills them arrives as the `guest` and `hour` parameters."
+      },
+      {
+        "title": "Hello or hi, same order",
+        "scenario": "Whether you start with \"**Hi**\" or \"**Hello**\", the barista only listens to **\"a flat white\"**. The greeting doesn't change the drink.",
+        "code": "# Feature file:\n#   Given my basket is empty\n#   And my basket is empty\n#   Then my basket is empty\n\npublic class BasketSteps {\n    @Given(\"my basket is empty\")   // matches all three lines\n    public void basketIsEmpty() { basket.clear(); }\n}",
+        "why": "`Given`, `And` and `Then` are the greeting. Cucumber matches only the text `my basket is empty`, so one definition answers all three."
+      },
+      {
+        "title": "The market stall board",
+        "scenario": "A stall's chalkboard says \"**apples** 0.80\". You read one **word** for the fruit and a **price with pence**.",
+        "code": "# Feature file:\n#   Given the stall sells apples at 0.80 pounds\n\npublic class StallSteps {\n    // {word}: one word, no spaces; {double}: a decimal number\n    @Given(\"the stall sells {word} at {double} pounds\")\n    public void stallSells(String fruit, double price) {\n        stall.add(fruit, price);   // fruit = \"apples\", price = 0.8\n    }\n}",
+        "why": "`{word}` reads the fruit without quotes and `{double}` reads `0.80` as a number, so the method gets a `String` and a `double`."
+      }
+    ],
     "context": [
       {
         "term": "Annotation",
@@ -263,6 +303,26 @@
       }
     ],
     "watchOut": "Fix ambiguous steps by making expressions more specific, not by deleting one at random.",
+    "examples": [
+      {
+        "title": "An extension nobody answers",
+        "scenario": "You dial **extension 214**, but nobody's been given that number. The switchboard says **\"No one here — set up this extension\"** and gives you the form.",
+        "code": "// Feature: When I redeem voucher \"SPRING10\"  → undefined\n// Cucumber skips the remaining steps and prints a snippet:\n\n@When(\"I redeem voucher {string}\")\npublic void iRedeemVoucher(String string) {\n    // Write code here that turns the phrase above into concrete actions\n    throw new io.cucumber.java.PendingException();\n}",
+        "why": "The step is the extension nobody answers: undefined. Cucumber skips the steps after it, fails the scenario, and prints this snippet as the set-up form."
+      },
+      {
+        "title": "Two people called Sam",
+        "scenario": "In a room with **two Sams**, shouting \"**Sam!**\" makes **both** turn round. You fix it by saying **\"Sam Lee\"**, not by sending one Sam home.",
+        "code": "// Feature: When I pay 5\n@When(\"I pay {int}\")\npublic void payAmount(int pounds) { till.pay(pounds); }\n\n@When(\"I pay {word}\")                 // {word} also matches \"5\"\npublic void payBy(String method) { till.payBy(method); }\n// AmbiguousStepDefinitionsException\n\n// Fix: make the second one specific\n@When(\"I pay by {word}\")              // \"I pay by card\"",
+        "why": "Both expressions match `I pay 5`, like two Sams. Making one more specific (`I pay by {word}`) gives each step a single match."
+      },
+      {
+        "title": "A \"Coming soon\" sign",
+        "scenario": "A shop puts up a **\"Coming soon\"** sign where the bakery counter will be. Shoppers know it's **planned, not broken**.",
+        "code": "// Feature:\n//   Given my basket has 2 items\n//   When I check out\n//   Then I get a loyalty stamp       ← not built yet\n\n@Then(\"I get a loyalty stamp\")\npublic void loyaltyStamp() {\n    throw new io.cucumber.java.PendingException(); // \"Coming soon\"\n}\n// Result: scenario reported as pending (strict mode fails the run)",
+        "why": "`PendingException` is the sign: the step exists but isn't written, so the scenario shows as pending rather than as a broken assertion."
+      }
+    ],
     "context": [
       {
         "term": "Undefined, ambiguous, pending",
@@ -347,6 +407,26 @@
         ],
         "correct": 0,
         "why": "JUnit 5 runners use configuration parameters such as `cucumber.glue` and `cucumber.plugin` instead of `@CucumberOptions`."
+      }
+    ],
+    "examples": [
+      {
+        "title": "The tour guide's sheet",
+        "scenario": "A tour guide's sheet says **where the sights are**, **which guide speaks for each**, and **which tour** runs today — only the **short tour**, skipping roads under repair.",
+        "code": "@RunWith(Cucumber.class)\n@CucumberOptions(\n    features = \"src/test/resources/features\",   // where the sights are\n    glue     = \"com.shop.steps\",                  // the guides\n    tags     = \"@smoke and not @wip\",             // today's short tour\n    plugin   = {\"pretty\"})\npublic class RunSmokeTest {}",
+        "why": "`features` is the map, `glue` is the guides (step classes), and `tags` picks today's tour. This is the JUnit 4 style runner."
+      },
+      {
+        "title": "A band's set list",
+        "scenario": "Before the gig the band agrees **which songbook** to play from and **who plays**. The venue only needs to know the band's **name**.",
+        "code": "import static io.cucumber.junit.platform.engine.Constants.*;\n\n@Suite\n@IncludeEngines(\"cucumber\")                // the band: Cucumber plays\n@SelectClasspathResource(\"features\")       // the songbook\n@ConfigurationParameter(key = GLUE_PROPERTY_NAME,\n                        value = \"com.shop.steps\")  // who plays each part\npublic class RunCucumberTest {}",
+        "why": "This is the JUnit 5 runner: `@IncludeEngines` names the band, `@SelectClasspathResource` the songbook of features, and `cucumber.glue` the step classes."
+      },
+      {
+        "title": "One match, three reports",
+        "scenario": "A football result is **shouted on the radio**, **printed in the paper** and **typed into the league table**. Same match, a report for each audience.",
+        "code": "@Suite\n@IncludeEngines(\"cucumber\")\n@SelectClasspathResource(\"features\")\n@ConfigurationParameter(key = PLUGIN_PROPERTY_NAME, value =\n    \"pretty, \"                           // radio: live in the console\n  + \"html:target/cucumber.html, \"        // newspaper: for people\n  + \"json:target/cucumber.json\")         // league table: for tools\npublic class RunCucumberTest {}",
+        "why": "Each plugin is one report of the same run: `pretty` for the console, `html` for people to read, `json` for CI tools and dashboards."
       }
     ],
     "context": [
@@ -435,6 +515,26 @@
       }
     ],
     "watchOut": "Step classes are recreated for every scenario, so instance fields reset — use dependency injection to share state between them.",
+    "examples": [
+      {
+        "title": "Setting the table each meal",
+        "scenario": "Before **every meal** you lay the table; after **every meal** you clear it. You don't leave yesterday's plates out for today's guests.",
+        "code": "public class BrowserHooks {\n    @Before(order = 0)                 // lay the table first\n    public void openBrowser() { driver = new ChromeDriver(); }\n\n    @Before(order = 1)                 // then put out the menu\n    public void openHomePage() { driver.get(BASE_URL); }\n\n    @After                             // clear the table\n    public void closeBrowser() { driver.quit(); }\n}",
+        "why": "Each scenario is a meal: `@Before` hooks run before it (lower `order` first) and `@After` cleans up after it, so no scenario inherits another's browser."
+      },
+      {
+        "title": "Unlocking the building once",
+        "scenario": "The caretaker **unlocks the building once** in the morning and **locks it once** at night — not before and after every single class.",
+        "code": "public class ServerHooks {\n    @BeforeAll                         // unlock once per run\n    public static void startMockServer() { mock.start(8089); }\n\n    @AfterAll                          // lock once at the end\n    public static void stopMockServer() { mock.stop(); }\n}",
+        "why": "`@BeforeAll` and `@AfterAll` are the caretaker: they run once for the whole test run, which is why they must be `static`."
+      },
+      {
+        "title": "A patient's chart",
+        "scenario": "Nurses on different shifts share a **patient's chart** that travels with that patient. They don't write on the **ward whiteboard**, where the **next patient** would read it.",
+        "code": "public class Basket {                      // the chart: fresh per scenario\n    final List<String> items = new ArrayList<>();\n}\npublic class CartSteps {\n    private final Basket basket;\n    public CartSteps(Basket basket) { this.basket = basket; } // injected\n    @When(\"I add {string}\") public void add(String item) { basket.items.add(item); }\n}\npublic class CheckoutSteps {\n    private final Basket basket;               // the SAME chart\n    public CheckoutSteps(Basket basket) { this.basket = basket; }\n}\n// Not: static List<String> items — the ward whiteboard",
+        "why": "`Basket` is the chart. PicoContainer makes one per scenario and hands it to both step classes; a `static` field would carry into the next scenario."
+      }
+    ],
     "context": [
       {
         "term": "Hook",

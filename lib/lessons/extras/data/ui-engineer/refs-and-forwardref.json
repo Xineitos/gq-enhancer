@@ -136,6 +136,26 @@
       }
     ],
     "watchOut": "Reading or writing refs while the component renders. On the first render the element doesn't exist yet — use effects and event handlers.",
+    "examples": [
+      {
+        "title": "The pen at reception",
+        "scenario": "At a hotel, the receptionist **hands you the pen** the moment you arrive, so you can **sign the guest book straight away** without looking for one.",
+        "code": "function App() {\n  const guestBookRef = useRef(null); // a box that will hold the real input\n  useEffect(() => {\n    // You've arrived (the input exists now): hand over the pen\n    guestBookRef.current.focus();\n  }, []);\n  return <input ref={guestBookRef} placeholder=\"Sign the guest book…\" />;\n}",
+        "why": "Handing over the pen is `focus()` on the real input. The effect runs after the input exists, so `guestBookRef.current` is the element, not `null`."
+      },
+      {
+        "title": "The oven timer note",
+        "scenario": "You set the oven timer and jot its **number on a sticky note** on the fridge. You don't announce it to the family — you **just keep it** so you can **cancel and restart** the timer.",
+        "code": "function App() {\n  const [status, setStatus] = useState(\"Saved\");\n  const timerNote = useRef(null); // the sticky note: kept quietly, no re-render\n  function onType() {\n    setStatus(\"Typing…\");\n    clearTimeout(timerNote.current); // read the note, cancel the old timer\n    timerNote.current = setTimeout(() => setStatus(\"Saved\"), 1000); // jot the new one\n  }\n  return <><textarea onChange={onType} /><p>{status}</p></>;\n}",
+        "why": "The sticky note is `timerNote.current`: it holds the timer id between renders, and writing to it doesn't re-render. Only `status`, which is on screen, uses state."
+      },
+      {
+        "title": "The lift's ground-floor button",
+        "scenario": "In a tall building, the lift's **G button** takes you **straight to the ground floor**. It works because it moves the **actual lift**, not a drawing of the building.",
+        "code": "function App() {\n  const buildingRef = useRef(null); // the actual scrolling box\n  const floors = Array.from({ length: 30 }, (_, i) => \"Floor \" + (30 - i));\n  return (<>\n    <div ref={buildingRef} style={{ height: 100, overflow: \"auto\" }}>\n      {floors.map((f) => <p key={f}>{f}</p>)}\n    </div>\n    {/* The G button moves the real element */}\n    <button onClick={() => { buildingRef.current.scrollTop = 0; }}>G</button>\n  </>);\n}",
+        "why": "`buildingRef.current` is the real scrolling `<div>` — the actual lift. Setting its `scrollTop` moves it; props and state alone can't scroll an element."
+      }
+    ],
     "context": [
       {
         "term": "Ref (`useRef`)",
@@ -266,6 +286,26 @@
         "explain": "For a dynamic list, a ref callback per item lets you store each node (and remove it when it gets `null`). Passing one ref object to every item just leaves the last node in `current`."
       }
     ],
+    "examples": [
+      {
+        "title": "A motion-sensor light",
+        "scenario": "A shop light with a **motion sensor** switches on **the instant someone walks in** — nobody has to press a switch.",
+        "code": "function App() {\n  const [editing, setEditing] = useState(false);\n  // The sensor: React calls it with the input the moment it appears\n  const lightOnWhenIn = useCallback((node) => {\n    if (node) node.focus(); // someone walked in: switch on\n  }, []);\n  return editing\n    ? <input ref={lightOnWhenIn} defaultValue=\"Ana Lopez\" onBlur={() => setEditing(false)} />\n    : <p>Ana Lopez <button onClick={() => setEditing(true)}>Edit</button></p>;\n}",
+        "why": "The ref callback is the sensor. React calls it with the input as soon as it appears (and `null` when it goes), so focus happens with no effect needed."
+      },
+      {
+        "title": "The hotel key rack",
+        "scenario": "Behind reception there's a **key rack with one hook per room**. Asked about any room, the receptionist **grabs that hook's key** instantly.",
+        "code": "const rooms = [\"101\", \"102\", \"103\", \"201\", \"202\", \"203\", \"301\", \"302\"];\nfunction App() {\n  const keyRack = useRef(new Map()); // one hook per room\n  const grab = (room) => keyRack.current.get(room).scrollIntoView({ block: \"nearest\" });\n  return (<>\n    <select onChange={(e) => grab(e.target.value)}>{rooms.map((r) => <option key={r}>{r}</option>)}</select>\n    <div style={{ height: 70, overflow: \"auto\" }}>\n      {rooms.map((r) => (\n        // Hang this room's element on its hook (and take it off when it goes)\n        <p key={r} ref={(node) => node ? keyRack.current.set(r, node) : keyRack.current.delete(r)}>Room {r}</p>\n      ))}\n    </div>\n  </>);\n}",
+        "why": "`keyRack` is a `Map` of room → element. Each row's ref callback hangs its element on a hook, so any room can be scrolled to by its number."
+      },
+      {
+        "title": "A camera while the shop's open",
+        "scenario": "A security camera is **installed when the shop opens** and **unplugged when it closes**, so it only watches while there's something to watch.",
+        "code": "function App() {\n  const camera = useRef(null);\n  const installCamera = useCallback((node) => {\n    if (node) { // the shop opens: install and start watching\n      camera.current = new IntersectionObserver(([e]) => e.isIntersecting && console.log(\"ad seen\"));\n      camera.current.observe(node);\n    } else {    // the shop closes (React passes null): unplug\n      camera.current.disconnect();\n    }\n  }, []);\n  return <div ref={installCamera}>Your ad here</div>;\n}",
+        "why": "The ref callback gets the element when it mounts (install) and `null` when it unmounts (unplug), so the observer lives exactly as long as the banner."
+      }
+    ],
     "context": [
       {
         "term": "Ref callback",
@@ -387,6 +427,26 @@
         "hint": "The ref is attached, but to which element? Does a `<label>` have a `value`?",
         "solution": "const EmailField = forwardRef(function EmailField(props, ref) {\n  return <label>Email <input ref={ref} defaultValue=\"ana@site.com\" /></label>;\n});\nfunction Form() {\n  const emailRef = useRef(null);\n  useEffect(() => { console.log(\"Value:\", emailRef.current.value); }, []);\n  return <EmailField ref={emailRef} />;\n}",
         "explain": "Attach the forwarded ref to the element parents actually need to focus, measure or read. Here that's the `<input>`, not its wrapper."
+      }
+    ],
+    "examples": [
+      {
+        "title": "A gift with a ribbon handle",
+        "scenario": "A present is **gift-wrapped**, but a **ribbon handle** pokes out of the paper, so you can still **lift the box inside** without unwrapping it.",
+        "code": "// The wrapping: styles around a real <button>; ref = the ribbon handle\nconst Button = forwardRef(function Button(props, ref) {\n  return <button ref={ref} style={{ padding: \"4px 12px\" }} {...props} />;\n});\nfunction App() {\n  const cancelRef = useRef(null);\n  // Lift the box inside: focus the real button\n  useEffect(() => { cancelRef.current.focus(); }, []);\n  return (<>\n    <p>Delete project?</p>\n    <Button ref={cancelRef}>Cancel</Button> <Button>Delete</Button>\n  </>);\n}",
+        "why": "`Button` is the wrapping and `forwardRef` adds the handle: the parent's `cancelRef` reaches the real `<button>` inside, so it can focus Cancel."
+      },
+      {
+        "title": "The remote's Guide button",
+        "scenario": "On a TV remote you press **Guide** from anywhere, and it jumps **straight to the guide channel** inside the TV box.",
+        "code": "// The TV box, with a ref passed through to the guide channel\nconst GuideChannel = forwardRef((props, ref) => <input ref={ref} type=\"search\" placeholder=\"Search docs (press /)\" {...props} />);\nfunction App() {\n  const guideRef = useRef(null);\n  useEffect(() => {\n    const onKey = (e) => {\n      if (e.key !== \"/\" || document.activeElement === guideRef.current) return;\n      e.preventDefault();       // \"/\" is the Guide button, not a letter\n      guideRef.current.focus(); // jump straight to the channel\n    };\n    window.addEventListener(\"keydown\", onKey);\n    return () => window.removeEventListener(\"keydown\", onKey);\n  }, []);\n  return <GuideChannel ref={guideRef} />;\n}",
+        "why": "Pressing \"/\" anywhere is the Guide button. Because `forwardRef` passes `guideRef` to the inner `<input>`, the page can focus it from outside the component."
+      },
+      {
+        "title": "Measuring through a coat",
+        "scenario": "A tailor **measures you through your coat**: the coat is in the way, but the tape still reaches **your real shape** underneath.",
+        "code": "// The coat: a styled Card that passes the ref to its real <div>\nconst Card = forwardRef(function Card({ title, ...rest }, ref) {\n  return <div ref={ref} style={{ border: \"1px solid #999\", padding: 8, width: 160 }} {...rest}>{title}</div>;\n});\nfunction App() {\n  const tapeRef = useRef(null);\n  const [bottom, setBottom] = useState(null);\n  // The tape measure reaches the real element\n  const measure = () => setBottom(tapeRef.current.getBoundingClientRect().bottom);\n  return (<>\n    <Card ref={tapeRef} title=\"Team lunch (click me)\" onClick={measure} />\n    {bottom !== null && <p>Popover goes at y = {Math.round(bottom)}px</p>}\n  </>);\n}",
+        "why": "`Card` is the coat; `forwardRef` lets `tapeRef` reach the real `<div>`, so the parent can measure where it ends and place a popover under it."
       }
     ],
     "context": [
@@ -514,6 +574,26 @@
         "explain": "With `useImperativeHandle`, the parent gets exactly the API you return, nothing else. Add actions such as `clear()` there, and the rest of the component stays private."
       }
     ],
+    "examples": [
+      {
+        "title": "Dial 1 for room service",
+        "scenario": "The hotel room phone has **\"1 for room service\"**. You press it and food arrives — you **never see how the kitchen works**.",
+        "code": "const RoomService = forwardRef(function RoomService(props, ref) {\n  const [order, setOrder] = useState(null); // the kitchen: private\n  // The phone menu: the only thing the guest can press\n  useImperativeHandle(ref, () => ({ pressOne: () => setOrder(\"Club sandwich\") }), []);\n  return <p>{order ? `On its way: ${order}` : \"Kitchen waiting…\"}</p>;\n});\nfunction App() {\n  const phoneRef = useRef(null);\n  return (<>\n    <button onClick={() => phoneRef.current.pressOne()}>Dial 1</button>\n    <RoomService ref={phoneRef} />\n  </>);\n}",
+        "why": "`useImperativeHandle` makes `phoneRef.current` the phone menu — just `pressOne()`. The `order` state is the kitchen, which the guest can't touch."
+      },
+      {
+        "title": "The espresso button",
+        "scenario": "On a coffee machine you press **Espresso**. Grinding, heating and pouring happen **inside the machine** — you only see the button.",
+        "code": "const CoffeeMachine = forwardRef(function CoffeeMachine(props, ref) {\n  const [step, setStep] = useState(\"Ready\");\n  // The only button on the front\n  useImperativeHandle(ref, () => ({\n    espresso: () => setStep(\"Grinding… heating… pouring… ☕\"),\n  }), []);\n  return <p>{step}</p>; // the insides stay hidden\n});\nfunction App() {\n  const machineRef = useRef(null);\n  return (<>\n    <CoffeeMachine ref={machineRef} />\n    <button onClick={() => machineRef.current.espresso()}>Espresso</button>\n  </>);\n}",
+        "why": "The parent's `machineRef` gets one method, `espresso()`, instead of the raw element. How the machine works inside stays private to `CoffeeMachine`."
+      },
+      {
+        "title": "The card machine's Clear key",
+        "scenario": "On a card machine, the shop assistant presses the **red Clear key** and the machine **wipes and resets itself** its own way — ready for the PIN again.",
+        "code": "const PinPad = forwardRef(function PinPad(props, ref) {\n  const [pin, setPin] = useState(\"\");\n  const inputRef = useRef(null);\n  // The red Clear key: wipe the PIN and get ready again\n  useImperativeHandle(ref, () => ({\n    clear: () => { setPin(\"\"); inputRef.current.focus(); },\n  }), []);\n  return <input ref={inputRef} type=\"password\" maxLength={4} value={pin} onChange={(e) => setPin(e.target.value)} />;\n});\nfunction App() {\n  const pinPadRef = useRef(null);\n  return <><PinPad ref={pinPadRef} /><button onClick={() => pinPadRef.current.clear()}>Wrong PIN, try again</button></>;\n}",
+        "why": "The assistant (parent) only presses `clear()`. Wiping the state and refocusing are the machine's own steps, hidden behind the handle."
+      }
+    ],
     "context": [
       {
         "term": "`useImperativeHandle`",
@@ -633,6 +713,26 @@
         "explain": "Before React 19, `ref` is reserved and never reaches a function component's props. A ref object passed under another name is just an ordinary prop, so it works in every version."
       }
     ],
+    "examples": [
+      {
+        "title": "Closing the parcel window",
+        "scenario": "A building had a **separate parcel window**. Once the **front door can take parcels**, the window closes: same deliveries, one less thing to manage.",
+        "code": "// Before (React 18): parcels need their own window, forwardRef\nconst TextInputOld = forwardRef(function TextInput(props, ref) {\n  return <input ref={ref} {...props} />;\n});\n\n// After (React 19): ref comes in the front door, with the other props\nfunction TextInput({ ref, ...props }) {\n  return <input ref={ref} {...props} />;\n}\n\nfunction App() {\n  return <TextInputOld placeholder=\"Same input, either way\" />;\n}",
+        "why": "`forwardRef` was the separate parcel window. In React 19, `ref` arrives through the front door — the props — so the wrapper isn't needed."
+      },
+      {
+        "title": "Doorbells and texts",
+        "scenario": "Most visitors now **text \"I'm here\"**, but old buildings still have **doorbells** — and both still work, so you need to **recognise both**.",
+        "code": "// The doorbell: what most libraries still ship (works in 18 and 19)\nconst Select = forwardRef(function Select({ options, ...props }, ref) {\n  return (\n    <select ref={ref} {...props}>\n      {options.map((o) => <option key={o}>{o}</option>)}\n    </select>\n  );\n});\n\n// The text message: React 19 style\n// function Select({ ref, options, ...props }) { ...same body... }\n\nfunction App() {\n  return <Select options={[\"Small\", \"Medium\", \"Large\"]} />;\n}",
+        "why": "Library code is the doorbell: `forwardRef` with `props` and `ref` as two arguments. The commented React 19 version is the text. Both attach `ref` to the real `<select>`."
+      },
+      {
+        "title": "Charger for a newer socket",
+        "scenario": "A new charger's **plug looks right**, but it **only fits the newer socket**. In an old house, it simply doesn't connect.",
+        "code": "// The new plug: ref as a prop (React 19 only)\nfunction Avatar({ ref, src }) {\n  return <img ref={ref} src={src} alt=\"Avatar\" width={48} />;\n}\n// In an old house (React 18), ref never reaches Avatar:\n// it is undefined inside, and the parent's ref.current stays null.\n\n// Old socket? Use the adapter: forwardRef\nconst AvatarFor18 = forwardRef(({ src }, ref) => <img ref={ref} src={src} alt=\"Avatar\" width={48} />);\n\nfunction App() {\n  return <AvatarFor18 src=\"avatar.png\" />;\n}",
+        "why": "Ref-as-a-prop is the new plug: it only connects on React 19. Check `react` in `package.json`; on 18, `forwardRef` is the adapter that makes it fit."
+      }
+    ],
     "context": [
       {
         "term": "React versions (18 vs 19)",
@@ -750,6 +850,26 @@
         "hint": "Code in the component body runs on every render, and at first `divRef.current` is `null`. Where should the one-time setup go?",
         "solution": "let created = 0;\nclass Chart { constructor(el) { created++; this.el = el; } }\nfunction Dashboard() {\n  const [n, setN] = useState(0);\n  const divRef = useRef(null), chartRef = useRef(null);\n  useEffect(() => { chartRef.current = new Chart(divRef.current); }, []);\n  useEffect(() => { if (n < 2) setN(n + 1); else console.log(\"Charts:\", created, chartRef.current.el.tagName); }, [n]);\n  return <div ref={divRef} />;\n}",
         "explain": "Third-party libraries are a good use of refs, but set them up in an effect: the element exists by then, and it runs once instead of on every render."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Tally in your pocket notebook",
+        "scenario": "You count goals in your **pocket notebook**. The count goes up, but the **scoreboard on the wall** still shows 0 — nobody updated it.",
+        "code": "function App() {\n  const notebook = useRef(0);             // your pocket notebook\n  const [scoreboard, setScoreboard] = useState(0); // the wall scoreboard\n  return (<>\n    {/* Counts quietly: the label never changes */}\n    <button onClick={() => { notebook.current++; }}>Notebook: {notebook.current}</button>\n    {/* Updates the board: React re-renders */}\n    <button onClick={() => setScoreboard((s) => s + 1)}>Scoreboard: {scoreboard}</button>\n  </>);\n}",
+        "why": "Changing `notebook.current` doesn't re-render, so its button keeps showing 0. Anything people should see belongs on the scoreboard — state."
+      },
+      {
+        "title": "A flat with no letterbox",
+        "scenario": "You post a letter to a **flat with no letterbox**. It never reaches anyone, and you only find out when you **go looking for the reply**.",
+        "code": "// ✗ No letterbox: function FancyInput(props) { return <input {...props} />; }\n//   → ref.current stays null, and .focus() throws a TypeError later\n\n// ✓ Add the letterbox: forwardRef passes the ref to the real input\nconst FancyInput = forwardRef(function FancyInput(props, ref) {\n  return <input ref={ref} style={{ border: \"2px solid teal\" }} {...props} />;\n});\nfunction App() {\n  const ref = useRef(null);\n  return <><FancyInput ref={ref} /><button onClick={() => ref.current.focus()}>Submit</button></>;\n}",
+        "why": "Without `forwardRef` (before React 19) the ref has nowhere to land, so `ref.current` stays `null` and the crash only comes when you call `focus()` — looking for the reply."
+      },
+      {
+        "title": "Moving furniture in a show home",
+        "scenario": "You **move furniture** in a show home without telling the stager. Next time they **tidy up from their plan**, everything goes **back where the plan says**.",
+        "code": "function App() {\n  // The stager's plan: React draws the page from state\n  const [showBanner, setShowBanner] = useState(true);\n  // ✗ bannerRef.current.style.display = \"none\" — moved without telling the stager\n  return (<>\n    <h3>Welcome!</h3>\n    {/* ✓ Change the plan, and React tidies up to match it */}\n    {showBanner && <p>We use cookies. <button onClick={() => setShowBanner(false)}>OK</button></p>}\n  </>);\n}",
+        "why": "State is the stager's plan. Hiding the banner through a ref is moving furniture behind React's back; changing `showBanner` updates the plan, so it stays hidden."
       }
     ],
     "context": [

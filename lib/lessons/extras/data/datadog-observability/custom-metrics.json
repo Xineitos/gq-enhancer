@@ -91,6 +91,26 @@
       }
     ],
     "watchOut": "Never tag by `user_id` or `order_id`. Every new value creates a new billable metric, so the bill grows with your users.",
+    "examples": [
+      {
+        "title": "Odometer, speedometer, trip log",
+        "scenario": "A car's **odometer** counts miles driven, the **speedometer** shows your speed right now, and a **trip log** shows how journey times spread out.",
+        "detail": "1. A food-delivery app needs three new metrics.\n2. Orders placed — things that happened, like miles on the odometer: **count**.\n3. Couriers online right now — like the speedometer: **gauge**.\n4. Order-to-door time, p50 and p95 across all servers — like the trip log: **distribution**.\n5. A gauge for orders would show only the last value sent, not the total.",
+        "why": "The odometer is a count, the speedometer a gauge, the trip log a distribution. Matching type to question makes the graph add up or give percentiles correctly."
+      },
+      {
+        "title": "One folder per customer",
+        "scenario": "A filing cabinet with **one folder per customer**, instead of one per region: each folder is cheap, but **thousands of them** fill the office.",
+        "detail": "1. A developer tags `api.requests` with `user_id` \"to debug one customer\".\n2. Before: `env` (2) × `endpoint` (15) = 30 custom metrics — one folder per region.\n3. After: × 80,000 active users = up to 2.4 million combinations — a folder per customer.\n4. Each unique combination is billed.\n5. Fix: drop the tag; debug one customer with traces or logs instead.",
+        "why": "Each tag combination is a folder you pay for. `user_id` is one per customer, so cardinality (and cost) explodes; region-like tags stay small."
+      },
+      {
+        "title": "Albums on the home screen",
+        "scenario": "Your phone **keeps every photo**, but you choose which **albums appear** on the home screen. Less clutter, and nothing deleted.",
+        "detail": "1. `queue.jobs.processed` carries `pod_name` and `container_id`; nobody queries by them.\n2. Every pod restart adds combinations: Metrics Summary shows 18,000 indexed.\n3. With Metrics without Limits, keep only `env`, `service` and `queue` queryable — the albums you show.\n4. Indexed combinations drop to about 40.\n5. The app keeps sending the same data; no deploy needed.",
+        "why": "The data sent is every photo; queryable tags are the albums on the home screen. Metrics without Limits picks the albums, cutting cost after the fact."
+      }
+    ],
     "context": [
       {
         "term": "Count vs gauge",
@@ -183,6 +203,26 @@
         "why": "They are `key:value` tags, so you can filter and group orders by payment method and environment."
       }
     ],
+    "examples": [
+      {
+        "title": "Why shoppers walked out",
+        "scenario": "A shop's **door counter** also notes **why** people walked out. Lots of \"too expensive\" in ten minutes means something just changed.",
+        "code": "// Why did they walk out? (\"bad_password\", \"locked\", ...)\nString reason = result.failureReason();\n\n// Click the door counter, noting the reason\nstatsd.incrementCounter(\"auth.login.failed\", \"reason:\" + reason, \"env:prod\");\n\n// sum:shop.auth.login.failed{env:prod} by {reason}.as_count()\n// bad_password: 4,812 in 10 min  <- password-guessing attack",
+        "why": "`incrementCounter` is the door counter and the `reason` tag is why they left. A burst of `bad_password` in ten minutes shows an attack."
+      },
+      {
+        "title": "Glancing at the till queue",
+        "scenario": "A supermarket manager **glances at the queue** every few minutes. The number of people **waiting right now** says when to open another till.",
+        "code": "// Glance at the queue every 10 seconds\nScheduledExecutorService manager = Executors.newSingleThreadScheduledExecutor();\nmanager.scheduleAtFixedRate(() -> {\n    int waiting = refundQueue.size();   // people in the queue right now\n    statsd.gauge(\"refunds.queue.depth\", waiting, \"env:prod\");\n}, 0, 10, TimeUnit.SECONDS);\n\n// Open another till when the queue stays long:\n// avg(last_10m):avg:shop.refunds.queue.depth{env:prod} > 500",
+        "why": "A gauge is the manager's glance: how many are waiting right now. When the refund queue stays above 500, the worker is falling behind."
+      },
+      {
+        "title": "Timing two couriers",
+        "scenario": "You **time two delivery companies** on every parcel, then compare their **slowest 5%** — not one lucky delivery each.",
+        "code": "// Start the stopwatch for this parcel\nlong start = System.nanoTime();\nPaymentResult r = provider.charge(order);\nlong ms = (System.nanoTime() - start) / 1_000_000;\n\n// Write the time down under the courier's name\nstatsd.distribution(\"payment.provider.latency\", ms, \"provider:\" + provider.name());\n\n// Compare their slowest 5%:\n// p95:shop.payment.provider.latency{*} by {provider}\n// stripe 310 ms | newpay 520 ms",
+        "why": "Each payment provider is a courier and each charge a parcel. A distribution computes the true p95 across all hosts, so the comparison is fair."
+      }
+    ],
     "context": [
       {
         "term": "Dependency",
@@ -268,6 +308,26 @@
         "why": "`date +%s` prints the current time in seconds since 1970, the Unix timestamp the API expects."
       }
     ],
+    "examples": [
+      {
+        "title": "Phoning in a meter reading",
+        "scenario": "With no smart meter, you **phone in the meter reading** yourself. Anyone with the **account number** can report it.",
+        "code": "# Read the meter: how many rows were imported tonight\nROWS=$(wc -l < /data/prices.csv)\n\n# Phone it in, quoting your account number (the API key)\ncurl -s -X POST \"https://api.datadoghq.com/api/v2/series\" \\\n  -H \"DD-API-KEY: $DD_API_KEY\" -H \"Content-Type: application/json\" \\\n  -d '{\"series\":[{\"metric\":\"import.prices.rows\",\"type\":3,\"points\":[{\"timestamp\":'$(date +%s)',\"value\":'$ROWS'}],\"tags\":[\"job:price-import\"]}]}'",
+        "why": "The cron box has no Agent, like a house with no smart meter. The API call phones in the reading, and `DD-API-KEY` is the account number."
+      },
+      {
+        "title": "Noting the hire car mileage",
+        "scenario": "A **hire car** has no tracker, so you **write down the mileage** before returning it — tomorrow the car is gone.",
+        "code": "# Write down the mileage before handing the car back\n- name: Report build duration\n  run: |\n    curl -s -X POST \"https://api.datadoghq.com/api/v2/series\" \\\n      -H \"DD-API-KEY: ${{ secrets.DD_API_KEY }}\" \\\n      -H \"Content-Type: application/json\" \\\n      -d \"{\\\"series\\\":[{\\\"metric\\\":\\\"ci.build.seconds\\\",\\\"type\\\":3,\\\"points\\\":[{\\\"timestamp\\\":$(date +%s),\\\"value\\\":$SECONDS}],\\\"tags\\\":[\\\"repo:shop\\\"]}]}\"\n# The runner (the hire car) disappears seconds later",
+        "why": "The CI runner is the hire car with no Agent. Posting `$SECONDS` from the pipeline step records each build before the runner vanishes."
+      },
+      {
+        "title": "The \"home safe\" text",
+        "scenario": "A friend texts **\"home safe\"** after every trip. When the text **doesn't come**, you know to check on them.",
+        "detail": "1. A weekly invoice job once failed silently for three weeks.\n2. The text: at the end of each successful run, the job posts `jobs.invoices.success` = 1 through the API.\n3. A monitor on that metric alerts if no data arrives for 8 days.\n4. Week 4: the job's server is decommissioned by mistake.\n5. Day 8: no text, so the monitor fires.",
+        "why": "The API-sent metric is the \"home safe\" text. A no-data alert notices when it stops, catching a job that never ran at all."
+      }
+    ],
     "context": [
       {
         "term": "Unix timestamp",
@@ -351,6 +411,26 @@
         ],
         "correct": 0,
         "why": "Every new `user_id` value is a new tag combination, so each creates another billable custom metric."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Reading the posted timetable",
+        "scenario": "Your neighbour has already **posted a bus timetable** on their door. You just **read it**, instead of asking them to print one in your format.",
+        "code": "# conf.d/openmetrics.d/conf.yaml\n# Read the timetable already on the door (/metrics)\ninit_config:\ninstances:\n  - openmetrics_endpoint: http://inventory:9100/metrics\n    namespace: inventory\n    metrics:            # only the buses you take\n      - http_requests_total\n      - stock_level\n# -> inventory.http_requests_total.count, inventory.stock_level",
+        "why": "The Prometheus `/metrics` page is the posted timetable. The Agent scrapes it with no code change, and listing only two metrics keeps cost down."
+      },
+      {
+        "title": "Checking the bill early",
+        "scenario": "You check your **phone bill the morning after** a trip abroad, not at month end — and spot the **roaming charge** early.",
+        "detail": "1. After a release, Metrics Summary jumps from 1,200 to 46,000 custom metrics overnight.\n2. Sort by distinct tag values.\n3. The roaming charge: `shop.cart.items` with a `session_id` tag, 44,000 values.\n4. A new helper added the session to every metric's tags.\n5. Remove the tag in code; drop it from indexing with Metrics without Limits until the fix ships.",
+        "why": "Metrics Summary is the bill checked early. Looking the day after a release catches the bad `session_id` tag before the monthly invoice."
+      },
+      {
+        "title": "Hand it, post it, collect it",
+        "scenario": "To get something across town you can **hand it to a neighbour** going that way, **post it**, or let the recipient **collect it** — whichever is least effort.",
+        "detail": "1. Hand it to the neighbour — checkout duration from the Java app: **DogStatsD**, fire-and-forget to the local Agent.\n2. Post it — rows synced by a nightly Lambda with no Agent: **HTTP API**.\n3. Let them collect it — Kafka lag from an existing Prometheus exporter: **OpenMetrics**, the Agent scrapes it.",
+        "why": "DogStatsD is the neighbour, the API is the post, and OpenMetrics is collection. Knowing all three lets you pick the least effort per metric."
       }
     ],
     "context": [
