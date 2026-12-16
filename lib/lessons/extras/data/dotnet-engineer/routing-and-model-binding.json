@@ -897,13 +897,13 @@
       {
         "title": "Gathering a shopping basket",
         "scenario": "You walk around the shop dropping items into **one basket**: a category, a price limit, a page of the catalogue. At the till, it's one basket, not three loose items.",
-        "code": "// The basket: one object to collect the pieces\npublic class SearchFilter\n{\n    public string? Category { get; set; }\n    public decimal? MaxPrice { get; set; }\n    public int Page { get; set; } = 1;          // nothing picked → page 1\n}\n\n[HttpGet(\"search\")]\npublic IActionResult Search([FromQuery] SearchFilter filter) => View(filter);\n\n// GET /products/search?category=mugs&maxPrice=15\n// → filter.Category = \"mugs\", filter.MaxPrice = 15, filter.Page = 1",
+        "code": "// The basket: one object to collect the pieces\npublic class SearchFilter\n{\n    public string? Category { get; set; }\n    public decimal? MaxPrice { get; set; }\n    public int Page { get; set; } = 1;          // nothing picked → page 1\n}\n\n[HttpGet(\"search\")]\npublic IActionResult Search([FromQuery] SearchFilter filter) => View(filter);   // at the till: one basket, not loose items\n\n// GET /products/search?category=mugs&maxPrice=15\n// → filter.Category = \"mugs\", filter.MaxPrice = 15, filter.Page = 1",
         "why": "`SearchFilter` is the basket. Binding fills it property by property from matching query values, and `Page` keeps its default when the URL leaves it out."
       },
       {
         "title": "A sealed letter",
         "scenario": "A **sealed letter** can only be **opened once**. If two people each want something from it, they read the **same letter together**; nobody can reseal it for the next reader.",
-        "code": "// ✗ Two readers for one letter: not allowed\n// public IActionResult Order([FromBody] Customer c, [FromBody] Basket b)\n\n// ✓ One reader, one letter holding both parts\npublic record PlaceOrderRequest(Customer Customer, Basket Basket);\n\n[HttpPost(\"orders\")]\npublic IActionResult Order([FromBody] PlaceOrderRequest letter)\n    => Ok(new { letter.Customer.Name, items = letter.Basket.Items.Count });\n\n// POST /orders  { \"customer\": { \"name\": \"Ana\" }, \"basket\": { \"items\": [...] } }",
+        "code": "// ✗ Two readers for one letter: not allowed\n// public IActionResult Order([FromBody] Customer c, [FromBody] Basket b)\n\n// ✓ One reader, one letter holding both parts\npublic record PlaceOrderRequest(Customer Customer, Basket Basket);   // the sealed letter: opened once, read together\n\n[HttpPost(\"orders\")]\npublic IActionResult Order([FromBody] PlaceOrderRequest letter)\n    => Ok(new { letter.Customer.Name, items = letter.Basket.Items.Count });\n\n// POST /orders  { \"customer\": { \"name\": \"Ana\" }, \"basket\": { \"items\": [...] } }",
         "why": "The JSON body is the sealed letter: the request stream can be read only once, so one `[FromBody]` parameter wraps every part you need."
       }
     ],
@@ -1333,7 +1333,7 @@
       {
         "title": "\"abc\" in the age box",
         "scenario": "Someone writes **\"abc\"** in a form's age box. The office doesn't phone them; it **quietly records 0** and puts a small **\"problem\" sticker** on the file. Only someone who checks the stickers notices.",
-        "code": "public IActionResult Register(int age)\n{\n    // POST age=abc → age is 0, no exception thrown\n    if (!ModelState.IsValid)                              // check the stickers\n        return BadRequest(ModelState);                    // \"The value 'abc' is not valid for age.\"\n\n    return Ok($\"Registered, age {age}\");                  // never reached with \"abc\"\n}",
+        "code": "public IActionResult Register(int age)\n{\n    // POST age=abc → age is 0, no exception thrown - the office quietly records 0\n    if (!ModelState.IsValid)                              // check the stickers\n        return BadRequest(ModelState);                    // \"The value 'abc' is not valid for age.\"\n\n    return Ok($\"Registered, age {age}\");                  // never reached with \"abc\"\n}",
         "why": "The quiet `0` is the default value; the sticker is the error recorded in `ModelState`. Checking `ModelState.IsValid` is the only way to tell \"abc\" from a real 0."
       }
     ],

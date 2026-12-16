@@ -432,13 +432,13 @@
       {
         "title": "The deli ticket machine",
         "scenario": "A deli's ticket display has **Next** and **Back** buttons. Staff press them, and the **machine itself refuses** to go below ticket 0.",
-        "code": "// The machine's rules, in one place\nfunction ticketMachine(state, action) {\n  switch (action.type) {\n    case \"next\": return { ticket: state.ticket + 1 };\n    case \"back\": return { ticket: Math.max(0, state.ticket - 1) }; // never below 0\n    default:     return state;\n  }\n}\nfunction App() {\n  const [state, dispatch] = useReducer(ticketMachine, { ticket: 0 });\n  return (<>\n    <button onClick={() => dispatch({ type: \"back\" })}>Back</button>\n    <b> Now serving {state.ticket} </b>\n    <button onClick={() => dispatch({ type: \"next\" })}>Next</button>\n  </>);\n}",
+        "code": "// The machine's rules, in one place\nfunction ticketMachine(state, action) {\n  switch (action.type) {\n    case \"next\": return { ticket: state.ticket + 1 };\n    case \"back\": return { ticket: Math.max(0, state.ticket - 1) }; // never below 0\n    default:     return state;\n  }\n}\nfunction App() {\n  const [state, dispatch] = useReducer(ticketMachine, { ticket: 0 }); // the deli's ticket display; staff only press buttons\n  return (<>\n    <button onClick={() => dispatch({ type: \"back\" })}>Back</button>\n    <b> Now serving {state.ticket} </b>\n    <button onClick={() => dispatch({ type: \"next\" })}>Next</button>\n  </>);\n}",
         "why": "The buttons only `dispatch` what was pressed. The \"never below 0\" rule lives in the reducer, so no button can break it."
       },
       {
         "title": "Replaying the referee's notebook",
         "scenario": "The referee **notes every goal** in order. Start from **0–0**, apply each note in turn, and you reach **exactly the same final score** — every time.",
-        "code": "// One rule for how each note changes the score\nfunction scoreboard(score, note) {\n  switch (note.type) {\n    case \"home_scored\": return { ...score, home: score.home + 1 };\n    case \"away_scored\": return { ...score, away: score.away + 1 };\n    default: return score;\n  }\n}\n\n// The referee's notebook, replayed from 0–0\nconst notebook = [{ type: \"home_scored\" }, { type: \"away_scored\" }, { type: \"home_scored\" }];\nconsole.log(notebook.reduce(scoreboard, { home: 0, away: 0 }));\n// { home: 2, away: 1 }",
+        "code": "// One rule for how each note changes the score\nfunction scoreboard(score, note) {\n  switch (note.type) {\n    case \"home_scored\": return { ...score, home: score.home + 1 };\n    case \"away_scored\": return { ...score, away: score.away + 1 };\n    default: return score;\n  }\n}\n\n// The referee's notebook, replayed from 0–0\nconst notebook = [{ type: \"home_scored\" }, { type: \"away_scored\" }, { type: \"home_scored\" }];\nconsole.log(notebook.reduce(scoreboard, { home: 0, away: 0 })); // apply each note in turn: exactly the same final score every time\n// { home: 2, away: 1 }",
         "why": "Each note is an action, and the reducer is pure, so replaying the same notes from the same start always gives the same score — that's what makes reducers predictable."
       }
     ],
@@ -569,7 +569,7 @@
       {
         "title": "Just flip the switch",
         "scenario": "A single **light switch** doesn't need a ticket machine and a rule book. You **just flip it**.",
-        "code": "function App() {\n  // One simple value on its own: useState is plenty\n  const [lightOn, setLightOn] = useState(false);\n  return (\n    <label style={{ background: lightOn ? \"#fff\" : \"#222\", color: lightOn ? \"#000\" : \"#eee\" }}>\n      <input type=\"checkbox\" checked={lightOn} onChange={(e) => setLightOn(e.target.checked)} /> Light\n    </label>\n  );\n}",
+        "code": "function App() {\n  // One simple value on its own: useState is plenty\n  const [lightOn, setLightOn] = useState(false); // a single light switch: no ticket machine or rule book needed, just flip it\n  return (\n    <label style={{ background: lightOn ? \"#fff\" : \"#222\", color: lightOn ? \"#000\" : \"#eee\" }}>\n      <input type=\"checkbox\" checked={lightOn} onChange={(e) => setLightOn(e.target.checked)} /> Light\n    </label>\n  );\n}",
         "why": "`lightOn` is one independent value with one obvious change — flip it. A reducer and actions would only add ceremony here."
       },
       {
@@ -1409,7 +1409,7 @@
       {
         "title": "Unpacking the suitcase once",
         "scenario": "You **unpack your suitcase once** when you arrive at the hotel — not every time you open the wardrobe.",
-        "code": "const suitcase = '{\"to\":\"ana@example.com\",\"body\":\"Hi Ana,\"}'; // the saved draft\nfunction unpack(json) {\n  console.log(\"unpacking\"); // logs once\n  return json ? JSON.parse(json) : { to: \"\", body: \"\" };\n}\nfunction draft(state, action) {\n  return action.type === \"body_changed\" ? { ...state, body: action.payload } : state;\n}\nfunction App() {\n  // Pass the function, not unpack(suitcase): React calls it on arrival only\n  const [state, dispatch] = useReducer(draft, suitcase, unpack);\n  return <textarea value={state.body} onChange={(e) => dispatch({ type: \"body_changed\", payload: e.target.value })} />;\n}",
+        "code": "const suitcase = '{\"to\":\"ana@example.com\",\"body\":\"Hi Ana,\"}'; // the saved draft\nfunction unpack(json) {\n  console.log(\"unpacking\"); // logs once\n  return json ? JSON.parse(json) : { to: \"\", body: \"\" };\n}\nfunction draft(state, action) {\n  return action.type === \"body_changed\" ? { ...state, body: action.payload } : state;\n}\nfunction App() {\n  // Pass the function, not unpack(suitcase): React calls it on arrival only\n  const [state, dispatch] = useReducer(draft, suitcase, unpack);\n  return <textarea value={state.body} onChange={(e) => dispatch({ type: \"body_changed\", payload: e.target.value })} />; // typing is opening the wardrobe: no unpacking every time\n}",
         "why": "`unpack` is the init function: React calls `unpack(suitcase)` once for the first state. Typing (opening the wardrobe) re-renders without parsing again."
       },
       {
@@ -1690,7 +1690,7 @@
       {
         "title": "The cashier who empties trays",
         "scenario": "Ask a cashier for something **not on the menu** and, instead of saying \"we don't do that\", they **silently empty your tray**.",
-        "code": "function cashier(tray, action) {\n  switch (action.type) {\n    case \"cleared\": return { items: [] };\n  } // no default: an unknown order empties the tray (undefined)\n}\nconsole.log(cashier({ items: [\"Book\"] }, { type: \"coupon_applied\" })); // undefined\n\nfunction politeCashier(tray, action) {\n  switch (action.type) {\n    case \"cleared\": return { items: [] };\n    default: return tray; // \"we don't do that\" — tray unchanged\n  }\n}\nconsole.log(politeCashier({ items: [\"Book\"] }, { type: \"coupon_applied\" })); // { items: [ \"Book\" ] }",
+        "code": "function cashier(tray, action) {\n  switch (action.type) {\n    case \"cleared\": return { items: [] };\n  } // no default: an unknown order empties the tray (undefined)\n}\nconsole.log(cashier({ items: [\"Book\"] }, { type: \"coupon_applied\" })); // undefined — silently emptied, instead of saying \"we don't do that\"\n\nfunction politeCashier(tray, action) {\n  switch (action.type) {\n    case \"cleared\": return { items: [] };\n    default: return tray; // \"we don't do that\" — tray unchanged\n  }\n}\nconsole.log(politeCashier({ items: [\"Book\"] }, { type: \"coupon_applied\" })); // { items: [ \"Book\" ] }",
         "why": "Without a `default`, an unknown action falls out of the `switch` and returns `undefined`, wiping state. `default: return tray` (or throwing) keeps it."
       },
       {

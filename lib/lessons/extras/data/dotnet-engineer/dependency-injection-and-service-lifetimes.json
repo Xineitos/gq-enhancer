@@ -230,7 +230,7 @@
       {
         "title": "The shop window display",
         "scenario": "The shop window shows how many teddy bears are in stock. The display **gets the number straight from the stockroom**, so no salesperson has to carry it over.",
-        "code": "@* _Layout.cshtml: the window asks the stockroom itself *@\n@inject IStockroom Stockroom\n\n<header>\n    <span>Teddy bears in stock: @Stockroom.CountOf(\"teddy\")</span>\n</header>\n@* No salesperson (controller) has to pass the number along *@",
+        "code": "@* _Layout.cshtml: the window asks the stockroom itself *@\n@inject IStockroom Stockroom\n\n<header>\n    <span>Teddy bears in stock: @Stockroom.CountOf(\"teddy\")</span> <!-- the display gets it straight from the stockroom -->\n</header>\n@* No salesperson (controller) has to pass the number along *@",
         "why": "The layout is the shop window and `@inject` is its direct line to the stockroom service. Controllers (the salespeople) don't need to pass the count into every view."
       }
     ],
@@ -846,7 +846,7 @@
       {
         "title": "Hiring a car per trip",
         "scenario": "A company used to **keep one hire car forever** for every trip. Now it **hires a fresh car for each trip** and returns it afterwards, so it's always clean and never double-booked.",
-        "code": "public class RateRefresher(IServiceScopeFactory hireDesk) : BackgroundService   // a singleton\n{\n    protected override async Task ExecuteAsync(CancellationToken ct)\n    {\n        while (!ct.IsCancellationRequested)\n        {\n            // Hire a fresh car (a scope) for this trip...\n            using (var trip = hireDesk.CreateScope())\n            {\n                var car = trip.ServiceProvider.GetRequiredService<ShopDbContext>();\n                await car.SaveChangesAsync(ct);\n            }   // ...and return it: the DbContext is disposed with the scope\n            await Task.Delay(TimeSpan.FromHours(1), ct);\n        }\n    }\n}",
+        "code": "public class RateRefresher(IServiceScopeFactory hireDesk) : BackgroundService   // a singleton: the company\n{\n    protected override async Task ExecuteAsync(CancellationToken ct)\n    {\n        while (!ct.IsCancellationRequested)\n        {\n            // Hire a fresh car (a scope) for this trip...\n            using (var trip = hireDesk.CreateScope())\n            {\n                var car = trip.ServiceProvider.GetRequiredService<ShopDbContext>();\n                await car.SaveChangesAsync(ct);   // always clean, never double-booked\n            }   // ...and return it: the DbContext is disposed with the scope\n            await Task.Delay(TimeSpan.FromHours(1), ct);\n        }\n    }\n}",
         "why": "The singleton service is the company, each scope is a trip, and the `ShopDbContext` is the car. Injecting it directly would keep one car forever: a captive dependency."
       },
       {
@@ -1066,7 +1066,7 @@
       {
         "title": "Speakers round the office",
         "scenario": "An office announcement plays on **every speaker at once**. Install a new speaker and it plays the same announcement; **nobody touches the microphone**.",
-        "code": "builder.Services.AddScoped<ISpeaker, LobbySpeaker>();\nbuilder.Services.AddScoped<ISpeaker, CanteenSpeaker>();\nbuilder.Services.AddScoped<ISpeaker, CarParkSpeaker>();   // a new speaker: one line\n\n// The microphone asks for every speaker, not just one\npublic class Microphone(IEnumerable<ISpeaker> speakers)\n{\n    public void Announce(string message)\n    {\n        foreach (var speaker in speakers) speaker.Play(message);   // all three play\n    }\n}\n// Asking for a single ISpeaker would get only CarParkSpeaker (the last one)",
+        "code": "builder.Services.AddScoped<ISpeaker, LobbySpeaker>();\nbuilder.Services.AddScoped<ISpeaker, CanteenSpeaker>();\nbuilder.Services.AddScoped<ISpeaker, CarParkSpeaker>();   // a new speaker: one line; install it and nobody touches the microphone\n\n// The microphone asks for every speaker, not just one\npublic class Microphone(IEnumerable<ISpeaker> speakers)\n{\n    public void Announce(string message)\n    {\n        foreach (var speaker in speakers) speaker.Play(message);   // all three play the same announcement\n    }\n}\n// Asking for a single ISpeaker would get only CarParkSpeaker (the last one)",
         "why": "Each speaker is a registration of `ISpeaker`. Injecting `IEnumerable<ISpeaker>` hands the microphone all of them; injecting one gets the last registered."
       },
       {

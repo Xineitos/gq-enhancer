@@ -335,7 +335,7 @@
       {
         "title": "Checking a cloakroom hook",
         "scenario": "At **hook 5** the attendant looks at what's hanging there. **Same coat** back? She just adds the scarf. A **different coat**? She takes the old one down and hangs the new one.",
-        "code": "function Counter() {}\nfunction Login() {}\n\n// What React does at one spot (hook 5): compare the type\nfunction atHook5(before, after) {\n  return before.type === after.type\n    ? \"same coat: just update it\"          // keep it, apply new props\n    : \"different coat: take down, hang new\"; // unmount + mount\n}\n\nconsole.log(atHook5({ type: Counter, props: { color: \"red\" } }, { type: Counter, props: { color: \"blue\" } }));\n// same coat: just update it\nconsole.log(atHook5({ type: Login }, { type: Counter }));\n// different coat: take down, hang new",
+        "code": "function Counter() {}\nfunction Login() {}\n\n// What React does at one spot (hook 5): compare the type\nfunction atHook5(before, after) { // the attendant looks at what's hanging there\n  return before.type === after.type\n    ? \"same coat: just update it\"          // keep it, apply new props (she just adds the scarf)\n    : \"different coat: take down, hang new\"; // unmount + mount (the old one comes down)\n}\n\nconsole.log(atHook5({ type: Counter, props: { color: \"red\" } }, { type: Counter, props: { color: \"blue\" } }));\n// same coat: just update it\nconsole.log(atHook5({ type: Login }, { type: Counter }));\n// different coat: take down, hang new",
         "why": "Each JSX element is an object with a `type`. At the same spot, React compares `type` only: same function means update with new props; a different one means remove and rebuild."
       }
     ],
@@ -732,7 +732,7 @@
       {
         "title": "A new barista every time",
         "scenario": "Imagine a café that **hires a new barista** every time the menu board is redrawn. You told the last one your **usual order** — the new one has never met you.",
-        "code": "function App() {\n  const [menu, setMenu] = useState(1);\n\n  // BAD: a brand-new Barista is \"hired\" on every App render\n  function Barista() {\n    const [usual, setUsual] = useState(\"\");\n    return <input value={usual} onChange={e => setUsual(e.target.value)} placeholder=\"Your usual order\" />;\n  }\n\n  return (<>\n    <button onClick={() => setMenu(m => m + 1)}>Redraw menu ({menu})</button>\n    <Barista /> {/* type in your order, redraw the menu: it's forgotten */}\n  </>);\n}",
+        "code": "function App() {\n  const [menu, setMenu] = useState(1); // the café's menu board\n\n  // BAD: a brand-new Barista is \"hired\" on every App render\n  function Barista() {\n    const [usual, setUsual] = useState(\"\"); // what you told the last barista: the new one has never met you\n    return <input value={usual} onChange={e => setUsual(e.target.value)} placeholder=\"Your usual order\" />;\n  }\n\n  return (<>\n    <button onClick={() => setMenu(m => m + 1)}>Redraw menu ({menu})</button> {/* the board is redrawn: a new barista every time */}\n    <Barista /> {/* type in your order, redraw the menu: it's forgotten */}\n  </>);\n}",
         "why": "Each App render creates a new `Barista` function, so React sees a new type and remounts it. Your typed order (its state) is wiped every time the menu redraws."
       },
       {
@@ -1056,7 +1056,7 @@
       {
         "title": "Flipping the notebook label",
         "scenario": "You have one school notepad and just flip its **cover label** from Maths to English. Open it and your **Maths notes are still on the page** — it was never a new notebook.",
-        "code": "function Notebook({ subject }) {\n  const [text, setText] = useState(\"\");\n  return <textarea value={text} onChange={e => setText(e.target.value)} placeholder={subject + \" notes\"} />;\n}\n\nfunction App() {\n  const [subject, setSubject] = useState(\"Maths\");\n  return (<>\n    <button onClick={() => setSubject(s => s === \"Maths\" ? \"English\" : \"Maths\")}>Flip label</button>\n    {/* Only the label (prop) changes — the written text stays */}\n    {subject === \"Maths\" ? <Notebook subject=\"Maths\" /> : <Notebook subject=\"English\" />}\n  </>);\n}",
+        "code": "function Notebook({ subject }) { // one school notepad\n  const [text, setText] = useState(\"\"); // the notes on the page\n  return <textarea value={text} onChange={e => setText(e.target.value)} placeholder={subject + \" notes\"} />;\n}\n\nfunction App() {\n  const [subject, setSubject] = useState(\"Maths\"); // the cover label\n  return (<>\n    <button onClick={() => setSubject(s => s === \"Maths\" ? \"English\" : \"Maths\")}>Flip label</button>\n    {/* Only the label (prop) changes — the written text stays */}\n    {subject === \"Maths\" ? <Notebook subject=\"Maths\" /> : <Notebook subject=\"English\" />} {/* it was never a new notebook */}\n  </>);\n}",
         "why": "The cover label is the `subject` prop; the written page is `text` state. Same `Notebook` type in the same spot, so flipping the label keeps what you wrote."
       },
       {
@@ -1323,13 +1323,13 @@
       {
         "title": "Recolouring the thermostat",
         "scenario": "You switch the thermostat's screen to **dark mode**. It's the same thermostat: the **temperature you set** is **still there**.",
-        "code": "function Thermostat({ dark }) {\n  const [temp, setTemp] = useState(20); // what you set — its memory\n  return (\n    <p style={{ background: dark ? \"#333\" : \"#eee\", color: dark ? \"#fff\" : \"#000\" }}>\n      {temp}°C <button onClick={() => setTemp(t => t + 1)}>+</button>\n    </p>\n  );\n}\n\nfunction App() {\n  const [dark, setDark] = useState(false);\n  return (<>\n    <button onClick={() => setDark(d => !d)}>Toggle screen</button>\n    <Thermostat dark={dark} /> {/* state preserved: temp stays put */}\n  </>);\n}",
+        "code": "function Thermostat({ dark }) { // the same thermostat, whatever its screen colour\n  const [temp, setTemp] = useState(20); // what you set — its memory\n  return (\n    <p style={{ background: dark ? \"#333\" : \"#eee\", color: dark ? \"#fff\" : \"#000\" }}>\n      {temp}°C <button onClick={() => setTemp(t => t + 1)}>+</button>\n    </p>\n  );\n}\n\nfunction App() {\n  const [dark, setDark] = useState(false); // the screen's dark mode switch\n  return (<>\n    <button onClick={() => setDark(d => !d)}>Toggle screen</button>\n    <Thermostat dark={dark} /> {/* state preserved: temp stays put */}\n  </>);\n}",
         "why": "Changing `dark` is just a new prop for the same component, so React updates the colours and leaves `temp` alone: state preserved."
       },
       {
         "title": "Unplugging the games console",
         "scenario": "Pull the console's plug and plug it back in: it **boots up again** from the start screen, and the **level you reached is gone**.",
-        "code": "function Console() {\n  const [level, setLevel] = useState(1);\n  useEffect(() => {\n    console.log(\"booting up\");               // effect: runs on every mount\n    return () => console.log(\"powering off\"); // cleanup: runs on unmount\n  }, []);\n  return <p>Level {level} <button onClick={() => setLevel(l => l + 1)}>Next level</button></p>;\n}\n\nfunction App() {\n  const [plugged, setPlugged] = useState(true);\n  return (<>\n    <button onClick={() => setPlugged(p => !p)}>Plug / unplug</button>\n    {plugged ? <Console /> : <p>No power</p>} {/* replug = remount, back to level 1 */}\n  </>);\n}",
+        "code": "function Console() {\n  const [level, setLevel] = useState(1); // the level you reached\n  useEffect(() => {\n    console.log(\"booting up\");               // effect: runs on every mount (plugged back in, the start screen again)\n    return () => console.log(\"powering off\"); // cleanup: runs on unmount (you pull the plug)\n  }, []);\n  return <p>Level {level} <button onClick={() => setLevel(l => l + 1)}>Next level</button></p>;\n}\n\nfunction App() {\n  const [plugged, setPlugged] = useState(true);\n  return (<>\n    <button onClick={() => setPlugged(p => !p)}>Plug / unplug</button>\n    {plugged ? <Console /> : <p>No power</p>} {/* replug = remount, back to level 1 */}\n  </>);\n}",
         "why": "Unplugging unmounts `Console` (cleanup logs \"powering off\"); plugging in mounts a new one: \"booting up\" again and `level` back to 1. That's remounted."
       },
       {

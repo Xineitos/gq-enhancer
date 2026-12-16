@@ -340,7 +340,7 @@
       {
         "title": "Doing laundry while cooking",
         "scenario": "You **start the washing machine** and go cook dinner instead of staring at it. When it **beeps**, you come back and hang the clothes out.",
-        "code": "public async Task<string> DoLaundryAsync()\n{\n    Console.WriteLine(\"Machine started\");\n    // Walk away while it washes: the thread is free to cook\n    string clothes = await WashAsync();\n    // The beep: carry on from here\n    Console.WriteLine($\"Hanging out {clothes}\");\n    return clothes;\n}\n\nasync Task<string> WashAsync()\n{\n    await Task.Delay(TimeSpan.FromMinutes(40));   // the wash cycle\n    return \"clean clothes\";\n}",
+        "code": "public async Task<string> DoLaundryAsync()\n{\n    Console.WriteLine(\"Machine started\");\n    // Walk away while it washes: the thread is free to cook\n    string clothes = await WashAsync();\n    // The beep: carry on from here (come back and hang them out)\n    Console.WriteLine($\"Hanging out {clothes}\");\n    return clothes;\n}\n\nasync Task<string> WashAsync()\n{\n    await Task.Delay(TimeSpan.FromMinutes(40));   // the wash cycle\n    return \"clean clothes\";\n}",
         "why": "`await WashAsync()` is walking away from the machine: the thread goes off to do other work. When the task completes (the beep), the method resumes on the next line."
       },
       {
@@ -662,7 +662,7 @@
       {
         "title": "Taxi or timer",
         "scenario": "You call a taxi and set a **two-minute timer**. **Whichever comes first** decides what you do: get in the taxi, or give up and walk.",
-        "code": "Task<string> taxi  = CallTaxiAsync();\nTask         timer = Task.Delay(TimeSpan.FromMinutes(2));\n\n// Whichever finishes first wins\nTask first = await Task.WhenAny(taxi, timer);\n\nif (first == taxi)\n    Console.WriteLine($\"Getting in: {await taxi}\");\nelse\n    Console.WriteLine(\"Timer went off: walking instead\");",
+        "code": "Task<string> taxi  = CallTaxiAsync();\nTask         timer = Task.Delay(TimeSpan.FromMinutes(2));\n\n// Whichever finishes first wins\nTask first = await Task.WhenAny(taxi, timer);   // whichever comes first decides what you do\n\nif (first == taxi)\n    Console.WriteLine($\"Getting in: {await taxi}\");\nelse\n    Console.WriteLine(\"Timer went off: walking instead\");",
         "why": "The taxi and the timer are two tasks. `Task.WhenAny` returns whichever completes first, so comparing it to `taxi` tells you whether the ride or the timeout won."
       },
       {
@@ -983,13 +983,13 @@
       {
         "title": "Changing a sandwich order",
         "scenario": "You order a ham sandwich, then shout **\"scrap that, tuna instead\"** before it's made. The ham order is **cancelled** so it can't turn up after the tuna.",
-        "code": "private CancellationTokenSource? _order;\n\npublic async Task OrderSandwichAsync(string filling)\n{\n    _order?.Cancel();                        // \"scrap that\"\n    _order = new CancellationTokenSource();\n    try\n    {\n        string sandwich = await MakeSandwichAsync(filling, _order.Token);\n        Console.WriteLine($\"Here's your {sandwich}\");\n    }\n    catch (OperationCanceledException)\n    {\n        // The scrapped order: expected, not an error\n    }\n}",
+        "code": "private CancellationTokenSource? _order;\n\npublic async Task OrderSandwichAsync(string filling)\n{\n    _order?.Cancel();                        // \"scrap that\" - the ham order is cancelled\n    _order = new CancellationTokenSource();  // a fresh order for the tuna\n    try\n    {\n        string sandwich = await MakeSandwichAsync(filling, _order.Token);\n        Console.WriteLine($\"Here's your {sandwich}\");\n    }\n    catch (OperationCanceledException)\n    {\n        // The scrapped order: expected, not an error\n    }\n}",
         "why": "Each new order cancels the previous token source, so the old `MakeSandwichAsync` throws `OperationCanceledException`. Catching it quietly treats cancellation as normal, not a failure."
       },
       {
         "title": "A postman at closing time",
         "scenario": "The post office is closing early. The postman **finishes the letter in his hand**, then stops, rather than being yanked away mid-delivery.",
-        "code": "public async Task DeliverRoundAsync(List<Letter> bag, CancellationToken ct)\n{\n    foreach (Letter letter in bag)\n    {\n        // Between letters: has the office said \"closing\"?\n        ct.ThrowIfCancellationRequested();\n        await DeliverAsync(letter, ct);\n    }\n}\n\nusing var office = new CancellationTokenSource(TimeSpan.FromHours(4));   // closing time\nawait DeliverRoundAsync(bag, office.Token);",
+        "code": "public async Task DeliverRoundAsync(List<Letter> bag, CancellationToken ct)\n{\n    foreach (Letter letter in bag)\n    {\n        // Between letters: has the office said \"closing\"?\n        ct.ThrowIfCancellationRequested();\n        await DeliverAsync(letter, ct);   // the postman finishes the letter in his hand\n    }\n}\n\nusing var office = new CancellationTokenSource(TimeSpan.FromHours(4));   // closing time\nawait DeliverRoundAsync(bag, office.Token);",
         "why": "The token source is the office's closing time. Checking `ThrowIfCancellationRequested` between letters stops the loop at a clean point instead of halfway through one."
       }
     ],
@@ -1218,7 +1218,7 @@
       {
         "title": "After you, no after you",
         "scenario": "Two people reach a narrow doorway. Each says **\"after you\"** and waits for the other to go first. **Neither moves**, forever.",
-        "code": "// WPF button: runs on the UI thread\nprivate void LoadButton_Click(object sender, RoutedEventArgs e)\n{\n    // UI thread: \"after you\" (it waits for the task)\n    string data = LoadAsync().Result;\n    textBox.Text = data;\n}\n\nprivate async Task<string> LoadAsync()\n{\n    string json = await _http.GetStringAsync(url);\n    // The task: \"no, after you\" (needs the UI thread to continue here)\n    return json.Trim();\n}",
+        "code": "// WPF button: runs on the UI thread\nprivate void LoadButton_Click(object sender, RoutedEventArgs e)\n{\n    // UI thread: \"after you\" (it waits for the task)\n    string data = LoadAsync().Result;   // neither moves, forever: a deadlock\n    textBox.Text = data;\n}\n\nprivate async Task<string> LoadAsync()\n{\n    string json = await _http.GetStringAsync(url);\n    // The task: \"no, after you\" (needs the UI thread to continue here)\n    return json.Trim();\n}",
         "why": "The UI thread blocks on `.Result`, waiting for the task. The task's continuation needs that same UI thread to resume. Each waits for the other: a deadlock."
       },
       {
@@ -1230,7 +1230,7 @@
       {
         "title": "Setting an oven timer",
         "scenario": "A baker doesn't **stand at the oven** until the bread is done. They **set a timer** and serve customers; when it rings, they take the bread out.",
-        "code": "// ✗ Standing at the oven\npublic Bread Bake() => _oven.BakeAsync().GetAwaiter().GetResult();\n\n// ✓ Set a timer, and make every caller above async too\npublic async Task<Bread> BakeAsync() => await _oven.BakeAsync();\n\npublic async Task<IActionResult> Order()\n{\n    Bread bread = await BakeAsync();   // async all the way up\n    return Ok(bread);\n}",
+        "code": "// ✗ Standing at the oven\npublic Bread Bake() => _oven.BakeAsync().GetAwaiter().GetResult();   // the baker stands and waits: no customers served\n\n// ✓ Set a timer, and make every caller above async too\npublic async Task<Bread> BakeAsync() => await _oven.BakeAsync();\n\npublic async Task<IActionResult> Order()\n{\n    Bread bread = await BakeAsync();   // async all the way up\n    return Ok(bread);\n}",
         "why": "`GetAwaiter().GetResult()` is standing at the oven: it blocks just like `.Result`. Awaiting at every level, up to the action, is the timer: async all the way."
       }
     ],
@@ -1458,13 +1458,13 @@
       {
         "title": "Leave it at any door",
         "scenario": "You tell a courier: \"leave the parcel at **any open door** of the building\". It's faster than insisting they find **the person who ordered it**, who might be busy.",
-        "code": "// A reusable weather library: it has no UI of its own\npublic async Task<Forecast> GetForecastAsync(string city)\n{\n    // Resume on any thread-pool thread (\"any door\")\n    string json = await _http.GetStringAsync($\"forecast/{city}\")\n                             .ConfigureAwait(false);\n\n    return JsonSerializer.Deserialize<Forecast>(json)!;\n}",
+        "code": "// A reusable weather library: it has no UI of its own\npublic async Task<Forecast> GetForecastAsync(string city)\n{\n    // Resume on any thread-pool thread (\"any door\")\n    string json = await _http.GetStringAsync($\"forecast/{city}\")\n                             .ConfigureAwait(false);   // faster than insisting on the person who ordered it\n\n    return JsonSerializer.Deserialize<Forecast>(json)!;\n}",
         "why": "`ConfigureAwait(false)` is \"any door\": the rest of the method runs on any pool thread instead of hopping back to the caller's context, which also avoids deadlocks if a caller blocks."
       },
       {
         "title": "Expecting it on your desk",
         "scenario": "You agreed the courier could use **any door**, then you go and look for the parcel **on your own desk**. It isn't there: you gave up that guarantee.",
-        "code": "private async void RefreshButton_Click(object sender, EventArgs e)\n{\n    Forecast f = await _client.GetForecastAsync(\"Oslo\").ConfigureAwait(false);\n\n    // ✗ Now on \"any door\" (a pool thread): UI controls throw here\n    tempLabel.Text = $\"{f.Temperature}°C\";   // InvalidOperationException\n}\n// ✓ In UI code, drop ConfigureAwait(false): the plain await resumes on the UI thread",
+        "code": "private async void RefreshButton_Click(object sender, EventArgs e)\n{\n    Forecast f = await _client.GetForecastAsync(\"Oslo\").ConfigureAwait(false);\n\n    // ✗ Now on \"any door\" (a pool thread): UI controls throw here\n    tempLabel.Text = $\"{f.Temperature}°C\";   // InvalidOperationException - looking for the parcel on your own desk\n}\n// ✓ In UI code, drop ConfigureAwait(false): the plain await resumes on the UI thread",
         "why": "After `ConfigureAwait(false)` the code runs on a pool thread, not the UI thread (your desk). Touching `tempLabel` from there throws, so UI code keeps the default `await`."
       },
       {
@@ -1666,7 +1666,7 @@
       {
         "title": "Pulling the fire alarm",
         "scenario": "Sent on an errand that goes wrong, a worker **pulls the building's fire alarm** instead of **reporting back** to whoever sent them. Everyone has to leave.",
-        "code": "// ✗ async void: nobody can await it, so an error crashes the process\nasync void SendWelcomeEmail(string to) => await _mail.SendAsync(to);\n\n// ✓ async Task: the error reports back to the caller\nasync Task SendWelcomeEmailAsync(string to) => await _mail.SendAsync(to);\n\ntry { await SendWelcomeEmailAsync(\"ana@example.com\"); }\ncatch (SmtpException ex) { _logger.LogWarning(ex, \"Welcome email failed\"); }",
+        "code": "// ✗ async void: nobody can await it, so an error crashes the process (the worker pulls the fire alarm)\nasync void SendWelcomeEmail(string to) => await _mail.SendAsync(to);\n\n// ✓ async Task: the error reports back to the caller\nasync Task SendWelcomeEmailAsync(string to) => await _mail.SendAsync(to);\n\ntry { await SendWelcomeEmailAsync(\"ana@example.com\"); }\ncatch (SmtpException ex) { _logger.LogWarning(ex, \"Welcome email failed\"); }",
         "why": "An exception in `async void` has no task to report to, so it goes straight up and can crash the app: the fire alarm. Returning `Task` lets the caller catch it."
       }
     ],

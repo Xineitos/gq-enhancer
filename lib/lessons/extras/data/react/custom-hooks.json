@@ -684,13 +684,13 @@
       {
         "title": "The family shopping list",
         "scenario": "Two kids each have a notepad, but the shop needs **one list**. So the list goes **on the fridge**, and both kids write on that same list.",
-        "code": "function Kid({ name, add }) {\n  return <button onClick={() => add(name + \"'s snack\")}>{name} adds</button>;\n}\n\nfunction App() {\n  const [list, setList] = useState([]); // the list on the fridge (parent state)\n  const add = item => setList(l => [...l, item]);\n  return (<>\n    <Kid name=\"Mia\" add={add} />\n    <Kid name=\"Leo\" add={add} />\n    <p>Fridge list: {list.join(\", \") || \"empty\"}</p>\n  </>);\n}",
+        "code": "function Kid({ name, add }) { // each kid writes on the same list\n  return <button onClick={() => add(name + \"'s snack\")}>{name} adds</button>;\n}\n\nfunction App() {\n  const [list, setList] = useState([]); // the list on the fridge (parent state)\n  const add = item => setList(l => [...l, item]); // the shop needs one list, not a notepad each\n  return (<>\n    <Kid name=\"Mia\" add={add} />\n    <Kid name=\"Leo\" add={add} />\n    <p>Fridge list: {list.join(\", \") || \"empty\"}</p>\n  </>);\n}",
         "why": "To share data, the list lives in the parent (`App`) and both `Kid`s get `add` as a prop. Each calling its own hook would give each a separate notepad."
       },
       {
         "title": "Your own mug, one kettle",
         "scenario": "In the office, **everyone has their own mug**, but there's **one kettle**. Ana's three sips don't empty Ben's mug — but every cup comes from the same kettle.",
-        "code": "let kettleCups = 0; // module-level: ONE kettle for the whole office\n\nfunction makeMug() {\n  let sips = 0;     // created fresh for each person (like hook state)\n  return () => { kettleCups++; return ++sips; };\n}\n\nconst anaDrinks = makeMug();\nconst benDrinks = makeMug();\nanaDrinks(); anaDrinks();\nconsole.log(anaDrinks(), benDrinks()); // 3 1 — separate mugs\nconsole.log(kettleCups);              // 4 — the kettle is shared",
+        "code": "let kettleCups = 0; // module-level: ONE kettle for the whole office\n\nfunction makeMug() {\n  let sips = 0;     // created fresh for each person (like hook state): everyone has their own mug\n  return () => { kettleCups++; return ++sips; }; // every cup comes from the same kettle\n}\n\nconst anaDrinks = makeMug();\nconst benDrinks = makeMug();\nanaDrinks(); anaDrinks();\nconsole.log(anaDrinks(), benDrinks()); // 3 1 — separate mugs: Ana's three sips don't empty Ben's mug\nconsole.log(kettleCups);              // 4 — the kettle is shared",
         "why": "`sips` is like state inside a hook: every call gets its own. `kettleCups` is a module-level variable — one copy, shared by everyone in the app."
       }
     ],
@@ -1000,7 +1000,7 @@
       {
         "title": "Sneaking past the gate",
         "scenario": "A festival gate counts people by their **wristbands**. Someone without one slips in mid-show; the gate never counted them, and the **headcount stops adding up**.",
-        "code": "function getNickname() { // no \"use\": the linter won't flag it inside an if\n  const [nick] = useState(\"Speedy\");\n  return nick;\n}\n\nfunction App() {\n  const [vip, setVip] = useState(false);\n  let nick = \"guest\";\n  if (vip) nick = getNickname(); // a hook slipped in under a condition\n  return <p>{nick} <button onClick={() => setVip(true)}>Become VIP</button></p>;\n}\n// Click → React: \"Rendered more hooks than during the previous render\"",
+        "code": "function getNickname() { // no \"use\": the linter won't flag it inside an if\n  const [nick] = useState(\"Speedy\"); // someone without a wristband\n  return nick;\n}\n\nfunction App() {\n  const [vip, setVip] = useState(false);\n  let nick = \"guest\";\n  if (vip) nick = getNickname(); // a hook slipped in under a condition: slips in mid-show, never counted at the gate\n  return <p>{nick} <button onClick={() => setVip(true)}>Become VIP</button></p>;\n}\n// Click → React: \"Rendered more hooks than during the previous render\"\n// the festival headcount stops adding up",
         "why": "The hidden `useState` inside `getNickname` is the person without a wristband. Once `vip` flips, React counts one more hook than before and throws."
       },
       {
@@ -1328,7 +1328,7 @@
       {
         "title": "Keeping your locker on rest days",
         "scenario": "A gym member **keeps their locker** all year, even on weeks they don't come in — they just don't open it. Giving it up would **reshuffle the numbering**.",
-        "code": "function Locker({ visiting }) {\n  const [items, setItems] = useState(0); // always claimed, every render\n  if (!visiting) return <p>Locker kept, not opened today</p>; // condition the OUTPUT\n  return <p>{items} items <button onClick={() => setItems(i => i + 1)}>Store one</button></p>;\n}\n\nfunction App() {\n  const [visiting, setVisiting] = useState(true);\n  return (<>\n    <button onClick={() => setVisiting(v => !v)}>Toggle visit</button>\n    <Locker visiting={visiting} />\n  </>);\n}",
+        "code": "function Locker({ visiting }) {\n  const [items, setItems] = useState(0); // always claimed, every render: the member keeps their locker all year\n  if (!visiting) return <p>Locker kept, not opened today</p>; // condition the OUTPUT: a rest week, they just don't open it\n  return <p>{items} items <button onClick={() => setItems(i => i + 1)}>Store one</button></p>;\n}\n\nfunction App() {\n  const [visiting, setVisiting] = useState(true); // does the gym member come in this week?\n  return (<>\n    <button onClick={() => setVisiting(v => !v)}>Toggle visit</button>\n    <Locker visiting={visiting} />\n  </>);\n}",
         "why": "Claiming the locker is calling `useState` at the top, every render. The rest-day check comes after it, so the hook order never changes and `items` survives."
       },
       {

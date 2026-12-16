@@ -312,7 +312,7 @@
       {
         "title": "Spending money you saw earlier",
         "scenario": "You see **£100** in your account and walk to the shop. On the way, a **£20 refund** lands. At the till you write down \"100 − 30 = 70\" — and the **refund is lost**.",
-        "code": "function App() {\n  const [money, setMoney] = useState(100);\n  async function shop() {\n    await new Promise(r => setTimeout(r, 2000)); // walking to the shop…\n    setMoney(money - 30); // uses the 100 you saw before leaving\n  }\n  return (<>\n    <p>Balance: £{money}</p>\n    <button onClick={shop}>Go shopping (−30)</button>\n    <button onClick={() => setMoney(m => m + 20)}>Refund (+20)</button>\n  </>);\n}\n// Shop, then Refund within 2s: £120 … then £70 — the refund is gone",
+        "code": "function App() {\n  const [money, setMoney] = useState(100); // the £100 you see in your account\n  async function shop() {\n    await new Promise(r => setTimeout(r, 2000)); // walking to the shop…\n    setMoney(money - 30); // uses the 100 you saw before leaving: at the till you write down \"100 − 30 = 70\"\n  }\n  return (<>\n    <p>Balance: £{money}</p>\n    <button onClick={shop}>Go shopping (−30)</button>\n    <button onClick={() => setMoney(m => m + 20)}>Refund (+20)</button> {/* the £20 refund lands on the way */}\n  </>);\n}\n// Shop, then Refund within 2s: £120 … then £70 — the refund is gone",
         "why": "`money` inside `shop` is the £100 you saw before leaving. After the `await`, it writes `100 - 30` over the newer £120."
       }
     ],
@@ -549,13 +549,13 @@
       {
         "title": "Adding to the live board",
         "scenario": "This time each staff member walks to the **live board** and adds 1 to **whatever it shows right now**. Two visitors, and the board says **2**.",
-        "code": "function App() {\n  const [visitors, setVisitors] = useState(0);\n\n  function twoVisitorsArrive() {\n    setVisitors(v => v + 1); // v = 0 → 1\n    setVisitors(v => v + 1); // v = 1 → 2 (sees the first update)\n  }\n\n  return <button onClick={twoVisitorsArrive}>Visitors: {visitors}</button>;\n}\n// Click → Visitors: 2",
+        "code": "function App() {\n  const [visitors, setVisitors] = useState(0); // the live board\n\n  function twoVisitorsArrive() {\n    setVisitors(v => v + 1); // v = 0 → 1 (add 1 to whatever the board shows right now)\n    setVisitors(v => v + 1); // v = 1 → 2 (sees the first update)\n  }\n\n  return <button onClick={twoVisitorsArrive}>Visitors: {visitors}</button>; // each staff member walks to the board\n}\n// Click → Visitors: 2",
         "why": "`v => v + 1` is \"add 1 to the live board\". React runs each one with the latest value, including the update still waiting in line."
       },
       {
         "title": "Checking the cake counter",
         "scenario": "Each waiter checks the **cake counter as it is now** before taking one, instead of trusting a printed sheet. Two sales, and the count is right.",
-        "code": "let cakesLeft = 10;\n\n// setCakes(n => n - 1), twice — instructions, not numbers\nconst updates = [n => n - 1, n => n - 1];\n\n// React hands each one the latest count\nfor (const update of updates) cakesLeft = update(cakesLeft);\n\nconsole.log(cakesLeft); // 8",
+        "code": "let cakesLeft = 10; // the cake counter\n\n// setCakes(n => n - 1), twice — instructions, not numbers\nconst updates = [n => n - 1, n => n - 1]; // each waiter takes one, instead of trusting a printed sheet\n\n// React hands each one the latest count\nfor (const update of updates) cakesLeft = update(cakesLeft); // the waiter checks the counter as it is now\n\nconsole.log(cakesLeft); // 8 (two sales, and the count is right)",
         "why": "Each updater is the instruction \"one fewer than now\". React feeds the result of one into the next, which is how queued updates add up."
       },
       {
@@ -836,7 +836,7 @@
       {
         "title": "Paying from the till balance",
         "scenario": "This time your note says \"take **£30 off whatever the balance is when I pay**\". The refund that arrived on the way is **kept**.",
-        "code": "function App() {\n  const [money, setMoney] = useState(100);\n  async function shop() {\n    await new Promise(r => setTimeout(r, 2000)); // walking to the shop…\n    setMoney(m => m - 30); // the balance at the till, not when you left\n  }\n  return (<>\n    <p>Balance: £{money}</p>\n    <button onClick={shop}>Go shopping (−30)</button>\n    <button onClick={() => setMoney(m => m + 20)}>Refund (+20)</button>\n  </>);\n}\n// Shop, then Refund within 2s: £120 … then £90 ✓",
+        "code": "function App() {\n  const [money, setMoney] = useState(100); // the balance\n  async function shop() {\n    await new Promise(r => setTimeout(r, 2000)); // walking to the shop…\n    setMoney(m => m - 30); // the balance at the till, not when you left: \"take £30 off whatever the balance is when I pay\"\n  }\n  return (<>\n    <p>Balance: £{money}</p>\n    <button onClick={shop}>Go shopping (−30)</button>\n    <button onClick={() => setMoney(m => m + 20)}>Refund (+20)</button> {/* the refund that arrived on the way is kept */}\n  </>);\n}\n// Shop, then Refund within 2s: £120 … then £90 ✓",
         "why": "After an `await` the captured `money` may be old. `m => m - 30` gets the balance at the moment React applies it, so the refund survives."
       },
       {
@@ -848,7 +848,7 @@
       {
         "title": "Signing the guest book",
         "scenario": "At a wedding, each guest **adds a line** to the guest book **as it is now**. A couple signing one after the other gives **two new lines**, not one.",
-        "code": "function App() {\n  const [guests, setGuests] = useState([\"Gran\"]);\n\n  function coupleSigns() {\n    setGuests(g => [...g, \"Ana\"]); // add to the book as it is now\n    setGuests(g => [...g, \"Ben\"]); // sees Ana's line already\n  }\n\n  return (<>\n    <button onClick={coupleSigns}>A couple signs</button>\n    <p>Guest book: {guests.join(\", \")}</p>\n  </>);\n}\n// Click → Guest book: Gran, Ana, Ben",
+        "code": "function App() {\n  const [guests, setGuests] = useState([\"Gran\"]); // the wedding guest book\n\n  function coupleSigns() {\n    setGuests(g => [...g, \"Ana\"]); // add to the book as it is now (each guest adds a line)\n    setGuests(g => [...g, \"Ben\"]); // sees Ana's line already\n  }\n\n  return (<>\n    <button onClick={coupleSigns}>A couple signs</button> {/* signing one after the other: two new lines, not one */}\n    <p>Guest book: {guests.join(\", \")}</p>\n  </>);\n}\n// Click → Guest book: Gran, Ana, Ben",
         "why": "The new list depends on the old one, so each signature is an updater. With `[...guests, \"Ben\"]` instead, Ana's line would be lost."
       }
     ],
@@ -1160,13 +1160,13 @@
       {
         "title": "Packing the welcome pack once",
         "scenario": "A hotel puts together your **welcome pack at check-in**. Walking past reception later **doesn't** make them build another one.",
-        "code": "function buildWelcomePack() {\n  console.log(\"Building welcome pack…\"); // the slow work\n  return [\"map\", \"wifi code\", \"voucher\"];\n}\n\nfunction App() {\n  const [pack] = useState(() => buildWelcomePack()); // only at check-in\n  const [walks, setWalks] = useState(0);\n  return (<>\n    <p>Pack: {pack.join(\", \")}</p>\n    <button onClick={() => setWalks(w => w + 1)}>Walk past reception ({walks})</button>\n  </>);\n}\n// Logs \"Building welcome pack…\" once, however often you click",
+        "code": "function buildWelcomePack() { // the hotel puts together your welcome pack\n  console.log(\"Building welcome pack…\"); // the slow work\n  return [\"map\", \"wifi code\", \"voucher\"];\n}\n\nfunction App() {\n  const [pack] = useState(() => buildWelcomePack()); // only at check-in\n  const [walks, setWalks] = useState(0);\n  return (<>\n    <p>Pack: {pack.join(\", \")}</p>\n    <button onClick={() => setWalks(w => w + 1)}>Walk past reception ({walks})</button> {/* walking past later doesn't make them build another one */}\n  </>);\n}\n// Logs \"Building welcome pack…\" once, however often you click",
         "why": "Check-in is the first render. Wrapping the call in `() =>` lets React run `buildWelcomePack` only then; later renders skip it."
       },
       {
         "title": "Rebuilding it and binning it",
         "scenario": "A clumsy hotel **rebuilds the welcome pack** every time you pass reception — then **throws it away**, because you already have yours.",
-        "code": "function buildWelcomePack() {\n  console.log(\"Building welcome pack…\");\n  return [\"map\", \"wifi code\", \"voucher\"];\n}\n\nfunction App() {\n  const [pack] = useState(buildWelcomePack()); // called on EVERY render\n  const [walks, setWalks] = useState(0);\n  return (<>\n    <p>Pack: {pack.join(\", \")}</p>\n    <button onClick={() => setWalks(w => w + 1)}>Walk past reception ({walks})</button>\n  </>);\n}\n// Logs \"Building welcome pack…\" again on every click (result ignored)",
+        "code": "function buildWelcomePack() {\n  console.log(\"Building welcome pack…\"); // a clumsy hotel rebuilds it\n  return [\"map\", \"wifi code\", \"voucher\"];\n}\n\nfunction App() {\n  const [pack] = useState(buildWelcomePack()); // called on EVERY render (every time you pass reception)\n  const [walks, setWalks] = useState(0);\n  return (<>\n    <p>Pack: {pack.join(\", \")}</p>\n    <button onClick={() => setWalks(w => w + 1)}>Walk past reception ({walks})</button>\n  </>);\n}\n// Logs \"Building welcome pack…\" again on every click (result ignored)\n// then it throws it away, because you already have yours",
         "why": "`buildWelcomePack()` runs as part of every render, before `useState` even sees it. React keeps the first pack and throws each new one away."
       },
       {

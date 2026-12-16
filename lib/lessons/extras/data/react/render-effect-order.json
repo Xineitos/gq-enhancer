@@ -317,13 +317,13 @@
       {
         "title": "Adding up the basket",
         "scenario": "A shop assistant **adds up your basket** on a calculator. Doing the sum twice gives **the same total** and **charges you nothing**.",
-        "code": "function Total({ basket }) {\n  // Pure: only works out the answer from its inputs\n  const total = basket.reduce((sum, item) => sum + item.price, 0);\n  return <p>Total: £{total.toFixed(2)}</p>;\n}\n\nfunction App() {\n  const basket = [{ name: \"Bread\", price: 1.2 }, { name: \"Milk\", price: 0.9 }];\n  // Rendered twice by Strict Mode — and it doesn't matter\n  return <StrictMode><Total basket={basket} /></StrictMode>;\n}\n// Screen: Total: £2.10",
+        "code": "function Total({ basket }) { // the shop assistant adds up your basket\n  // Pure: only works out the answer from its inputs\n  const total = basket.reduce((sum, item) => sum + item.price, 0); // the sum on the calculator: same basket, same total\n  return <p>Total: £{total.toFixed(2)}</p>;\n}\n\nfunction App() {\n  const basket = [{ name: \"Bread\", price: 1.2 }, { name: \"Milk\", price: 0.9 }];\n  // Rendered twice by Strict Mode — and it doesn't matter\n  return <StrictMode><Total basket={basket} /></StrictMode>; // doing the sum twice charges you nothing\n}\n// Screen: Total: £2.10",
         "why": "The sum is a pure render: same `basket` in, same total out, nothing changed outside. That's why rendering it twice is harmless."
       },
       {
         "title": "Order bricks after sign-off",
         "scenario": "The builder orders bricks only **after the plan is signed off** — once per approved plan, not every time someone sketches.",
-        "code": "function HousePlan({ rooms }) {\n  useEffect(() => {\n    console.log(\"Ordering bricks for \" + rooms + \" rooms\"); // after it's on screen\n  }, [rooms]);\n  return <p>Plan: {rooms} rooms</p>; // the render only describes the house\n}\n\nfunction App() {\n  const [rooms, setRooms] = useState(3);\n  return (<>\n    <HousePlan rooms={rooms} />\n    <button onClick={() => setRooms(r => r + 1)}>Add a room</button>\n  </>);\n}\n// Logs once on load, then once per \"Add a room\"",
+        "code": "function HousePlan({ rooms }) {\n  useEffect(() => { // the plan is signed off: now the builder orders\n    console.log(\"Ordering bricks for \" + rooms + \" rooms\"); // after it's on screen\n  }, [rooms]); // once per approved plan\n  return <p>Plan: {rooms} rooms</p>; // the render only describes the house (someone sketches)\n}\n\nfunction App() {\n  const [rooms, setRooms] = useState(3);\n  return (<>\n    <HousePlan rooms={rooms} />\n    <button onClick={() => setRooms(r => r + 1)}>Add a room</button>\n  </>);\n}\n// Logs once on load, then once per \"Add a room\"",
         "why": "Signing off is the commit. Putting the order in `useEffect` moves the side effect out of rendering, so it runs once per committed change."
       }
     ],
@@ -690,19 +690,19 @@
       {
         "title": "Rooms signed off before the house",
         "scenario": "On a building site, each **room** is signed off as it's finished. The **house** is signed off **last**, once all its rooms are done.",
-        "code": "function Room({ name }) {\n  useEffect(() => { console.log(name + \" signed off\"); }, []);\n  return <li>{name}</li>;\n}\n\nfunction House() {\n  useEffect(() => { console.log(\"House signed off\"); }, []);\n  return <ul><Room name=\"Kitchen\" /><Room name=\"Bedroom\" /></ul>;\n}\n\nfunction App() { return <House />; }\n// Kitchen signed off\n// Bedroom signed off\n// House signed off",
+        "code": "function Room({ name }) {\n  useEffect(() => { console.log(name + \" signed off\"); }, []); // each room is signed off as it's finished\n  return <li>{name}</li>;\n}\n\nfunction House() {\n  useEffect(() => { console.log(\"House signed off\"); }, []); // the house is signed off last, once all its rooms are done\n  return <ul><Room name=\"Kitchen\" /><Room name=\"Bedroom\" /></ul>;\n}\n\nfunction App() { return <House />; } // the building site\n// Kitchen signed off\n// Bedroom signed off\n// House signed off",
         "why": "The rooms are child components, the house is the parent. On mount, children's effects run first, so the house's effect runs only after its rooms'."
       },
       {
         "title": "Closing the shop for the night",
         "scenario": "At closing time the **manager announces** the shop is closing, then **each department** switches off its lights.",
-        "code": "function Department({ name }) {\n  useEffect(() => () => console.log(name + \": lights off\"), []);\n  return <li>{name}</li>;\n}\n\nfunction Shop() {\n  useEffect(() => () => console.log(\"Manager: shop closing\"), []);\n  return <ul><Department name=\"Bakery\" /><Department name=\"Florist\" /></ul>;\n}\n\nfunction App() {\n  const [open, setOpen] = useState(true);\n  return <><button onClick={() => setOpen(false)}>Close for the night</button>{open && <Shop />}</>;\n}\n// Click → Manager: shop closing / Bakery: lights off / Florist: lights off",
+        "code": "function Department({ name }) {\n  useEffect(() => () => console.log(name + \": lights off\"), []); // then each department switches off\n  return <li>{name}</li>;\n}\n\nfunction Shop() {\n  useEffect(() => () => console.log(\"Manager: shop closing\"), []); // the manager announces it first\n  return <ul><Department name=\"Bakery\" /><Department name=\"Florist\" /></ul>;\n}\n\nfunction App() {\n  const [open, setOpen] = useState(true);\n  return <><button onClick={() => setOpen(false)}>Close for the night</button>{open && <Shop />}</>; // closing time\n}\n// Click → Manager: shop closing / Bakery: lights off / Florist: lights off",
         "why": "Each `() => () => ...` effect only has a cleanup. When `Shop` unmounts, the parent's cleanup runs first, then each child's — the reverse of mounting."
       },
       {
         "title": "Hanging a picture on the wall",
         "scenario": "A decorator hangs the picture only **after the wall is built**. By then the wall is definitely **there to hold it**.",
-        "code": "function App() {\n  const wall = useRef(null);\n\n  useEffect(() => {\n    // The page is updated: the wall element exists now\n    console.log(\"Hanging the picture on: \" + wall.current.textContent);\n  }, []);\n\n  return <div ref={wall}>Feature wall</div>;\n}\n// Logs: Hanging the picture on: Feature wall",
+        "code": "function App() {\n  const wall = useRef(null);\n\n  useEffect(() => { // the decorator only comes after the wall is built\n    // The page is updated: the wall element exists now\n    console.log(\"Hanging the picture on: \" + wall.current.textContent); // it's definitely there to hold it\n  }, []);\n\n  return <div ref={wall}>Feature wall</div>; // building the wall\n}\n// Logs: Hanging the picture on: Feature wall",
         "why": "The wall is the `<div>` React puts on the page in the commit phase. Effects run after that, so `wall.current` is the real, finished element."
       }
     ],
@@ -1015,19 +1015,19 @@
       {
         "title": "Changing the specials board",
         "scenario": "Each day the chef **wipes off yesterday's special** and then **chalks up today's**. The wipe always mentions the old dish.",
-        "code": "function App() {\n  const [dish, setDish] = useState(\"Soup\");\n\n  useEffect(() => {\n    console.log(\"Chalk up: \" + dish);                    // new effect\n    return () => console.log(\"Wipe off: \" + dish);       // cleanup, this render's dish\n  }, [dish]);\n\n  return <button onClick={() => setDish(d => d === \"Soup\" ? \"Curry\" : \"Soup\")}>Today: {dish}</button>;\n}\n// Load:         Chalk up: Soup\n// First click:  Wipe off: Soup → Chalk up: Curry\n// Second click: Wipe off: Curry → Chalk up: Soup",
+        "code": "function App() {\n  const [dish, setDish] = useState(\"Soup\"); // today's special on the board\n\n  useEffect(() => {\n    console.log(\"Chalk up: \" + dish);                    // new effect\n    return () => console.log(\"Wipe off: \" + dish);       // cleanup, this render's dish (the chef wipes off yesterday's special first)\n  }, [dish]);\n\n  return <button onClick={() => setDish(d => d === \"Soup\" ? \"Curry\" : \"Soup\")}>Today: {dish}</button>; // each day the chef changes the specials\n}\n// Load:         Chalk up: Soup\n// First click:  Wipe off: Soup → Chalk up: Curry\n// Second click: Wipe off: Curry → Chalk up: Soup",
         "why": "Each click renders, updates the button, runs the previous cleanup (with its own old `dish`), then the new effect. The first load has nothing to wipe."
       },
       {
         "title": "Hotel room changeover",
         "scenario": "A hotel room is **prepared** for the next guest, then the **last guest checks out**, and only then does the **new guest check in**.",
-        "code": "const log = [];\nlet checkOut = null; // the previous effect's cleanup\n\nfunction renderRoom(guest) {\n  log.push(\"render: room for \" + guest);  // 1. render\n  log.push(\"screen updated\");             // 2. commit to the page\n  if (checkOut) checkOut();               // 3. previous cleanup\n  log.push(\"check in \" + guest);          // 4. new effect\n  checkOut = () => log.push(\"check out \" + guest); // remembers ITS guest\n}\n\nrenderRoom(\"Ana\");\nrenderRoom(\"Ben\");\nconsole.log(log.join(\" | \"));\n// render: room for Ana | screen updated | check in Ana | render: room for Ben | screen updated | check out Ana | check in Ben",
+        "code": "const log = [];\nlet checkOut = null; // the previous effect's cleanup\n\nfunction renderRoom(guest) {\n  log.push(\"render: room for \" + guest);  // 1. render (the hotel room is prepared for the next guest)\n  log.push(\"screen updated\");             // 2. commit to the page\n  if (checkOut) checkOut();               // 3. previous cleanup (the last guest checks out)\n  log.push(\"check in \" + guest);          // 4. new effect (only then does the new guest check in)\n  checkOut = () => log.push(\"check out \" + guest); // remembers ITS guest\n}\n\nrenderRoom(\"Ana\");\nrenderRoom(\"Ben\");\nconsole.log(log.join(\" | \"));\n// render: room for Ana | screen updated | check in Ana | render: room for Ben | screen updated | check out Ana | check in Ben",
         "why": "The guests are two renders. Ana's cleanup only runs after Ben's render is on screen, and it still says Ana, because it was made in her render."
       },
       {
         "title": "The TV's channel memory",
         "scenario": "Switch channels and the TV first says \"**leaving channel 3**\", then \"**now on channel 4**\". Each message knows **its own** channel.",
-        "code": "function App() {\n  const [channel, setChannel] = useState(3);\n\n  useEffect(() => {\n    console.log(\"Now on channel \" + channel);\n    return () => console.log(\"Leaving channel \" + channel);\n  }, [channel]);\n\n  return <button onClick={() => setChannel(c => c + 1)}>CH + (on {channel})</button>;\n}\n// Load:  Now on channel 3\n// Click: Leaving channel 3 → Now on channel 4",
+        "code": "function App() {\n  const [channel, setChannel] = useState(3); // the TV's channel\n\n  useEffect(() => {\n    console.log(\"Now on channel \" + channel); // then the TV says the new one\n    return () => console.log(\"Leaving channel \" + channel); // first it says the old one: each message knows its own channel\n  }, [channel]);\n\n  return <button onClick={() => setChannel(c => c + 1)}>CH + (on {channel})</button>; // switch channels\n}\n// Load:  Now on channel 3\n// Click: Leaving channel 3 → Now on channel 4",
         "why": "The cleanup was created in the render where `channel` was 3, so it logs 3 even though the screen already shows 4. Then the new effect logs 4."
       }
     ],
@@ -1418,13 +1418,13 @@
       {
         "title": "A name tag cut to fit",
         "scenario": "A conference **name tag** is cut to fit your name: **measure the name**, cut the card, then hand it over. Nobody ever sees a **badly sized card** first.",
-        "code": "function NameTag({ name }) {\n  const text = useRef(null);\n  const [width, setWidth] = useState(0);\n  useLayoutEffect(() => {\n    setWidth(text.current.offsetWidth + 24); // measure, then cut — before the screen is drawn\n  }, [name]);\n  return (\n    <div style={{ width, border: \"2px solid teal\", borderRadius: 8, padding: \"4px 0\" }}>\n      <span ref={text} style={{ marginLeft: 12 }}>{name}</span>\n    </div>\n  );\n}\nfunction App() {\n  const [name, setName] = useState(\"Ana\");\n  return <><input value={name} onChange={e => setName(e.target.value)} /><NameTag name={name} /></>;\n}",
+        "code": "function NameTag({ name }) { // a conference name tag\n  const text = useRef(null);\n  const [width, setWidth] = useState(0); // the card's size\n  useLayoutEffect(() => {\n    setWidth(text.current.offsetWidth + 24); // measure, then cut — before the screen is drawn\n  }, [name]); // nobody ever sees a badly sized card first\n  return (\n    <div style={{ width, border: \"2px solid teal\", borderRadius: 8, padding: \"4px 0\" }}>\n      <span ref={text} style={{ marginLeft: 12 }}>{name}</span>\n    </div>\n  );\n}\nfunction App() {\n  const [name, setName] = useState(\"Ana\");\n  return <><input value={name} onChange={e => setName(e.target.value)} /><NameTag name={name} /></>; // cut to fit your name, then handed over\n}",
         "why": "Measuring is `offsetWidth`, cutting is `setWidth`. In `useLayoutEffect` both happen before the browser paints, so the card is never seen at the wrong size."
       },
       {
         "title": "Dresser before the blinds go up",
         "scenario": "The **window dresser** works **before the blinds go up** in the morning. The **window cleaner** comes **after the shop has opened**.",
-        "code": "function App() {\n  useEffect(() => {\n    console.log(\"2. Window cleaner: after the shop opens (after paint)\");\n  });\n  useLayoutEffect(() => {\n    console.log(\"1. Dresser: before the blinds go up (before paint)\");\n  });\n  console.log(\"0. Planning the display (render)\");\n  return <p>Shop window</p>;\n}\n// 0. Planning the display (render)\n// 1. Dresser: before the blinds go up (before paint)\n// 2. Window cleaner: after the shop opens (after paint)",
+        "code": "function App() {\n  useEffect(() => { // comes in after the blinds are up\n    console.log(\"2. Window cleaner: after the shop opens (after paint)\");\n  });\n  useLayoutEffect(() => { // works first, in the morning\n    console.log(\"1. Dresser: before the blinds go up (before paint)\");\n  });\n  console.log(\"0. Planning the display (render)\");\n  return <p>Shop window</p>; // the blinds going up is the browser painting the shop once it has opened\n}\n// 0. Planning the display (render)\n// 1. Dresser: before the blinds go up (before paint)\n// 2. Window cleaner: after the shop opens (after paint)",
         "why": "The blinds going up is the browser painting. `useLayoutEffect` runs before it, `useEffect` usually after — even though `useEffect` is written first."
       },
       {

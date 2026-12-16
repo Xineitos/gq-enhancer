@@ -136,7 +136,7 @@
       {
         "title": "\"Same again\" at the pass",
         "scenario": "A diner asks for the **same dish again**. The chef **re-reads the recipe** and cooks — and the plate that comes out **looks identical**.",
-        "code": "function App() {\n  const [order, setOrder] = useState({ dish: \"Pasta\" });\n  console.log(\"Chef re-reads the recipe\");\n  return (<>\n    <p>On the pass: {order.dish}</p>\n    {/* a new order object → a re-render, though nothing visible changes */}\n    <button onClick={() => setOrder({ dish: \"Pasta\" })}>Same again</button>\n  </>);\n}\n// Each click logs again (a re-render), but the screen stays exactly the same",
+        "code": "function App() {\n  const [order, setOrder] = useState({ dish: \"Pasta\" }); // what the diner asks for\n  console.log(\"Chef re-reads the recipe\"); // the chef cooks it again\n  return (<>\n    <p>On the pass: {order.dish}</p> {/* the plate that comes out looks identical */}\n    {/* a new order object → a re-render, though nothing visible changes */}\n    <button onClick={() => setOrder({ dish: \"Pasta\" })}>Same again</button>\n  </>);\n}\n// Each click logs again (a re-render), but the screen stays exactly the same",
         "why": "Each click stores a new `order` object, so React re-renders `App`. The output is identical, so nothing on screen changes — re-rendering isn't redrawing."
       },
       {
@@ -497,19 +497,19 @@
       {
         "title": "Every station re-reads its card",
         "scenario": "When the **head chef** changes the menu, **every station** in the kitchen re-reads its card — even the dessert station, whose card **didn't change**.",
-        "code": "function Dessert({ card }) {\n  console.log(\"Dessert re-reads: \" + card);\n  return <p>Dessert: {card}</p>;\n}\n\nfunction App() {\n  const [main, setMain] = useState(\"Steak\");\n  return (<>\n    <p>Main: {main}</p>\n    <button onClick={() => setMain(m => m === \"Steak\" ? \"Salmon\" : \"Steak\")}>Change main</button>\n    <Dessert card=\"Tiramisu\" /> {/* same prop, still re-renders */}\n  </>);\n}\n// Each click logs \"Dessert re-reads: Tiramisu\"",
+        "code": "function Dessert({ card }) { // the dessert station\n  console.log(\"Dessert re-reads: \" + card);\n  return <p>Dessert: {card}</p>;\n}\n\nfunction App() { // the head chef\n  const [main, setMain] = useState(\"Steak\");\n  return (<>\n    <p>Main: {main}</p>\n    <button onClick={() => setMain(m => m === \"Steak\" ? \"Salmon\" : \"Steak\")}>Change main</button> {/* the head chef changes the menu */}\n    <Dessert card=\"Tiramisu\" /> {/* same prop, still re-renders */}\n  </>);\n}\n// Each click logs \"Dessert re-reads: Tiramisu\"\n// every station in the kitchen re-reads, even one whose card didn't change",
         "why": "The head chef is the parent `App`. When its state changes it re-renders, and by default every child re-renders with it, even with an unchanged prop."
       },
       {
         "title": "One room's light switch",
         "scenario": "A guest flips the **light in their own room**. That room changes; the **room next door** isn't disturbed at all.",
-        "code": "function Room({ number }) {\n  const [light, setLight] = useState(false); // this room's own state\n  console.log(\"Room \" + number + \" re-rendered\");\n  return <p>Room {number}: {light ? \"light on\" : \"dark\"} <button onClick={() => setLight(l => !l)}>Switch</button></p>;\n}\n\nfunction App() {\n  return (<><Room number={101} /><Room number={102} /></>);\n}\n// Click room 101's switch → logs only \"Room 101 re-rendered\"",
+        "code": "function Room({ number }) {\n  const [light, setLight] = useState(false); // this room's own state\n  console.log(\"Room \" + number + \" re-rendered\");\n  return <p>Room {number}: {light ? \"light on\" : \"dark\"} <button onClick={() => setLight(l => !l)}>Switch</button></p>; // a guest flips the light in their own room\n}\n\nfunction App() {\n  return (<><Room number={101} /><Room number={102} /></>); // the room next door isn't disturbed\n}\n// Click room 101's switch → logs only \"Room 101 re-rendered\"",
         "why": "Each room's `light` is its own state. Calling its setter re-renders just that `Room` (and anything inside it), not its sibling or parent."
       },
       {
         "title": "Changing your own notepad",
         "scenario": "Changing the order **on your own notepad** doesn't reach the kitchen. Only when the **waiter walks over** does the kitchen see the new order.",
-        "code": "const order = { dish: \"Soup\" }; // a note outside React (never do this for real)\n\nfunction Kitchen({ order }) { return <p>Kitchen cooks: {order.dish}</p>; }\n\nfunction App() {\n  const [, setVisits] = useState(0);\n  return (<>\n    <button onClick={() => { order.dish = \"Curry\"; }}>Change notepad quietly</button>\n    <button onClick={() => setVisits(v => v + 1)}>Waiter walks over</button>\n    <Kitchen order={order} />\n  </>);\n}\n// \"Change notepad quietly\": still Soup. Then \"Waiter walks over\": Curry",
+        "code": "const order = { dish: \"Soup\" }; // a note outside React (never do this for real)\n\nfunction Kitchen({ order }) { return <p>Kitchen cooks: {order.dish}</p>; } // the kitchen sees what the waiter brought\n\nfunction App() {\n  const [, setVisits] = useState(0);\n  return (<>\n    <button onClick={() => { order.dish = \"Curry\"; }}>Change notepad quietly</button> {/* changing your own notepad doesn't reach the kitchen */}\n    <button onClick={() => setVisits(v => v + 1)}>Waiter walks over</button> {/* only now does the kitchen see the new order */}\n    <Kitchen order={order} />\n  </>);\n}\n// \"Change notepad quietly\": still Soup. Then \"Waiter walks over\": Curry",
         "why": "Editing the notepad changes the data but triggers nothing. Only the parent re-rendering (the waiter walking over) makes `Kitchen` render again and show it."
       }
     ],
@@ -855,19 +855,19 @@
       {
         "title": "A photo of the scoreboard",
         "scenario": "You snap a **photo of the scoreboard**, then a goal is scored. Your photo **still shows the old score** — the next photo will show the new one.",
-        "code": "function App() {\n  const [score, setScore] = useState(0);\n\n  function goal() {\n    setScore(score + 1);\n    console.log(\"Photo shows: \" + score); // this render's snapshot\n  }\n\n  return <button onClick={goal}>Score: {score}</button>;\n}\n// 1st click logs \"Photo shows: 0\", screen shows 1\n// 2nd click logs \"Photo shows: 1\", screen shows 2",
+        "code": "function App() {\n  const [score, setScore] = useState(0); // the scoreboard\n\n  function goal() { // a goal is scored\n    setScore(score + 1); // asks for the next photo\n    console.log(\"Photo shows: \" + score); // this render's snapshot (your photo still shows the old score)\n  }\n\n  return <button onClick={goal}>Score: {score}</button>;\n}\n// 1st click logs \"Photo shows: 0\", screen shows 1\n// 2nd click logs \"Photo shows: 1\", screen shows 2",
         "why": "Each render is a photo with its own fixed `score`. `setScore` asks for the next render; it doesn't repaint the photo you're holding."
       },
       {
         "title": "A postcard from holiday",
         "scenario": "You write a postcard saying \"**sunny**\" and post it. The weather turns, but the postcard **arrives saying sunny** — it was written then.",
-        "code": "function App() {\n  const [weather, setWeather] = useState(\"sunny\");\n  function sendPostcard() {\n    // written now, read 2 seconds later\n    setTimeout(() => console.log(\"Postcard says: \" + weather), 2000);\n  }\n  return (<>\n    <p>Weather now: {weather}</p>\n    <button onClick={sendPostcard}>Send postcard</button>\n    <button onClick={() => setWeather(\"rainy\")}>Weather turns</button>\n  </>);\n}\n// Send, then Weather turns: 2s later it logs \"Postcard says: sunny\"",
+        "code": "function App() {\n  const [weather, setWeather] = useState(\"sunny\");\n  function sendPostcard() { // you write a postcard and post it\n    // written now, read 2 seconds later\n    setTimeout(() => console.log(\"Postcard says: \" + weather), 2000); // it arrives with the weather as it was then\n  }\n  return (<>\n    <p>Weather now: {weather}</p>\n    <button onClick={sendPostcard}>Send postcard</button>\n    <button onClick={() => setWeather(\"rainy\")}>Weather turns</button>\n  </>);\n}\n// Send, then Weather turns: 2s later it logs \"Postcard says: sunny\"",
         "why": "The postcard is the handler from the render where `weather` was \"sunny\". It keeps that render's value, even after a newer render shows \"rainy\"."
       },
       {
         "title": "Yesterday's newspaper",
         "scenario": "Monday's paper says \"**Sun is out**\". By Tuesday there's a storm warning — but Monday's paper **still says the same thing**.",
-        "code": "function printNewspaper(headline) {\n  return () => \"Monday's paper: \" + headline; // fixed when printed\n}\n\nlet headline = \"Sun is out\";\nconst mondayPaper = printNewspaper(headline);\n\nheadline = \"Storm warning\"; // the news changes later\nconsole.log(mondayPaper()); // Monday's paper: Sun is out",
+        "code": "function printNewspaper(headline) {\n  return () => \"Monday's paper: \" + headline; // fixed when printed\n}\n\nlet headline = \"Sun is out\";\nconst mondayPaper = printNewspaper(headline); // Monday's paper\n\nheadline = \"Storm warning\"; // the news changes later (by Tuesday)\nconsole.log(mondayPaper()); // Monday's paper: Sun is out (it still says the same thing)",
         "why": "`printNewspaper` is a render and the function it returns is a handler. It keeps the `headline` it was given, like a handler keeps its render's state."
       }
     ],
@@ -1123,19 +1123,19 @@
       {
         "title": "Filling in a badge template",
         "scenario": "A badge template says: **name in capitals**, **initials** in the corner. Fill in your details, follow the steps, and you know exactly what the badge says.",
-        "code": "function Badge({ first, last, company }) {\n  const name = (first + \" \" + last).toUpperCase(); // \"ANA LOPEZ\"\n  const initials = first[0] + last[0];             // \"al\"\n  return <p>[{initials}] {name} — {company}</p>;\n}\n\nfunction App() {\n  return <Badge first=\"ana\" last=\"lopez\" company=\"Acme\" />;\n}\n// Screen: [al] ANA LOPEZ — Acme",
+        "code": "function Badge({ first, last, company }) { // the badge template: fill in your details\n  const name = (first + \" \" + last).toUpperCase(); // \"ANA LOPEZ\" (name in capitals)\n  const initials = first[0] + last[0];             // \"al\" (initials in the corner)\n  return <p>[{initials}] {name} — {company}</p>; // follow the steps and you know exactly what it says\n}\n\nfunction App() {\n  return <Badge first=\"ana\" last=\"lopez\" company=\"Acme\" />;\n}\n// Screen: [al] ANA LOPEZ — Acme",
         "why": "Your details are the props. Substitute them into each line of `Badge`, top to bottom, then read the JSX: that's exactly what it renders."
       },
       {
         "title": "Working out the bill",
         "scenario": "A waiter works out the bill: add up the dishes, add the tip, write the total — the **same steps**, with **your table's numbers**.",
-        "code": "// A component is just a function: fill in the values, work it out\nfunction Bill({ dishes, tipPercent }) {\n  const subtotal = dishes.reduce((sum, d) => sum + d, 0); // 12 + 8 = 20\n  const tip = subtotal * tipPercent / 100;                // 20 * 10 / 100 = 2\n  return \"Total: £\" + (subtotal + tip);                  // 20 + 2 = 22\n}\n\nconsole.log(Bill({ dishes: [12, 8], tipPercent: 10 })); // Total: £22",
+        "code": "// A component is just a function: fill in the values, work it out\nfunction Bill({ dishes, tipPercent }) { // the waiter works out the bill with your table's numbers\n  const subtotal = dishes.reduce((sum, d) => sum + d, 0); // 12 + 8 = 20 (add up the dishes)\n  const tip = subtotal * tipPercent / 100;                // 20 * 10 / 100 = 2 (add the tip)\n  return \"Total: £\" + (subtotal + tip);                  // 20 + 2 = 22 (write the total)\n}\n\nconsole.log(Bill({ dishes: [12, 8], tipPercent: 10 })); // Total: £22",
         "why": "The table's numbers are the props. Tracing means doing each step with them, `subtotal` then `tip`, and reading what the function returns."
       },
       {
         "title": "Reading the thermostat display",
         "scenario": "The thermostat shows \"**Heating on**\" if the room is **below the target**, with how many degrees to go. At 18° with a target of 21°, you can predict it.",
-        "code": "function Thermostat({ room, target }) {\n  const heating = room < target;          // 18 < 21 → true\n  const toGo = target - room;             // 21 - 18 → 3\n  return <p>{heating ? \"Heating on — \" + toGo + \"° to go\" : \"Warm enough\"}</p>;\n}\n\nfunction App() {\n  return <Thermostat room={18} target={21} />;\n}\n// Screen: Heating on — 3° to go",
+        "code": "function Thermostat({ room, target }) {\n  const heating = room < target;          // 18 < 21 → true (the room is below the target)\n  const toGo = target - room;             // 21 - 18 → 3 (how many degrees to go)\n  return <p>{heating ? \"Heating on — \" + toGo + \"° to go\" : \"Warm enough\"}</p>; // what the display shows: you can predict it\n}\n\nfunction App() {\n  return <Thermostat room={18} target={21} />;\n}\n// Screen: Heating on — 3° to go",
         "why": "Substitute `room = 18` and `target = 21`: `heating` is true and `toGo` is 3, so the ternary picks the first branch."
       }
     ],
@@ -1328,19 +1328,19 @@
       {
         "title": "The hourly sign check",
         "scenario": "Every hour a sign-writer **checks the shop sign**. The words are the same, so he **doesn't repaint** it — the same sign stays on the wall.",
-        "code": "function App() {\n  const [checks, setChecks] = useState(0);\n  const sign = useRef(null);\n  const firstSign = useRef(null);\n  useEffect(() => {\n    if (!firstSign.current) firstSign.current = sign.current;\n    console.log(\"Check \" + checks + \": same sign on the wall? \" + (sign.current === firstSign.current));\n  });\n  return (<>\n    <h3 ref={sign}>Bakery — open 8 to 6</h3>\n    <button onClick={() => setChecks(c => c + 1)}>Hourly check ({checks})</button>\n  </>);\n}\n// Every click re-renders and logs \"...same sign on the wall? true\"",
+        "code": "function App() {\n  const [checks, setChecks] = useState(0); // every hour the sign-writer checks\n  const sign = useRef(null);\n  const firstSign = useRef(null);\n  useEffect(() => {\n    if (!firstSign.current) firstSign.current = sign.current;\n    console.log(\"Check \" + checks + \": same sign on the wall? \" + (sign.current === firstSign.current));\n  });\n  return (<>\n    <h3 ref={sign}>Bakery — open 8 to 6</h3> {/* the words are the same, so he doesn't repaint it */}\n    <button onClick={() => setChecks(c => c + 1)}>Hourly check ({checks})</button>\n  </>);\n}\n// Every click re-renders and logs \"...same sign on the wall? true\"",
         "why": "Each check is a re-render. The `<h3>` output never changes, so React keeps the very same DOM element — nothing is repainted."
       },
       {
         "title": "Flipping one departures line",
         "scenario": "When one train is delayed, the station's split-flap board **flips only that line**. The other lines **don't move**.",
-        "code": "const before = [\"09:00 Leeds on time\", \"09:15 York on time\", \"09:30 Hull on time\"];\nconst after  = [\"09:00 Leeds on time\", \"09:15 York 10 min late\", \"09:30 Hull on time\"];\n\n// Like React's diffing: compare old and new, touch only what changed\nconst flips = after.filter((line, i) => line !== before[i]);\n\nconsole.log(\"Lines flipped: \" + flips.length); // Lines flipped: 1\nconsole.log(flips.join(\"\"));                   // 09:15 York 10 min late",
+        "code": "const before = [\"09:00 Leeds on time\", \"09:15 York on time\", \"09:30 Hull on time\"]; // the station's split-flap board\nconst after  = [\"09:00 Leeds on time\", \"09:15 York 10 min late\", \"09:30 Hull on time\"]; // one train is delayed\n\n// Like React's diffing: compare old and new, touch only what changed\nconst flips = after.filter((line, i) => line !== before[i]); // the other lines don't move\n\nconsole.log(\"Lines flipped: \" + flips.length); // Lines flipped: 1\nconsole.log(flips.join(\"\"));                   // 09:15 York 10 min late",
         "why": "`before` and `after` are two render outputs. React compares them and updates only the differences in the DOM, like flipping just one line."
       },
       {
         "title": "Writing while the clock ticks",
         "scenario": "A receptionist keeps **writing in the guest book** while the wall clock ticks. The clock changing doesn't **swap the book** out from under her pen.",
-        "code": "function App() {\n  const [seconds, setSeconds] = useState(0);\n  useEffect(() => {\n    const id = setInterval(() => setSeconds(s => s + 1), 1000); // re-render every second\n    return () => clearInterval(id);\n  }, []);\n  return (<>\n    <p>Clock: {seconds}s</p>\n    {/* Same input every render: your text and focus stay put */}\n    <input placeholder=\"Write in the guest book…\" />\n  </>);\n}",
+        "code": "function App() {\n  const [seconds, setSeconds] = useState(0); // the wall clock\n  useEffect(() => {\n    const id = setInterval(() => setSeconds(s => s + 1), 1000); // re-render every second (the clock ticks)\n    return () => clearInterval(id);\n  }, []);\n  return (<>\n    <p>Clock: {seconds}s</p>\n    {/* Same input every render: your text and focus stay put */}\n    <input placeholder=\"Write in the guest book…\" /> {/* the receptionist keeps writing: the clock doesn't swap the book from under her pen */}\n  </>);\n}",
         "why": "The clock forces a re-render every second, but the `<input>` is unchanged in the output, so React leaves that DOM element alone — your typing survives."
       }
     ],
@@ -1719,19 +1719,19 @@
       {
         "title": "Do Not Disturb",
         "scenario": "A guest hangs a **Do Not Disturb** sign. Housekeeping **skips that room** unless something **for that guest** has changed.",
-        "code": "const Guest = memo(function Guest({ name }) {\n  console.log(\"Housekeeping visits \" + name);\n  return <p>Room of {name}</p>;\n});\n\nfunction App() {\n  const [floorCleaned, setFloorCleaned] = useState(0);\n  return (<>\n    <button onClick={() => setFloorCleaned(n => n + 1)}>Clean the corridor ({floorCleaned})</button>\n    <Guest name=\"Ana\" /> {/* same prop every time → skipped */}\n  </>);\n}\n// Logs \"Housekeeping visits Ana\" once, on load — never on clicks",
+        "code": "const Guest = memo(function Guest({ name }) { // memo: the Do Not Disturb sign\n  console.log(\"Housekeeping visits \" + name);\n  return <p>Room of {name}</p>;\n});\n\nfunction App() {\n  const [floorCleaned, setFloorCleaned] = useState(0);\n  return (<>\n    <button onClick={() => setFloorCleaned(n => n + 1)}>Clean the corridor ({floorCleaned})</button>\n    <Guest name=\"Ana\" /> {/* same prop every time → skipped */} {/* housekeeping skips that room unless something for that guest has changed */}\n  </>);\n}\n// Logs \"Housekeeping visits Ana\" once, on load — never on clicks",
         "why": "`memo` is the sign. On each `App` re-render, React compares `Guest`'s props; `name` is still \"Ana\", so it skips re-rendering it."
       },
       {
         "title": "A new envelope every hour",
         "scenario": "Reception slides **a new envelope** under the door every hour. **Same letter inside** — but a new envelope means the guest has to open it again.",
-        "code": "const Guest = memo(function Guest({ note }) {\n  console.log(\"Guest opens the envelope\");\n  return <p>Note: {note.text}</p>;\n});\n\nfunction App() {\n  const [hour, setHour] = useState(8);\n  return (<>\n    <button onClick={() => setHour(h => h + 1)}>Next hour ({hour}:00)</button>\n    <Guest note={{ text: \"Breakfast until 10\" }} /> {/* a new object every render */}\n  </>);\n}\n// Logs on every click — memo can't help",
+        "code": "const Guest = memo(function Guest({ note }) {\n  console.log(\"Guest opens the envelope\"); // the guest has to open it again\n  return <p>Note: {note.text}</p>;\n});\n\nfunction App() {\n  const [hour, setHour] = useState(8);\n  return (<>\n    <button onClick={() => setHour(h => h + 1)}>Next hour ({hour}:00)</button>\n    <Guest note={{ text: \"Breakfast until 10\" }} /> {/* a new object every render */} {/* reception slides a new envelope under the door: same letter inside */}\n  </>);\n}\n// Logs on every click — memo can't help",
         "why": "The envelope is the inline `{ text: ... }` object. It's a new object each render, so `memo`'s comparison sees a changed prop and re-renders `Guest`."
       },
       {
         "title": "Reusing the same envelope",
         "scenario": "Reception now keeps **the same envelope** and only writes a new one when **the message changes**. The guest is left in peace.",
-        "code": "const Guest = memo(function Guest({ note }) {\n  console.log(\"Guest opens the envelope\");\n  return <p>Note: {note.text}</p>;\n});\n\nfunction App() {\n  const [hour, setHour] = useState(8);\n  const note = useMemo(() => ({ text: \"Breakfast until 10\" }), []); // the same envelope\n  return (<>\n    <button onClick={() => setHour(h => h + 1)}>Next hour ({hour}:00)</button>\n    <Guest note={note} />\n  </>);\n}\n// Logs once, on load — clicks no longer disturb the guest",
+        "code": "const Guest = memo(function Guest({ note }) {\n  console.log(\"Guest opens the envelope\");\n  return <p>Note: {note.text}</p>;\n});\n\nfunction App() {\n  const [hour, setHour] = useState(8);\n  const note = useMemo(() => ({ text: \"Breakfast until 10\" }), []); // the same envelope: reception only writes a new one when the message changes\n  return (<>\n    <button onClick={() => setHour(h => h + 1)}>Next hour ({hour}:00)</button>\n    <Guest note={note} />\n  </>);\n}\n// Logs once, on load — clicks no longer disturb the guest\n// the guest is left in peace",
         "why": "`useMemo` keeps the very same `note` object across renders, so `memo` sees an equal prop and skips `Guest`. Now the two work together."
       }
     ],

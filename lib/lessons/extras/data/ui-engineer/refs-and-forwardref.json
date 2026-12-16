@@ -324,7 +324,7 @@
       {
         "title": "The pen at reception",
         "scenario": "At a hotel, the receptionist **hands you the pen** the moment you arrive, so you can **sign the guest book straight away** without looking for one.",
-        "code": "function App() {\n  const guestBookRef = useRef(null); // a box that will hold the real input\n  useEffect(() => {\n    // You've arrived (the input exists now): hand over the pen\n    guestBookRef.current.focus();\n  }, []);\n  return <input ref={guestBookRef} placeholder=\"Sign the guest book…\" />;\n}",
+        "code": "function App() {\n  const guestBookRef = useRef(null); // a box that will hold the real input\n  useEffect(() => {\n    // You've arrived (the input exists now): hand over the pen\n    guestBookRef.current.focus(); // the receptionist hands you the pen straight away\n  }, []);\n  return <input ref={guestBookRef} placeholder=\"Sign the guest book…\" />;\n}",
         "why": "Handing over the pen is `focus()` on the real input. The effect runs after the input exists, so `guestBookRef.current` is the element, not `null`."
       },
       {
@@ -610,7 +610,7 @@
       {
         "title": "The hotel key rack",
         "scenario": "Behind reception there's a **key rack with one hook per room**. Asked about any room, the receptionist **grabs that hook's key** instantly.",
-        "code": "const rooms = [\"101\", \"102\", \"103\", \"201\", \"202\", \"203\", \"301\", \"302\"];\nfunction App() {\n  const keyRack = useRef(new Map()); // one hook per room\n  const grab = (room) => keyRack.current.get(room).scrollIntoView({ block: \"nearest\" });\n  return (<>\n    <select onChange={(e) => grab(e.target.value)}>{rooms.map((r) => <option key={r}>{r}</option>)}</select>\n    <div style={{ height: 70, overflow: \"auto\" }}>\n      {rooms.map((r) => (\n        // Hang this room's element on its hook (and take it off when it goes)\n        <p key={r} ref={(node) => node ? keyRack.current.set(r, node) : keyRack.current.delete(r)}>Room {r}</p>\n      ))}\n    </div>\n  </>);\n}",
+        "code": "const rooms = [\"101\", \"102\", \"103\", \"201\", \"202\", \"203\", \"301\", \"302\"];\nfunction App() {\n  const keyRack = useRef(new Map()); // one hook per room\n  const grab = (room) => keyRack.current.get(room).scrollIntoView({ block: \"nearest\" }); // the receptionist grabs that hook's key instantly\n  return (<>\n    <select onChange={(e) => grab(e.target.value)}>{rooms.map((r) => <option key={r}>{r}</option>)}</select>\n    <div style={{ height: 70, overflow: \"auto\" }}>\n      {rooms.map((r) => (\n        // Hang this room's element on its hook (and take it off when it goes)\n        <p key={r} ref={(node) => node ? keyRack.current.set(r, node) : keyRack.current.delete(r)}>Room {r}</p>\n      ))}\n    </div>\n  </>);\n}",
         "why": "`keyRack` is a `Map` of room → element. Each row's ref callback hangs its element on a hook, so any room can be scrolled to by its number."
       },
       {
@@ -903,7 +903,7 @@
       {
         "title": "The remote's Guide button",
         "scenario": "On a TV remote you press **Guide** from anywhere, and it jumps **straight to the guide channel** inside the TV box.",
-        "code": "// The TV box, with a ref passed through to the guide channel\nconst GuideChannel = forwardRef((props, ref) => <input ref={ref} type=\"search\" placeholder=\"Search docs (press /)\" {...props} />);\nfunction App() {\n  const guideRef = useRef(null);\n  useEffect(() => {\n    const onKey = (e) => {\n      if (e.key !== \"/\" || document.activeElement === guideRef.current) return;\n      e.preventDefault();       // \"/\" is the Guide button, not a letter\n      guideRef.current.focus(); // jump straight to the channel\n    };\n    window.addEventListener(\"keydown\", onKey);\n    return () => window.removeEventListener(\"keydown\", onKey);\n  }, []);\n  return <GuideChannel ref={guideRef} />;\n}",
+        "code": "// The TV box, with a ref passed through to the guide channel\nconst GuideChannel = forwardRef((props, ref) => <input ref={ref} type=\"search\" placeholder=\"Search docs (press /)\" {...props} />);\nfunction App() {\n  const guideRef = useRef(null);\n  useEffect(() => {\n    const onKey = (e) => {\n      if (e.key !== \"/\" || document.activeElement === guideRef.current) return;\n      e.preventDefault();       // \"/\" is the Guide button, not a letter\n      guideRef.current.focus(); // jump straight to the channel\n    };\n    window.addEventListener(\"keydown\", onKey); // press Guide on the remote from anywhere\n    return () => window.removeEventListener(\"keydown\", onKey);\n  }, []);\n  return <GuideChannel ref={guideRef} />;\n}",
         "why": "Pressing \"/\" anywhere is the Guide button. Because `forwardRef` passes `guideRef` to the inner `<input>`, the page can focus it from outside the component."
       },
       {
@@ -1204,19 +1204,19 @@
       {
         "title": "Dial 1 for room service",
         "scenario": "The hotel room phone has **\"1 for room service\"**. You press it and food arrives — you **never see how the kitchen works**.",
-        "code": "const RoomService = forwardRef(function RoomService(props, ref) {\n  const [order, setOrder] = useState(null); // the kitchen: private\n  // The phone menu: the only thing the guest can press\n  useImperativeHandle(ref, () => ({ pressOne: () => setOrder(\"Club sandwich\") }), []);\n  return <p>{order ? `On its way: ${order}` : \"Kitchen waiting…\"}</p>;\n});\nfunction App() {\n  const phoneRef = useRef(null);\n  return (<>\n    <button onClick={() => phoneRef.current.pressOne()}>Dial 1</button>\n    <RoomService ref={phoneRef} />\n  </>);\n}",
+        "code": "const RoomService = forwardRef(function RoomService(props, ref) {\n  const [order, setOrder] = useState(null); // the kitchen: private\n  // The phone menu: the only thing the guest can press\n  useImperativeHandle(ref, () => ({ pressOne: () => setOrder(\"Club sandwich\") }), []);\n  return <p>{order ? `On its way: ${order}` : \"Kitchen waiting…\"}</p>; // food arrives; you never see how the kitchen works\n});\nfunction App() {\n  const phoneRef = useRef(null); // the hotel room phone\n  return (<>\n    <button onClick={() => phoneRef.current.pressOne()}>Dial 1</button>\n    <RoomService ref={phoneRef} />\n  </>);\n}",
         "why": "`useImperativeHandle` makes `phoneRef.current` the phone menu — just `pressOne()`. The `order` state is the kitchen, which the guest can't touch."
       },
       {
         "title": "The espresso button",
         "scenario": "On a coffee machine you press **Espresso**. Grinding, heating and pouring happen **inside the machine** — you only see the button.",
-        "code": "const CoffeeMachine = forwardRef(function CoffeeMachine(props, ref) {\n  const [step, setStep] = useState(\"Ready\");\n  // The only button on the front\n  useImperativeHandle(ref, () => ({\n    espresso: () => setStep(\"Grinding… heating… pouring… ☕\"),\n  }), []);\n  return <p>{step}</p>; // the insides stay hidden\n});\nfunction App() {\n  const machineRef = useRef(null);\n  return (<>\n    <CoffeeMachine ref={machineRef} />\n    <button onClick={() => machineRef.current.espresso()}>Espresso</button>\n  </>);\n}",
+        "code": "const CoffeeMachine = forwardRef(function CoffeeMachine(props, ref) {\n  const [step, setStep] = useState(\"Ready\");\n  // The only button on the front\n  useImperativeHandle(ref, () => ({\n    espresso: () => setStep(\"Grinding… heating… pouring… ☕\"),\n  }), []);\n  return <p>{step}</p>; // the insides stay hidden: grinding and the rest happen inside the machine\n});\nfunction App() {\n  const machineRef = useRef(null);\n  return (<>\n    <CoffeeMachine ref={machineRef} />\n    <button onClick={() => machineRef.current.espresso()}>Espresso</button>\n  </>);\n}",
         "why": "The parent's `machineRef` gets one method, `espresso()`, instead of the raw element. How the machine works inside stays private to `CoffeeMachine`."
       },
       {
         "title": "The card machine's Clear key",
         "scenario": "On a card machine, the shop assistant presses the **red Clear key** and the machine **wipes and resets itself** its own way — ready for the PIN again.",
-        "code": "const PinPad = forwardRef(function PinPad(props, ref) {\n  const [pin, setPin] = useState(\"\");\n  const inputRef = useRef(null);\n  // The red Clear key: wipe the PIN and get ready again\n  useImperativeHandle(ref, () => ({\n    clear: () => { setPin(\"\"); inputRef.current.focus(); },\n  }), []);\n  return <input ref={inputRef} type=\"password\" maxLength={4} value={pin} onChange={(e) => setPin(e.target.value)} />;\n});\nfunction App() {\n  const pinPadRef = useRef(null);\n  return <><PinPad ref={pinPadRef} /><button onClick={() => pinPadRef.current.clear()}>Wrong PIN, try again</button></>;\n}",
+        "code": "const PinPad = forwardRef(function PinPad(props, ref) {\n  const [pin, setPin] = useState(\"\");\n  const inputRef = useRef(null);\n  // The red Clear key: wipe the PIN and get ready again\n  useImperativeHandle(ref, () => ({\n    clear: () => { setPin(\"\"); inputRef.current.focus(); },\n  }), []);\n  return <input ref={inputRef} type=\"password\" maxLength={4} value={pin} onChange={(e) => setPin(e.target.value)} />;\n});\nfunction App() {\n  const pinPadRef = useRef(null); // the shop assistant presses the Clear key\n  return <><PinPad ref={pinPadRef} /><button onClick={() => pinPadRef.current.clear()}>Wrong PIN, try again</button></>;\n}",
         "why": "The assistant (parent) only presses `clear()`. Wiping the state and refocusing are the machine's own steps, hidden behind the handle."
       }
     ],
@@ -1533,7 +1533,7 @@
       {
         "title": "A flat with no letterbox",
         "scenario": "You post a letter to a **flat with no letterbox**. It never reaches anyone, and you only find out when you **go looking for the reply**.",
-        "code": "// ✗ No letterbox: function FancyInput(props) { return <input {...props} />; }\n//   → ref.current stays null, and .focus() throws a TypeError later\n\n// ✓ Add the letterbox: forwardRef passes the ref to the real input\nconst FancyInput = forwardRef(function FancyInput(props, ref) {\n  return <input ref={ref} style={{ border: \"2px solid teal\" }} {...props} />;\n});\nfunction App() {\n  const ref = useRef(null);\n  return <><FancyInput ref={ref} /><button onClick={() => ref.current.focus()}>Submit</button></>;\n}",
+        "code": "// ✗ No letterbox: function FancyInput(props) { return <input {...props} />; }\n//   → ref.current stays null, and .focus() throws a TypeError later\n\n// ✓ Add the letterbox: forwardRef passes the ref to the real input\nconst FancyInput = forwardRef(function FancyInput(props, ref) {\n  return <input ref={ref} style={{ border: \"2px solid teal\" }} {...props} />;\n});\nfunction App() {\n  const ref = useRef(null);\n  return <><FancyInput ref={ref} /><button onClick={() => ref.current.focus()}>Submit</button></>; // pressing Submit is looking for the reply\n}",
         "why": "Without `forwardRef` (before React 19) the ref has nowhere to land, so `ref.current` stays `null` and the crash only comes when you call `focus()` — looking for the reply."
       },
       {

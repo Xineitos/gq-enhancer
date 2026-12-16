@@ -967,19 +967,19 @@
       {
         "title": "Flipping the Open sign",
         "scenario": "A shop owner **flips the \"Open/Closed\" sign** only when the **opening status actually changes** — not every time **a customer walks in**.",
-        "code": "function Shop() {\n  const [open, setOpen] = useState(true);\n  const [customers, setCustomers] = useState(0);\n  // Flip the sign only when \"open\" changes\n  useEffect(() => {\n    document.title = open ? \"Open\" : \"Closed\";\n    console.log(\"sign flipped to\", document.title);\n  }, [open]);\n  return (<>\n    <button onClick={() => setOpen(!open)}>{open ? \"Close shop\" : \"Open shop\"}</button>\n    <button onClick={() => setCustomers(customers + 1)}>Customer walks in ({customers})</button>\n  </>);\n}",
+        "code": "function Shop() {\n  const [open, setOpen] = useState(true); // the opening status\n  const [customers, setCustomers] = useState(0);\n  // Flip the sign only when \"open\" changes\n  useEffect(() => {\n    document.title = open ? \"Open\" : \"Closed\";\n    console.log(\"sign flipped to\", document.title);\n  }, [open]); // the owner flips the sign only when the opening status actually changes\n  return (<>\n    <button onClick={() => setOpen(!open)}>{open ? \"Close shop\" : \"Open shop\"}</button>\n    <button onClick={() => setCustomers(customers + 1)}>Customer walks in ({customers})</button> {/* a customer walking in doesn't flip the sign */}\n  </>);\n}",
         "why": "The effect is flipping the sign and `[open]` says when to do it. A customer walking in re-renders the shop, but `open` didn't change, so the effect doesn't run."
       },
       {
         "title": "A weather app switching city",
         "scenario": "A weather app **re-checks the forecast when you switch city**, but **not when you merely scroll** the screen.",
-        "code": "function Weather() {\n  const [city, setCity] = useState(\"Lisbon\");\n  const [forecast, setForecast] = useState(\"…\");\n  useEffect(() => { // re-check only when the city changes\n    setForecast(\"checking…\");\n    const t = setTimeout(() => setForecast(city === \"Lisbon\" ? \"Lisbon: sunny\" : \"London: rain\"), 500);\n    return () => clearTimeout(t);\n  }, [city]);\n  return (<>\n    <select value={city} onChange={(e) => setCity(e.target.value)}>\n      <option>Lisbon</option><option>London</option>\n    </select>\n    <p>{forecast}</p>\n  </>);\n}",
+        "code": "function Weather() {\n  const [city, setCity] = useState(\"Lisbon\");\n  const [forecast, setForecast] = useState(\"…\");\n  useEffect(() => { // re-check only when the city changes\n    setForecast(\"checking…\"); // the weather app re-checks the forecast\n    const t = setTimeout(() => setForecast(city === \"Lisbon\" ? \"Lisbon: sunny\" : \"London: rain\"), 500);\n    return () => clearTimeout(t);\n  }, [city]); // switching city re-checks; merely scrolling the screen doesn't\n  return (<>\n    <select value={city} onChange={(e) => setCity(e.target.value)}>\n      <option>Lisbon</option><option>London</option>\n    </select>\n    <p>{forecast}</p>\n  </>);\n}",
         "why": "`city` is the only thing the forecast depends on, so it's the only value in the array. Any other re-render — the scroll — leaves the effect alone."
       },
       {
         "title": "Signing the guest book",
         "scenario": "You **sign the guest book once** when you arrive at a party — **not every time you refill your glass**.",
-        "code": "function Party() {\n  const [refills, setRefills] = useState(0);\n  useEffect(() => {\n    console.log(\"Ana signed the guest book\"); // [] = once, on arrival (mount)\n  }, []);\n  useEffect(() => {\n    console.log(`Refill number ${refills}`);   // [refills] = whenever it changes\n  }, [refills]);\n  return <button onClick={() => setRefills(refills + 1)}>Refill glass ({refills})</button>;\n}",
+        "code": "function Party() {\n  const [refills, setRefills] = useState(0);\n  useEffect(() => {\n    console.log(\"Ana signed the guest book\"); // [] = once, on arrival (mount)\n  }, []); // sign the guest book once when you arrive at the party\n  useEffect(() => {\n    console.log(`Refill number ${refills}`);   // [refills] = whenever it changes\n  }, [refills]); // runs again every time you refill your glass\n  return <button onClick={() => setRefills(refills + 1)}>Refill glass ({refills})</button>;\n}",
         "why": "An empty array means the guest book is signed once, after the first render. The second effect lists `refills`, so it runs again on every refill."
       }
     ],
@@ -2015,7 +2015,7 @@
       {
         "title": "An alarm that re-arms itself",
         "scenario": "An alarm clock that, **every time you switch it off**, **sets itself to ring again** a second later — you never get any peace.",
-        "code": "function Profile() {\n  const [profile, setProfile] = useState(null);\n  // ✗ useEffect(() => { setProfile({...}); });  no array: re-arms forever\n  // ✓ [] switches it off once, and it stays off\n  useEffect(() => {\n    setProfile({ name: \"Ana\", city: \"Lisbon\" }); // pretend this came from the API\n  }, []);\n  if (!profile) return <p>Loading…</p>;\n  return <p>{profile.name} from {profile.city}</p>;\n}",
+        "code": "function Profile() {\n  const [profile, setProfile] = useState(null);\n  // ✗ useEffect(() => { setProfile({...}); });  no array: re-arms forever\n  // ✓ [] switches it off once, and it stays off\n  useEffect(() => {\n    setProfile({ name: \"Ana\", city: \"Lisbon\" }); // pretend this came from the API; setting state is switching the alarm off\n  }, []); // without this array the alarm clock sets itself to ring again after every render\n  if (!profile) return <p>Loading…</p>;\n  return <p>{profile.name} from {profile.city}</p>;\n}",
         "why": "Setting state is switching the alarm off, but it causes a re-render — and an effect with no array runs after every render, re-arming it. `[]` runs it once."
       },
       {

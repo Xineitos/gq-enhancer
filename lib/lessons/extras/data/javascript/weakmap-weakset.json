@@ -293,7 +293,7 @@
       {
         "title": "Bin day isn't today",
         "scenario": "Putting the old sofa **out on the kerb** means it **can** be taken away. The **bin lorry decides when**; you can't make it come now, or even check.",
-        "code": "const forCollection = new WeakSet();\nlet oldSofa = { item: \"sofa\" };\nforCollection.add(oldSofa);\n\n// Out on the kerb: nothing else of yours points at it\noldSofa = null;\n\n// Can be collected, but not \"collected now\":\n// the garbage collector picks its own moment,\n// and you have no way left to ask about the sofa\nconsole.log(\"Sofa on the kerb\"); // Sofa on the kerb",
+        "code": "const forCollection = new WeakSet();\nlet oldSofa = { item: \"sofa\" };\nforCollection.add(oldSofa);\n\n// Out on the kerb: nothing else of yours points at it\noldSofa = null;\n\n// Can be collected, but not \"collected now\":\n// the garbage collector picks its own moment,\n// and you have no way left to ask about the sofa\nconsole.log(\"Sofa on the kerb\"); // Sofa on the kerb — the bin lorry decides when it's taken away",
         "why": "After `oldSofa = null` the object is eligible for garbage collection, the kerb. When it's actually collected is up to the engine, the lorry, and can't be predicted."
       }
     ],
@@ -924,7 +924,7 @@
       {
         "title": "Ticking off parcels",
         "scenario": "A courier **ticks off each parcel** as it's delivered. If the same parcel comes up again, they **skip it**. Nobody asks for a full list of ticked parcels.",
-        "code": "const delivered = new WeakSet();\n\nfunction deliver(parcel) {\n  if (delivered.has(parcel)) return console.log(`${parcel.to}: already delivered`);\n  delivered.add(parcel); // tick it off\n  console.log(`${parcel.to}: delivered`);\n}\n\nconst box = { to: \"12 Elm St\" };\ndeliver(box); // 12 Elm St: delivered\ndeliver(box); // 12 Elm St: already delivered",
+        "code": "const delivered = new WeakSet(); // the tick list: nobody asks for the full list\n\nfunction deliver(parcel) { // the courier\n  if (delivered.has(parcel)) return console.log(`${parcel.to}: already delivered`); // seen it before: skip it\n  delivered.add(parcel); // tick it off\n  console.log(`${parcel.to}: delivered`);\n}\n\nconst box = { to: \"12 Elm St\" };\ndeliver(box); // 12 Elm St: delivered\ndeliver(box); // 12 Elm St: already delivered",
         "why": "The `WeakSet` is the tick list: `.add` ticks a parcel and `.has` checks it. It holds the parcels weakly, so delivered ones aren't kept in memory forever."
       },
       {
@@ -1178,7 +1178,7 @@
       {
         "title": "The school nurse's files",
         "scenario": "The school nurse keeps **each pupil's medical notes in her own cabinet**. Pupils can't read the file, and when a pupil **leaves the school**, their file goes too.",
-        "code": "const nurseFiles = new WeakMap(); // the nurse's cabinet\n\nclass Pupil {\n  constructor(name, allergy) {\n    this.name = name;\n    nurseFiles.set(this, { allergy }); // filed under this pupil\n  }\n  canEat(food) {\n    return food !== nurseFiles.get(this).allergy;\n  }\n}\n\nconst kai = new Pupil(\"Kai\", \"peanuts\");\nconsole.log(kai.canEat(\"peanuts\")); // false\nconsole.log(kai.allergy);           // undefined: not on the pupil",
+        "code": "const nurseFiles = new WeakMap(); // the nurse's cabinet\n\nclass Pupil {\n  constructor(name, allergy) {\n    this.name = name;\n    nurseFiles.set(this, { allergy }); // filed under this pupil, with the medical notes\n  }\n  canEat(food) {\n    return food !== nurseFiles.get(this).allergy;\n  }\n}\n\nconst kai = new Pupil(\"Kai\", \"peanuts\");\nconsole.log(kai.canEat(\"peanuts\")); // false\nconsole.log(kai.allergy);           // undefined: not on the pupil",
         "why": "The `WeakMap` is the cabinet and each pupil object is a key. The data is private to the class, and is cleaned up when the pupil is."
       },
       {
@@ -1609,13 +1609,13 @@
       {
         "title": "Left luggage, kept forever",
         "scenario": "A hotel's **left-luggage room keeps every bag forever**, even after the guest has checked out and gone home. It just keeps filling up.",
-        "code": "const leftLuggage = new Map(); // a regular Map\nlet guest = { name: \"Ana\" };\nleftLuggage.set(guest, \"blue suitcase\");\n\n// The guest checks out and leaves\nguest = null;\n\n// ...but the room still holds on to her\nconsole.log(leftLuggage.size); // 1\nconsole.log([...leftLuggage.keys()][0].name); // Ana",
+        "code": "const leftLuggage = new Map(); // a regular Map\nlet guest = { name: \"Ana\" };\nleftLuggage.set(guest, \"blue suitcase\");\n\n// The guest checks out and leaves\nguest = null;\n\n// ...but the room still holds on to her\nconsole.log(leftLuggage.size); // 1 — kept forever, even after she's gone home\nconsole.log([...leftLuggage.keys()][0].name); // Ana",
         "why": "A `Map` holds its keys strongly, so after `guest = null` the guest object is still kept alive by the `Map`: a memory leak."
       },
       {
         "title": "The overflowing card drawer",
         "scenario": "A café files a **loyalty card for every customer** in a drawer, and **never throws any out**, even for people who moved away years ago.",
-        "code": "const cardDrawer = new Map();\n\nfunction serve(customer) {\n  cardDrawer.set(customer, { stamps: 1 }); // file their card\n}\n\n// 1,000 one-off customers come and go\nfor (let i = 0; i < 1000; i++) {\n  serve({ id: i }); // nothing else keeps these customers\n}\n\n// Every card is still in the drawer\nconsole.log(cardDrawer.size); // 1000",
+        "code": "const cardDrawer = new Map();\n\nfunction serve(customer) {\n  cardDrawer.set(customer, { stamps: 1 }); // file their card\n}\n\n// 1,000 one-off customers come and go\nfor (let i = 0; i < 1000; i++) {\n  serve({ id: i }); // nothing else keeps these customers\n}\n\n// Every card is still in the drawer\nconsole.log(cardDrawer.size); // 1000 — never throws any out, even for people who moved away",
         "why": "Each customer object is only referenced by the `Map`, yet all 1,000 stay in memory. With a `WeakMap` they could be cleaned up once the customers are gone."
       },
       {

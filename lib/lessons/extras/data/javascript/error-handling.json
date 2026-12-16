@@ -343,13 +343,13 @@
       {
         "title": "Lights off, even leaving early",
         "scenario": "Even when you **leave work early**, you still **switch off the lights** on your way out.",
-        "code": "function leaveWork() {\n  try {\n    return \"Heading home early\"; // leaving early\n  } finally {\n    console.log(\"Lights switched off\"); // still happens on the way out\n  }\n}\n\nconsole.log(leaveWork());\n// Lights switched off\n// Heading home early",
+        "code": "function leaveWork() { // even when you leave early...\n  try {\n    return \"Heading home early\"; // leaving early\n  } finally {\n    console.log(\"Lights switched off\"); // still happens on the way out: you still switch off the lights\n  }\n}\n\nconsole.log(leaveWork());\n// Lights switched off\n// Heading home early",
         "why": "The `return` in `try` is leaving early. `finally` still runs first, switching off the lights, before the value reaches the caller."
       },
       {
         "title": "The smudged recipe card",
         "scenario": "Gran's recipe card got **smudged** in the rain. You **try to read it**; if you **can't make it out**, you ask her to **send it again** instead of guessing.",
-        "code": "function readCard(card) {\n  try {\n    const recipe = JSON.parse(card); // try to read it\n    return `Making ${recipe.dish}`;\n  } catch (err) {\n    return `Can't read it (${err.name}): asking Gran again`; // don't guess\n  }\n}\n\nconsole.log(readCard('{\"dish\": \"scones\"}')); // Making scones\nconsole.log(readCard('{\"dish\": sco~~'));     // Can't read it (SyntaxError): asking Gran again",
+        "code": "function readCard(card) { // Gran's recipe card\n  try {\n    const recipe = JSON.parse(card); // try to read it; a smudged card can't be made out\n    return `Making ${recipe.dish}`;\n  } catch (err) {\n    return `Can't read it (${err.name}): asking Gran again`; // don't guess: ask her to send it again\n  }\n}\n\nconsole.log(readCard('{\"dish\": \"scones\"}')); // Making scones\nconsole.log(readCard('{\"dish\": sco~~'));     // Can't read it (SyntaxError): asking Gran again — the card smudged in the rain",
         "why": "`JSON.parse` on the smudged card throws, so control jumps to `catch`. The error is in `err`, and the function returns a friendly fallback instead of crashing."
       }
     ],
@@ -846,7 +846,7 @@
       {
         "title": "Nobody by that name",
         "scenario": "You ring the office and ask for **\"the receptionist\"**, but the office **has no one by that name**.",
-        "code": "const manager = \"Ana\"; // the only person here\n\ntry {\n  console.log(receptionist); // asking for someone who isn't here\n} catch (err) {\n  console.log(err.name);    // ReferenceError\n  console.log(err.message); // receptionist is not defined\n}",
+        "code": "const manager = \"Ana\"; // the only person here\n\ntry { // you ring the office\n  console.log(receptionist); // asking for someone who isn't here\n} catch (err) {\n  console.log(err.name);    // ReferenceError\n  console.log(err.message); // receptionist is not defined\n}",
         "why": "`receptionist` was never declared, so there's nobody to find. A name that doesn't exist in scope is a `ReferenceError`."
       },
       {
@@ -1251,13 +1251,13 @@
       {
         "title": "Sold out or broken till?",
         "scenario": "At the counter, **\"sold out\"** is a normal problem: you offer something else. A **broken till** isn't something you can fix at the counter, so you **call the manager**.",
-        "code": "class SoldOutError extends Error {\n  constructor(item) { super(`${item} is sold out`); this.name = \"SoldOutError\"; }\n}\n\nfunction serve(problem) {\n  try { throw problem; }\n  catch (err) {\n    if (err instanceof SoldOutError) return `${err.message}: try the muffin?`;\n    throw err; // not ours to handle: call the manager\n  }\n}\n\nconsole.log(serve(new SoldOutError(\"Croissant\"))); // Croissant is sold out: try the muffin?\ntry { serve(new Error(\"Till broken\")); }\ncatch (err) { console.log(\"Manager:\", err.message); } // Manager: Till broken",
+        "code": "class SoldOutError extends Error {\n  constructor(item) { super(`${item} is sold out`); this.name = \"SoldOutError\"; }\n}\n\nfunction serve(problem) {\n  try { throw problem; }\n  catch (err) {\n    if (err instanceof SoldOutError) return `${err.message}: try the muffin?`; // a normal problem at the counter: offer something else\n    throw err; // not ours to handle: call the manager\n  }\n}\n\nconsole.log(serve(new SoldOutError(\"Croissant\"))); // Croissant is sold out: try the muffin?\ntry { serve(new Error(\"Till broken\")); } // a broken till can't be fixed at the counter\ncatch (err) { console.log(\"Manager:\", err.message); } // Manager: Till broken",
         "why": "`SoldOutError` is the problem the counter expects, so it's handled. Anything else is re-thrown, passed to the manager, instead of being hidden."
       },
       {
         "title": "The box circled in red",
         "scenario": "A form comes back with **one box circled in red** and a note: \"**required**\". You know **exactly which box** to fix.",
-        "code": "class FormError extends Error {\n  constructor(message, box) {\n    super(message);\n    this.name = \"FormError\";\n    this.box = box; // the box circled in red\n  }\n}\n\nconst returnedForm = new FormError(\"Required\", \"email\");\ntry {\n  throw returnedForm;\n} catch (err) {\n  console.log(`${err.name}: fix the ${err.box} box (${err.message})`);\n  // FormError: fix the email box (Required)\n}",
+        "code": "class FormError extends Error {\n  constructor(message, box) {\n    super(message);\n    this.name = \"FormError\";\n    this.box = box; // the box circled in red\n  }\n}\n\nconst returnedForm = new FormError(\"Required\", \"email\"); // the form comes back with a note\ntry {\n  throw returnedForm;\n} catch (err) {\n  console.log(`${err.name}: fix the ${err.box} box (${err.message})`); // you know exactly which box to fix\n  // FormError: fix the email box (Required)\n}",
         "why": "A custom error can carry extra details. `box` is the circled box, so the code catching it knows which field to highlight."
       },
       {
@@ -1546,13 +1546,13 @@
       {
         "title": "The lost parcel",
         "scenario": "You **wait for a parcel**. If the courier says it's **lost**, you **ask for a refund** instead of waiting forever.",
-        "code": "const courier = async (tracking) => {\n  if (tracking === \"X9\") throw new Error(\"Parcel lost\");\n  return \"Parcel delivered\";\n};\n\nasync function waitForParcel(tracking) {\n  try {\n    console.log(await courier(tracking)); // wait for it\n  } catch (err) {\n    console.log(`${err.message}: asking for a refund`); // it's lost\n  }\n}\n\nawait waitForParcel(\"A1\"); // Parcel delivered\nawait waitForParcel(\"X9\"); // Parcel lost: asking for a refund",
+        "code": "const courier = async (tracking) => {\n  if (tracking === \"X9\") throw new Error(\"Parcel lost\"); // the courier says it's gone\n  return \"Parcel delivered\";\n};\n\nasync function waitForParcel(tracking) {\n  try {\n    console.log(await courier(tracking)); // wait for it\n  } catch (err) {\n    console.log(`${err.message}: asking for a refund`); // it's lost, instead of waiting forever\n  }\n}\n\nawait waitForParcel(\"A1\"); // Parcel delivered\nawait waitForParcel(\"X9\"); // Parcel lost: asking for a refund",
         "why": "Waiting is `await`. When the courier's Promise rejects, `try` / `catch` handles it like any synchronous error, the refund."
       },
       {
         "title": "Passed up to the manager",
         "scenario": "A new assistant **doesn't deal with a complaint**; it simply **goes up to the manager**, who handles it.",
-        "code": "const supplier = async () => { throw new Error(\"Delivery cancelled\"); };\n\n// The assistant: no try/catch, so the problem goes up\nasync function assistant() {\n  await supplier();\n  return \"All sorted\"; // never reached\n}\n\n// The manager handles it\ntry {\n  await assistant();\n} catch (err) {\n  console.log(\"Manager handles:\", err.message); // Manager handles: Delivery cancelled\n}",
+        "code": "const supplier = async () => { throw new Error(\"Delivery cancelled\"); };\n\n// The assistant: no try/catch, so the problem goes up\nasync function assistant() {\n  await supplier(); // a complaint comes in; the new assistant doesn't deal with it\n  return \"All sorted\"; // never reached\n}\n\n// The manager handles it\ntry {\n  await assistant();\n} catch (err) {\n  console.log(\"Manager handles:\", err.message); // Manager handles: Delivery cancelled\n}",
         "why": "`assistant` has no `try` / `catch`, so the rejection propagates: its own Promise rejects, and the caller's `catch`, the manager, deals with it."
       },
       {

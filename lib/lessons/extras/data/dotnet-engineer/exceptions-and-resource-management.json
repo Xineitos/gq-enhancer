@@ -385,7 +385,7 @@
       {
         "title": "Switching off the oven",
         "scenario": "You leave the kitchen and **switch off the oven**, whether the cake rose **or burned**. It gets done every time, no matter how baking went.",
-        "code": "oven.TurnOn(180);\ntry\n{\n    Cake cake = oven.Bake(recipe);      // might rise, might burn (throw)\n    Console.WriteLine(\"Cake ready\");\n}\ncatch (BurntException)\n{\n    Console.WriteLine(\"Cake burned\");\n}\nfinally\n{\n    oven.TurnOff();                     // every time, whatever happened\n    Console.WriteLine(\"Oven off\");\n}",
+        "code": "oven.TurnOn(180);\ntry\n{\n    Cake cake = oven.Bake(recipe);      // might rise, might burn (throw)\n    Console.WriteLine(\"Cake ready\");\n}\ncatch (BurntException)\n{\n    Console.WriteLine(\"Cake burned\");\n}\nfinally\n{\n    oven.TurnOff();                     // every time, whatever happened - switch off the oven, no matter how baking went\n    Console.WriteLine(\"Oven off\");\n}",
         "why": "`finally` is switching off the oven: it runs after the `try` succeeds, after the `catch` handles a burn, and even if some other exception escapes."
       },
       {
@@ -803,7 +803,7 @@
       {
         "title": "A specific sold-out tag",
         "scenario": "A shelf tag that says **\"Sold out: 2 left in size M\"** tells the shopper what to do next. A plain **\"Error\"** sign tells them nothing.",
-        "code": "public class OutOfStockException : Exception\n{\n    public string Size { get; }\n    public int Left { get; }   // the details the shopper can act on\n\n    public OutOfStockException(string size, int left)\n        : base($\"Sold out: {left} left in size {size}\")\n        => (Size, Left) = (size, left);\n\n    public OutOfStockException(string message, Exception inner) : base(message, inner) { }\n}\n// catch (OutOfStockException ex) → offer ex.Left items in size ex.Size",
+        "code": "public class OutOfStockException : Exception   // the specific shelf tag, not a plain \"Error\" sign\n{\n    public string Size { get; }\n    public int Left { get; }   // the details the shopper can act on\n\n    public OutOfStockException(string size, int left)\n        : base($\"Sold out: {left} left in size {size}\")\n        => (Size, Left) = (size, left);\n\n    public OutOfStockException(string message, Exception inner) : base(message, inner) { }\n}\n// catch (OutOfStockException ex) → offer ex.Left items in size ex.Size",
         "why": "The custom exception is the specific tag: its type and its `Size` and `Left` properties tell the caller exactly how to respond, unlike a generic `Exception`."
       },
       {
@@ -1601,7 +1601,7 @@
       {
         "title": "A smoke alarm with no battery",
         "scenario": "A smoke alarm with the **battery taken out** is lovely and quiet, until you find out **the house was on fire**.",
-        "code": "// ✗ Battery out: failures vanish without a trace\ntry { mailer.SendNewsletter(subscribers); }\ncatch (Exception) { }\n\n// ✓ Battery in: you hear about it\ntry { mailer.SendNewsletter(subscribers); }\ncatch (SmtpException ex)\n{\n    logger.LogError(ex, \"Newsletter failed for {Count} subscribers\", subscribers.Count);\n    throw;\n}",
+        "code": "// ✗ Battery out: failures vanish without a trace\ntry { mailer.SendNewsletter(subscribers); }\ncatch (Exception) { }   // the smoke alarm with no battery: quiet until the house is on fire\n\n// ✓ Battery in: you hear about it\ntry { mailer.SendNewsletter(subscribers); }\ncatch (SmtpException ex)\n{\n    logger.LogError(ex, \"Newsletter failed for {Count} subscribers\", subscribers.Count);\n    throw;\n}",
         "why": "The empty `catch` is the alarm with no battery: every error is swallowed and nobody knows the newsletter never went. Logging and rethrowing makes the failure visible."
       },
       {

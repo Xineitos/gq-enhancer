@@ -240,13 +240,13 @@
       {
         "title": "Matching coats to tickets",
         "scenario": "In a cloakroom, the attendant matches each **coat to its owner** by **ticket number**: \"join the coats to the tickets where the numbers are equal.\"",
-        "code": "List<(int Ticket, string Owner)> tickets = [(7, \"Ana\"), (12, \"Ben\")];\nList<(int Ticket, string Coat)> coats = [(12, \"blue parka\"), (7, \"red mac\")];\n\n// Reads just like the attendant's instruction\nvar handBack =\n    from t in tickets\n    join c in coats on t.Ticket equals c.Ticket\n    select $\"{t.Owner} gets the {c.Coat}\";\n\nforeach (string line in handBack) Console.WriteLine(line);\n// Ana gets the red mac\n// Ben gets the blue parka",
+        "code": "List<(int Ticket, string Owner)> tickets = [(7, \"Ana\"), (12, \"Ben\")];\nList<(int Ticket, string Coat)> coats = [(12, \"blue parka\"), (7, \"red mac\")];\n\n// Reads just like the attendant's instruction\nvar handBack =\n    from t in tickets\n    join c in coats on t.Ticket equals c.Ticket   // where the ticket numbers are equal\n    select $\"{t.Owner} gets the {c.Coat}\";\n\nforeach (string line in handBack) Console.WriteLine(line);\n// Ana gets the red mac\n// Ben gets the blue parka",
         "why": "Query syntax reads like the attendant's instruction: `join ... on ... equals` pairs each ticket with its coat. The compiler turns it into a `Join` method call."
       },
       {
         "title": "Receipts into trays",
         "scenario": "At the end of the day you **tip receipts into labelled trays**, one per category, then **add up each tray**.",
-        "code": "List<(string Category, decimal Amount)> receipts =\n    [(\"Food\", 12m), (\"Travel\", 30m), (\"Food\", 8m), (\"Travel\", 5m)];\n\nvar totals =\n    from r in receipts\n    group r by r.Category into tray          // one tray per category\n    select new { tray.Key, Total = tray.Sum(r => r.Amount) };   // add up each tray\n\nforeach (var t in totals) Console.WriteLine($\"{t.Key}: {t.Total}\");\n// Food: 20\n// Travel: 35",
+        "code": "List<(string Category, decimal Amount)> receipts =\n    [(\"Food\", 12m), (\"Travel\", 30m), (\"Food\", 8m), (\"Travel\", 5m)];\n\nvar totals =\n    from r in receipts\n    group r by r.Category into tray          // one tray per category - tip them into labelled trays\n    select new { tray.Key, Total = tray.Sum(r => r.Amount) };   // add up each tray\n\nforeach (var t in totals) Console.WriteLine($\"{t.Key}: {t.Total}\");\n// Food: 20\n// Travel: 35",
         "why": "`group ... by ... into tray` makes the labelled trays, and `tray.Sum` adds up each one. The same query in method syntax would be `GroupBy` then `Select`."
       }
     ],
@@ -1664,7 +1664,7 @@
       {
         "title": "Two keys tagged flat 4",
         "scenario": "A key cutter asked for **\"the key to flat 4\"** finds **two different keys** with that tag. Rather than guess, they refuse, and the mix-up comes to light.",
-        "code": "List<(string Tag, string Key)> hooks =\n    [(\"flat 3\", \"brass\"), (\"flat 4\", \"silver\"), (\"flat 4\", \"black\")];\n\nstring key = hooks.Single(h => h.Tag == \"flat 4\").Key;\n// InvalidOperationException: Sequence contains more than one matching element\n\nstring any = hooks.First(h => h.Tag == \"flat 4\").Key;   // silver: guesses quietly",
+        "code": "List<(string Tag, string Key)> hooks =\n    [(\"flat 3\", \"brass\"), (\"flat 4\", \"silver\"), (\"flat 4\", \"black\")];\n\nstring key = hooks.Single(h => h.Tag == \"flat 4\").Key;   // the careful key cutter: two different keys, so it refuses\n// InvalidOperationException: Sequence contains more than one matching element\n\nstring any = hooks.First(h => h.Tag == \"flat 4\").Key;   // silver: guesses quietly",
         "why": "`Single` is the careful key cutter: two matches throw, surfacing the duplicate data. `First` would quietly take the first one and hide the problem."
       }
     ],

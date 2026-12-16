@@ -282,7 +282,7 @@
       {
         "title": "Updating the window sign",
         "scenario": "After **every** change to the shop's display, the manager **updates the sign** in the window to match what's now on show.",
-        "code": "function App() {\n  const [items, setItems] = useState(3);\n\n  useEffect(() => {\n    console.log(\"Sign updated: \" + items + \" items on display\");\n  }); // no array: after EVERY render\n\n  return <button onClick={() => setItems(i => i + 1)}>Add to display ({items})</button>;\n}\n// Load: Sign updated: 3 items on display\n// Each click: Sign updated: 4…, 5…",
+        "code": "function App() {\n  const [items, setItems] = useState(3); // what's on the shop's display\n\n  useEffect(() => { // the manager's job: update the sign\n    console.log(\"Sign updated: \" + items + \" items on display\"); // the sign in the window\n  }); // no array: after EVERY render\n\n  return <button onClick={() => setItems(i => i + 1)}>Add to display ({items})</button>; // change the display\n}\n// Load: Sign updated: 3 items on display\n// Each click: Sign updated: 4…, 5…",
         "why": "Changing the display is a re-render; updating the sign is the effect. With no dependency array, it runs after every single render."
       },
       {
@@ -294,7 +294,7 @@
       {
         "title": "Hours on the door, then online",
         "scenario": "A shop **paints its new opening hours** on the door first. **Only then** does it post them online.",
-        "code": "function App() {\n  const [hours, setHours] = useState(\"9–5\");\n  console.log(\"1. Render: painting \" + hours + \" on the door\");\n\n  useEffect(() => {\n    console.log(\"2. Effect: posting \" + hours + \" online\");\n  });\n\n  return <button onClick={() => setHours(\"8–6\")}>Opening hours: {hours}</button>;\n}\n// Load:  1. Render: painting 9–5…  2. Effect: posting 9–5…\n// Click: 1. Render: painting 8–6…  2. Effect: posting 8–6…",
+        "code": "function App() {\n  const [hours, setHours] = useState(\"9–5\"); // the shop's opening hours\n  console.log(\"1. Render: painting \" + hours + \" on the door\"); // first the shop paints them on the door\n\n  useEffect(() => {\n    console.log(\"2. Effect: posting \" + hours + \" online\"); // only then does it post them\n  });\n\n  return <button onClick={() => setHours(\"8–6\")}>Opening hours: {hours}</button>; // new hours\n}\n// Load:  1. Render: painting 9–5…  2. Effect: posting 9–5…\n// Click: 1. Render: painting 8–6…  2. Effect: posting 8–6…",
         "why": "Painting the door is rendering, posting online is the effect. React always renders and updates the page first, then runs the effect."
       }
     ],
@@ -681,7 +681,7 @@
       {
         "title": "Ordering furniture on move-in day",
         "scenario": "You order the furniture **once, when you move in**. Repainting a wall later doesn't make you order it again.",
-        "code": "function Flat() {\n  const [wall, setWall] = useState(\"white\");\n\n  useEffect(() => {\n    console.log(\"Furniture ordered\");\n  }, []); // [] = once, after the first render\n\n  return <button onClick={() => setWall(w => w === \"white\" ? \"blue\" : \"white\")}>Repaint ({wall})</button>;\n}\n\nfunction App() { return <Flat />; }\n// Logs \"Furniture ordered\" once, however often you repaint",
+        "code": "function Flat() {\n  const [wall, setWall] = useState(\"white\");\n\n  useEffect(() => {\n    console.log(\"Furniture ordered\"); // you order it when you move in\n  }, []); // [] = once, after the first render\n\n  return <button onClick={() => setWall(w => w === \"white\" ? \"blue\" : \"white\")}>Repaint ({wall})</button>; // repainting later doesn't make you order again\n}\n\nfunction App() { return <Flat />; }\n// Logs \"Furniture ordered\" once, however often you repaint",
         "why": "Moving in is the first render. The empty array `[]` means nothing can ever trigger it again, so later re-renders (repainting) skip the effect."
       },
       {
@@ -968,7 +968,7 @@
       {
         "title": "Leaving the kitchen mid-bake",
         "scenario": "You set the **oven timer**, then leave the kitchen. If you're gone, you **cancel the timer** so it doesn't ring for nobody.",
-        "code": "function Oven() {\n  const [done, setDone] = useState(false);\n  useEffect(() => {\n    const timer = setTimeout(() => setDone(true), 3000); // set the oven timer\n    return () => clearTimeout(timer);                      // leaving: cancel it\n  }, []);\n  return <p>{done ? \"Ding! Cake ready\" : \"Baking…\"}</p>;\n}\n\nfunction App() {\n  const [here, setHere] = useState(true);\n  return <><button onClick={() => setHere(h => !h)}>{here ? \"Leave\" : \"Enter\"} kitchen</button>{here && <Oven />}</>;\n}",
+        "code": "function Oven() {\n  const [done, setDone] = useState(false);\n  useEffect(() => {\n    const timer = setTimeout(() => setDone(true), 3000); // set the oven timer\n    return () => clearTimeout(timer);                      // leaving: cancel it (so it doesn't ring for nobody)\n  }, []);\n  return <p>{done ? \"Ding! Cake ready\" : \"Baking…\"}</p>;\n}\n\nfunction App() {\n  const [here, setHere] = useState(true); // are you in the kitchen?\n  return <><button onClick={() => setHere(h => !h)}>{here ? \"Leave\" : \"Enter\"} kitchen</button>{here && <Oven />}</>; // you leave the kitchen mid-bake\n}",
         "why": "The timer is started by the effect; `clearTimeout` in the cleanup cancels it if `Oven` unmounts first. Re-entering mounts a new `Oven` with a fresh timer."
       }
     ],
@@ -1246,13 +1246,13 @@
       {
         "title": "A new number every day",
         "scenario": "If you gave out a **new phone number every day**, your neighbour would **call again every day** to check it still works.",
-        "code": "function Neighbour({ onArrive }) {\n  useEffect(() => {\n    onArrive();\n  }, [onArrive]);\n  return <p>Neighbour moved in</p>;\n}\n\nfunction App() {\n  const [day, setDay] = useState(1);\n  const phoneMe = () => console.log(\"Ring ring (day \" + day + \")\"); // a new number every render\n  return (<>\n    <button onClick={() => setDay(d => d + 1)}>Next day ({day})</button>\n    <Neighbour onArrive={phoneMe} />\n  </>);\n}\n// Every click logs another \"Ring ring\"",
+        "code": "function Neighbour({ onArrive }) {\n  useEffect(() => {\n    onArrive(); // your neighbour calls\n  }, [onArrive]); // a new phone number looks changed, so they call again\n  return <p>Neighbour moved in</p>;\n}\n\nfunction App() {\n  const [day, setDay] = useState(1);\n  const phoneMe = () => console.log(\"Ring ring (day \" + day + \")\"); // a new number every render (every day)\n  return (<>\n    <button onClick={() => setDay(d => d + 1)}>Next day ({day})</button>\n    <Neighbour onArrive={phoneMe} />\n  </>);\n}\n// Every click logs another \"Ring ring\"\n// they check it still works",
         "why": "Without `useCallback`, `phoneMe` is a new function each render. The dependency looks changed every time, so the effect runs every time."
       },
       {
         "title": "The same street address",
         "scenario": "The postman notes your **address** on his first round. It's **always the same address**, so he never registers it again.",
-        "code": "function Postman({ address }) {\n  useEffect(() => {\n    console.log(\"Registering \" + address);\n  }, [address]); // a string: compared by value\n  return <p>Delivering to {address}</p>;\n}\n\nfunction App() {\n  const [letters, setLetters] = useState(0);\n  return (<>\n    <button onClick={() => setLetters(l => l + 1)}>New letter ({letters})</button>\n    <Postman address=\"12 Elm Street\" /> {/* same text every render */}\n  </>);\n}\n// \"Registering 12 Elm Street\" once",
+        "code": "function Postman({ address }) {\n  useEffect(() => {\n    console.log(\"Registering \" + address); // the postman notes your address on his first round\n  }, [address]); // a string: compared by value\n  return <p>Delivering to {address}</p>;\n}\n\nfunction App() {\n  const [letters, setLetters] = useState(0);\n  return (<>\n    <button onClick={() => setLetters(l => l + 1)}>New letter ({letters})</button>\n    <Postman address=\"12 Elm Street\" /> {/* same text every render */} {/* always the same address, so he never notes it again */}\n  </>);\n}\n// \"Registering 12 Elm Street\" once",
         "why": "The address is a plain string prop. Strings are compared by value, so \"12 Elm Street\" counts as unchanged on every re-render and the effect runs once."
       }
     ],
@@ -1645,7 +1645,7 @@
       {
         "title": "Telling the driver each change",
         "scenario": "This time you **tell the driver every time** the destination changes, and they re-plan the route **straight away**.",
-        "code": "function Taxi({ destination }) {\n  const [route, setRoute] = useState(\"\");\n  useEffect(() => {\n    setRoute(\"Driving to \" + destination);\n  }, [destination]); // ✓ re-runs whenever destination changes\n  return <p>{route}</p>;\n}\n\nfunction App() {\n  const [dest, setDest] = useState(\"Station\");\n  return <><button onClick={() => setDest(\"Airport\")}>Go to the Airport instead</button><Taxi destination={dest} /></>;\n}\n// After the click: \"Driving to Airport\"",
+        "code": "function Taxi({ destination }) {\n  const [route, setRoute] = useState(\"\"); // the route the driver plans\n  useEffect(() => {\n    setRoute(\"Driving to \" + destination); // they re-plan straight away\n  }, [destination]); // ✓ re-runs whenever destination changes (you tell the driver every time)\n  return <p>{route}</p>;\n}\n\nfunction App() {\n  const [dest, setDest] = useState(\"Station\");\n  return <><button onClick={() => setDest(\"Airport\")}>Go to the Airport instead</button><Taxi destination={dest} /></>;\n}\n// After the click: \"Driving to Airport\"",
         "why": "Listing `destination` is telling the driver. The effect re-runs with the current value each time it changes, so it's never stale."
       },
       {
@@ -2025,7 +2025,7 @@
       {
         "title": "Straight to the search box",
         "scenario": "At a library kiosk, pressing **\"Find a book\"** puts the cursor **straight into the search box**, ready to type.",
-        "code": "function App() {\n  const searchBox = useRef(null); // will point at the real <input>\n\n  function findBook() {\n    searchBox.current.focus(); // a browser method on the actual element\n  }\n\n  return (<>\n    <button onClick={findBook}>Find a book</button>\n    <input ref={searchBox} placeholder=\"Title or author\" />\n  </>);\n}",
+        "code": "function App() {\n  const searchBox = useRef(null); // will point at the real <input>\n\n  function findBook() { // pressing the library kiosk's button\n    searchBox.current.focus(); // a browser method on the actual element (the cursor goes straight in)\n  }\n\n  return (<>\n    <button onClick={findBook}>Find a book</button>\n    <input ref={searchBox} placeholder=\"Title or author\" /> {/* the search box, ready to type */}\n  </>);\n}",
         "why": "`ref={searchBox}` makes `searchBox.current` the real `<input>` element, so the button can call its browser method `focus()` directly."
       },
       {
@@ -2037,7 +2037,7 @@
       {
         "title": "Pocket tally vs scoreboard",
         "scenario": "Counting on a **tally in your pocket** changes nothing the crowd sees. Only the **scoreboard** updates the screen.",
-        "code": "function App() {\n  const pocket = useRef(0);                  // pocket tally: no re-render\n  const [board, setBoard] = useState(0);     // scoreboard: re-renders\n\n  return (<>\n    <button onClick={() => { pocket.current++; }}>Pocket tally</button>\n    <button onClick={() => setBoard(b => b + 1)}>Scoreboard</button>\n    <p>Pocket shows {pocket.current}, scoreboard shows {board}</p>\n  </>);\n}\n// Pocket ×3: screen unchanged. Then Scoreboard: \"Pocket shows 3, scoreboard shows 1\"",
+        "code": "function App() {\n  const pocket = useRef(0);                  // pocket tally: no re-render\n  const [board, setBoard] = useState(0);     // scoreboard: re-renders\n\n  return (<>\n    <button onClick={() => { pocket.current++; }}>Pocket tally</button> {/* counting changes nothing the crowd sees */}\n    <button onClick={() => setBoard(b => b + 1)}>Scoreboard</button> {/* only this updates the screen */}\n    <p>Pocket shows {pocket.current}, scoreboard shows {board}</p>\n  </>);\n}\n// Pocket ×3: screen unchanged. Then Scoreboard: \"Pocket shows 3, scoreboard shows 1\"",
         "why": "`pocket.current` really counts, but changing a ref never re-renders, so the screen catches up only when `board` state changes. Use state for what's shown."
       }
     ],
@@ -2376,7 +2376,7 @@
       {
         "title": "The inspector's alarm test",
         "scenario": "Before a hotel opens, the **fire inspector** tests the alarm: **on, off, on**. If it switches off cleanly, it'll work for guests.",
-        "code": "function Alarm() {\n  useEffect(() => {\n    console.log(\"Alarm armed\");\n    return () => console.log(\"Alarm disarmed\");\n  }, []);\n  return <p>Fire alarm fitted</p>;\n}\n\nfunction App() {\n  return <StrictMode><Alarm /></StrictMode>; // development: test on, off, on\n}\n// Alarm armed → Alarm disarmed → Alarm armed",
+        "code": "function Alarm() {\n  useEffect(() => {\n    console.log(\"Alarm armed\");\n    return () => console.log(\"Alarm disarmed\"); // it must switch off cleanly\n  }, []);\n  return <p>Fire alarm fitted</p>;\n}\n\nfunction App() {\n  return <StrictMode><Alarm /></StrictMode>; // development: test on, off, on (the fire inspector before the hotel opens)\n}\n// Alarm armed → Alarm disarmed → Alarm armed\n// if it switches off cleanly, it'll work for guests",
         "why": "The inspector is Strict Mode. In development it runs the effect, its cleanup, then the effect again, to prove the cleanup really undoes the setup."
       },
       {
@@ -2388,7 +2388,7 @@
       {
         "title": "Hanging up properly",
         "scenario": "With a proper **hang-up**, the test ends with exactly **one line open** — just like when real guests arrive.",
-        "code": "let openLines = 0;\n\nfunction Phone() {\n  useEffect(() => {\n    openLines++;\n    console.log(\"Lines open: \" + openLines);\n    return () => { openLines--; console.log(\"Hung up, lines open: \" + openLines); };\n  }, []);\n  return <p>Reception phone</p>;\n}\n\nfunction App() {\n  return <StrictMode><Phone /></StrictMode>;\n}\n// Lines open: 1 → Hung up, lines open: 0 → Lines open: 1",
+        "code": "let openLines = 0;\n\nfunction Phone() {\n  useEffect(() => {\n    openLines++;\n    console.log(\"Lines open: \" + openLines);\n    return () => { openLines--; console.log(\"Hung up, lines open: \" + openLines); }; // a proper hang-up\n  }, []);\n  return <p>Reception phone</p>;\n}\n\nfunction App() {\n  return <StrictMode><Phone /></StrictMode>; // the test ends with exactly one line open\n}\n// Lines open: 1 → Hung up, lines open: 0 → Lines open: 1\n// just like when real guests arrive",
         "why": "The cleanup is the hang-up. Because it undoes the effect, the extra development run ends with one line — the same as production's single run."
       }
     ],

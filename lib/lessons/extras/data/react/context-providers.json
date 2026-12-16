@@ -132,13 +132,13 @@
       {
         "title": "Passing a note down the class",
         "scenario": "A note for the kid in the **back row** has to travel desk to desk. Every pupil in between must **take it and hand it on**, though it isn't for them.",
-        "code": "function App() {\n  return <FrontRow note=\"Meet at the gate\" />;\n}\nfunction FrontRow({ note }) {\n  return <MiddleRow note={note} />; // not for me — just hand it on\n}\nfunction MiddleRow({ note }) {\n  return <BackRow note={note} />;   // not for me either — hand it on\n}\nfunction BackRow({ note }) {\n  return <p>Back row reads: {note}</p>; // the only one who uses it\n}",
+        "code": "function App() {\n  return <FrontRow note=\"Meet at the gate\" />; // the note has to travel desk to desk to the kid at the back\n}\nfunction FrontRow({ note }) {\n  return <MiddleRow note={note} />; // not for me — just hand it on\n}\nfunction MiddleRow({ note }) {\n  return <BackRow note={note} />;   // not for me either — hand it on\n}\nfunction BackRow({ note }) {\n  return <p>Back row reads: {note}</p>; // the only one who uses it\n}",
         "why": "The note is a prop. `FrontRow` and `MiddleRow` never use it but must accept and pass it on — that's prop drilling."
       },
       {
         "title": "The paint colour message",
         "scenario": "The owner tells the **foreman** the door colour, who tells the **site manager**, who tells the **painter**. Only the painter needs it — and renaming \"colour\" means briefing everyone again.",
-        "code": "// Only the painter needs the colour, but every layer must pass it on\nfunction owner(colour) { return foreman(colour); }\nfunction foreman(colour) { return siteManager(colour); } // just passes it\nfunction siteManager(colour) { return painter(colour); } // just passes it\nfunction painter(colour) { return \"Door painted \" + colour; }\n\nconsole.log(owner(\"forest green\")); // Door painted forest green",
+        "code": "// Only the painter needs the colour, but every layer must pass it on\nfunction owner(colour) { return foreman(colour); } // the owner tells the foreman the door colour\nfunction foreman(colour) { return siteManager(colour); } // just passes it\nfunction siteManager(colour) { return painter(colour); } // just passes it\nfunction painter(colour) { return \"Door painted \" + colour; } // only the painter needs it; renaming means briefing everyone again\n\nconsole.log(owner(\"forest green\")); // Door painted forest green",
         "why": "`colour` is the drilled value: `foreman` and `siteManager` take it only to hand it on, so any change to it means editing every layer."
       },
       {
@@ -439,13 +439,13 @@
       {
         "title": "The spare tyre in the boot",
         "scenario": "A car's **spare tyre** is only used when there's **no proper wheel** fitted. Fit a wheel and the spare just stays in the boot — it's never the wheel's \"starting value\".",
-        "code": "const WheelContext = createContext(\"spare tyre\"); // the backup\n\nfunction Car({ name }) {\n  const wheel = useContext(WheelContext);\n  return <li>{name}: {wheel}</li>;\n}\n\nfunction App() {\n  return (<ul>\n    <WheelContext.Provider value=\"alloy wheel\">\n      <Car name=\"Fitted car\" />   {/* alloy wheel — the spare is ignored */}\n    </WheelContext.Provider>\n    <Car name=\"Bare car\" />       {/* no Provider → spare tyre */}\n  </ul>);\n}",
+        "code": "const WheelContext = createContext(\"spare tyre\"); // the backup that stays in the boot\n\nfunction Car({ name }) {\n  const wheel = useContext(WheelContext); // which wheel is fitted?\n  return <li>{name}: {wheel}</li>;\n}\n\nfunction App() {\n  return (<ul>\n    <WheelContext.Provider value=\"alloy wheel\">\n      <Car name=\"Fitted car\" />   {/* alloy wheel — the spare is ignored */}\n    </WheelContext.Provider>\n    <Car name=\"Bare car\" />       {/* no Provider → spare tyre */} {/* only used when there's no proper wheel */}\n  </ul>);\n}",
         "why": "The spare is the `createContext` default. Under a Provider, `Car` gets the fitted `\"alloy wheel\"`; only the car outside every Provider falls back to the spare."
       },
       {
         "title": "A blank order slip",
         "scenario": "\"**Chef's choice**\" only applies if you **don't order at all**. If you hand in an order slip but leave it **blank**, the kitchen gets a blank — not chef's choice.",
-        "code": "const DishContext = createContext(\"chef's choice\");\n\nfunction Kitchen({ table }) {\n  const dish = useContext(DishContext);\n  return <li>{table}: {String(dish)}</li>;\n}\n\nfunction App() {\n  return (<ul>\n    <Kitchen table=\"No order\" />  {/* chef's choice */}\n    <DishContext.Provider value=\"pasta\"><Kitchen table=\"Ordered\" /></DishContext.Provider>  {/* pasta */}\n    <DishContext.Provider value={undefined}><Kitchen table=\"Blank slip\" /></DishContext.Provider>  {/* undefined */}\n  </ul>);\n}",
+        "code": "const DishContext = createContext(\"chef's choice\"); // only applies if you don't order at all\n\nfunction Kitchen({ table }) {\n  const dish = useContext(DishContext); // what the kitchen gets\n  return <li>{table}: {String(dish)}</li>;\n}\n\nfunction App() {\n  return (<ul>\n    <Kitchen table=\"No order\" />  {/* chef's choice */}\n    <DishContext.Provider value=\"pasta\"><Kitchen table=\"Ordered\" /></DishContext.Provider>  {/* pasta */}\n    <DishContext.Provider value={undefined}><Kitchen table=\"Blank slip\" /></DishContext.Provider>  {/* undefined */} {/* you handed in a blank order slip, so the kitchen gets a blank */}\n  </ul>);\n}",
         "why": "Not ordering is having no Provider, so the default applies. A blank slip is a Provider with `value={undefined}`: it still wins, so the reader gets `undefined`."
       }
     ],
@@ -787,7 +787,7 @@
       {
         "title": "One thermostat, every room",
         "scenario": "The hall **thermostat** sets the house temperature. The **bedroom display** upstairs shows it too — no one runs a wire through every room to tell it.",
-        "code": "const TempContext = createContext(18);\n\nfunction Upstairs() { return <Bedroom />; } // passes nothing on\nfunction Bedroom() {\n  const temp = useContext(TempContext);     // reads the thermostat directly\n  return <p>Bedroom display: {temp}°C</p>;\n}\nfunction App() {\n  const [temp, setTemp] = useState(20);\n  return (\n    <TempContext.Provider value={temp}>\n      <button onClick={() => setTemp(t => t + 1)}>Thermostat +1</button>\n      <Upstairs />\n    </TempContext.Provider>\n  );\n}",
+        "code": "const TempContext = createContext(18);\n\nfunction Upstairs() { return <Bedroom />; } // passes nothing on: no one runs a wire through every room\nfunction Bedroom() {\n  const temp = useContext(TempContext);     // reads the thermostat directly\n  return <p>Bedroom display: {temp}°C</p>; // the bedroom display upstairs shows it too\n}\nfunction App() {\n  const [temp, setTemp] = useState(20); // the hall thermostat sets the house temperature\n  return (\n    <TempContext.Provider value={temp}>\n      <button onClick={() => setTemp(t => t + 1)}>Thermostat +1</button>\n      <Upstairs />\n    </TempContext.Provider>\n  );\n}",
         "why": "The thermostat is the Provider holding `temp`. `Bedroom` reads it with `useContext`, two levels down, and updates whenever `temp` changes."
       },
       {
@@ -1244,13 +1244,13 @@
       {
         "title": "The guide who repeats everything",
         "scenario": "A tour guide **re-announces the whole itinerary** every time anyone in the group speaks. Nothing changed — but **every tourist has to listen again**.",
-        "code": "const TripContext = createContext(null);\nconst Tourist = memo(function Tourist() {\n  const { city } = useContext(TripContext);\n  console.log(\"Tourist re-listens: \" + city); // logs on every chat click\n  return <p>Next stop: {city}</p>;\n});\nfunction App() {\n  const [city, setCity] = useState(\"Rome\");\n  const [chat, setChat] = useState(0);\n  return <TripContext.Provider value={{ city, setCity }}> {/* new object every render */}\n      <button onClick={() => setChat(c => c + 1)}>Someone talks ({chat})</button>\n      <Tourist />\n    </TripContext.Provider>;\n}",
+        "code": "const TripContext = createContext(null);\nconst Tourist = memo(function Tourist() {\n  const { city } = useContext(TripContext);\n  console.log(\"Tourist re-listens: \" + city); // logs on every chat click: every tourist has to listen again\n  return <p>Next stop: {city}</p>;\n});\nfunction App() {\n  const [city, setCity] = useState(\"Rome\"); // the itinerary\n  const [chat, setChat] = useState(0); // anyone in the group speaks\n  return <TripContext.Provider value={{ city, setCity }}> {/* new object every render */}\n      <button onClick={() => setChat(c => c + 1)}>Someone talks ({chat})</button>\n      <Tourist />\n    </TripContext.Provider>;\n}",
         "why": "Someone talking is the unrelated `chat` state. Each App render builds a new `{ city, setCity }` object, so `Tourist` re-renders even though `city` never changed."
       },
       {
         "title": "Announce only real changes",
         "scenario": "A good guide speaks up **only when the itinerary actually changes**. Chatter in the group doesn't trigger a new announcement.",
-        "code": "const TripContext = createContext(null);\nconst Tourist = memo(function Tourist() {\n  const { city } = useContext(TripContext);\n  console.log(\"Tourist re-listens: \" + city); // only when city changes\n  return <p>Next stop: {city}</p>;\n});\nfunction App() {\n  const [city, setCity] = useState(\"Rome\");\n  const [chat, setChat] = useState(0);\n  const trip = useMemo(() => ({ city, setCity }), [city]); // same object until city changes\n  return <TripContext.Provider value={trip}>\n      <button onClick={() => setChat(c => c + 1)}>Someone talks ({chat})</button>\n      <button onClick={() => setCity(\"Florence\")}>Change plan</button>\n      <Tourist />\n    </TripContext.Provider>;\n}",
+        "code": "const TripContext = createContext(null);\nconst Tourist = memo(function Tourist() {\n  const { city } = useContext(TripContext);\n  console.log(\"Tourist re-listens: \" + city); // only when city changes\n  return <p>Next stop: {city}</p>;\n});\nfunction App() {\n  const [city, setCity] = useState(\"Rome\"); // the itinerary\n  const [chat, setChat] = useState(0); // chatter in the group\n  const trip = useMemo(() => ({ city, setCity }), [city]); // same object until city changes: a good guide speaks up only when the itinerary actually changes\n  return <TripContext.Provider value={trip}>\n      <button onClick={() => setChat(c => c + 1)}>Someone talks ({chat})</button>\n      <button onClick={() => setCity(\"Florence\")}>Change plan</button>\n      <Tourist />\n    </TripContext.Provider>;\n}",
         "why": "`useMemo` keeps the same `trip` object across chat clicks, so `Tourist` stays quiet. Only \"Change plan\" makes a new object and a new announcement."
       }
     ],

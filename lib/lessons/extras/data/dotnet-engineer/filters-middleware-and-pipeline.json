@@ -631,7 +631,7 @@
       {
         "title": "The doorman's hello and goodbye",
         "scenario": "A doorman **greets you as you come in** and **says goodbye as you leave**. He doesn't follow you round the shop: whatever happens inside happens between his two lines.",
-        "code": "app.Use(async (context, next) =>\n{\n    Console.WriteLine($\"Doorman: welcome, {context.Request.Path}\");      // on the way in\n    await next(context);                                                  // the visit itself\n    Console.WriteLine($\"Doorman: goodbye ({context.Response.StatusCode})\"); // on the way out\n});\n// Doorman: welcome, /menu\n// Doorman: goodbye (200)",
+        "code": "app.Use(async (context, next) =>\n{\n    Console.WriteLine($\"Doorman: welcome, {context.Request.Path}\");      // on the way in\n    await next(context);                                                  // the visit itself - whatever happens inside the shop, between his two lines\n    Console.WriteLine($\"Doorman: goodbye ({context.Response.StatusCode})\"); // on the way out\n});\n// Doorman: welcome, /menu\n// Doorman: goodbye (200)",
         "why": "The inline `app.Use` lambda is the doorman. Code before `await next(context)` runs on the way in, code after it on the way out, and the rest of the pipeline is the visit."
       },
       {
@@ -989,7 +989,7 @@
       {
         "title": "The ticket inspector's gate",
         "scenario": "A **ticket inspector at the platform gate**: no ticket, no train. Nobody without one reaches the carriages, whatever they planned to do on board.",
-        "code": "public class TicketInspectorFilter : IAuthorizationFilter\n{\n    public void OnAuthorization(AuthorizationFilterContext ctx)\n    {\n        // No ticket, no train: stop here before anything else in MVC runs\n        string? ticket = ctx.HttpContext.Request.Headers[\"X-Api-Key\"];\n        if (ticket != \"partner-ticket-123\")\n            ctx.Result = new UnauthorizedResult();   // later filters and the action never run\n    }\n}\n\n[TypeFilter(typeof(TicketInspectorFilter))]\npublic class PartnerController : Controller { }",
+        "code": "public class TicketInspectorFilter : IAuthorizationFilter\n{\n    public void OnAuthorization(AuthorizationFilterContext ctx)\n    {\n        // No ticket, no train: stop here before anything else in MVC runs\n        string? ticket = ctx.HttpContext.Request.Headers[\"X-Api-Key\"];\n        if (ticket != \"partner-ticket-123\")\n            ctx.Result = new UnauthorizedResult();   // later filters and the action never run (nobody reaches the carriages)\n    }\n}\n\n[TypeFilter(typeof(TicketInspectorFilter))]\npublic class PartnerController : Controller { }",
         "why": "Authorization filters run first, so the inspector checks the `X-Api-Key` ticket before resource filters, action filters or the action (the carriages) get a look."
       }
     ],

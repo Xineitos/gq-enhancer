@@ -915,7 +915,7 @@
       {
         "title": "Ordering the house special",
         "scenario": "You don't list every topping; you just ask the **pizzeria** for **\"the house special\"** and the kitchen makes it. You can't order one from a **pizza** that's already made.",
-        "code": "class Pizza {\n  constructor(toppings) { this.toppings = toppings; }\n\n  // Ask the pizzeria for the house special\n  static houseSpecial() {\n    return new Pizza([\"tomato\", \"basil\", \"burrata\"]);\n  }\n}\n\nconst special = Pizza.houseSpecial();\nconsole.log(special.toppings); // [ \"tomato\", \"basil\", \"burrata\" ]\n\n// A pizza can't take orders\ntry { special.houseSpecial(); }\ncatch (err) { console.log(err.name); } // TypeError",
+        "code": "class Pizza { // the pizzeria\n  constructor(toppings) { this.toppings = toppings; }\n\n  // Ask the pizzeria for the house special: you don't list every topping\n  static houseSpecial() {\n    return new Pizza([\"tomato\", \"basil\", \"burrata\"]);\n  }\n}\n\nconst special = Pizza.houseSpecial(); // the kitchen makes it\nconsole.log(special.toppings); // [ \"tomato\", \"basil\", \"burrata\" ]\n\n// A pizza can't take orders\ntry { special.houseSpecial(); } // ordering from a pizza that's already made\ncatch (err) { console.log(err.name); } // TypeError",
         "why": "`houseSpecial` is a static factory method: you call it on `Pizza`, the pizzeria. An instance doesn't have it, so `special.houseSpecial()` is a `TypeError`."
       }
     ],
@@ -1258,19 +1258,19 @@
       {
         "title": "An electric car",
         "scenario": "An **electric car is still a car**: same doors, wheels and horn. The one difference: you **charge it** instead of filling it with petrol.",
-        "code": "class Car {\n  constructor(model) { this.model = model; }\n  honk() { return `${this.model}: beep beep`; }\n  refuel() { return `${this.model}: filling with petrol`; }\n}\n\n// Still a car, but refuelling works differently\nclass ElectricCar extends Car {\n  refuel() { return `${this.model}: charging at the plug`; } // override\n}\n\nconst leaf = new ElectricCar(\"Leaf\");\nconsole.log(leaf.honk());   // Leaf: beep beep\nconsole.log(leaf.refuel()); // Leaf: charging at the plug",
+        "code": "class Car { // a car: doors, wheels and horn\n  constructor(model) { this.model = model; }\n  honk() { return `${this.model}: beep beep`; }\n  refuel() { return `${this.model}: filling with petrol`; } // filling with petrol\n}\n\n// Still a car, but refuelling works differently\nclass ElectricCar extends Car {\n  refuel() { return `${this.model}: charging at the plug`; } // override: you charge it instead\n}\n\nconst leaf = new ElectricCar(\"Leaf\");\nconsole.log(leaf.honk());   // Leaf: beep beep\nconsole.log(leaf.refuel()); // Leaf: charging at the plug",
         "why": "`extends Car` gives the electric car everything a car has, like `honk`. Its own `refuel` overrides the parent's, the one difference."
       },
       {
         "title": "Grandma's recipe, your twist",
         "scenario": "You make **Grandma's pancakes exactly her way**, then **add your own twist**: blueberries on top.",
-        "code": "class GrandmasPancakes {\n  constructor(servings) { this.servings = servings; }\n  make() { return `${this.servings} pancakes, Grandma's way`; }\n}\n\nclass MyPancakes extends GrandmasPancakes {\n  constructor(servings) {\n    super(servings); // start with Grandma's set-up\n  }\n  make() {\n    // Grandma's way first, then your twist\n    return `${super.make()}, with blueberries`;\n  }\n}\nconsole.log(new MyPancakes(4).make());\n// 4 pancakes, Grandma's way, with blueberries",
+        "code": "class GrandmasPancakes { // Grandma's recipe, made exactly her way\n  constructor(servings) { this.servings = servings; }\n  make() { return `${this.servings} pancakes, Grandma's way`; }\n}\n\nclass MyPancakes extends GrandmasPancakes { // your twist on her recipe\n  constructor(servings) {\n    super(servings); // start with Grandma's set-up\n  }\n  make() {\n    // Grandma's way first, then your twist\n    return `${super.make()}, with blueberries`; // blueberries on top\n  }\n}\nconsole.log(new MyPancakes(4).make());\n// 4 pancakes, Grandma's way, with blueberries",
         "why": "`super(servings)` runs Grandma's constructor, and `super.make()` calls her original method inside your override before adding the twist."
       },
       {
         "title": "The conservatory comes second",
         "scenario": "You **can't build a conservatory** onto a house that **hasn't been built yet**. The house has to go up first.",
-        "code": "class House {\n  constructor() { this.rooms = 3; }\n}\n\nclass WithConservatory extends House {\n  constructor() {\n    this.rooms += 1; // building on before the house exists\n    super();\n  }\n}\n\ntry { new WithConservatory(); }\ncatch (err) { console.log(err.name); } // ReferenceError",
+        "code": "class House { // the house has to go up first\n  constructor() { this.rooms = 3; }\n}\n\nclass WithConservatory extends House {\n  constructor() {\n    this.rooms += 1; // building on before the house exists: the conservatory can't be built yet\n    super(); // the house is built here, too late\n  }\n}\n\ntry { new WithConservatory(); }\ncatch (err) { console.log(err.name); } // ReferenceError",
         "why": "`super()` builds the house. Until it runs, `this` doesn't exist, so touching `this.rooms` first throws a `ReferenceError`."
       }
     ],
@@ -1664,7 +1664,7 @@
       {
         "title": "The thermostat's limits",
         "scenario": "You can turn the thermostat to any setting, but it **refuses anything below 5°C**: it beeps and **keeps the old setting**.",
-        "code": "class Thermostat {\n  #setting = 20;\n  get setting() { return this.#setting; }\n  set setting(degrees) {\n    if (degrees < 5) throw new RangeError(\"Too cold: minimum is 5°C\"); // the beep\n    this.#setting = degrees;\n  }\n}\n\nconst hall = new Thermostat();\nhall.setting = 18;\ntry { hall.setting = 2; }\ncatch (err) { console.log(err.message); } // Too cold: minimum is 5°C\nconsole.log(hall.setting); // 18",
+        "code": "class Thermostat { // the thermostat: you can turn it to any setting\n  #setting = 20;\n  get setting() { return this.#setting; }\n  set setting(degrees) {\n    if (degrees < 5) throw new RangeError(\"Too cold: minimum is 5°C\"); // the beep, it refuses anything below 5°C\n    this.#setting = degrees;\n  }\n}\n\nconst hall = new Thermostat();\nhall.setting = 18; // turning the dial\ntry { hall.setting = 2; }\ncatch (err) { console.log(err.message); } // Too cold: minimum is 5°C\nconsole.log(hall.setting); // 18 — it keeps the old setting",
         "why": "Turning the dial is assigning `hall.setting = ...`, which runs the setter. It checks every new value and throws before a bad one is saved."
       },
       {
@@ -2082,7 +2082,7 @@
       {
         "title": "The return envelope",
         "scenario": "A shop includes a **pre-addressed return envelope**. Whoever posts it, it **always goes back to that shop**.",
-        "code": "class Shop {\n  name = \"Book Nook\";\n  constructor() {\n    // Pre-address the envelope to this shop\n    this.sendBack = this.sendBack.bind(this);\n  }\n  sendBack(item) { return `${item} returned to ${this.name}`; }\n}\n\nconst envelope = new Shop().sendBack;\n// Anyone can post it: it still goes to the right shop\nsetTimeout(() => console.log(envelope(\"A novel\")), 0);\n// A novel returned to Book Nook",
+        "code": "class Shop { // the shop that includes a pre-addressed return envelope\n  name = \"Book Nook\";\n  constructor() {\n    // Pre-address the envelope to this shop\n    this.sendBack = this.sendBack.bind(this);\n  }\n  sendBack(item) { return `${item} returned to ${this.name}`; }\n}\n\nconst envelope = new Shop().sendBack; // the return envelope\n// Anyone can post it: it still goes to the right shop, whoever posts it, it always goes back\nsetTimeout(() => console.log(envelope(\"A novel\")), 0);\n// A novel returned to Book Nook",
         "why": "`.bind(this)` in the constructor is pre-addressing: the method is fixed to this shop, so `envelope` works even when passed around on its own."
       },
       {

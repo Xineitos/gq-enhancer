@@ -1191,19 +1191,19 @@
       {
         "title": "Two tally clickers",
         "scenario": "Two stewards each hold a **tally clicker** at different doors. Each clicker **remembers its own count**, however long since it was handed out.",
-        "code": "function makeClicker() {\n  let count = 0; // each clicker's own count\n  return () => ++count;\n}\n\nconst frontDoor = makeClicker();\nconst sideDoor = makeClicker();\n\nfrontDoor();\nfrontDoor();\nconsole.log(frontDoor()); // 3\nconsole.log(sideDoor());  // 1",
+        "code": "function makeClicker() {\n  let count = 0; // each clicker's own count\n  return () => ++count;\n}\n\nconst frontDoor = makeClicker(); // one steward's tally clicker\nconst sideDoor = makeClicker(); // another, at a different door\n\nfrontDoor();\nfrontDoor();\nconsole.log(frontDoor()); // 3\nconsole.log(sideDoor());  // 1 — each remembers its own count",
         "why": "Each call to `makeClicker` creates a new `count`. The returned function is a closure that keeps its own `count` alive after `makeClicker` has finished."
       },
       {
         "title": "The locked diary",
         "scenario": "A diary has a **lock**. You can **write in it** and **read it** with the key, but nobody can **flick through the pages** directly.",
-        "code": "function makeDiary(owner) {\n  const pages = []; // locked inside\n  return {\n    write(entry) { pages.push(entry); },\n    read() { return `${owner}: ${pages.join(\" / \")}`; },\n  };\n}\n\nconst diary = makeDiary(\"Mia\");\ndiary.write(\"Rained today\");\ndiary.write(\"Saw a fox\");\nconsole.log(diary.read());  // Mia: Rained today / Saw a fox\nconsole.log(diary.pages);   // undefined: no way in",
+        "code": "function makeDiary(owner) {\n  const pages = []; // locked inside, nobody can flick through them directly\n  return {\n    write(entry) { pages.push(entry); },\n    read() { return `${owner}: ${pages.join(\" / \")}`; },\n  };\n}\n\nconst diary = makeDiary(\"Mia\");\ndiary.write(\"Rained today\");\ndiary.write(\"Saw a fox\");\nconsole.log(diary.read());  // Mia: Rained today / Saw a fox\nconsole.log(diary.pages);   // undefined: no way in",
         "why": "`pages` lives only in `makeDiary`'s scope. `write` and `read` are closures over it, the key, so the data is private from outside."
       },
       {
         "title": "Setting the price gun",
         "scenario": "On sale day, the shop **sets a price gun to \"10% off\" once**. Every item it's used on **gets 10% off**, long after it was set.",
-        "code": "function setPriceGun(percentOff) {\n  // The gun remembers its setting\n  return (price) => price * (1 - percentOff / 100);\n}\n\nconst saleGun = setPriceGun(10);\nconst clearanceGun = setPriceGun(50);\n\nconsole.log(saleGun(20));      // 18\nconsole.log(clearanceGun(20)); // 10",
+        "code": "function setPriceGun(percentOff) {\n  // The gun remembers its setting\n  return (price) => price * (1 - percentOff / 100);\n}\n\nconst saleGun = setPriceGun(10); // the shop sets it once on sale day\nconst clearanceGun = setPriceGun(50);\n\nconsole.log(saleGun(20));      // 18 — every item it's used on gets 10% off\nconsole.log(clearanceGun(20)); // 10",
         "why": "`setPriceGun` is a factory: each gun it returns is a closure that remembers its own `percentOff`, set once and used on every later call."
       }
     ],
@@ -1584,7 +1584,7 @@
       {
         "title": "The fitting room",
         "scenario": "You **try on a suit** in the fitting room, but you **walk out in your own jeans**. What you tried on **stays in the fitting room**.",
-        "code": "const outfit = \"jeans\"; // what you walked in wearing\nconst inFittingRoom = true;\n\nif (inFittingRoom) {\n  const outfit = \"suit\";\n  console.log(\"In the fitting room:\", outfit); // In the fitting room: suit\n}\n\nconsole.log(\"Walking out in:\", outfit); // Walking out in: jeans",
+        "code": "const outfit = \"jeans\"; // what you walked in wearing\nconst inFittingRoom = true;\n\nif (inFittingRoom) {\n  const outfit = \"suit\"; // what you tried on\n  console.log(\"In the fitting room:\", outfit); // In the fitting room: suit\n}\n\nconsole.log(\"Walking out in:\", outfit); // Walking out in: jeans — what you tried on stays in the fitting room",
         "why": "The `if` block is the fitting room. The inner `const outfit` exists only inside it, so outside the block the original `outfit` is unchanged."
       }
     ],
@@ -2268,13 +2268,13 @@
       {
         "title": "Zero is a real score",
         "scenario": "At half-time the score is **0**. A scoreboard that shows **\"No score yet\"** is wrong: **zero is a real score**.",
-        "code": "const goals = 0; // a real score\n\n// Treats 0 as \"nothing\"\nconsole.log(goals || \"No score yet\"); // No score yet\n\n// Only falls back when there's no score at all\nconsole.log(goals ?? \"No score yet\"); // 0",
+        "code": "const goals = 0; // a real score\n\n// Treats 0 as \"nothing\"\nconsole.log(goals || \"No score yet\"); // No score yet — the scoreboard is wrong\n\n// Only falls back when there's no score at all\nconsole.log(goals ?? \"No score yet\"); // 0",
         "why": "`0` is falsy, so `||` swaps it for the fallback. `??` only falls back on `null` or `undefined`, so the real score of `0` is kept."
       },
       {
         "title": "Tidying the sign-in sheet",
         "scenario": "You tidy a sign-in sheet: **blank lines** and **missing entries** go, but the person who signed their name as **\"0\"** stays.",
-        "code": "const sheet = [\"Ana\", \"\", null, \"0\", undefined, \"Leo\"];\n\n// Keep only the truthy entries\nconst signedIn = sheet.filter(Boolean);\n\nconsole.log(signedIn); // [ \"Ana\", \"0\", \"Leo\" ]",
+        "code": "const sheet = [\"Ana\", \"\", null, \"0\", undefined, \"Leo\"]; // blank lines and missing entries on the sign-in sheet\n\n// Keep only the truthy entries\nconst signedIn = sheet.filter(Boolean);\n\nconsole.log(signedIn); // [ \"Ana\", \"0\", \"Leo\" ]",
         "why": "`\"\"`, `null` and `undefined` are falsy, so `filter(Boolean)` drops them. `\"0\"` is a non-empty string, so it's truthy and stays."
       }
     ],
@@ -2645,19 +2645,19 @@
       {
         "title": "The courier's address",
         "scenario": "A courier looks up the **flat number**. If there's **no address at all**, they write **\"unknown\"** instead of crashing the van.",
-        "code": "const customers = [\n  { name: \"Ana\", address: { flat: \"3B\" } },\n  { name: \"Leo\" }, // no address at all\n];\n\nfor (const c of customers) {\n  // No address? Don't crash, write \"unknown\"\n  console.log(c.name, c.address?.flat ?? \"unknown\");\n}\n// Ana 3B\n// Leo unknown",
+        "code": "const customers = [\n  { name: \"Ana\", address: { flat: \"3B\" } },\n  { name: \"Leo\" }, // no address at all\n];\n\nfor (const c of customers) { // the courier looks up each flat number\n  // No address? Don't crash, write \"unknown\"\n  console.log(c.name, c.address?.flat ?? \"unknown\");\n}\n// Ana 3B\n// Leo unknown",
         "why": "`c.address?.flat` stops at the missing address and gives `undefined` instead of throwing. `??` then supplies \"unknown\"."
       },
       {
         "title": "Volume set to zero",
         "scenario": "You **turned the volume down to 0** on purpose. A TV that \"helpfully\" **resets it to 50** because zero looks like \"not set\" is annoying.",
-        "code": "const settings = { volume: 0, subtitles: \"\" }; // both chosen on purpose\n\n// || treats 0 and \"\" as \"not set\"\nconsole.log(settings.volume || 50);       // 50\n// ?? only fills in what's really missing\nconsole.log(settings.volume ?? 50);       // 0\nconsole.log(settings.brightness ?? 70);   // 70: never set",
+        "code": "const settings = { volume: 0, subtitles: \"\" }; // both chosen on purpose\n\n// || treats 0 and \"\" as \"not set\"\nconsole.log(settings.volume || 50);       // 50 — the TV helpfully resets it, though zero was chosen\n// ?? only fills in what's really missing\nconsole.log(settings.volume ?? 50);       // 0\nconsole.log(settings.brightness ?? 70);   // 70: never set",
         "why": "`||` falls back on any falsy value, so the chosen `0` becomes 50. `??` only falls back on `null` or `undefined`, like the missing `brightness`."
       },
       {
         "title": "Ring the bell, if any",
         "scenario": "At a door you **ring the bell, if there is one**. If there isn't, you **knock**. You don't stand there pressing the wall.",
-        "code": "const house = { ringBell: () => \"Ding dong\", residents: [\"Ana\"] };\nconst cottage = {}; // no bell, no list of residents\n\n// Call the method only if it exists\nconsole.log(house.ringBell?.());                  // Ding dong\nconsole.log(cottage.ringBell?.() ?? \"Knock knock\"); // Knock knock\n\n// Array position, only if there's a list\nconsole.log(cottage.residents?.[0]);              // undefined",
+        "code": "const house = { ringBell: () => \"Ding dong\", residents: [\"Ana\"] };\nconst cottage = {}; // no bell, no list of residents\n\n// Call the method only if it exists\nconsole.log(house.ringBell?.());                  // Ding dong\nconsole.log(cottage.ringBell?.() ?? \"Knock knock\"); // Knock knock — no bell, so you knock: you don't stand there pressing the wall\n\n// Array position, only if there's a list\nconsole.log(cottage.residents?.[0]);              // undefined",
         "why": "`?.()` calls `ringBell` only if it exists, and `?.[0]` reads a position only if the array exists; otherwise both give `undefined` instead of throwing."
       }
     ],
@@ -2990,7 +2990,7 @@
       {
         "title": "Umbrella only if raining",
         "scenario": "\"**If it's raining, take an umbrella.**\" When it isn't raining, there's **nothing to take**, and nobody checks the umbrella at all.",
-        "code": "let raining = true;\nconsole.log(raining && \"Take an umbrella\"); // Take an umbrella\n\nraining = false;\n// Not raining: stops at the first falsy value and returns it\nconsole.log(raining && \"Take an umbrella\"); // false",
+        "code": "let raining = true;\nconsole.log(raining && \"Take an umbrella\"); // Take an umbrella\n\nraining = false;\n// Not raining: stops at the first falsy value and returns it\nconsole.log(raining && \"Take an umbrella\"); // false — nothing to take; nobody checks the umbrella",
         "why": "`&&` returns the first falsy value, or the last value if all are truthy. When `raining` is `false`, it stops there and returns `false` itself."
       },
       {

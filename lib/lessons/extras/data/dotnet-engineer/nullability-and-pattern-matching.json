@@ -530,13 +530,13 @@
       {
         "title": "Phone number (optional)",
         "scenario": "A contact form marks the phone box **\"(optional)\"**. Anyone reading the form knows to **check there's a number before dialling**.",
-        "code": "public class Contact\n{\n    public string Name { get; set; } = \"\";   // required: never null\n    public string? Phone { get; set; }        // \"(optional)\"\n}\n\nvoid Call(Contact c)\n{\n    // Dial(c.Phone);                       // warning CS8604: possible null argument\n    if (c.Phone is not null)\n        Dial(c.Phone);                       // checked first: no warning\n}\n\nvoid Dial(string number) => Console.WriteLine($\"Dialling {number}\");",
+        "code": "public class Contact\n{\n    public string Name { get; set; } = \"\";   // required: never null\n    public string? Phone { get; set; }        // \"(optional)\"\n}\n\nvoid Call(Contact c)\n{\n    // Dial(c.Phone);                       // warning CS8604: possible null argument\n    if (c.Phone is not null)   // anyone reading the form knows to check first\n        Dial(c.Phone);                       // checked first: no warning\n}\n\nvoid Dial(string number) => Console.WriteLine($\"Dialling {number}\");",
         "why": "`string?` is the \"(optional)\" label. The compiler warns if you pass `Phone` where a non-null string is required, and the warning disappears once you've checked it."
       },
       {
         "title": "A cloakroom ticket matched",
         "scenario": "The cloakroom attendant only hands over a coat **after confirming your ticket matched**. Once they say **\"found it\"**, you know there's a coat in your hands.",
-        "code": "var cloakroom = new Dictionary<int, string> { [12] = \"blue parka\" };\n\nif (cloakroom.TryGetValue(12, out string? coat))\n{\n    // \"Found it\": the compiler knows coat isn't null in here\n    Console.WriteLine(coat.ToUpper());   // BLUE PARKA, no warning\n}\nelse\n{\n    // Not found: coat may be null here\n    Console.WriteLine(\"No coat for that ticket\");\n}",
+        "code": "var cloakroom = new Dictionary<int, string> { [12] = \"blue parka\" };\n\nif (cloakroom.TryGetValue(12, out string? coat))   // the attendant confirming your ticket matched\n{\n    // \"Found it\": the compiler knows coat isn't null in here\n    Console.WriteLine(coat.ToUpper());   // BLUE PARKA, no warning\n}\nelse\n{\n    // Not found: coat may be null here\n    Console.WriteLine(\"No coat for that ticket\");\n}",
         "why": "`TryGetValue` returning `true` is the attendant's \"found it\". Its `[MaybeNullWhen(false)]` annotation tells the compiler `coat` is non-null in that branch."
       },
       {
@@ -755,13 +755,13 @@
       {
         "title": "Calling someone by name",
         "scenario": "You call someone by their **nickname** if you know it, else their **first name**, else just **\"friend\"**.",
-        "code": "string? nickname = null;\nstring? firstName = \"Margaret\";\n\n// Go down the list to the first one you have\nstring greeting = nickname ?? firstName ?? \"friend\";\n\nConsole.WriteLine($\"Hi, {greeting}!\");   // Hi, Margaret!",
+        "code": "string? nickname = null;\nstring? firstName = \"Margaret\";\n\n// Go down the list to the first one you have\nstring greeting = nickname ?? firstName ?? \"friend\";   // nickname if you know it, else first name, else \"friend\"\n\nConsole.WriteLine($\"Hi, {greeting}!\");   // Hi, Margaret!",
         "why": "Each `??` moves down the list: `nickname` is null, so it tries `firstName`, which has a value. `\"friend\"` is used only if both are null."
       },
       {
         "title": "No employer, no office",
         "scenario": "You ask someone **\"what's your employer's office called?\"** They have **no employer**, so they just say \"none\" instead of the conversation collapsing.",
-        "code": "var freelancer = new Person(\"Sam\", Employer: null);\n\n// Any missing link → the whole answer is null, no crash\nstring? office = freelancer.Employer?.Office?.Name;\nConsole.WriteLine(office ?? \"none\");   // none\n\nrecord Person(string Name, Company? Employer);\nrecord Company(string Name, Office? Office);\nrecord Office(string Name);",
+        "code": "var freelancer = new Person(\"Sam\", Employer: null);\n\n// Any missing link → the whole answer is null, no crash\nstring? office = freelancer.Employer?.Office?.Name;   // no employer: null instead of the conversation collapsing\nConsole.WriteLine(office ?? \"none\");   // none\n\nrecord Person(string Name, Company? Employer);\nrecord Company(string Name, Office? Office);\nrecord Office(string Name);",
         "why": "`?.` stops at the first null link: `Employer` is null, so the expression returns null instead of throwing. `??` then turns that null into \"none\"."
       },
       {
@@ -986,19 +986,19 @@
       {
         "title": "Sorting the post",
         "scenario": "Sorting the post: **\"if it's a bill, open it and read the amount\"**. Checking the type and opening the envelope happen in one move.",
-        "code": "object[] post = [new Bill(89.50m), new Postcard(\"Wish you were here\"), new Bill(12m)];\n\nforeach (object letter in post)\n{\n    // Is it a bill? If so, open it as 'bill' in the same step\n    if (letter is Bill bill && bill.Amount > 50m)\n        Console.WriteLine($\"Pay {bill.Amount} soon\");\n}\n// Pay 89.50 soon\n\nrecord Bill(decimal Amount);\nrecord Postcard(string Message);",
+        "code": "object[] post = [new Bill(89.50m), new Postcard(\"Wish you were here\"), new Bill(12m)];\n\nforeach (object letter in post)\n{\n    // Is it a bill? If so, open it as 'bill' in the same step\n    if (letter is Bill bill && bill.Amount > 50m)   // checking the type and opening the envelope in one move\n        Console.WriteLine($\"Pay {bill.Amount} soon\");\n}\n// Pay 89.50 soon\n\nrecord Bill(decimal Amount);\nrecord Postcard(string Message);",
         "why": "`letter is Bill bill` checks the type and creates the `bill` variable at once. Only bills over 50 pass, so only the first one is printed."
       },
       {
         "title": "A bouncer's checklist",
         "scenario": "A bouncer checks several things at once: **ticket paid**, **over 18**, and **not on the banned list**. All three must pass to get in.",
-        "code": "var guest = new Guest(\"Lena\", TicketPaid: true, Age: 24, Banned: false);\n\n// The checklist, read straight off the guest's details\nif (guest is { TicketPaid: true, Age: >= 18, Banned: false })\n    Console.WriteLine($\"{guest.Name}, come in\");   // Lena, come in\n\nrecord Guest(string Name, bool TicketPaid, int Age, bool Banned);",
+        "code": "var guest = new Guest(\"Lena\", TicketPaid: true, Age: 24, Banned: false);\n\n// The checklist, read straight off the guest's details\nif (guest is { TicketPaid: true, Age: >= 18, Banned: false })   // the bouncer checks all three: paid, over 18, not banned\n    Console.WriteLine($\"{guest.Name}, come in\");   // Lena, come in\n\nrecord Guest(string Name, bool TicketPaid, int Age, bool Banned);",
         "why": "The property pattern is the bouncer's checklist: it checks `TicketPaid`, `Age` and `Banned` together, and it's false if the guest is `null` too."
       },
       {
         "title": "The fairground height sign",
         "scenario": "A ride's sign says: **\"at least this tall, and no taller than that\"**. You fit if you're between the two marks.",
-        "code": "int height = 135;   // cm\n\n// The sign, written as a pattern\nif (height is >= 120 and <= 195)\n    Console.WriteLine(\"Enjoy the ride\");   // Enjoy the ride\n\nstring? name = \"\";\nif (name is null or \"\")\n    Console.WriteLine(\"Please write your name on the ticket\");",
+        "code": "int height = 135;   // cm\n\n// The sign, written as a pattern\nif (height is >= 120 and <= 195)   // you fit between the two marks\n    Console.WriteLine(\"Enjoy the ride\");   // Enjoy the ride\n\nstring? name = \"\";\nif (name is null or \"\")\n    Console.WriteLine(\"Please write your name on the ticket\");",
         "why": "`>= 120 and <= 195` combines two relational patterns, just like the two marks on the sign. `null or \"\"` combines a null check and a constant in the same way."
       }
     ],
@@ -1358,7 +1358,7 @@
       {
         "title": "A toll booth",
         "scenario": "A toll booth charges by **vehicle type**: cars a flat fee, vans more, lorries **by number of axles**. The booth looks at the vehicle and its details.",
-        "code": "decimal Toll(Vehicle v) => v switch\n{\n    Car                      => 2.50m,\n    Van                      => 4m,\n    Lorry { Axles: > 3 } l   => 3m * l.Axles,   // big lorries pay per axle\n    Lorry                    => 9m,\n    _ => throw new ArgumentException(\"Unknown vehicle\"),\n};\n\nConsole.WriteLine(Toll(new Lorry(Axles: 5)));   // 15\n\nabstract record Vehicle;\nrecord Car : Vehicle;\nrecord Van : Vehicle;\nrecord Lorry(int Axles) : Vehicle;",
+        "code": "decimal Toll(Vehicle v) => v switch   // the toll booth looks at the vehicle type and its details\n{\n    Car                      => 2.50m,\n    Van                      => 4m,\n    Lorry { Axles: > 3 } l   => 3m * l.Axles,   // big lorries pay per axle\n    Lorry                    => 9m,\n    _ => throw new ArgumentException(\"Unknown vehicle\"),\n};\n\nConsole.WriteLine(Toll(new Lorry(Axles: 5)));   // 15\n\nabstract record Vehicle;\nrecord Car : Vehicle;\nrecord Van : Vehicle;\nrecord Lorry(int Axles) : Vehicle;",
         "why": "Type patterns pick the vehicle (`Car`, `Van`, `Lorry`), and a property pattern adds the detail. The specific lorry arm comes before the plain `Lorry` arm."
       }
     ],
@@ -1474,7 +1474,7 @@
       {
         "title": "The London chute first",
         "scenario": "A sorting machine's **first chute catches \"anything from London\"**, so the **\"London, urgent\"** chute below it never sees a parcel.",
-        "code": "string Chute(Parcel p) => p switch\n{\n    { City: \"London\" }               => \"London chute\",\n    { City: \"London\", Urgent: true } => \"London urgent\",   // error CS8510: already handled\n    _                                => \"General chute\",\n};\n\n// ✓ Put the specific chute first\n// { City: \"London\", Urgent: true } => ..., then { City: \"London\" } => ...\n\nrecord Parcel(string City, bool Urgent);",
+        "code": "string Chute(Parcel p) => p switch\n{\n    { City: \"London\" }               => \"London chute\",   // the first chute catches anything from London\n    { City: \"London\", Urgent: true } => \"London urgent\",   // error CS8510: already handled\n    _                                => \"General chute\",\n};\n\n// ✓ Put the specific chute first\n// { City: \"London\", Urgent: true } => ..., then { City: \"London\" } => ...\n\nrecord Parcel(string City, bool Urgent);",
         "why": "Arms are tried top to bottom, so the broad London arm catches urgent parcels too. The compiler rejects the unreachable arm (CS8510), so put specific patterns first."
       },
       {

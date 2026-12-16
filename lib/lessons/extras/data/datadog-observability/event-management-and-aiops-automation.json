@@ -370,7 +370,7 @@
       {
         "title": "A key for the shed only",
         "scenario": "You give the gardener a key that opens **only the garden shed** — not the house. If it's lost, nothing else is at risk.",
-        "code": "# The shed key: reboot only, lab-tagged instances only\nresource \"aws_iam_role_policy\" \"dd_reboot\" {\n  role = aws_iam_role.datadog_workflow.id\n  policy = jsonencode({\n    Version = \"2012-10-17\"\n    Statement = [{\n      Effect    = \"Allow\"\n      Action    = \"ec2:RebootInstances\"                            # one door\n      Resource  = \"*\"\n      Condition = { StringEquals = { \"aws:ResourceTag/env\" = \"lab\" } }  # the shed\n    }]\n  })\n}",
+        "code": "# The shed key: reboot only, lab-tagged instances only (the gardener's key: if it's lost, the house isn't at risk)\nresource \"aws_iam_role_policy\" \"dd_reboot\" {\n  role = aws_iam_role.datadog_workflow.id\n  policy = jsonencode({\n    Version = \"2012-10-17\"\n    Statement = [{\n      Effect    = \"Allow\"\n      Action    = \"ec2:RebootInstances\"                            # one door\n      Resource  = \"*\"\n      Condition = { StringEquals = { \"aws:ResourceTag/env\" = \"lab\" } }  # the shed\n    }]\n  })\n}",
         "why": "The workflow's AWS connection is the gardener's key. Least privilege means one action on lab-tagged instances only, so a mistake can't touch production."
       },
       {
@@ -382,7 +382,7 @@
       {
         "title": "Unplug the router, or ask IT",
         "scenario": "At home, a frozen router gets **unplugged and replugged** — done. At the office, you **ask IT first**, because everyone depends on it.",
-        "code": "# .github/workflows/restart.yml: \"unplug and replug\" a deployment\non:\n  workflow_dispatch:\n    inputs:\n      deployment: { required: true }\njobs:\n  restart:\n    runs-on: ubuntu-latest\n    environment: production   # the office: a reviewer must approve\n    steps:\n      - run: kubectl rollout restart deployment/${{ inputs.deployment }}\n      - run: kubectl rollout status deployment/${{ inputs.deployment }} --timeout=180s\n\n# Datadog workflow: pods in CrashLoopBackOff -> dispatch this",
+        "code": "# .github/workflows/restart.yml: \"unplug and replug\" a deployment\non:\n  workflow_dispatch:\n    inputs:\n      deployment: { required: true }\njobs:\n  restart:\n    runs-on: ubuntu-latest\n    environment: production   # the office: a reviewer must approve (ask IT first, everyone depends on it)\n    steps:\n      - run: kubectl rollout restart deployment/${{ inputs.deployment }}\n      - run: kubectl rollout status deployment/${{ inputs.deployment }} --timeout=180s\n\n# Datadog workflow: pods in CrashLoopBackOff -> dispatch this",
         "why": "`kubectl rollout restart` is unplugging the router. In the lab it runs straight away; the `production` environment's approval is asking IT first."
       }
     ],

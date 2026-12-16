@@ -427,7 +427,7 @@
       {
         "title": "Writing on a photocopy",
         "scenario": "You **photocopy** a filled-in form and correct the age on the copy. The **original** in the file still shows the old age: the copy is a whole separate sheet.",
-        "code": "var original = new Form { Name = \"Ana\", Age = 30 };\nvar photocopy = original;      // a struct: the whole form is copied\n\nphotocopy.Age = 31;            // write on the photocopy\nConsole.WriteLine(original.Age);    // 30: the original is untouched\nConsole.WriteLine(photocopy.Age);   // 31\n\npublic struct Form { public string Name; public int Age; }",
+        "code": "var original = new Form { Name = \"Ana\", Age = 30 };\nvar photocopy = original;      // a struct: the whole form is copied\n\nphotocopy.Age = 31;            // write on the photocopy - correct the age on the copy\nConsole.WriteLine(original.Age);    // 30: the original is untouched\nConsole.WriteLine(photocopy.Age);   // 31\n\npublic struct Form { public string Name; public int Age; }",
         "why": "`Form` is a struct, a value type, so `photocopy = original` copies every field. Changing the copy leaves the original alone."
       },
       {
@@ -439,7 +439,7 @@
       {
         "title": "Lending a notebook",
         "scenario": "You **lend your notebook** to a friend and **tell them your score**. They write in the notebook, and you see it. They cross out the score they jotted down, and your real score doesn't change.",
-        "code": "var myNotebook = new List<string> { \"my note\" };\nint myScore = 87;\n\nBorrow(myNotebook, myScore);\nConsole.WriteLine(myNotebook.Count);   // 2: they wrote in YOUR notebook\nConsole.WriteLine(myScore);            // 87: they only changed their copy\n\nvoid Borrow(List<string> notebook, int score)\n{\n    notebook.Add(\"friend's note\");     // same notebook object\n    score = 0;                         // their own copy of the number\n}",
+        "code": "var myNotebook = new List<string> { \"my note\" };\nint myScore = 87;\n\nBorrow(myNotebook, myScore);   // lend the notebook, tell them the score\nConsole.WriteLine(myNotebook.Count);   // 2: they wrote in YOUR notebook\nConsole.WriteLine(myScore);            // 87: they only changed their copy\n\nvoid Borrow(List<string> notebook, int score)\n{\n    notebook.Add(\"friend's note\");     // same notebook object\n    score = 0;                         // their own copy of the number - crossing out the score they jotted down\n}",
         "why": "The notebook is a `List`, a reference type, so the method gets the same object. The score is an `int`, a value type, so the method gets a copy."
       }
     ],
@@ -972,13 +972,13 @@
       {
         "title": "Lending a copy of your map",
         "scenario": "You give a friend a **photocopy of your map** and they draw a route on it. Your map stays clean. To get the route on **your** map, you have to hand over the **original**.",
-        "code": "var myMap = new Map { Route = \"none\" };\n\nDrawOnCopy(myMap);\nConsole.WriteLine(myMap.Route);    // none\nDrawOnOriginal(ref myMap);\nConsole.WriteLine(myMap.Route);    // via the bridge\n\nvoid DrawOnCopy(Map copy) => copy.Route = \"via the bridge\";      // the photocopy\nvoid DrawOnOriginal(ref Map map) => map.Route = \"via the bridge\"; // your map\n\nstruct Map { public string Route; }",
+        "code": "var myMap = new Map { Route = \"none\" };\n\nDrawOnCopy(myMap);   // your map stays clean\nConsole.WriteLine(myMap.Route);    // none\nDrawOnOriginal(ref myMap);\nConsole.WriteLine(myMap.Route);    // via the bridge\n\nvoid DrawOnCopy(Map copy) => copy.Route = \"via the bridge\";      // the photocopy\nvoid DrawOnOriginal(ref Map map) => map.Route = \"via the bridge\"; // your map\n\nstruct Map { public string Route; }",
         "why": "Passing the `Map` struct normally hands over a photocopy, so the drawing vanishes. `ref` hands over the original, so the change sticks."
       },
       {
         "title": "A laminated price tag",
         "scenario": "Shop price tags are **laminated**: nobody can write on them. To change a price, the shop **prints a new tag** and the old one still shows the old price.",
-        "code": "var tag = new PriceTag(4.99m);\n// tag.Price = 3.99m;               // compile error: laminated\nvar sale = tag.WithPrice(3.99m);    // print a new tag\n\nConsole.WriteLine($\"{tag.Price} -> {sale.Price}\");   // 4.99 -> 3.99\n\npublic readonly struct PriceTag\n{\n    public decimal Price { get; }\n    public PriceTag(decimal price) => Price = price;\n    public PriceTag WithPrice(decimal price) => new(price);\n}",
+        "code": "var tag = new PriceTag(4.99m);\n// tag.Price = 3.99m;               // compile error: laminated\nvar sale = tag.WithPrice(3.99m);    // print a new tag\n\nConsole.WriteLine($\"{tag.Price} -> {sale.Price}\");   // 4.99 -> 3.99 - the old tag still shows the old price\n\npublic readonly struct PriceTag\n{\n    public decimal Price { get; }\n    public PriceTag(decimal price) => Price = price;\n    public PriceTag WithPrice(decimal price) => new(price);\n}",
         "why": "`readonly struct` is the lamination: the compiler rejects any change. A new price means a new `PriceTag`, so copies can never get out of step."
       },
       {
@@ -1283,13 +1283,13 @@
       {
         "title": "Wrapping every coin",
         "scenario": "A cashier who **wraps every coin** in paper before dropping it in the till spends all day wrapping, and someone has to **throw all that paper away** later.",
-        "code": "using System.Collections;\n\n// ✗ The old till takes \"anything\": every coin gets wrapped (boxed)\nvar oldTill = new ArrayList();\nfor (int i = 0; i < 1_000_000; i++) oldTill.Add(1);    // a million wrappers on the heap\n\n// ✓ A coins-only till: no wrapping\nvar coinTill = new List<int>();\nfor (int i = 0; i < 1_000_000; i++) coinTill.Add(1);   // ints stored directly",
+        "code": "using System.Collections;\n\n// ✗ The old till takes \"anything\": every coin gets wrapped (boxed)\nvar oldTill = new ArrayList();   // a cashier wrapping coins in paper all day\nfor (int i = 0; i < 1_000_000; i++) oldTill.Add(1);    // a million wrappers on the heap\n\n// ✓ A coins-only till: no wrapping\nvar coinTill = new List<int>();\nfor (int i = 0; i < 1_000_000; i++) coinTill.Add(1);   // ints stored directly",
         "why": "Each `Add` on the `ArrayList` boxes the `int` into a new heap object: the wrapping paper the GC must clear. `List<int>` stores the ints as they are."
       },
       {
         "title": "Describing your bag exactly",
         "scenario": "The cloakroom only hands a bag back if you describe it **exactly**. \"A small black rucksack\" works; \"a black bag, roughly\" is **refused**, even though it's close.",
-        "code": "short ticketNo = 7;\nobject bag = ticketNo;            // a short goes into the bag\n\ntry\n{\n    int roughly = (int)bag;       // ✗ \"a number, roughly\": refused\n}\ncatch (InvalidCastException) { Console.WriteLine(\"Refused: it's a short\"); }\n\nint exact = (short)bag;           // ✓ name it exactly, then widen to int\nConsole.WriteLine(exact);         // 7",
+        "code": "short ticketNo = 7;\nobject bag = ticketNo;            // a short goes into the bag at the cloakroom\n\ntry\n{\n    int roughly = (int)bag;       // ✗ \"a number, roughly\": refused\n}\ncatch (InvalidCastException) { Console.WriteLine(\"Refused: it's a short\"); }\n\nint exact = (short)bag;           // ✓ name it exactly, then widen to int\nConsole.WriteLine(exact);         // 7",
         "why": "Unboxing must name the exact type that was boxed: `(short)`. Casting straight to `int` throws, even though a `short` converts to `int` normally."
       },
       {
@@ -1570,7 +1570,7 @@
       {
         "title": "Copying out the whole letter",
         "scenario": "Adding a line to a letter by **copying the whole letter out again** on fresh paper gets slower with every line. A **notepad** you keep writing on just grows.",
-        "code": "// ✗ Each += copies everything so far onto a new string\nstring letter = \"\";\nfor (int line = 1; line <= 5000; line++) letter += $\"Line {line}\\n\";\n\n// ✓ The notepad: one growing buffer\nvar notepad = new StringBuilder();\nfor (int line = 1; line <= 5000; line++)\n    notepad.Append(\"Line \").Append(line).Append('\\n');\nstring finished = notepad.ToString();",
+        "code": "// ✗ Each += copies everything so far onto a new string\nstring letter = \"\";   // copying the whole letter out again on fresh paper\nfor (int line = 1; line <= 5000; line++) letter += $\"Line {line}\\n\";\n\n// ✓ The notepad: one growing buffer\nvar notepad = new StringBuilder();\nfor (int line = 1; line <= 5000; line++)\n    notepad.Append(\"Line \").Append(line).Append('\\n');\nstring finished = notepad.ToString();",
         "why": "Each `+=` copies the whole letter into a new string, so the loop slows as it grows. `StringBuilder` appends into one buffer and builds the string once."
       },
       {
