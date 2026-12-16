@@ -607,8 +607,8 @@ function ConceptExamples({ examples, onClose }: { examples: NonNullable<ConceptE
         ))}
       </div>
       <div key={at} className="mt-3 rounded-card border border-line overflow-hidden lesson-rise">
-        {/* One story: the everyday situation, then the code acting it out, then where the same
-            pattern shows up in real code. */}
+        {/* One story: the everyday situation, then the code acting it out, then how the two match
+            up (which part of the code is which part of the story). */}
         <div className="flex gap-3 px-4 py-3.5 bg-warning-tint border-b border-warning/20">
           <svg viewBox="0 0 24 24" className="w-4 h-4 mt-[3px] shrink-0 text-warning" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M12 21s-7-5.6-7-11a7 7 0 0 1 14 0c0 5.4-7 11-7 11z" />
@@ -631,7 +631,7 @@ function ConceptExamples({ examples, onClose }: { examples: NonNullable<ConceptE
           </div>
         ) : null}
         <div className="flex gap-2.5 px-4 py-3 border-t border-line bg-success-tint/60">
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-success mt-[3px] shrink-0">In your code</span>
+          <span className="text-[11px] font-semibold uppercase tracking-wide text-success mt-[3px] shrink-0">How it connects</span>
           <p className="text-[13px] leading-relaxed text-ink">
             <Inline text={ex.why} />
           </p>

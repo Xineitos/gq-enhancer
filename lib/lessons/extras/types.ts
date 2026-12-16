@@ -31,7 +31,8 @@ export interface ConceptExtra {
     /** …or, for lessons without code, a short worked walk-through (numbers, steps, a message, a
      *  timeline) in the same formatting as `explain`. Every example has one of the two. */
     detail?: string;
-    /** One sentence: what the concept buys you here. */
+    /** "How it connects": 1–2 sentences mapping the story onto the code (which value is which part
+     *  of the story, what the concept did). No new scenarios or unrelated APIs. */
     why: string;
   }[];
   /** "Challenge me": 3 short buggy snippets about this concept to fix. The student's console output
