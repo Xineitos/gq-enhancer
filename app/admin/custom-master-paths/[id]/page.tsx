@@ -62,7 +62,7 @@ export default async function EditCustomMasterPathPage({ params }: Props) {
     .sort((a, b) => Number(a.admin) - Number(b.admin) || (a.name ?? a.email).localeCompare(b.name ?? b.email));
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 pb-12">
       <div className="flex items-center gap-2 text-xs text-ink-muted mb-6">
         <Link href="/admin" className="hover:text-ink transition-colors">Admin</Link>
         <span>/</span>

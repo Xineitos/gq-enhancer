@@ -1,6 +1,8 @@
 import { getAuthUser, getMyProfile } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import AdminNav from "./admin-nav";
+import { getStudents, isQuiet, isStruggling } from "@/lib/admin/overview";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const user = await getAuthUser();
@@ -31,5 +33,16 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     );
   }
 
-  return <>{children}</>;
+  // The tab bar's "Needs attention" count.
+  const students = await getStudents();
+  const attention = students.filter((s) => isStruggling(s) || isQuiet(s)).length;
+
+  return (
+    <>
+      <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 pt-8 lg:pt-0">
+        <AdminNav attention={attention} />
+      </div>
+      {children}
+    </>
+  );
 }

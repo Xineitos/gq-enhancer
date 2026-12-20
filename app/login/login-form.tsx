@@ -45,7 +45,7 @@ export default function LoginForm({ errorCode }: { errorCode?: string }) {
               Code <span className="text-primary">Prep</span>
             </h1>
             <p className="text-ink-muted text-sm">
-              Sign in to track your progress and prep for the UI Engineer assessment.
+              Sign in to pick up your courses, practice and tests where you left off.
             </p>
           </div>
 
@@ -65,7 +65,7 @@ export default function LoginForm({ errorCode }: { errorCode?: string }) {
           </button>
 
           <p className="text-ink-soft text-xs mt-6">
-            For Intellibus Academy team members and learners preparing for the GQ.
+            For Intellibus Academy team members and learners.
           </p>
         </div>
       </div>

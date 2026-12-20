@@ -32,11 +32,11 @@ export default function PathToggle({ pathId, label, initial }: { pathId: string;
         onClick={toggle}
         disabled={pending}
         className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors disabled:opacity-60 ${
-          enabled ? "bg-primary border-primary" : "bg-line border-line-input"
+          enabled ? "bg-success border-success" : "bg-line-input border-line-input"
         }`}
       >
         <span
-          className={`inline-block h-5 w-5 rounded-full bg-panel shadow-segment transition-transform ${
+          className={`inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${
             enabled ? "translate-x-5" : "translate-x-0.5"
           }`}
         />

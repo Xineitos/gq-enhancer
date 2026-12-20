@@ -24,7 +24,7 @@ import { PoolLayoutSkeleton } from "@/components/admin/pool-skeletons";
 
 interface Props {
   params: Promise<{ userId: string }>;
-  searchParams: Promise<{ tab?: string; subject?: string; topic?: string; path?: string; master?: string; cp?: string }>;
+  searchParams: Promise<{ test?: string; tab?: string; subject?: string; topic?: string; path?: string; master?: string; cp?: string }>;
 }
 
 function pct(score: number, total: number) {
@@ -43,7 +43,7 @@ function formatDate(iso: string) {
 
 export default async function AdminUserDetailPage({ params, searchParams }: Props) {
   const { userId } = await params;
-  const { tab, subject: poolSubject, topic: poolTopic, path: poolPath, master: poolMaster, cp: poolCp } = await searchParams;
+  const { test: openTest, tab, subject: poolSubject, topic: poolTopic, path: poolPath, master: poolMaster, cp: poolCp } = await searchParams;
   const showPool = tab === "pool";
   const supabase = createAdminClient();
 
@@ -241,6 +241,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
 
       {/* Master test history */}
       <MasterHistory
+        openId={openTest}
         results={masterResults.map((r) => {
           // Domain master tests are keyed "pathId:domainSlug" — name them after the domain and path.
           const [pathId, domainSlug] = ((r.test_key as string | null) ?? "").split(":");
@@ -261,7 +262,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
       />
 
       {/* Full history */}
-      <TopicHistory courses={history} activityTracked={activityTracked} />
+      <TopicHistory courses={history} activityTracked={activityTracked} openId={openTest} />
       </>
       )}
     </div>

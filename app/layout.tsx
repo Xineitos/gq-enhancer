@@ -13,7 +13,7 @@ const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
 
 export const metadata: Metadata = {
   title: "Code Prep",
-  description: "Prep for the UI Engineer GQ assessment — React & JavaScript",
+  description: "Bite-size lessons, practice and scored tests for engineering and delivery courses.",
 };
 
 export default async function RootLayout({

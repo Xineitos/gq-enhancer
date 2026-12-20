@@ -63,10 +63,11 @@ function formatDateTime(iso: string) {
   });
 }
 
-export default function MasterHistory({ results, activityTracked = true }: { results: MasterResult[]; activityTracked?: boolean }) {
+export default function MasterHistory({ results, activityTracked = true, openId }: { results: MasterResult[]; activityTracked?: boolean; openId?: string }) {
   const [expanded, setExpanded] = useState<string | null>(null);
   // The attempt whose "Details" pop-up is open.
-  const [details, setDetails] = useState<MasterResult | null>(null);
+  // A link from the admin Overview (?test=<id>) opens that attempt's pop-up straight away.
+  const [details, setDetails] = useState<MasterResult | null>(() => (openId ? results.find((r) => r.id === openId) ?? null : null));
   // Attempts whose question-by-question breakdown is showing (hidden until "Show questions").
   const [showQs, setShowQs] = useState<Set<string>>(new Set());
   const toggleQs = (id: string) =>

@@ -20,12 +20,13 @@ export default function BulkToggle() {
   };
 
   const btn =
-    "px-3 py-1.5 text-xs rounded-control border border-line bg-panel text-ink-muted hover:text-ink hover:border-primary/40 transition-colors disabled:opacity-50 disabled:cursor-wait";
+    "h-8 px-3.5 rounded-control text-[13px] font-medium text-ink-muted hover:text-ink hover:bg-panel transition-colors disabled:opacity-50 disabled:cursor-wait";
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span className="text-xs text-ink-muted mr-1">All learning paths:</span>
-      <button type="button" disabled={pending} onClick={() => run(true)} className={btn}>Show all</button>
-      <button type="button" disabled={pending} onClick={() => run(false)} className={btn}>Hide all</button>
+      <div className="inline-flex p-1 rounded-track bg-tint">
+        <button type="button" disabled={pending} onClick={() => run(true)} className={btn}>Show all</button>
+        <button type="button" disabled={pending} onClick={() => { if (confirm("Hide every course from every student?")) run(false); }} className={btn}>Hide all</button>
+      </div>
       {error && <span className="text-xs text-danger">{error}</span>}
     </div>
   );

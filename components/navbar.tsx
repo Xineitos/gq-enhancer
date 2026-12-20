@@ -269,9 +269,9 @@ export default function Navbar({
           {!user && (
             <Link
               href="/login"
-              className="bg-primary hover:bg-primary-hover text-on-solid text-sm font-semibold px-3 h-[39px] inline-flex items-center rounded-control transition-colors"
+              className="text-sm font-medium text-ink-muted hover:text-ink px-3 h-[39px] inline-flex items-center rounded-control transition-colors"
             >
-              Get started
+              Sign in
             </Link>
           )}
         </div>

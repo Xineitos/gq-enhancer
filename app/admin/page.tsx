@@ -1,63 +1,222 @@
 import Link from "next/link";
+import ActivityCharts from "./daily-chart";
+import KpiRow from "./kpi-row";
+import CourseBars from "./course-bars";
+import { PersonRow } from "./drawer";
+import { getOverview, PASS_PCT, QUIET_DAYS, STRUGGLE_PCT, type Overview } from "@/lib/admin/overview";
 
-const SECTIONS = [
-  {
-    href: "/admin/users",
-    title: "Users",
-    description: "View all registered users, their test history, and scores.",
-    icon: "M9 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c.6-3.4 3-5.5 6-5.5s5.4 2.1 6 5.5M17 9a2.5 2.5 0 1 0 0-5M16.5 14.5c2.4.2 4 1.9 4.5 4.5",
-  },
-  {
-    href: "/admin/learning-paths",
-    title: "Learning paths",
-    description: "Choose which learning paths and tests students can see.",
-    icon: "M4 6h16M4 12h16M4 18h10M17 15l3 3-3 3",
-  },
-  {
-    href: "/admin/custom-master-paths",
-    title: "Custom master paths",
-    description: "Combine existing master tests into a named path and pick the students who get it.",
-    icon: "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z",
-  },
-  {
-    href: "/admin/tests",
-    title: "Test browser",
-    description: "Browse every topic test and master test — all variants and questions.",
-    icon: "M7 3h10v18H7zM10 8h4M10 12h4M10 16h2",
-  },
-  {
-    href: "/admin/question-bank",
-    title: "Question bank",
-    description: "Browse every topic test pool — questions, answers and sections.",
-    icon: "M4 6l8-3 8 3-8 3zM4 11l8 3 8-3M4 16l8 3 8-3",
-  },
-];
+const RANGES = [7, 30, 90];
 
-export default function AdminPage() {
+function ago(iso: string | null) {
+  if (!iso) return "never";
+  const m = Math.round((Date.now() - Date.parse(iso)) / 60_000);
+  if (m < 1) return "just now";
+  if (m < 60) return `${m} min ago`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `${h} h ago`;
+  const d = Math.round(h / 24);
+  return d === 1 ? "yesterday" : `${d} days ago`;
+}
+
+function compare(now: number | null, before: number | null, unit: string, days?: number) {
+  const span = days ? ` the ${days} days before` : " before";
+  if (now == null) return "";
+  if (before == null || before === 0) return `none in${span}`;
+  const d = now - before;
+  if (d === 0) return `same as${span}`;
+  return `${d > 0 ? "↑" : "↓"} ${Math.abs(d)}${unit} vs${span}`;
+}
+
+
+function Card({ title, action, children, className = "" }: { title: string; action?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
-    <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-0">
-      <div className="mb-8">
-        <p className="eyebrow mb-2">Admin</p>
-        <h1 className="text-3xl font-bold tracking-tight text-ink">Admin panel</h1>
-        <p className="text-sm text-ink-muted mt-1">Manage students, what they can see, and the questions behind every test.</p>
+    <section className={`rounded-card border border-line bg-panel ${className}`}>
+      <div className="flex items-center justify-between gap-3 px-6 pt-5">
+        <h2 className="text-[15px] font-semibold text-ink">{title}</h2>
+        {action}
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-5">
-        {SECTIONS.map((s) => (
-          <Link
-            key={s.href}
-            href={s.href}
-            className="group relative flex flex-col min-h-[180px] rounded-card border border-line bg-panel p-6 overflow-hidden transition-all hover:border-primary/40 hover:-translate-y-0.5 hover:shadow-sm"
-          >
-            <span className="relative w-11 h-11 rounded-control border border-line bg-subtle text-ink inline-flex items-center justify-center" aria-hidden>
-              <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
-                <path d={s.icon} />
-              </svg>
-            </span>
-            <h2 className="relative mt-5 text-[16px] font-semibold text-ink">{s.title}</h2>
-            <p className="relative mt-1.5 text-[13px] leading-relaxed text-ink-muted">{s.description}</p>
-            <span className="relative mt-auto pt-4 text-[13px] font-medium text-ink-muted group-hover:text-ink transition-colors">Open →</span>
-          </Link>
-        ))}
+      <div className="px-6 pt-4 pb-5">{children}</div>
+    </section>
+  );
+}
+
+const fmtDay = (iso: string) => new Date(iso + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+
+/** A hardest-question row: opens the question page (answers saved before question IDs can't link). */
+function QuestionLink({ id, children }: { id: string | null; children: React.ReactNode }) {
+  const cls = "flex items-center gap-3 py-2.5 -mx-2 px-2 rounded-control";
+  return id ? (
+    <Link href={`/admin/question-bank/q/${id}`} className={`${cls} hover:bg-subtle transition-colors`}>
+      {children}
+    </Link>
+  ) : (
+    <div className={cls}>{children}</div>
+  );
+}
+
+export default async function AdminOverviewPage({ searchParams }: { searchParams: Promise<{ range?: string }> }) {
+  const { range } = await searchParams;
+  const days = RANGES.includes(Number(range)) ? Number(range) : 30;
+  const o = await getOverview(days);
+  const busiest = o.daily.reduce<Overview["daily"][number] | null>((best, d) => (d.tests && (!best || d.tests > best.tests) ? d : best), null);
+  const passRate = o.masterAttempts ? Math.round((o.masterPassed / o.masterAttempts) * 100) : null;
+
+  return (
+    <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 pb-12">
+      <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
+        <div>
+          <p className="eyebrow mb-2">Admin</p>
+          <h1 className="text-3xl font-bold tracking-tight text-ink">Overview</h1>
+          <p className="text-sm text-ink-muted mt-1">How students are doing across every course. Admins aren&apos;t counted.</p>
+        </div>
+        <div className="inline-flex p-1 rounded-track bg-tint" role="tablist" aria-label="Time range">
+          {RANGES.map((r) => (
+            <Link
+              key={r}
+              href={`/admin?range=${r}`}
+              role="tab"
+              aria-selected={r === days}
+              className={`h-8 px-3.5 rounded-control inline-flex items-center text-[13px] font-medium transition-colors ${
+                r === days ? "bg-panel text-ink shadow-sm" : "text-ink-muted hover:text-ink"
+              }`}
+            >
+              {r} days
+            </Link>
+          ))}
+        </div>
+      </div>
+
+      {o.error && <p className="mb-4 text-xs text-danger">Couldn&apos;t load every test result: {o.error}</p>}
+
+      <KpiRow
+        lists={o.lists}
+        cards={[
+          {
+            key: "students",
+            label: "Students",
+            value: o.students,
+            note: o.newStudents ? `+${o.newStudents} joined in ${days} days` : `none new in ${days} days`,
+            tone: o.newStudents ? "up" : undefined,
+            listTitle: "Every student, newest first",
+          },
+          {
+            key: "active",
+            label: `Active in ${days} days`,
+            value: o.active,
+            note: `${o.students ? Math.round((o.active / o.students) * 100) : 0}% of students · ${compare(o.active, o.activePrev, "")}`,
+            listTitle: `Students active in the last ${days} days`,
+          },
+          {
+            key: "tests",
+            label: "Tests taken",
+            value: o.tests,
+            note: compare(o.tests, o.testsPrev, "", days),
+            listTitle: `Every test in the last ${days} days`,
+          },
+          {
+            key: "avg",
+            label: "Average score",
+            value: o.avg == null ? "—" : `${o.avg}%`,
+            note: o.avg == null ? "no tests yet" : compare(o.avg, o.avgPrev, " pts", days),
+            listTitle: `Each student's average in the last ${days} days, lowest first`,
+          },
+          {
+            key: "master",
+            label: `Master tests at ${PASS_PCT}%+`,
+            value: passRate == null ? "—" : `${passRate}%`,
+            note: `${o.masterPassed} of ${o.masterAttempts} attempts`,
+            listTitle: `Master test attempts in the last ${days} days`,
+          },
+        ]}
+      />
+
+      <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+        <Card title="Activity">
+          {o.tests ? (
+            <ActivityCharts
+              daily={o.daily}
+              summary={`${o.tests} in ${days} days${busiest ? ` · busiest: ${fmtDay(busiest.day)} (${busiest.tests})` : ""}`}
+            />
+          ) : (
+            <p className="py-16 text-center text-sm text-ink-muted">No tests taken in the last {days} days.</p>
+          )}
+        </Card>
+
+        <Card title="Average score by course" action={<Link href="/admin/learning-paths" className="text-[13px] text-ink-muted hover:text-ink">Learning paths →</Link>}>
+          {o.byPath.length ? <CourseBars courses={o.byPath} /> : <p className="py-10 text-center text-sm text-ink-muted">No tests in this range yet.</p>}
+        </Card>
+      </div>
+
+      <div className="mt-4 grid gap-4">
+        <Card title="Needs attention" action={<Link href="/admin/attention" className="text-[13px] text-ink-muted hover:text-ink">See all {o.attention.length} →</Link>}>
+          {o.attention.length ? (
+            <ul className="grid gap-x-10 md:grid-cols-2 2xl:grid-cols-3 [&>li]:border-b [&>li]:border-line">
+              {o.attention.slice(0, 9).map(({ student: s, reason }) => (
+                <li key={s.id}>
+                  <PersonRow
+                    href={`/admin/users/${s.id}`}
+                    name={s.name}
+                    sub={reason === "struggling" ? `Average ${s.avg}% across ${s.tests} tests` : s.lastActive ? `Last active ${ago(s.lastActive)}` : "Hasn't started yet"}
+                    badge={reason === "struggling" ? { text: "Struggling", tone: "bg-danger-tint text-danger" } : { text: "Gone quiet", tone: "bg-warning-tint text-warning" }}
+                  />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="py-10 text-center text-sm text-ink-muted">Everyone&apos;s on track.</p>
+          )}
+          <p className="mt-4 text-[12px] text-ink-soft">
+            Struggling: average under {STRUGGLE_PCT}%. Gone quiet: nothing for {QUIET_DAYS} days.
+          </p>
+        </Card>
+
+        <Card title="Recent activity" action={<Link href="/admin/activity" className="text-[13px] text-ink-muted hover:text-ink">See all activity →</Link>}>
+          {o.recent.length ? (
+            <ul className="grid gap-x-10 md:grid-cols-2 2xl:grid-cols-3 [&>li]:border-b [&>li]:border-line">
+              {o.recent.map((a, i) => (
+                <li key={i}>
+                  <PersonRow
+                    href={a.href ?? `/admin/users/${a.userId}${a.resultId ? `?test=${a.resultId}` : ""}`}
+                    name={a.name}
+                    sub={`${a.what.replace(/^took an? /, "")} · ${a.where}`}
+                    pct={a.pct}
+                    side={ago(a.at)}
+                  />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="py-10 text-center text-sm text-ink-muted">Nothing yet.</p>
+          )}
+        </Card>
+
+        <Card title="Hardest questions" action={<Link href="/admin/question-bank" className="text-[13px] text-ink-muted hover:text-ink">Question bank →</Link>}>
+          {o.hardest.length ? (
+            <ul className="grid gap-x-10 lg:grid-cols-2 [&>li]:border-b [&>li]:border-line">
+              {o.hardest.map((q, i) => (
+                <li key={i}>
+                  <QuestionLink id={q.id}>
+                    <span className="w-8 h-8 shrink-0 rounded-full bg-danger-tint text-danger text-[11.5px] font-bold inline-flex items-center justify-center tabular-nums" aria-hidden>
+                      {i + 1}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[13.5px] leading-snug text-ink line-clamp-2">{q.question}</span>
+                      <span className="block mt-0.5 text-[12px] text-ink-muted truncate">
+                        {q.where} · asked {q.attempts} times
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-right">
+                      <span className="block text-[15px] font-semibold tabular-nums text-danger">{q.wrongPct}%</span>
+                      <span className="block text-[11px] text-ink-soft">wrong</span>
+                    </span>
+                  </QuestionLink>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="py-10 text-center text-sm text-ink-muted">Not enough answers in this range yet (each question needs 5).</p>
+          )}
+        </Card>
       </div>
     </div>
   );

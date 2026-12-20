@@ -69,8 +69,18 @@ export interface HistoryCourse {
   }[];
 }
 
-export default function TopicHistory({ courses, activityTracked = true }: { courses: HistoryCourse[]; activityTracked?: boolean }) {
-  const [modal, setModal] = useState<{ row: TopicResult; title: string; text: string } | null>(null);
+export default function TopicHistory({ courses, activityTracked = true, openId }: { courses: HistoryCourse[]; activityTracked?: boolean; openId?: string }) {
+  // A link from the admin Overview (?test=<id>) opens that attempt's pop-up straight away.
+  const [modal, setModal] = useState<{ row: TopicResult; title: string; text: string } | null>(() => {
+    if (!openId) return null;
+    for (const c of courses)
+      for (const g of c.groups)
+        for (const tp of g.topics) {
+          const row = tp.rows.find((r) => r.id === openId);
+          if (row) return { row, title: tp.title, text: g.text };
+        }
+    return null;
+  });
 
   if (courses.length === 0) return null;
 
