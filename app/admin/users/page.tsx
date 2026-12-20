@@ -3,7 +3,6 @@ import { fetchAll } from "@/lib/supabase/fetch-all";
 import { learningPaths } from "@/lib/paths/data";
 import { resultPathId } from "@/lib/pools/path-topics";
 import { listCustomMasterPaths } from "@/lib/custom-master-paths";
-import Link from "next/link";
 import UsersTable, { type UserRow } from "./users-table";
 
 function pct(score: number, total: number) {
@@ -74,14 +73,12 @@ export default async function AdminUsersPage() {
   });
 
   return (
-    <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-0">
-      <div className="flex items-center gap-3 mb-2">
-        <Link href="/admin" className="text-xs text-ink-soft hover:text-ink-muted transition-colors">Admin</Link>
-        <span className="text-ink-soft">/</span>
-        <span className="text-xs text-ink-muted">Users</span>
-      </div>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-3xl font-bold tracking-tight text-ink">Users</h1>
+    <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 pb-12">
+      <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
+        <div>
+          <p className="eyebrow mb-2">Admin</p>
+          <h1 className="text-3xl font-bold tracking-tight text-ink">Students</h1>
+        </div>
         <span className="text-[13px] text-ink-muted">
           {rows.length} total · {rows.filter((r) => !r.admin).length} students · {rows.filter((r) => r.topicTests + r.masterTests > 0).length} active
         </span>

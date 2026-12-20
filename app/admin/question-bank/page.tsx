@@ -84,15 +84,10 @@ export default async function QuestionBankPage({ searchParams }: Props) {
 
   return (
     <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-0">
-      {/* Breadcrumb + header */}
-      <div className="flex items-center gap-2 text-xs text-ink-soft mb-6">
-        <Link href="/admin" className="hover:text-ink-muted transition-colors">Admin</Link>
-        <span>/</span>
-        <span className="text-ink-muted">Question Bank</span>
-      </div>
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[26px] font-bold tracking-tight text-ink">Question Bank</h1>
+          <p className="eyebrow mb-2">Admin</p>
+          <h1 className="text-3xl font-bold tracking-tight text-ink">Question bank</h1>
           <p className="text-sm text-ink-muted mt-1">
             Topic test pools ({POOL_SIZE} active questions each) and master test pools for every learning path.
           </p>

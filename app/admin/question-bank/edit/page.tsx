@@ -30,13 +30,9 @@ export default async function EditPoolPage({ searchParams }: Props) {
 
   return (
     <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 pb-12">
-      <div className="flex items-center gap-2 text-xs text-ink-soft mb-6">
-        <Link href="/admin" className="hover:text-ink-muted">Admin</Link>
-        <span>/</span>
-        <Link href={back} className="hover:text-ink-muted">Question Bank</Link>
-        <span>/</span>
-        <span className="text-ink-muted">Edit pool</span>
-      </div>
+      <Link href={back} className="inline-flex items-center gap-1.5 mb-5 text-[13px] text-ink-muted hover:text-ink transition-colors">
+        <span aria-hidden>←</span> Question bank
+      </Link>
       <p className={`text-xs font-semibold uppercase tracking-wider ${meta?.text ?? "text-ink-muted"}`}>{meta?.label ?? subject}</p>
       <h1 className="text-2xl font-bold text-ink mb-1">{getTopicBySlug(subject as never, topic)?.title ?? topic}</h1>
       <p className="text-sm text-ink-muted mb-6">

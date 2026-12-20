@@ -82,13 +82,9 @@ export default async function QuestionPage({ params }: { params: Promise<{ id: s
 
   return (
     <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 pb-12">
-      <div className="flex items-center gap-2 text-xs text-ink-soft mb-6">
-        <Link href="/admin" className="hover:text-ink-muted">Admin</Link>
-        <span>/</span>
-        <Link href="/admin/question-bank" className="hover:text-ink-muted">Question Bank</Link>
-        <span>/</span>
-        <span className="text-ink-muted">Question</span>
-      </div>
+      <Link href="/admin/question-bank" className="inline-flex items-center gap-1.5 mb-5 text-[13px] text-ink-muted hover:text-ink transition-colors">
+        <span aria-hidden>←</span> Question bank
+      </Link>
 
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">

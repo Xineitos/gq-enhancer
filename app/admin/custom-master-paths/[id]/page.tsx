@@ -63,13 +63,9 @@ export default async function EditCustomMasterPathPage({ params }: Props) {
 
   return (
     <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 pb-12">
-      <div className="flex items-center gap-2 text-xs text-ink-muted mb-6">
-        <Link href="/admin" className="hover:text-ink transition-colors">Admin</Link>
-        <span>/</span>
-        <Link href="/admin/custom-master-paths" className="hover:text-ink transition-colors">Custom master paths</Link>
-        <span>/</span>
-        <span className="text-ink-muted">{found.path.name}</span>
-      </div>
+      <Link href="/admin/custom-master-paths" className="inline-flex items-center gap-1.5 mb-5 text-[13px] text-ink-muted hover:text-ink transition-colors">
+        <span aria-hidden>←</span> Custom master paths
+      </Link>
       <CustomPathEditor
         id={found.path.id}
         initial={{
