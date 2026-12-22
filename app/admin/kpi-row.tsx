@@ -32,7 +32,8 @@ export default function KpiRow({ cards, lists }: { cards: KpiCard[]; lists: Over
 
   return (
     <>
-      <div className="grid gap-3 grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+      {/* One column on phones (under 480px) so labels like "Active in 30 days" stay on one line. */}
+      <div className="grid gap-3 grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
         {cards.map((c) => (
           <button
             key={c.key}
@@ -45,7 +46,7 @@ export default function KpiRow({ cards, lists }: { cards: KpiCard[]; lists: Over
               <span className="text-[12px] opacity-0 group-hover:opacity-100 transition-opacity">View →</span>
             </span>
             <span className="mt-2 block text-[32px] leading-none font-bold tracking-tight text-ink tabular-nums">{c.value}</span>
-            <span className={`mt-2.5 block text-[12.5px] truncate ${c.tone === "up" ? "text-success" : "text-ink-muted"}`}>{c.note}</span>
+            <span className={`mt-2.5 block text-[12.5px] ${c.tone === "up" ? "text-success" : "text-ink-muted"}`}>{c.note}</span>
           </button>
         ))}
       </div>

@@ -32,7 +32,7 @@ function ProgressTile({ title, best, missed, attempts, left, href }: { title: st
   const body = (
     <>
       <span className="flex items-center justify-between gap-3">
-        <span className="min-w-0 truncate text-[13px] font-semibold text-ink">{title}</span>
+        <span className="min-w-0 [overflow-wrap:anywhere] sm:truncate text-[13px] font-semibold text-ink">{title}</span>
         {best !== null ? (
           <span className={`shrink-0 text-[14px] font-bold tabular-nums ${tone}`}>{best}%</span>
         ) : missed ? (
@@ -41,7 +41,7 @@ function ProgressTile({ title, best, missed, attempts, left, href }: { title: st
           <span className="shrink-0 text-[12px] text-ink-soft">Not tried</span>
         )}
       </span>
-      <span className="mt-0.5 flex items-center justify-between gap-3 text-[11px] text-ink-muted">
+      <span className="mt-0.5 flex flex-wrap items-center justify-between gap-x-3 text-[11px] text-ink-muted">
         <span>{attempts ? `${attempts} attempt${attempts === 1 ? "" : "s"}` : "No attempts yet"}</span>
         {left && <span className="shrink-0 tabular-nums">{left}</span>}
       </span>
@@ -105,7 +105,7 @@ export default function TopicProgress({
             <Collapsible
               key={course.id}
               defaultOpen={courseAttempted > 0}
-              headerClassName="px-1 py-2"
+              headerClassName="px-1 py-2 flex-wrap"
               title={<span className={`text-sm font-semibold ${course.text}`}>{course.label}</span>}
               meta={
                 <span className="text-xs text-ink-muted">

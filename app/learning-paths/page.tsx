@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { getLearningPath } from "@/lib/paths/data";
 import { visiblePathIds } from "@/lib/paths/access";
@@ -15,11 +16,18 @@ import { topicProgress } from "@/lib/pools/progress";
 import ShowUncoveredToggle from "@/components/show-uncovered-toggle";
 import { TopicIcon, pathIcon } from "@/components/topic-icon";
 import PathSwitcher, { type PathTab } from "./path-switcher";
-import { TopicCard, topicStatus, type BestScores } from "./topic-card";
+import { TopicCard, topicStatus, topicStateCounts } from "./topic-card";
+import { pathTopicCount, topicCountLabel } from "@/lib/paths/topic-count";
+import { pathTopicGroups } from "@/lib/pools/path-topics";
+import { currentPathId, startedPathIds } from "@/lib/paths/current-path";
+import type { ProgressMap } from "@/lib/pools/progress";
 import { topicAttempts, masterAttempts, type Attempts } from "@/lib/pools/remaining";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { customPathsForUser } from "@/lib/custom-master-paths";
 import CustomMasterPathView from "./custom-master-path";
+
+export const metadata: Metadata = { title: "Learning Paths" };
+
 
 interface Props {
   /** custom = id of a custom master path to show instead of a learning path */
@@ -30,7 +38,7 @@ interface Props {
 function pathTopicCard(
   pathId: string,
   t: PathTopic,
-  best: BestScores,
+  progress: ProgressMap,
   meta: SubjectMeta,
   attempts: Map<string, Attempts>,
   pop?: number,
@@ -51,7 +59,7 @@ function pathTopicCard(
       }
       status={topicStatus(subject, slug)}
       notCovered={t.notCovered}
-      best={best.get(`${subject}/${slug}`)}
+      progress={progress.get(`${subject}/${slug}`)}
       meta={meta}
       attempts={attempts.get(`${subject}/${slug}`)}
       pop={pop}
@@ -68,8 +76,24 @@ export default async function LearningPathsPage({ searchParams }: Props) {
   const sp = await searchParams;
   const requested = sp.path;
   const showUncovered = sp.uncovered === "1";
-  // Only the paths an admin has made available to this student, plus their custom master paths.
-  const [visible, customPaths] = await Promise.all([visiblePathIds(user.id), customPathsForUser(user.id)]);
+  // Only the paths an admin has made available to this student, plus their custom master paths, and
+  // every topic / master result (they pick the path to open and feed the scores below).
+  // Results are paged (fetchAll): PostgREST returns at most 1000 rows per request.
+  const [visible, customPaths, { data: results }, { data: masterRows }] = await Promise.all([
+    visiblePathIds(user.id),
+    customPathsForUser(user.id),
+    fetchAll<{ subject: string; topic_slug: string; score: number; total: number; created_at: string; path_id: string | null }>((from, to) =>
+      supabase.from("topic_test_results").select("subject, topic_slug, score, total, created_at, path_id").eq("user_id", user.id).order("id").range(from, to)
+    ),
+    // Every master result, not just this path's: a miss in another path's (or an original) master test
+    // that covers a shared topic counts here too.
+    fetchAll<{
+      id: string; subject: string; test_key: string | null; score: number; total: number; created_at: string;
+      missed_topics: string[] | null; topic_scores: Record<string, { correct: number; total: number }> | null;
+    }>((from, to) =>
+      supabase.from("master_test_results").select("id, subject, test_key, score, total, created_at, missed_topics, topic_scores").eq("user_id", user.id).order("id").range(from, to)
+    ),
+  ]);
   const paths = learningPaths.filter((p) => visible.has(p.id));
   if (paths.length === 0 && customPaths.length === 0) {
     return (
@@ -81,7 +105,12 @@ export default async function LearningPathsPage({ searchParams }: Props) {
       </div>
     );
   }
-  // Path tabs across the top: learning paths first, then custom master paths.
+  // The student's own paths (taken a test in) and the one to open by default: the Dashboard's rule
+  // (lib/paths/current-path.ts), so both pages start from the same path.
+  const started = startedPathIds(results ?? [], masterRows ?? []);
+  const currentId = currentPathId(results ?? [], masterRows ?? [], (id) => paths.some((p) => p.id === id));
+
+  // Path menu: learning paths first, then custom master paths (made for this student, so always theirs).
   const tabs: PathTab[] = [
     ...paths.map((p) => ({
       id: p.id,
@@ -90,8 +119,9 @@ export default async function LearningPathsPage({ searchParams }: Props) {
       text: SUBJECTS[p.id].text,
       badge: SUBJECTS[p.id].badge,
       icon: pathIcon(p.id, p.label),
+      mine: started.has(p.id),
     })),
-    ...customPaths.map((c) => ({ id: c.id, label: c.name, href: `/learning-paths?custom=${c.id}`, text: "text-ink", badge: "bg-tint border-line", icon: "star" as const })),
+    ...customPaths.map((c) => ({ id: c.id, label: c.name, href: `/learning-paths?custom=${c.id}`, text: "text-ink", badge: "bg-tint border-line", icon: "star" as const, mine: true })),
   ];
   const activeCustom = customPaths.find((c) => c.id === sp.custom) ?? (paths.length === 0 ? customPaths[0] : undefined);
   if (activeCustom) {
@@ -107,8 +137,8 @@ export default async function LearningPathsPage({ searchParams }: Props) {
     );
   }
 
-  // The path asked for, else the first one this student can open.
-  const active = paths.find((p) => p.id === requested) ?? paths[0];
+  // The path asked for, else the student's current path (their latest test), else the first one they can open.
+  const active = paths.find((p) => p.id === requested) ?? paths.find((p) => p.id === currentId) ?? paths[0];
   const meta = SUBJECTS[active.id];
 
   // GQ-gap areas and topics are hidden unless "Show uncovered topics" is ticked.
@@ -120,29 +150,24 @@ export default async function LearningPathsPage({ searchParams }: Props) {
         .map((a) => ({ ...a, topics: a.topics.filter((t) => showUncovered || !t.notCovered) })),
     }))
     .filter((d) => d.areas.length > 0);
-  const visibleTopics = active.topics.filter((t) => showUncovered || !t.notCovered);
   // ?domain= opens one skill domain; an unknown slug falls back to the domain cards.
   const openDomain = visibleDomains.some((d) => slugify(d.name) === sp.domain) ? sp.domain : undefined;
-  const hiddenCount = active.topics.filter((t) => t.notCovered).length;
+
+  // One topic count for the path (lib/paths/topic-count.ts), the same number the Dashboard shows:
+  // covered topics (own, linked and area extras, each once per domain) plus "planned" GQ-gap topics.
+  // Every total on this page — subtitle, stats, content note and domain cards — comes from these lists.
+  const pathCount = pathTopicCount(active);
+  const topicGroups = pathTopicGroups(active);
+  const groupKeys = (domainName: string) =>
+    topicGroups.find((g) => g.domain === domainName)?.topics.map((t) => `${t.subject}/${t.slug}`) ?? [];
+  const allGroupKeys = topicGroups.flatMap((g) => g.topics.map((t) => `${t.subject}/${t.slug}`));
 
   // Scores, master pool counts and tests left (from pool usage) load in parallel.
   const pathTopicKeys = [
     ...active.topics.filter((t) => !t.notCovered).map((t) => ({ subject: t.link?.subject ?? active.id, slug: t.link?.slug ?? t.slug })),
     ...active.domains.flatMap((d) => d.areas.flatMap((a) => a.extras.map((e) => ({ subject: e.subject, slug: e.slug })))),
   ];
-  // Results are paged (fetchAll): PostgREST returns at most 1000 rows per request.
-  const [{ data: results }, { data: masterRows }, topicLeft, masterLeft] = await Promise.all([
-    fetchAll<{ subject: string; topic_slug: string; score: number; total: number; created_at: string }>((from, to) =>
-      supabase.from("topic_test_results").select("subject, topic_slug, score, total, created_at").eq("user_id", user.id).order("id").range(from, to)
-    ),
-    // Every master result, not just this path's: a miss in another path's (or an original) master test
-    // that covers a shared topic counts here too.
-    fetchAll<{
-      id: string; subject: string; test_key: string | null; score: number; total: number; created_at: string;
-      missed_topics: string[] | null; topic_scores: Record<string, { correct: number; total: number }> | null;
-    }>((from, to) =>
-      supabase.from("master_test_results").select("id, subject, test_key, score, total, created_at, missed_topics, topic_scores").eq("user_id", user.id).order("id").range(from, to)
-    ),
+  const [topicLeft, masterLeft] = await Promise.all([
     topicAttempts(user.id, pathTopicKeys),
     masterAttempts(user.id, masterSpecsForPath(active.id)),
   ]);
@@ -150,10 +175,9 @@ export default async function LearningPathsPage({ searchParams }: Props) {
   const review = reviewByDomain(active.id, masterRows ?? [], results ?? []);
   const reviewFor = (domainName: string) => [...review.values()].find((r) => r.spec.domain.name === domainName)?.topics ?? [];
   // Per topic: best score shown on its card (best since its last master miss, else best ever), and
-  // whether it is at 100% / in progress — the same rule as the dashboard.
+  // whether it is at 100% / to review / in progress — the same rule as the dashboard. Topic cards and
+  // the domain cards above them both read it through topicState (topic-card.tsx).
   const progress = topicProgress(results ?? [], masterRows ?? []);
-  const best: BestScores = new Map();
-  for (const [key, p] of progress) if (p.best !== undefined) best.set(key, p.best);
 
   // Domain master tests: ready once the test can be started — every topic has at least its quota of
   // master questions (masterStocked, the rule startMasterTest uses; masterAttempts only lists those).
@@ -164,24 +188,39 @@ export default async function LearningPathsPage({ searchParams }: Props) {
   // This path's own results (the profile page's info, scoped to the path): topic tests taken from
   // the path's topics, its master tests, averages and topics at 100%.
   const pct100 = (s: number, tot: number) => Math.round((s / Math.max(1, tot)) * 100);
-  const pathKeys = new Set(pathTopicKeys.map((k) => `${k.subject}/${k.slug}`));
+  const pathKeys = new Set(allGroupKeys);
   const pathTopicResults = (results ?? []).filter((r) => pathKeys.has(`${r.subject}/${r.topic_slug}`));
   const pathMasterResults = (masterRows ?? []).filter((r) => (r.test_key ?? "").startsWith(`${active.id}:`)).sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
   const pathPcts = [...pathTopicResults, ...pathMasterResults].map((r) => pct100(r.score, r.total));
   const pathAvg = pathPcts.length ? Math.round(pathPcts.reduce((a, b) => a + b, 0) / pathPcts.length) : null;
-  const pathMastered = [...pathKeys].filter((k) => progress.get(k)?.mastered).length;
+  const pathMastered = topicStateCounts(allGroupKeys, progress).done;
   const tone = (v: number) => (v === 100 ? "text-success" : v >= 80 ? "text-warning" : "text-danger");
   const attemptsOf = (specKey: string) => pathMasterResults.filter((r) => r.test_key === specKey);
 
   // Running position for the topic cards' one-by-one pop-in on a domain page.
   let popIndex = 0;
-  const statuses = visibleTopics.map((t) => topicStatus(t.link?.subject ?? active.id, t.link?.slug ?? t.slug));
+  // Content status of the path's counted topics, as their cards show it: area extras are always
+  // ready; the path's own and linked topics are ready once their lesson is written.
+  const cardStatus = new Map<string, "ready" | "lesson" | "skeleton">();
+  for (const d of active.domains) {
+    for (const a of d.areas) {
+      for (const t of a.topics) {
+        const subject = t.link?.subject ?? active.id;
+        const slug = t.link?.slug ?? t.slug;
+        cardStatus.set(`${subject}/${slug}`, topicStatus(subject, slug));
+      }
+      for (const e of a.extras) cardStatus.set(`${e.subject}/${e.slug}`, "ready");
+    }
+  }
+  const statuses = allGroupKeys.map((k) => cardStatus.get(k) ?? "skeleton");
   const readyCount = statuses.filter((st) => st === "ready").length;
   const lessonCount = statuses.filter((st) => st === "lesson").length;
   const statusParts = [
     readyCount > 0 && `${readyCount} ready with lessons and tests`,
     lessonCount > 0 && `${lessonCount} with lessons (tests coming)`,
   ].filter(Boolean);
+  const comingSoon = pathCount.topics - readyCount - lessonCount;
+  const plannedNote = pathCount.planned > 0 ? ` ${pathCount.planned} more ${pathCount.planned === 1 ? "is" : "are"} planned (not covered in the GQ as yet).` : "";
 
   return (
     <PageShell tabs={tabs} activeId={active.id} viewKey={`${active.id}/${openDomain ?? ""}`} hideTabs={!!openDomain}>
@@ -190,10 +229,10 @@ export default async function LearningPathsPage({ searchParams }: Props) {
       <>
       <div className="mb-6">
         <p className="text-ink-muted text-sm">
-          {visibleDomains.length} skill domain{visibleDomains.length === 1 ? "" : "s"} · {visibleTopics.length} topics. Pick a domain to see its topics and master test.
+          {visibleDomains.length} skill domain{visibleDomains.length === 1 ? "" : "s"} · {topicCountLabel(pathCount)}. Pick a domain to see its topics and master test.
         </p>
         <div className="mt-3">
-          {!active.custom && <ShowUncoveredToggle hiddenCount={hiddenCount} />}
+          {!active.custom && <ShowUncoveredToggle hiddenCount={pathCount.planned} />}
         </div>
       </div>
 
@@ -202,8 +241,10 @@ export default async function LearningPathsPage({ searchParams }: Props) {
         {active.custom
           ? "Custom course (not part of the GQ). Every topic has a lesson and a topic test, and each skill area has a master test."
           : statusParts.length > 0
-          ? `Of ${visibleTopics.length} topics: ${statusParts.join(", ")}. The rest are skeleton placeholders for now.`
-          : "Skeleton only. The topic list is from the GQ Roles Curriculum; lessons and tests are placeholders."}
+          ? readyCount === pathCount.topics
+            ? `All ${pathCount.topics} topics have a lesson and a topic test.${plannedNote}`
+            : `${statusParts.join(", ")}${comingSoon > 0 ? `; ${comingSoon} coming soon` : ""}.${plannedNote}`
+          : `Lessons and tests for this path are coming soon. The topic list follows the GQ Roles Curriculum.${plannedNote}`}
       </div>
       </>
       )}
@@ -222,7 +263,7 @@ export default async function LearningPathsPage({ searchParams }: Props) {
           {[
             { label: "Topic tests taken", value: String(pathTopicResults.length), cls: "text-ink" },
             { label: "Average score", value: pathAvg === null ? "—" : `${pathAvg}%`, cls: pathAvg === null ? "text-ink" : tone(pathAvg) },
-            { label: "Topics at 100%", value: `${pathMastered} / ${pathKeys.size}`, cls: "text-ink" },
+            { label: "Topics at 100%", value: `${pathMastered} / ${pathCount.topics}`, cls: "text-ink" },
             {
               label: "Master tests taken",
               value: String(pathMasterResults.length),
@@ -245,16 +286,17 @@ export default async function LearningPathsPage({ searchParams }: Props) {
       {!openDomain && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-5">
           {visibleDomains.map((domain, i) => {
-            const keys = [
-              ...domain.areas.flatMap((a) => a.topics.map((t) => `${t.link?.subject ?? active.id}/${t.link?.slug ?? t.slug}`)),
-              ...domain.areas.flatMap((a) => a.extras.map((e) => `${e.subject}/${e.slug}`)),
-            ];
+            // The domain's counted topics (its share of the path total, so the cards add up to it),
+            // each read with the same rule as its topic card. Planned topics are listed only when shown.
+            const keys = groupKeys(domain.name);
             const total = keys.length;
-            const mastered = keys.filter((k) => progress.get(k)?.mastered).length;
-            const tried = keys.filter((k) => progress.get(k)?.tried).length;
+            const planned = domain.areas.reduce((n, a) => n + a.topics.filter((t) => t.notCovered).length, 0);
+            const counts = topicStateCounts(keys, progress);
+            const mastered = counts.done;
+            const tried = counts.progress;
             const m = masters.get(domain.name);
             const left = m ? masterLeft.get(m.spec.key) : undefined;
-            const state = mastered === total && total > 0 ? "Mastered" : mastered + tried > 0 ? "In progress" : "Not started";
+            const state = mastered === total && total > 0 ? "Mastered" : mastered + counts.progress + counts.review > 0 ? "In progress" : "Not started";
             return (
               <PopLink
                 key={domain.name}
@@ -263,14 +305,16 @@ export default async function LearningPathsPage({ searchParams }: Props) {
                 className="group relative flex flex-col rounded-card border border-line bg-panel p-5 overflow-hidden transition-all hover:border-primary/40 hover:-translate-y-0.5 hover:shadow-sm"
               >
                 <div className="relative flex items-start justify-between gap-3">
-                  <span className={`w-10 h-10 rounded-control border inline-flex items-center justify-center ${meta.badge} ${meta.text}`} aria-hidden>
+                  <span className={`w-10 h-10 shrink-0 rounded-control border inline-flex items-center justify-center ${meta.badge} ${meta.text}`} aria-hidden>
                     <TopicIcon name={domain.name} />
                   </span>
                   <div className="flex flex-wrap justify-end gap-1.5">
-                    <span className="text-[11px] text-ink-muted border border-line bg-panel rounded-full px-2 py-0.5">{total} topics</span>
-                    {reviewFor(domain.name).length > 0 && (
+                    <span className="text-[11px] text-ink-muted border border-line bg-panel rounded-full px-2 py-0.5">
+                      {topicCountLabel({ topics: total, planned: showUncovered ? planned : 0 })}
+                    </span>
+                    {counts.review > 0 && (
                       <span className="text-[11px] text-danger border border-danger/30 bg-danger-tint rounded-full px-2 py-0.5">
-                        {reviewFor(domain.name).length} to review
+                        {counts.review} to review
                       </span>
                     )}
                     {m && attemptsOf(m.spec.key).length > 0 && (
@@ -285,7 +329,7 @@ export default async function LearningPathsPage({ searchParams }: Props) {
                     )}
                   </div>
                 </div>
-                <h3 className="relative mt-6 text-[17px] font-semibold text-ink flex items-center gap-1.5">
+                <h3 className="relative mt-6 text-[17px] font-semibold text-ink flex items-center gap-1.5 break-words">
                   {domain.name}
                 </h3>
                 <p className="relative mt-1.5 text-[13px] leading-relaxed text-ink-muted line-clamp-3">
@@ -295,7 +339,7 @@ export default async function LearningPathsPage({ searchParams }: Props) {
                   <div className="flex h-1.5 rounded-full bg-subtle overflow-hidden">
                     <div className="h-full bg-success" style={{ width: `${(mastered / Math.max(1, total)) * 100}%` }} />
                   </div>
-                  <div className="flex items-center justify-between mt-2 text-[12px]">
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mt-2 text-[12px]">
                     <span className="text-ink-muted">{mastered} of {total} at 100%{tried > 0 ? ` · ${tried} in progress` : ""}</span>
                     <span className={state === "Mastered" ? "text-success font-medium" : state === "In progress" ? "text-ink" : "text-ink-soft"}>{state}</span>
                   </div>
@@ -323,16 +367,20 @@ export default async function LearningPathsPage({ searchParams }: Props) {
             </span>
             <div className="min-w-0">
               <p className={`text-xs font-semibold ${meta.text}`}>{active.label}</p>
-              <h1 className="text-3xl font-bold text-ink">{domain.name}</h1>
+              <h1 className="text-2xl sm:text-3xl font-bold text-ink break-words">{domain.name}</h1>
             </div>
           </div>
           {reviewFor(domain.name).length > 0 && <ReviewPanel pathId={active.id} groups={[{ title: `${domain.name} Master`, topics: reviewFor(domain.name) }]} />}
 
           {domain.areas.map((area) => (
             <div key={area.name} className="mb-8">
-              <div className="flex items-center gap-3 mb-4 border-b border-line pb-2">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-4 border-b border-line pb-2">
                 <h4 className={`text-sm font-semibold ${meta.text}`}>{area.name}</h4>
-                <span className="text-xs text-ink-muted">{area.topics.length} topics</span>
+                <span className="text-xs text-ink-muted">
+                  {area.notCovered
+                    ? `${area.topics.length} planned`
+                    : `${area.topics.length + area.extras.filter((l) => getTopicBySlug(l.subject, l.slug)).length} topics`}
+                </span>
                 {area.notCovered && <NotCoveredBadge />}
               </div>
               {/* Cards in study order, numbered. */}
@@ -344,7 +392,7 @@ export default async function LearningPathsPage({ searchParams }: Props) {
                     <>
                 {area.topics.map((t, i) => {
                   const step = popIndex + 1;
-                  return pathTopicCard(active.id, t, best, meta, topicLeft, popIndex++, { step, index: i, count });
+                  return pathTopicCard(active.id, t, progress, meta, topicLeft, popIndex++, { step, index: i, count });
                 })}
                 {extras.map((l, j) => {
                   const t = getTopicBySlug(l.subject, l.slug)!;
@@ -356,7 +404,7 @@ export default async function LearningPathsPage({ searchParams }: Props) {
                       title={t.title}
                       body={t.description}
                       status="ready"
-                      best={best.get(`${l.subject}/${l.slug}`)}
+                      progress={progress.get(`${l.subject}/${l.slug}`)}
                       meta={SUBJECTS[l.subject]}
                       attempts={topicLeft.get(`${l.subject}/${l.slug}`)}
                       pop={popIndex++}
@@ -377,7 +425,7 @@ export default async function LearningPathsPage({ searchParams }: Props) {
             if (!m) return null;
             return (
               <div className="rounded-card border border-line bg-subtle p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
+                <div className="min-w-0">
                   <h4 className="text-ink font-semibold">{domain.name} Master Test</h4>
                   {attemptsOf(m.spec.key).length > 0 && (
                     <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px]">
@@ -469,7 +517,7 @@ function ReviewPanel({ pathId, groups }: { pathId: string; groups: { title: stri
       <div className="mt-3 space-y-2.5">
         {groups.map((g) => (
           <div key={g.title} className="flex flex-wrap items-center gap-2">
-            {groups.length > 1 && <span className="w-40 shrink-0 text-[12px] font-medium text-ink-muted">{g.title}</span>}
+            {groups.length > 1 && <span className="w-full sm:w-40 shrink-0 text-[12px] font-medium text-ink-muted">{g.title}</span>}
             {g.topics.map((t) => (
               <Link
                 key={`${t.subject}/${t.slug}`}

@@ -63,7 +63,8 @@ export default function Navbar({
   const navLink = (href: string, label: string) => (
     <Link
       href={href}
-      className={`text-[13px] px-3.5 py-2 rounded-control transition-colors ${
+      aria-current={pathname.startsWith(href) ? "page" : undefined}
+      className={`whitespace-nowrap text-[13px] px-3 py-2 rounded-control transition-colors ${
         pathname.startsWith(href)
           ? "bg-tint-active text-primary font-medium"
           : "text-ink-muted font-medium hover:text-ink hover:bg-subtle"
@@ -74,11 +75,11 @@ export default function Navbar({
   );
 
   const items = [
-    { href: "/dashboard", label: "Dashboard", icon: "M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z" },
-    { href: "/learning-paths", label: "Learning Paths", icon: "M4 6h16M4 12h16M4 18h10M17 15l3 3-3 3" },
-    { href: "/review", label: "Daily Review", icon: "M21 12a9 9 0 1 1-3-6.7M21 4v5h-5" },
-    { href: "/test", label: "Tests", icon: "M7 3h10v18H7zM10 8h4M10 12h4M10 16h2" },
-    ...(isAdmin ? [{ href: "/admin", label: "Admin", icon: "M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z" }] : []),
+    { href: "/dashboard", label: "Dashboard", short: "Dashboard", icon: "M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z" },
+    { href: "/learning-paths", label: "Learning Paths", short: "Paths", icon: "M4 6h16M4 12h16M4 18h10M17 15l3 3-3 3" },
+    { href: "/review", label: "Daily Review", short: "Review", icon: "M21 12a9 9 0 1 1-3-6.7M21 4v5h-5" },
+    { href: "/test", label: "Tests", short: "Tests", icon: "M7 3h10v18H7zM10 8h4M10 12h4M10 16h2" },
+    ...(isAdmin ? [{ href: "/admin", label: "Admin", short: "Admin", icon: "M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z" }] : []),
   ];
   const active = (href: string) => pathname === href || pathname.startsWith(href + "/") || (href === "/test" && pathname.startsWith("/test"));
 
@@ -194,17 +195,21 @@ export default function Navbar({
         <div className="flex items-center justify-between h-16">
           <Link
             href={user ? "/dashboard" : "/"}
-            className="text-lg font-bold text-ink tracking-tight"
+            className="text-lg font-bold text-ink tracking-tight whitespace-nowrap"
           >
             Code <span className="text-primary">Prep</span>
           </Link>
 
           {user && (
             <div className="flex items-center gap-1.5">
-              {navLink("/test", "Tests")}
-              {navLink("/learning-paths", "Learning Paths")}
-              {navLink("/review", "Review")}
-              {isAdmin && navLink("/admin", "Admin")}
+              {/* Tablets: text links. Phones use the bottom tab bar instead (below). */}
+              <div className="hidden md:flex items-center gap-1">
+                {navLink("/dashboard", "Dashboard")}
+                {navLink("/learning-paths", "Learning Paths")}
+                {navLink("/review", "Daily Review")}
+                {navLink("/test", "Tests")}
+                {isAdmin && navLink("/admin", "Admin")}
+              </div>
 
               <button
                   type="button"
@@ -225,8 +230,13 @@ export default function Navbar({
                   )}
                 </button>
 
-              <div className="relative ml-3" ref={dropdownRef}>
-                <button onClick={() => setOpen(!open)} className="focus:outline-none">
+              <div className="relative ml-2" ref={dropdownRef}>
+                <button
+                  onClick={() => setOpen(!open)}
+                  aria-label="Account menu"
+                  aria-expanded={open}
+                  className="block rounded-full outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-panel"
+                >
                   {user.user_metadata?.avatar_url ? (
                     <Image
                       src={user.user_metadata.avatar_url}
@@ -277,6 +287,39 @@ export default function Navbar({
         </div>
       </div>
     </nav>
+
+    {/* Phones: the main sections as a bottom tab bar with icons, so nothing runs off the screen.
+        app/layout.tsx pads the page by the bar's height (pb-20) below md. */}
+    {user && (
+      <nav
+        aria-label="Main"
+        className="md:hidden fixed bottom-0 inset-x-0 z-50 border-t border-line bg-panel/95 backdrop-blur pb-[env(safe-area-inset-bottom)]"
+      >
+        <ul className="grid" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
+          {items.map((it) => {
+            const on = active(it.href);
+            return (
+              <li key={it.href}>
+                <Link
+                  href={it.href}
+                  aria-current={on ? "page" : undefined}
+                  className={`flex flex-col items-center justify-center gap-1 h-16 text-[11px] outline-none focus-visible:bg-subtle transition-colors ${
+                    on ? "text-primary font-semibold" : "text-ink-muted font-medium hover:text-ink"
+                  }`}
+                >
+                  <span className={`inline-flex items-center justify-center w-12 h-7 rounded-full transition-colors ${on ? "bg-tint-active" : ""}`}>
+                    <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                      <path d={it.icon} />
+                    </svg>
+                  </span>
+                  <span className="truncate max-w-full px-1">{it.short}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+    )}
     </>
   );
 }

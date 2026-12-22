@@ -107,10 +107,10 @@ export default function MasterHistory({ results, activityTracked = true, openId 
                   M
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-[14px] font-semibold text-ink truncate">{label}</span>
+                  <span className="block text-[14px] font-semibold text-ink [overflow-wrap:anywhere] sm:truncate" title={label}>{label}</span>
                   <span className="block text-[12px] text-ink-muted">{formatDateTime(r.created_at)}</span>
                 </span>
-                <span className="ml-auto flex items-center gap-4 shrink-0">
+                <span className="ml-auto flex items-center gap-2 sm:gap-4 shrink-0">
                   <span className="hidden sm:block w-32 h-1.5 rounded-full bg-tint overflow-hidden" aria-hidden>
                     <span className={`block h-full ${barColor(p)}`} style={{ width: `${Math.max(p, 4)}%` }} />
                   </span>
@@ -136,7 +136,7 @@ export default function MasterHistory({ results, activityTracked = true, openId 
                 inert={!isOpen}
               >
                 <div className="overflow-hidden">
-                <div className="px-4 pt-1 pb-4 space-y-5 border-t border-line mx-0">
+                <div className="px-3 sm:px-4 pt-1 pb-4 space-y-5 border-t border-line mx-0">
 
                   {/* Per-topic scores */}
                   {Object.keys(scores).length > 0 && (
@@ -148,7 +148,7 @@ export default function MasterHistory({ results, activityTracked = true, openId 
                           return (
                             <div key={slug} className="rounded-[14px] border border-line bg-tint/40 px-3.5 pt-2.5 pb-3">
                               <span className="flex items-center justify-between gap-3">
-                                <span className="min-w-0 truncate text-[13px] font-semibold text-ink">{humanize(slug)}</span>
+                                <span className="min-w-0 [overflow-wrap:anywhere] sm:truncate text-[13px] font-semibold text-ink" title={humanize(slug)}>{humanize(slug)}</span>
                                 <span className={`shrink-0 text-[13px] font-bold tabular-nums ${scoreColor(tp)}`}>
                                   {correct}/{t}
                                 </span>
@@ -171,7 +171,7 @@ export default function MasterHistory({ results, activityTracked = true, openId 
                       </p>
                       <div className="flex flex-wrap gap-1.5">
                         {missed.map((slug) => (
-                          <span key={slug} className="inline-flex items-center gap-1.5 h-7 px-3 rounded-full border border-danger/25 bg-danger-tint text-[12px] text-ink">
+                          <span key={slug} className="max-w-full inline-flex items-center gap-1.5 min-h-7 py-1 px-3 rounded-full border border-danger/25 bg-danger-tint text-[12px] text-ink [overflow-wrap:anywhere]">
                             <span className="w-1.5 h-1.5 rounded-full bg-danger" aria-hidden />
                             {humanize(slug)}
                           </span>
@@ -224,14 +224,14 @@ export default function MasterHistory({ results, activityTracked = true, openId 
                           return (
                             <div
                               key={qi}
-                              className={`rounded-[14px] border p-4 ${isCorrect ? "border-success/40 bg-success-tint" : "border-danger/40 bg-danger-tint"}`}
+                              className={`rounded-[14px] border p-3 sm:p-4 ${isCorrect ? "border-success/40 bg-success-tint" : "border-danger/40 bg-danger-tint"}`}
                             >
                               <div className="flex items-start gap-3">
                                 <span className={`flex-shrink-0 text-xs font-bold w-5 h-5 rounded-full flex items-center justify-center mt-0.5 ${isCorrect ? "bg-success-tint text-success" : "bg-danger-tint text-danger"}`}>
                                   {isCorrect ? "✓" : "✗"}
                                 </span>
                                 <div className="flex-1 min-w-0 space-y-1.5">
-                                  <p className="text-sm text-ink leading-relaxed">{qr.question}</p>
+                                  <p className="text-sm text-ink leading-relaxed break-words">{qr.question}</p>
                                   {isCorrect ? (
                                     <p className="text-xs text-success">
                                       <span className="text-success font-semibold">Correct: </span>
@@ -295,10 +295,10 @@ function DetailsModal({ result, tracked, onClose }: { result: MasterResult; trac
         className="tile-pop w-full max-w-xl max-h-[85vh] flex flex-col rounded-[22px] border border-line bg-panel"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-4 px-6 pt-5 pb-4 border-b border-line">
+        <div className="flex items-start justify-between gap-4 px-4 sm:px-6 pt-5 pb-4 border-b border-line">
           <div className="min-w-0">
             <p className="text-[15px] font-semibold text-ink">Details</p>
-            <p className="text-[12px] text-ink-muted truncate">
+            <p className="text-[12px] text-ink-muted [overflow-wrap:anywhere] sm:truncate">
               {result.label ?? "Master test"} · {formatDateTime(result.created_at)}
             </p>
           </div>
@@ -314,7 +314,7 @@ function DetailsModal({ result, tracked, onClose }: { result: MasterResult; trac
           </button>
         </div>
 
-        <div className="overflow-y-auto px-6 py-5 space-y-5">
+        <div className="overflow-y-auto px-4 sm:px-6 py-5 space-y-5">
           <ActivityDetails activity={result.activity} tracked={tracked} />
         </div>
       </div>

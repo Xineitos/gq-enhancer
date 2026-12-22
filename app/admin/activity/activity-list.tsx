@@ -38,7 +38,7 @@ const time = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: 
 
 function Seg<T extends string>({ value, options, onChange, label }: { value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void; label: string }) {
   return (
-    <div className="inline-flex flex-wrap p-1 rounded-track bg-tint" role="group" aria-label={label}>
+    <div className="inline-flex flex-wrap max-w-full p-1 rounded-track bg-tint" role="group" aria-label={label}>
       {options.map(([v, t]) => (
         <button
           key={v}
@@ -102,12 +102,12 @@ export default function ActivityList({ rows }: { rows: ActivityRow[] }) {
             value={q}
             onChange={(e) => reset(setQ)(e.target.value)}
             placeholder="Search by student, test or topic"
-            className="flex-1 min-w-[240px] h-10 rounded-control border border-line bg-subtle px-4 text-[14px] text-ink placeholder:text-ink-soft outline-none focus:border-primary/40"
+            className="flex-1 min-w-0 sm:min-w-[240px] h-10 rounded-control border border-line bg-subtle px-4 text-[14px] text-ink placeholder:text-ink-soft outline-none focus:border-primary/40"
           />
           <select
             value={course}
             onChange={(e) => reset(setCourse)(e.target.value)}
-            className="h-10 rounded-control border border-line bg-panel px-3 text-[13px] text-ink"
+            className="h-10 min-w-0 max-w-full rounded-control border border-line bg-panel px-3 text-[13px] text-ink"
             aria-label="Course"
           >
             <option value="all">All courses</option>
@@ -136,7 +136,7 @@ export default function ActivityList({ rows }: { rows: ActivityRow[] }) {
               <h2 className="sticky top-0 z-[1] bg-panel py-2 text-[12px] font-semibold uppercase tracking-wide text-ink-soft">
                 {g.label} <span className="font-normal normal-case tracking-normal">· {g.rows.length}</span>
               </h2>
-              <ul className="grid gap-x-10 lg:grid-cols-2 [&>li]:border-b [&>li]:border-line">
+              <ul className="grid gap-x-10 grid-cols-1 lg:grid-cols-2 [&>li]:border-b [&>li]:border-line">
                 {g.rows.map((r, i) => (
                   <li key={i}>
                     <PersonRow

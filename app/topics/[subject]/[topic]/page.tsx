@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { getAuthUser } from "@/lib/auth";
 import { hasTopicPool } from "@/lib/pools/remaining";
 import { getTestBySlug } from "@/lib/tests";
@@ -24,6 +25,12 @@ interface Props {
   /** path = learning path it was opened from; cp = custom master path it was opened from;
    *  review / term = "Review this" from a wrong test answer: open on that section (and context term) */
   searchParams: Promise<{ path?: string; cp?: string; review?: string; term?: string }>;
+}
+
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  const [{ subject, topic: slug }, { path }] = await Promise.all([params, searchParams]);
+  const name = (path && pathTopicTitle(path, subject, slug)) || getTopicBySlug(subject as Subject, slug)?.title || "Topic";
+  return { title: `${name} lesson` };
 }
 
 export default async function TopicLessonPage({ params, searchParams }: Props) {
@@ -84,7 +91,7 @@ export default async function TopicLessonPage({ params, searchParams }: Props) {
         extras={extras}
         header={
           <>
-            <h1 className="text-2xl font-semibold tracking-tight text-ink mb-3">{title}</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-ink mb-3 break-words">{title}</h1>
             {topic.expects ? (
               <div className="rounded-card border border-line bg-panel px-4 py-3">
                 <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted mb-1">

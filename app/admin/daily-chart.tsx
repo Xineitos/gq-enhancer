@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Activity } from "@/lib/admin/overview";
 import Drawer, { PersonRow } from "./drawer";
 
@@ -16,23 +16,38 @@ const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hou
  */
 function DailyChart({ daily, kind, picked, onPick }: { daily: Day[]; kind: "tests" | "score"; picked: number | null; onPick: (i: number) => void }) {
   const [hover, setHover] = useState<number | null>(null);
-  const W = 760, H = 170, L = 40, R = 8, T = 10, B = 26;
+  // The drawing is 760 wide and scales to fit. When the card is narrower (phones, tablets) it's
+  // redrawn at the card's own width instead, so the numbers and dates stay full size and readable
+  // rather than shrinking with the picture.
+  const box = useRef<HTMLDivElement>(null);
+  const [W, setW] = useState(760);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setW(Math.max(260, Math.min(760, Math.round(el.clientWidth)))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const H = 170, L = 40, R = 8, T = 10, B = 26;
   const innerW = W - L - R, innerH = H - T - B;
   const top = kind === "score" ? 100 : Math.max(4, Math.ceil((Math.max(...daily.map((d) => d.tests)) * 1.1) / 4) * 4);
   const y = (v: number) => T + innerH - (v / top) * innerH;
   const step = innerW / daily.length;
   const x = (i: number) => L + i * step + step / 2;
   const ticks = kind === "score" ? [0, 50, 100] : [0, top / 2, top];
-  // About five date labels, always including the last day.
-  const every = Math.max(1, Math.round(daily.length / 5));
+  // About five date labels (fewer on a narrow chart), always including the last day.
+  const every = Math.max(1, Math.round(daily.length / (W < 480 ? 4 : 5)));
   const dateIdx = daily.map((_, i) => i).filter((i) => (daily.length - 1 - i) % every === 0);
   const pts = daily.map((d, i) => (d.avg == null ? null : ([x(i), y(d.avg)] as const)));
   const line = pts.filter(Boolean).map((p, i) => `${i ? "L" : "M"}${p![0]},${p![1]}`).join("");
   const h = hover != null ? daily[hover] : null;
   const lit = (i: number) => i === hover || i === picked;
+  // Where the hover card sits: centred on the day, but kept inside the chart near either edge.
+  const at = hover != null ? x(hover) / W : 0.5;
+  const tipShift = at < 0.25 ? "translate-x-0" : at > 0.75 ? "-translate-x-full" : "-translate-x-1/2";
 
   return (
-    <div className="relative" onMouseLeave={() => setHover(null)}>
+    <div ref={box} className="relative" onMouseLeave={() => setHover(null)}>
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto block" role="img" aria-label={kind === "score" ? "Average score each day" : "Tests taken each day"}>
         {ticks.map((v) => (
           <g key={v}>
@@ -97,10 +112,29 @@ function DailyChart({ daily, kind, picked, onPick }: { daily: Day[]; kind: "test
         ))}
       </svg>
 
+      {/* The same numbers as a table for screen readers (the chart itself is a picture). */}
+      <table className="sr-only">
+        <caption>{kind === "score" ? "Average score each day" : "Tests taken each day"}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Day</th>
+            <th scope="col">{kind === "score" ? "Average score" : "Tests taken"}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {daily.map((d) => (
+            <tr key={d.day}>
+              <th scope="row">{fmtDay(d.day)}</th>
+              <td>{kind === "score" ? (d.avg != null ? `${d.avg}%` : "No tests") : d.tests}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
       {h && hover != null && (
         <div
-          className="pointer-events-none absolute -top-2 z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-control border border-line bg-panel px-3 py-2 shadow-lg text-[12.5px]"
-          style={{ left: `${(x(hover) / W) * 100}%` }}
+          className={`pointer-events-none absolute -top-2 z-10 ${tipShift} -translate-y-full whitespace-nowrap rounded-control border border-line bg-panel px-3 py-2 shadow-lg text-[12.5px]`}
+          style={{ left: `${at * 100}%` }}
         >
           <p className="font-semibold text-ink">{fmtDay(h.day)}</p>
           <p className="text-ink-muted">

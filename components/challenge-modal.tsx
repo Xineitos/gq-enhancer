@@ -186,13 +186,14 @@ export default function ChallengeModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header: concept, challenge tabs, close */}
-        <div className="flex items-center justify-between gap-4 px-6 pt-5 pb-4 border-b border-line">
-          <div className="min-w-0">
+        {/* On a phone the challenge buttons drop below the heading when they don't fit beside it. */}
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 sm:px-6 pt-5 pb-4 border-b border-line">
+          <div className="min-w-[12rem] flex-1">
             <p className="text-[11px] font-semibold uppercase tracking-wide text-primary">Challenge</p>
-            <p className="text-[15px] font-semibold text-ink truncate">{heading}</p>
+            <p className="text-[15px] font-semibold text-ink break-words sm:truncate" title={heading}>{heading}</p>
           </div>
-          <div className="flex items-center gap-3 shrink-0">
-            <div className="flex gap-1.5" role="tablist" aria-label="Challenges">
+          <div className="flex items-center gap-3 shrink-0 max-w-full">
+            <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Challenges">
               {challenges.map((c, i) => {
                 const done = solved.includes(i);
                 return (
@@ -220,7 +221,7 @@ export default function ChallengeModal({
               type="button"
               onClick={onClose}
               aria-label="Close"
-              className="w-8 h-8 rounded-full border border-line inline-flex items-center justify-center text-ink-muted hover:text-ink transition-colors"
+              className="w-8 h-8 shrink-0 rounded-full border border-line inline-flex items-center justify-center text-ink-muted hover:text-ink transition-colors"
             >
               <svg viewBox="0 0 16 16" className="w-3.5 h-3.5" aria-hidden>
                 <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
@@ -229,22 +230,22 @@ export default function ChallengeModal({
           </div>
         </div>
 
-        <div key={at} className="overflow-y-auto px-6 py-5 space-y-4 lesson-rise">
+        <div key={at} className="overflow-y-auto px-4 sm:px-6 py-5 space-y-4 lesson-rise">
           <div>
-            <p className="text-[16px] font-semibold text-ink">{ch.title}</p>
-            <p className="mt-1 text-[14px] leading-relaxed text-ink">
+            <p className="text-[16px] font-semibold text-ink break-words">{ch.title}</p>
+            <p className="mt-1 text-[14px] leading-relaxed text-ink [overflow-wrap:anywhere]">
               <Inline text={ch.task} />
             </p>
             <p className="mt-1 text-[12px] text-ink-muted">This code has a bug. Fix it so the output matches.</p>
           </div>
 
           <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_220px]">
-            <div className="rounded-control border border-line overflow-hidden">
+            <div className="min-w-0 rounded-control border border-line overflow-hidden">
               <Editor value={code} onChange={setCode} lang={lang === "react" ? "jsx" : lang} onRun={run} label="Challenge code editor" />
             </div>
             <div className="rounded-control border border-line bg-subtle px-3.5 py-3">
               <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-soft mb-1.5">Expected output</p>
-              <pre className="font-mono text-[13px] leading-relaxed text-ink whitespace-pre-wrap">{ch.expected.join("\n")}</pre>
+              <pre className="font-mono text-[13px] leading-relaxed text-ink whitespace-pre-wrap [overflow-wrap:anywhere]">{ch.expected.join("\n")}</pre>
             </div>
           </div>
 
@@ -296,7 +297,7 @@ export default function ChallengeModal({
           {out && (
             <div className="rounded-control border border-line overflow-hidden">
               <p className="px-3.5 py-2 text-[11px] font-semibold uppercase tracking-wide text-ink-soft border-b border-line bg-subtle">Your output</p>
-              <pre className="px-3.5 py-2.5 font-mono text-[13px] leading-relaxed whitespace-pre-wrap min-h-[2.5rem]">
+              <pre className="px-3.5 py-2.5 font-mono text-[13px] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere] min-h-[2.5rem]">
                 {out.length === 0 ? (
                   <span className="text-ink-soft">{status === "running" ? "Running…" : "(nothing printed)"}</span>
                 ) : (
@@ -338,7 +339,7 @@ export default function ChallengeModal({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="h-10 px-5 rounded-full bg-success text-on-solid text-[13px] font-semibold hover:opacity-90 transition-opacity"
+                  className="min-h-10 py-2 px-5 rounded-full bg-success text-on-solid text-[13px] font-semibold hover:opacity-90 transition-opacity"
                 >
                   All {challenges.length} fixed — back to the lesson
                 </button>

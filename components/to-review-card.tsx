@@ -19,10 +19,11 @@ export default function ToReviewCard({
 }) {
   return (
     <PanelCard
+      id="to-review"
       title="To review"
       count={items.length}
       aside={
-        <div className="flex items-center gap-4 text-[12px] text-ink-muted">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-ink-muted">
           <span className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-danger" aria-hidden />Missed in a master test or under 80%</span>
           <span className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-warning" aria-hidden />80–99%</span>
         </div>
@@ -42,8 +43,8 @@ export default function ToReviewCard({
             >
               <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${t.urgent ? "bg-danger" : "bg-warning"}`} aria-hidden />
               <span className="min-w-0">
-                <span className="block text-[13px] text-ink truncate">{t.title}</span>
-                <span className="block text-[11px] text-ink-muted truncate">
+                <span className="block text-[13px] text-ink break-words sm:truncate" title={t.title}>{t.title}</span>
+                <span className="block text-[11px] text-ink-muted break-words sm:truncate">
                   {t.pathLabel} · {t.missed ? "missed in a master test" : "topic test"}
                 </span>
               </span>
@@ -77,8 +78,8 @@ export function CompletedCard({ items }: { items: ReviewEntry[] }) {
           >
             <span className="w-1.5 h-1.5 rounded-full shrink-0 bg-success" aria-hidden />
             <span className="min-w-0">
-              <span className="block text-[13px] text-ink truncate">{t.title}</span>
-              <span className="block text-[11px] text-ink-muted truncate">{t.pathLabel}</span>
+              <span className="block text-[13px] text-ink break-words sm:truncate" title={t.title}>{t.title}</span>
+              <span className="block text-[11px] text-ink-muted break-words sm:truncate">{t.pathLabel}</span>
             </span>
             <span className="ml-auto shrink-0 text-[12px] font-semibold text-success">100%</span>
           </Link>

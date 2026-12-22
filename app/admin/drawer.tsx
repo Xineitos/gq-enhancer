@@ -24,9 +24,9 @@ export default function Drawer({ title, sub, onClose, children }: { title: strin
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={title}>
       <div className="absolute inset-0 bg-ink/25 drawer-fade" onClick={onClose} />
       <aside className="absolute top-0 right-0 bottom-0 w-full max-w-[560px] bg-panel border-l border-line shadow-2xl flex flex-col drawer-in">
-        <header className="flex items-start gap-3 px-6 py-5 border-b border-line">
+        <header className="flex items-start gap-3 px-4 sm:px-6 py-4 sm:py-5 border-b border-line">
           <div className="min-w-0 flex-1">
-            <h2 className="text-[17px] font-semibold tracking-tight text-ink">{title}</h2>
+            <h2 className="text-[17px] font-semibold tracking-tight text-ink [overflow-wrap:anywhere]">{title}</h2>
             {sub && <p className="mt-0.5 text-[13px] text-ink-muted">{sub}</p>}
           </div>
           <button
@@ -40,7 +40,7 @@ export default function Drawer({ title, sub, onClose, children }: { title: strin
             </svg>
           </button>
         </header>
-        <div className="flex-1 overflow-y-auto px-6 py-3">{children}</div>
+        <div className="flex-1 overflow-y-auto overflow-x-hidden px-4 sm:px-6 py-3">{children}</div>
       </aside>
     </div>,
     document.body
@@ -69,18 +69,22 @@ export function ScorePill({ pct }: { pct: number }) {
   return <span className={`shrink-0 h-6 min-w-[46px] px-2 rounded-full text-[12px] font-semibold inline-flex items-center justify-center tabular-nums ${scoreTone(pct)}`}>{pct}%</span>;
 }
 
-/** One row in a drawer or dashboard list: avatar, two lines of text, an optional score and side note. */
+/**
+ * One row in a drawer or dashboard list: avatar, two lines of text, an optional score and side note.
+ * On phones the name and line under it wrap instead of being cut off; from sm up they truncate
+ * (hover shows the full text).
+ */
 export function PersonRow({ href, name, sub, pct, side, badge }: { href: string; name: string; sub: string; pct?: number | null; side?: string; badge?: { text: string; tone: string } }) {
   return (
     <Link href={href} className="flex items-center gap-3 py-2.5 -mx-2 px-2 rounded-control hover:bg-subtle transition-colors">
       <Avatar name={name} />
       <span className="min-w-0 flex-1">
-        <span className="block text-[13.5px] font-medium text-ink truncate">{name}</span>
-        <span className="block text-[12.5px] text-ink-muted truncate">{sub}</span>
+        <span className="block text-[13.5px] font-medium text-ink [overflow-wrap:anywhere] sm:truncate" title={name}>{name}</span>
+        <span className="block text-[12.5px] text-ink-muted [overflow-wrap:anywhere] sm:truncate" title={sub}>{sub}</span>
       </span>
       {badge && <span className={`shrink-0 h-6 px-2.5 rounded-full text-[12px] font-semibold inline-flex items-center ${badge.tone}`}>{badge.text}</span>}
       {pct != null && <ScorePill pct={pct} />}
-      {side && <span className="shrink-0 w-[84px] text-right text-[12px] text-ink-soft">{side}</span>}
+      {side && <span className="shrink-0 w-16 sm:w-[84px] text-right text-[12px] text-ink-soft">{side}</span>}
     </Link>
   );
 }

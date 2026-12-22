@@ -1,4 +1,6 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { courseName } from "@/lib/display-name";
 import { Suspense } from "react";
 import PoolNavLink from "@/components/admin/pool-nav-link";
 import { PoolPanelSkeleton } from "@/components/admin/pool-skeletons";
@@ -11,6 +13,9 @@ import { TopicIcon, pathIcon } from "@/components/topic-icon";
 import PoolQuestionCard from "@/components/admin/pool-question-card";
 import { getMasterSpec, masterSpecsForPath, type MasterSpec } from "@/lib/pools/master";
 import { pathTopicGroups, pathsUsingTopic, type NavTopic } from "@/lib/pools/path-topics";
+
+export const metadata: Metadata = { title: "Question bank · Admin" };
+
 
 // Admin → Question Bank: every path's topic pools (editable) and domain master pools (view-only).
 // (Access is restricted to admins by app/admin/layout.tsx.)
@@ -87,7 +92,7 @@ export default async function QuestionBankPage({ searchParams }: Props) {
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="eyebrow mb-2">Admin</p>
-          <h1 className="text-3xl font-bold tracking-tight text-ink">Question bank</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink">Question bank</h1>
           <p className="text-sm text-ink-muted mt-1">
             Topic test pools ({POOL_SIZE} active questions each) and master test pools for every learning path.
           </p>
@@ -127,7 +132,7 @@ export default async function QuestionBankPage({ searchParams }: Props) {
                   ← {backPath.label}
                 </Link>
               )}
-              <section className="tile-pop rounded-[22px] border border-line bg-panel p-6">
+              <section className="tile-pop rounded-[22px] border border-line bg-panel p-4 sm:p-6">
                 <Suspense key={JSON.stringify({ subject, topic, status, section, master, mt, pathParam })} fallback={<PoolPanelSkeleton />}>
                   <SelectedPanel
                     params={{ subject, topic, status, section, master, mt, pathParam }}
@@ -152,11 +157,11 @@ export default async function QuestionBankPage({ searchParams }: Props) {
               <Link href="/admin/question-bank" className="inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink transition-colors">
                 ← All paths
               </Link>
-              <div className="tile-pop flex items-center gap-4">
+              <div className="tile-pop flex items-center gap-3 sm:gap-4">
                 <span className={`w-12 h-12 shrink-0 rounded-card border inline-flex items-center justify-center ${meta.badge} ${meta.text}`} aria-hidden>
                   <TopicIcon icon={pathIcon(openPath.id, openPath.label)} className="w-6 h-6" />
                 </span>
-                <h2 className="text-[26px] font-bold tracking-tight text-ink">{openPath.label}</h2>
+                <h2 className="min-w-0 text-[22px] sm:text-[26px] font-bold tracking-tight text-ink [overflow-wrap:anywhere]">{openPath.label}</h2>
               </div>
               {groups.map((g) => (
                 <div key={g.domain}>
@@ -172,7 +177,7 @@ export default async function QuestionBankPage({ searchParams }: Props) {
                           className="block rounded-[14px] border border-line bg-panel px-3.5 py-3 transition-all hover:border-primary/40 hover:-translate-y-0.5 outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
                         >
                           <span className="flex items-start justify-between gap-2">
-                            <span className="min-w-0 text-[13px] font-semibold text-ink leading-snug">{tp.title}</span>
+                            <span className="min-w-0 text-[13px] font-semibold text-ink leading-snug [overflow-wrap:anywhere]">{tp.title}</span>
                             {c.active === 0 ? (
                               <span className="shrink-0 text-[11px] text-ink-soft">No pool</span>
                             ) : (
@@ -180,7 +185,7 @@ export default async function QuestionBankPage({ searchParams }: Props) {
                             )}
                           </span>
                           <span className="mt-1 block text-[11px] text-ink-muted">
-                            {shared ? `Shared · ${tp.subject}` : "This path"}
+                            {shared ? `Shared with ${courseName(tp.subject)}` : "This path"}
                             {c.draft > 0 && ` · ${c.draft} draft`}
                           </span>
                         </PoolNavLink>
@@ -202,7 +207,7 @@ export default async function QuestionBankPage({ searchParams }: Props) {
                           className="block rounded-[14px] border border-line bg-panel px-3.5 py-3 transition-all hover:border-primary/40 hover:-translate-y-0.5 outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
                         >
                           <span className="flex items-start justify-between gap-2">
-                            <span className="min-w-0 text-[13px] font-semibold text-ink leading-snug">{spec.domain.name} Master</span>
+                            <span className="min-w-0 text-[13px] font-semibold text-ink leading-snug [overflow-wrap:anywhere]">{spec.domain.name} Master</span>
                             {n === 0 ? (
                               <span className="shrink-0 text-[11px] text-ink-soft">No pool</span>
                             ) : (
@@ -234,7 +239,7 @@ export default async function QuestionBankPage({ searchParams }: Props) {
               return (
                 <PoolNavLink key={pth.id} href={href({ path: pth.id })} className={tileBase}>
                   <span className="relative flex items-start justify-between gap-3">
-                    <span className={`w-10 h-10 rounded-control border inline-flex items-center justify-center ${meta.badge} ${meta.text}`} aria-hidden>
+                    <span className={`w-10 h-10 shrink-0 rounded-control border inline-flex items-center justify-center ${meta.badge} ${meta.text}`} aria-hidden>
                       <TopicIcon icon={pathIcon(pth.id, pth.label)} />
                     </span>
                     <span className="flex flex-wrap justify-end gap-1.5">
@@ -326,14 +331,15 @@ async function SelectedPanel({
                 <p className={`text-xs font-semibold uppercase tracking-wider ${SUBJECTS[selectedMaster.path.id]?.text ?? "text-ink-muted"}`}>
                   {selectedMaster.path.label} · Master test
                 </p>
-                <h2 className="text-2xl font-bold text-ink">{selectedMaster.domain.name} Master Test</h2>
+                <h2 className="text-xl sm:text-2xl font-bold text-ink [overflow-wrap:anywhere]">{selectedMaster.domain.name} Master Test</h2>
                 <p className="text-sm text-ink-muted mt-1">
                   {masterActive(selectedMaster)}/{selectedMaster.poolSize} active · each test draws 40 questions using the
                   per-topic share below, and each student gets 3 tests. View only for now.
                 </p>
               </div>
 
-              <div className="mb-6 rounded-[16px] border border-line bg-panel overflow-hidden">
+              {/* Scrolls sideways inside its box if a phone is ever too narrow for the three columns. */}
+              <div className="mb-6 rounded-[16px] border border-line bg-panel overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead className="bg-subtle text-ink-muted">
                     <tr>
@@ -417,7 +423,7 @@ async function SelectedPanel({
                   {SUBJECTS[subject as keyof typeof SUBJECTS]?.label ?? subject}
                 </p>
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h2 className="text-2xl font-bold text-ink">{selectedTitle}</h2>
+                  <h2 className="min-w-0 text-xl sm:text-2xl font-bold text-ink [overflow-wrap:anywhere]">{selectedTitle}</h2>
                   <Link
                     href={`/admin/question-bank/edit?subject=${subject}&topic=${topic}`}
                     className="inline-flex items-center justify-center h-[39px] px-3 rounded-control text-sm font-semibold bg-primary hover:bg-primary-hover text-on-solid transition-colors"
@@ -457,7 +463,7 @@ async function SelectedPanel({
                       <Link
                         key={sec}
                         href={href({ path: pathParam, subject, topic, status, section: section === sec ? undefined : sec })}
-                        className={`rounded-full px-3 py-1 text-xs border transition-colors ${
+                        className={`max-w-full rounded-full px-3 py-1 text-xs border transition-colors [overflow-wrap:anywhere] ${
                           section === sec ? "border-line bg-tint text-ink" : "border-line text-ink-muted hover:text-ink"
                         }`}
                       >

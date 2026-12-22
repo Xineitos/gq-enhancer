@@ -57,19 +57,19 @@ export default function DailyReview({ cards, due, total, ok }: { cards: ReviewCa
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
-      <section className="rounded-[26px] border border-line bg-panel p-6 sm:p-9">
-        <div className="flex items-center justify-between gap-3">
+      <section className="min-w-0 rounded-[26px] border border-line bg-panel p-5 sm:p-9">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-[12px] font-semibold text-ink-soft tabular-nums">
             {at + 1} / {cards.length}
           </p>
           {card.missed && <span className="rounded-full bg-danger-tint px-2.5 py-0.5 text-[11px] font-semibold text-danger">You missed this one</span>}
         </div>
-        <Link href={card.href} className="mt-1 inline-block text-[13px] text-ink-muted hover:text-primary transition-colors">
+        <Link href={card.href} className="mt-1 inline-block max-w-full text-[13px] text-ink-muted hover:text-primary transition-colors break-words">
           {card.lessonTitle} · {card.heading}
         </Link>
 
         <div key={at} className="lesson-rise">
-          <p className="mt-4 text-[17px] leading-relaxed font-semibold text-ink">
+          <p className="mt-4 text-[16px] sm:text-[17px] leading-relaxed font-semibold text-ink [overflow-wrap:anywhere]">
             <Inline text={card.q} />
           </p>
           <div className="mt-5 grid gap-2.5 2xl:grid-cols-2">
@@ -94,7 +94,7 @@ export default function DailyReview({ cards, due, total, ok }: { cards: ReviewCa
                   className={`w-full flex items-start gap-3 rounded-control border px-4 py-3 text-left text-[14px] leading-snug text-ink transition-colors ${row}`}
                 >
                   <span className={`shrink-0 w-7 h-7 rounded-[8px] inline-flex items-center justify-center text-[12px] font-semibold ${badge}`}>{letter(i)}</span>
-                  <span className="min-w-0 pt-1">
+                  <span className="min-w-0 pt-1 [overflow-wrap:anywhere]">
                     <Inline text={opt} />
                   </span>
                 </button>
@@ -103,12 +103,13 @@ export default function DailyReview({ cards, due, total, ok }: { cards: ReviewCa
           </div>
 
           {answered && (
-            <div className={`mt-4 rounded-card border px-4 py-3 text-[14px] leading-relaxed text-ink lesson-rise ${isRight ? "border-success/25 bg-success-tint" : "border-danger/25 bg-danger-tint"}`}>
+            // role="status": screen readers announce the result when it appears.
+            <div role="status" className={`mt-4 rounded-card border px-4 py-3 text-[14px] leading-relaxed text-ink lesson-rise ${isRight ? "border-success/25 bg-success-tint" : "border-danger/25 bg-danger-tint"}`}>
               <p className={`font-semibold ${isRight ? "text-success" : "text-danger"}`}>
                 {isRight ? "Right!" : `Not quite — the answer is ${letter(card.correct)}.`}
                 {next[at] != null && <span className="font-normal text-ink-muted"> · Back {when(next[at])}</span>}
               </p>
-              <p className="mt-1">
+              <p className="mt-1 [overflow-wrap:anywhere]">
                 <Inline text={card.why} />
               </p>
               {!isRight && (
@@ -120,7 +121,7 @@ export default function DailyReview({ cards, due, total, ok }: { cards: ReviewCa
           )}
         </div>
 
-        <div className="mt-6 flex items-center justify-between gap-3">
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
             onClick={() => setAt(at - 1)}
@@ -204,7 +205,7 @@ export default function DailyReview({ cards, due, total, ok }: { cards: ReviewCa
 
 function Empty({ title, text, link }: { title: string; text: string; link?: { href: string; label: string } }) {
   return (
-    <div className="rounded-[26px] border border-line bg-panel p-8 sm:p-10 text-center">
+    <div className="rounded-[26px] border border-line bg-panel p-6 sm:p-10 text-center">
       <p className="text-xl font-semibold text-ink">{title}</p>
       <p className="mt-2 text-[14px] text-ink-muted max-w-xl mx-auto">{text}</p>
       {link && (

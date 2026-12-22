@@ -5,7 +5,7 @@ import { masterAttempts, topicAttempts } from "@/lib/pools/remaining";
 import { topicProgress } from "@/lib/pools/progress";
 import { SUBJECTS } from "@/lib/subjects";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { TopicCard, topicStatus, type BestScores } from "./topic-card";
+import { TopicCard, topicStatus, topicStateCounts } from "./topic-card";
 import { TopicIcon } from "@/components/topic-icon";
 import PopLink from "@/components/pop-link";
 
@@ -44,7 +44,7 @@ export default async function CustomMasterPathView({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-[14px] text-ink-muted">
+          <p className="text-[14px] text-ink-muted break-words">
             {path.description || `A custom master path of ${specs.length} master test${specs.length === 1 ? "" : "s"}, set up by your admin.`}
           </p>
           <p className="text-[12px] text-ink-soft mt-0.5">
@@ -99,7 +99,7 @@ async function MasterTestsTab({ userId, path }: { userId: string; path: CustomMa
         const body = (
           <>
             <div className="relative flex items-start justify-between gap-3">
-              <span className={`relative w-11 h-11 rounded-control border inline-flex items-center justify-center ${meta?.badge ?? ""} ${meta?.text ?? ""}`} aria-hidden>
+              <span className={`relative w-11 h-11 shrink-0 rounded-control border inline-flex items-center justify-center ${meta?.badge ?? ""} ${meta?.text ?? ""}`} aria-hidden>
                 <TopicIcon name={spec.domain.name} />
                 <span className="absolute -top-1.5 -left-1.5 w-5 h-5 rounded-full bg-primary text-on-solid text-[10px] font-bold inline-flex items-center justify-center">{i + 1}</span>
               </span>
@@ -109,10 +109,10 @@ async function MasterTestsTab({ userId, path }: { userId: string; path: CustomMa
                 {b !== undefined && <span className={`text-[11px] font-semibold border border-line bg-panel rounded-full px-2 py-0.5 ${scoreTone(b)}`}>Best {b}%</span>}
               </div>
             </div>
-            <h3 className="relative mt-5 text-[17px] font-semibold text-ink">{spec.domain.name} Master Test</h3>
+            <h3 className="relative mt-5 text-[17px] font-semibold text-ink break-words">{spec.domain.name} Master Test</h3>
             <p className={`relative mt-0.5 text-[12px] font-semibold ${meta?.text ?? "text-ink-muted"}`}>{spec.path.label}</p>
             <p className="relative mt-1.5 text-[13px] leading-relaxed text-ink-muted line-clamp-2">{spec.topics.map((t) => t.title).join(" · ")}</p>
-            <div className="relative mt-auto pt-5 flex items-center justify-between gap-3">
+            <div className="relative mt-auto pt-5 flex flex-wrap items-center justify-between gap-3">
               {a ? (
                 <span className="flex items-center gap-2 text-[12px] text-ink-muted" title={`${left} of ${total} tests left`}>
                   <span className="flex gap-1" aria-hidden>
@@ -170,9 +170,7 @@ async function loadTopicProgress(userId: string, path: CustomMasterPath) {
     topicAttempts(userId, keys),
   ]);
   const progress = topicProgress(results ?? [], masters ?? []);
-  const best: BestScores = new Map();
-  for (const [key, p] of progress) if (p.best !== undefined) best.set(key, p.best);
-  return { progress, best, attempts };
+  return { progress, attempts };
 }
 
 /** Topics tab: one card per skill area (like a learning path's domain cards); a card opens its topics. */
@@ -195,9 +193,10 @@ async function TopicsTab({ userId, path }: { userId: string; path: CustomMasterP
         const meta = SUBJECTS[spec.path.id];
         const keys = [...new Set(areas.flatMap((a) => a.topics).map((t) => { const x = topicTarget(spec.path.id, t); return `${x.subject}/${x.slug}`; }))];
         const total = keys.length;
-        const mastered = keys.filter((k) => progress.get(k)?.mastered).length;
-        const tried = keys.filter((k) => progress.get(k)?.tried).length;
-        const state = mastered === total && total > 0 ? "Mastered" : mastered + tried > 0 ? "In progress" : "Not started";
+        // Counted with the same rule (and the same topics) as the cards inside the area.
+        const counts = topicStateCounts(keys, progress);
+        const mastered = counts.done;
+        const state = mastered === total && total > 0 ? "Mastered" : counts.progress + counts.review > 0 ? "In progress" : "Not started";
         return (
           <PopLink
             key={spec.key}
@@ -206,21 +205,23 @@ async function TopicsTab({ userId, path }: { userId: string; path: CustomMasterP
             className="group relative flex flex-col rounded-card border border-line bg-panel p-5 overflow-hidden transition-all hover:border-primary/40 hover:-translate-y-0.5 hover:shadow-sm"
           >
             <div className="relative flex items-start justify-between gap-3">
-              <span className={`w-10 h-10 rounded-control border inline-flex items-center justify-center ${meta.badge} ${meta.text}`} aria-hidden>
+              <span className={`w-10 h-10 shrink-0 rounded-control border inline-flex items-center justify-center ${meta.badge} ${meta.text}`} aria-hidden>
                 <TopicIcon name={spec.domain.name} />
               </span>
               <span className="text-[11px] text-ink-muted border border-line bg-panel rounded-full px-2 py-0.5">{total} topics</span>
             </div>
-            <h3 className="relative mt-6 text-[17px] font-semibold text-ink">{spec.domain.name}</h3>
+            <h3 className="relative mt-6 text-[17px] font-semibold text-ink break-words">{spec.domain.name}</h3>
             <p className={`relative mt-0.5 text-[12px] font-semibold ${meta.text}`}>{spec.path.label}</p>
             <p className="relative mt-1.5 text-[13px] leading-relaxed text-ink-muted line-clamp-2">{areas.map((a) => a.name).join(" · ")}</p>
             <div className="relative mt-auto pt-5">
               <div className="flex h-1.5 rounded-full bg-subtle overflow-hidden">
                 <div className="h-full bg-success" style={{ width: `${(mastered / Math.max(1, total)) * 100}%` }} />
               </div>
-              <div className="flex items-center justify-between mt-2 text-[12px]">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mt-2 text-[12px]">
                 <span className="text-ink-muted">
-                  {mastered} of {total} at 100%{tried > 0 ? ` · ${tried} in progress` : ""}
+                  {mastered} of {total} at 100%
+                  {counts.progress > 0 ? ` · ${counts.progress} in progress` : ""}
+                  {counts.review > 0 && <span className="text-danger">{` · ${counts.review} to review`}</span>}
                 </span>
                 <span className={state === "Mastered" ? "text-success font-medium" : state === "In progress" ? "text-ink" : "text-ink-soft"}>{state}</span>
               </div>
@@ -244,11 +245,11 @@ async function AreaView({
 }) {
   const { spec, areas } = section;
   const meta = SUBJECTS[spec.path.id];
-  const { best, attempts } = await loadTopicProgress(userId, path);
+  const { progress, attempts } = await loadTopicProgress(userId, path);
   let pop = 0;
   return (
     <section>
-      <Link href={`/learning-paths?custom=${path.id}&tab=topics`} className="inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink transition-colors mb-5">
+      <Link href={`/learning-paths?custom=${path.id}&tab=topics`} className="inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink transition-colors mb-5 break-words">
         ← All {path.name} areas
       </Link>
       <div className="tile-pop mb-8 flex items-center gap-4">
@@ -257,12 +258,12 @@ async function AreaView({
         </span>
         <div className="min-w-0">
           <p className={`text-xs font-semibold ${meta.text}`}>{spec.path.label}</p>
-          <h1 className="text-3xl font-bold text-ink">{spec.domain.name}</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold text-ink break-words">{spec.domain.name}</h1>
         </div>
       </div>
       {areas.map((area) => (
         <div key={area.name} className="mb-8">
-          <div className="flex items-center gap-3 mb-4 border-b border-line pb-2">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-4 border-b border-line pb-2">
             <h4 className={`text-sm font-semibold ${meta.text}`}>{area.name}</h4>
             <span className="text-xs text-ink-muted">{area.topics.length} topics</span>
           </div>
@@ -283,7 +284,7 @@ async function AreaView({
                     </>
                   }
                   status={topicStatus(subject, slug)}
-                  best={best.get(`${subject}/${slug}`)}
+                  progress={progress.get(`${subject}/${slug}`)}
                   meta={meta}
                   attempts={attempts.get(`${subject}/${slug}`)}
                 />

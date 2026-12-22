@@ -131,7 +131,7 @@ export default async function StudentPool({
         className={rowClass(active)}
         title={done ? doneTitle(done) : undefined}
       >
-        <span className={`truncate ${done ? "text-success font-medium" : ""}`}>
+        <span className={`min-w-0 [overflow-wrap:anywhere] lg:truncate ${done ? "text-success font-medium" : ""}`}>
           {t.title}
           {!inCp && t.subject !== pathId && <span className="ml-1.5 text-[11px] text-ink-soft">shared</span>}
         </span>
@@ -154,7 +154,7 @@ export default async function StudentPool({
         className={rowClass(active)}
         title={done ? doneTitle(done) : undefined}
       >
-        <span className={`truncate ${done ? "text-success font-medium" : ""}`}>{label}</span>
+        <span className={`min-w-0 [overflow-wrap:anywhere] lg:truncate ${done ? "text-success font-medium" : ""}`}>{label}</span>
         <span className="text-[11px] text-ink-muted shrink-0">{size === 0 ? "No pool yet" : `${taken}/${size} taken`}</span>
       </PoolNavLink>
     );
@@ -316,7 +316,7 @@ async function StudentPanel({
               <p className={`text-xs font-semibold uppercase tracking-wider ${SUBJECTS[spec.path.id].text}`}>
                 {spec.path.label} · Master test
               </p>
-              <h3 className="text-xl font-bold text-ink">{spec.domain.name} Master Test</h3>
+              <h3 className="text-xl font-bold text-ink [overflow-wrap:anywhere]">{spec.domain.name} Master Test</h3>
               <p className="text-sm text-ink-muted mt-1">
                 {masterTaken} of {masterQuestions.length} pool questions taken ·{" "}
                 {Math.min(MASTER_ATTEMPTS, Math.floor(masterTaken / MASTER_TEST_SIZE))} of {MASTER_ATTEMPTS} tests used
@@ -348,7 +348,7 @@ async function StudentPanel({
               <p className={`text-xs font-semibold uppercase tracking-wider ${SUBJECTS[subject as keyof typeof SUBJECTS]?.text ?? "text-ink-muted"}`}>
                 {SUBJECTS[subject as keyof typeof SUBJECTS]?.label ?? subject}
               </p>
-              <h3 className="text-xl font-bold text-ink">{getTopicBySlug(subject as never, topic)?.title ?? topic}</h3>
+              <h3 className="text-xl font-bold text-ink [overflow-wrap:anywhere]">{getTopicBySlug(subject as never, topic)?.title ?? topic}</h3>
               <p className="text-sm text-ink-muted mt-1">
                 {takenCount} of {activeQuestions.length} pool questions taken
                 {(testsDone.get(`${subject}/${topic}`) ?? 0) > 0 && (

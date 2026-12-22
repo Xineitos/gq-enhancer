@@ -56,16 +56,17 @@ function LessonPreview() {
   const parts = ["Calls it again", "Not a reload", "Every line", "Reconciliation", "Nothing visible"];
   return (
     <div className="relative">
-      <div className="absolute -inset-6 rounded-[36px] bg-gradient-to-br from-ink/[0.06] to-transparent blur-2xl" aria-hidden />
+      <div className="absolute -inset-3 sm:-inset-6 rounded-[36px] bg-gradient-to-br from-ink/[0.06] to-transparent blur-2xl" aria-hidden />
       <div className="relative rounded-[26px] border border-line bg-panel shadow-xl overflow-hidden" aria-hidden>
-        <div className="flex items-center gap-1.5 px-5 h-11 border-b border-line bg-subtle">
+        <div className="flex items-center gap-1.5 px-4 sm:px-5 h-11 border-b border-line bg-subtle">
           <span className="w-2.5 h-2.5 rounded-full bg-line-input" />
           <span className="w-2.5 h-2.5 rounded-full bg-line-input" />
           <span className="w-2.5 h-2.5 rounded-full bg-line-input" />
-          <span className="ml-3 text-[12px] text-ink-muted">React · JSX &amp; Rendering · concept 2 of 7</span>
+          <span className="ml-3 min-w-0 truncate text-[12px] text-ink-muted">React · JSX &amp; Rendering · concept 2 of 7</span>
         </div>
-        <div className="grid grid-cols-[190px_minmax(0,1fr)]">
-          <div className="p-4 border-r border-line">
+        {/* Phones: the parts rail sits above the reading side, as in a real lesson; side by side from sm. */}
+        <div className="grid grid-cols-1 sm:grid-cols-[190px_minmax(0,1fr)]">
+          <div className="p-4 border-b sm:border-b-0 sm:border-r border-line">
             <p className="px-2 mb-2 text-[10px] font-semibold uppercase tracking-wide text-ink-soft">In this concept</p>
             {parts.map((p, i) => (
               <div key={p} className={`flex items-start gap-2.5 rounded-control px-2 py-1.5 ${i === 2 ? "bg-subtle ring-1 ring-line" : ""}`}>
@@ -87,13 +88,13 @@ function LessonPreview() {
               </div>
             ))}
           </div>
-          <div className="p-6 flex flex-col">
+          <div className="p-4 sm:p-6 flex flex-col min-w-0">
             <h3 className="text-[17px] font-semibold leading-snug text-ink">Every line of the body runs again</h3>
             <p className="mt-2.5 text-[13px] leading-relaxed text-ink">
               Variables are <strong className="font-semibold">recalculated</strong>, JSX is <strong className="font-semibold">re-evaluated</strong>, and{" "}
               <span className="rounded-[5px] bg-ink/10 px-1">event handlers</span> are recreated as new functions.
             </p>
-            <div className="mt-4 rounded-control border border-line bg-subtle p-3 font-mono text-[11.5px] leading-relaxed text-ink-muted">
+            <div className="mt-4 rounded-control border border-line bg-subtle p-3 overflow-x-auto font-mono text-[11.5px] leading-relaxed text-ink-muted">
               <div><span className="text-ink-soft">1</span>&nbsp; function Counter() {"{"}</div>
               <div className="-mx-3 px-3 bg-primary/10 text-ink" style={{ boxShadow: "inset 3px 0 0 var(--color-primary)" }}>
                 <span className="text-ink-soft">2</span>&nbsp;&nbsp;&nbsp; const doubled = count * 2;
@@ -103,7 +104,7 @@ function LessonPreview() {
               </div>
               <div><span className="text-ink-soft">4</span>&nbsp; {"}"}</div>
             </div>
-            <div className="mt-5 flex items-center justify-between">
+            <div className="mt-5 flex items-center justify-between gap-2">
               <span className="h-8 px-3.5 rounded-full border border-line text-[12px] font-medium text-ink inline-flex items-center">← Back</span>
               <span className="text-[11px] text-ink-soft">3 of 5</span>
               <span className="h-8 px-4 rounded-full bg-primary text-on-solid text-[12px] font-semibold inline-flex items-center">Next →</span>
@@ -128,15 +129,15 @@ export default async function HomePage() {
     <div className="bg-ground">
       {/* Hero */}
       <section className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 pt-16 lg:pt-24 pb-20">
-        <div className="grid gap-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] items-center">
-          <div>
+        <div className="grid grid-cols-1 gap-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] items-center">
+          <div className="min-w-0">
             <p className="eyebrow mb-5">Code Prep</p>
-            <h1 className="text-[40px] sm:text-[54px] leading-[1.04] font-bold tracking-tight text-ink">
+            <h1 className="text-[36px] sm:text-[54px] leading-[1.04] font-bold tracking-tight text-ink break-words">
               Learn it in bite-size steps.
               <br />
               <span className="text-ink-muted">Prove it in the test.</span>
             </h1>
-            <p className="mt-6 text-[17px] leading-relaxed text-ink-muted max-w-[56ch]">
+            <p className="mt-6 text-[16px] sm:text-[17px] leading-relaxed text-ink-muted max-w-[56ch]">
               Lessons, practice and scored tests for {courses.length} engineering and delivery courses, from JavaScript and React to Java, .NET,
               data engineering, testing and project management.
             </p>
@@ -176,7 +177,7 @@ export default async function HomePage() {
         <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 py-20">
           <div className="max-w-2xl">
             <p className="eyebrow mb-3">How you learn</p>
-            <h2 className="text-[30px] font-bold tracking-tight text-ink">Built so reading never feels like a chore</h2>
+            <h2 className="text-[26px] sm:text-[30px] font-bold tracking-tight text-ink">Built so reading never feels like a chore</h2>
           </div>
           <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {FEATURES.map((f) => (
@@ -198,14 +199,14 @@ export default async function HomePage() {
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="max-w-2xl">
               <p className="eyebrow mb-3">Courses</p>
-              <h2 className="text-[30px] font-bold tracking-tight text-ink">Pick a path and follow it start to finish</h2>
+              <h2 className="text-[26px] sm:text-[30px] font-bold tracking-tight text-ink">Pick a path and follow it start to finish</h2>
             </div>
             <p className="text-[14px] text-ink-muted">{courses.length} courses · {lessons} topics</p>
           </div>
           <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {courses.map((p) => (
               <div key={p.id} className="rounded-card border border-line bg-panel p-5 flex flex-col">
-                <h3 className="text-[15px] font-semibold leading-snug text-ink">{p.label}</h3>
+                <h3 className="text-[15px] font-semibold leading-snug text-ink break-words">{p.label}</h3>
                 <p className="mt-1 text-[13px] text-ink-muted">
                   {p.topics.length} topics{p.domains.length > 1 ? ` · ${p.domains.length} areas` : ""}
                 </p>
@@ -232,7 +233,7 @@ export default async function HomePage() {
               </div>
             ))}
           </div>
-          <div className="mt-14 rounded-[26px] border border-line bg-panel p-8 sm:p-10 flex flex-wrap items-center justify-between gap-6">
+          <div className="mt-14 rounded-[26px] border border-line bg-panel p-6 sm:p-10 flex flex-wrap items-center justify-between gap-6">
             <div>
               <h2 className="text-[24px] font-bold tracking-tight text-ink">Ready when you are</h2>
               <p className="mt-1 text-[15px] text-ink-muted">Sign in to pick up where you left off.</p>

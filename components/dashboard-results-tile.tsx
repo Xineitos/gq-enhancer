@@ -28,7 +28,7 @@ export default function DashboardResultsTile({ bars, className = "" }: { bars: R
           <p className="text-[13px] text-ink-muted mt-3">No tests taken yet.</p>
         ) : (
           <>
-            <div className="mt-4 flex-1 flex items-end gap-3 min-h-[150px]" onMouseLeave={() => setHover(null)}>
+            <div className="mt-4 flex-1 flex items-end gap-2 sm:gap-3 min-h-[150px]" onMouseLeave={() => setHover(null)}>
               {bars.map((b, i) => (
                 <button
                   key={b.key}
@@ -51,12 +51,12 @@ export default function DashboardResultsTile({ bars, className = "" }: { bars: R
             {shown && (
               <div className="mt-4 pt-3 border-t border-line flex items-center justify-between gap-3">
                 <span className="min-w-0">
-                  <span className="block text-[13px] text-ink truncate">{shown.title}</span>
-                  <span className="block text-[11px] text-ink-muted truncate">
+                  <span className="block text-[13px] text-ink break-words sm:truncate" title={shown.title}>{shown.title}</span>
+                  <span className="block text-[11px] text-ink-muted break-words sm:truncate" title={`${shown.sub} · ${shown.date}`}>
                     {shown.sub} · {shown.date}
                   </span>
                 </span>
-                <span className={`text-[16px] font-bold tabular-nums ${tone(shown.pct)}`}>{shown.pct}%</span>
+                <span className={`shrink-0 text-[16px] font-bold tabular-nums ${tone(shown.pct)}`}>{shown.pct}%</span>
               </div>
             )}
           </>

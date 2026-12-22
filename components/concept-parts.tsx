@@ -65,7 +65,7 @@ export default function ConceptParts({
   }, [code]);
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)] 2xl:grid-cols-[320px_minmax(0,1fr)] lg:gap-0">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[280px_minmax(0,1fr)] 2xl:grid-cols-[320px_minmax(0,1fr)] lg:gap-0">
       {/* The rail: every part, ticked once read, with its note underneath */}
       <nav aria-label="Parts of this concept" className="lg:pr-6 lg:border-r lg:border-line">
         <p className="px-2.5 mb-2 text-[11px] font-semibold uppercase tracking-wide text-ink-soft">In this concept</p>
@@ -120,7 +120,7 @@ export default function ConceptParts({
       <div className="min-w-0 lg:pl-8 flex flex-col">
         {recap ? (
           <div key="recap" className="space-y-5 lesson-rise">
-            <h3 className="text-[22px] font-semibold leading-snug tracking-tight text-ink">Put it together</h3>
+            <h3 className="text-[19px] sm:text-[22px] font-semibold leading-snug tracking-tight text-ink">Put it together</h3>
             <ol className="space-y-2.5 list-decimal pl-5 marker:text-ink-soft marker:text-[13px]">
               {parts.map((p, n) => (
                 <li key={n} className="pl-1 text-[16px] leading-relaxed text-ink">
@@ -137,12 +137,12 @@ export default function ConceptParts({
           </div>
         ) : (
           <div key={at} className="space-y-4 lesson-rise">
-            <h3 className="text-[22px] font-semibold leading-snug tracking-tight text-ink">{part.title}</h3>
-            <p className="text-[16.5px] leading-[1.8] text-ink max-w-[68ch]">{part.text}</p>
+            <h3 className="text-[19px] sm:text-[22px] font-semibold leading-snug tracking-tight text-ink break-words">{part.title}</h3>
+            <p className="text-[15.5px] sm:text-[16.5px] leading-[1.8] text-ink max-w-[68ch] break-words">{part.text}</p>
             {part.why && <p className="text-[14.5px] leading-relaxed text-ink-muted max-w-[68ch]">{part.why}</p>}
 
             {code && (
-              <div className="code-theme rounded-card border border-line py-3 bg-panel">
+              <div className="code-theme rounded-card border border-line py-3 bg-panel min-w-0">
                 <pre className="m-0 font-mono text-[13px] leading-relaxed">
                   {lines.map((html, i) => {
                     const n = i + 1;
@@ -152,12 +152,12 @@ export default function ConceptParts({
                     return (
                       <div
                         key={i}
-                        className={`flex items-start pr-3 transition-all duration-300 ${lit ? "bg-primary/10" : tag ? "bg-ink/[0.04]" : ""} ${focus && !lit && !tag ? "opacity-40" : ""}`}
+                        className={`flex items-start pr-3 transition-all duration-300 ${lit ? "code-lit bg-primary/10" : tag ? "bg-ink/[0.04]" : ""} ${focus && !lit && !tag ? "opacity-70" : ""}`}
                         style={lit ? { boxShadow: "inset 3px 0 0 var(--color-primary, #0a0a0a)" } : undefined}
                       >
-                        <span className={`select-none w-10 shrink-0 pr-3 text-right ${lit ? "text-primary font-semibold" : "code-gutter"}`}>{n}</span>
+                        <span className={`select-none w-8 sm:w-10 shrink-0 pr-2 sm:pr-3 text-right ${lit ? "text-primary font-semibold" : "code-gutter"}`}>{n}</span>
                         <span className="min-w-0 flex-1 whitespace-pre-wrap break-words [overflow-wrap:anywhere]" dangerouslySetInnerHTML={{ __html: html }} />
-                        {tag && <span className="ml-3 shrink-0 rounded-full border border-line bg-panel px-2 py-px font-sans text-[10.5px] font-semibold text-ink-muted">{tag}</span>}
+                        {tag && <span className="ml-2 sm:ml-3 shrink-0 rounded-full border border-line bg-panel px-2 py-px font-sans text-[10.5px] font-semibold text-ink-muted">{tag}</span>}
                       </div>
                     );
                   })}
@@ -170,7 +170,7 @@ export default function ConceptParts({
                 {part.state.map((s) => {
                   const before = prev?.state?.find((x) => x.label === s.label)?.items ?? [];
                   return (
-                    <div key={s.label} className="rounded-control border border-line px-3.5 py-2.5 min-h-[72px]">
+                    <div key={s.label} className="min-w-0 rounded-control border border-line px-3.5 py-2.5 min-h-[72px]">
                       <p className="text-[10.5px] font-semibold uppercase tracking-wide text-ink-soft">{s.label}</p>
                       <div className="mt-2 flex flex-wrap gap-1.5">
                         {s.items.length ? (
@@ -179,7 +179,7 @@ export default function ConceptParts({
                             return (
                               <span
                                 key={`${item}-${n}`}
-                                className={`font-mono text-[12.5px] px-2 py-0.5 rounded-xs border ${fresh ? "bg-primary text-on-solid border-transparent lesson-pop" : "bg-subtle text-ink border-line"}`}
+                                className={`max-w-full [overflow-wrap:anywhere] font-mono text-[12.5px] px-2 py-0.5 rounded-xs border ${fresh ? "bg-primary text-on-solid border-transparent lesson-pop" : "bg-subtle text-ink border-line"}`}
                               >
                                 {item}
                               </span>

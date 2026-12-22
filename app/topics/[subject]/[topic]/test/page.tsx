@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { getAuthUser } from "@/lib/auth";
 import { canAccessTopicOrCustom, customPathForTopic } from "@/lib/custom-master-paths";
 import { redirect, notFound } from "next/navigation";
@@ -10,11 +11,18 @@ import { NotCoveredNotice } from "@/components/not-covered-notice";
 import TestHeader from "@/components/test-header";
 import TopicCrumbs from "@/components/topic-crumbs";
 import { pathIncludesTopic, pathTopicTitle } from "@/lib/pools/path-topics";
+import { reviewStatusBefore } from "@/lib/pools/review-status";
 
 interface Props {
   params: Promise<{ subject: string; topic: string }>;
   /** path = learning path it was opened from; cp = custom master path it was opened from */
   searchParams: Promise<{ path?: string; cp?: string }>;
+}
+
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  const [{ subject, topic: slug }, { path }] = await Promise.all([params, searchParams]);
+  const name = (path && pathTopicTitle(path, subject, slug)) || getTopicBySlug(subject as Subject, slug)?.title || "Topic";
+  return { title: `${name} topic test` };
 }
 
 export default async function TopicTestPage({ params, searchParams }: Props) {
@@ -34,9 +42,12 @@ export default async function TopicTestPage({ params, searchParams }: Props) {
   // they sent their correct answers to the browser as page props. Every covered topic that had one
   // now has an active pool; any topic without a pool shows a "no test yet" note instead. Both checks
   // read the same cached per-student pool summary, so this is one database call.
-  const [usePool, attemptsMap] = await Promise.all([
+  // reviewStatus: where this topic stands on the student's review list before the test, and the next
+  // topic of the path, so the results can say what the test changed and where to go next.
+  const [usePool, attemptsMap, reviewStatus] = await Promise.all([
     hasTopicPool(user.id, subject, topicSlug),
     topicAttempts(user.id, [{ subject, slug: topicSlug }]),
+    reviewStatusBefore(user.id, subject, topicSlug, pathId),
   ]);
 
   // Hidden when every learning path that lists this topic is hidden for the student.
@@ -82,7 +93,7 @@ export default async function TopicTestPage({ params, searchParams }: Props) {
 
       {/* Test */}
       {usePool ? (
-        <PoolTest test={{ kind: "topic", subject, topicSlug, title, pathId, customPathId: custom?.id }} />
+        <PoolTest test={{ kind: "topic", subject, topicSlug, title, pathId, customPathId: custom?.id }} review={reviewStatus} />
       ) : (
         <p className="rounded-card border border-line bg-panel px-5 py-4 text-sm text-ink-muted">
           No test for this topic yet.

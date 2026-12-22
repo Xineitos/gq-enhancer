@@ -1,9 +1,13 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import ActivityCharts from "./daily-chart";
 import KpiRow from "./kpi-row";
 import CourseBars from "./course-bars";
 import { PersonRow } from "./drawer";
 import { getOverview, PASS_PCT, QUIET_DAYS, STRUGGLE_PCT, type Overview } from "@/lib/admin/overview";
+
+export const metadata: Metadata = { title: "Overview · Admin" };
+
 
 const RANGES = [7, 30, 90];
 
@@ -31,11 +35,12 @@ function compare(now: number | null, before: number | null, unit: string, days?:
 function Card({ title, action, children, className = "" }: { title: string; action?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
     <section className={`rounded-card border border-line bg-panel ${className}`}>
-      <div className="flex items-center justify-between gap-3 px-6 pt-5">
+      {/* The title and its link wrap onto two lines when a phone is too narrow for both. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 sm:px-6 pt-5">
         <h2 className="text-[15px] font-semibold text-ink">{title}</h2>
         {action}
       </div>
-      <div className="px-6 pt-4 pb-5">{children}</div>
+      <div className="px-4 sm:px-6 pt-4 pb-5">{children}</div>
     </section>
   );
 }
@@ -66,7 +71,7 @@ export default async function AdminOverviewPage({ searchParams }: { searchParams
       <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
         <div>
           <p className="eyebrow mb-2">Admin</p>
-          <h1 className="text-3xl font-bold tracking-tight text-ink">Overview</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink">Overview</h1>
           <p className="text-sm text-ink-muted mt-1">How students are doing across every course. Admins aren&apos;t counted.</p>
         </div>
         <div className="inline-flex p-1 rounded-track bg-tint" role="tablist" aria-label="Time range">
@@ -130,7 +135,7 @@ export default async function AdminOverviewPage({ searchParams }: { searchParams
         ]}
       />
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+      <div className="mt-4 grid gap-4 grid-cols-1 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <Card title="Activity">
           {o.tests ? (
             <ActivityCharts
@@ -147,10 +152,10 @@ export default async function AdminOverviewPage({ searchParams }: { searchParams
         </Card>
       </div>
 
-      <div className="mt-4 grid gap-4">
+      <div className="mt-4 grid gap-4 grid-cols-1">
         <Card title="Needs attention" action={<Link href="/admin/attention" className="text-[13px] text-ink-muted hover:text-ink">See all {o.attention.length} →</Link>}>
           {o.attention.length ? (
-            <ul className="grid gap-x-10 md:grid-cols-2 2xl:grid-cols-3 [&>li]:border-b [&>li]:border-line">
+            <ul className="grid gap-x-10 grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 [&>li]:border-b [&>li]:border-line">
               {o.attention.slice(0, 9).map(({ student: s, reason }) => (
                 <li key={s.id}>
                   <PersonRow
@@ -172,7 +177,7 @@ export default async function AdminOverviewPage({ searchParams }: { searchParams
 
         <Card title="Recent activity" action={<Link href="/admin/activity" className="text-[13px] text-ink-muted hover:text-ink">See all activity →</Link>}>
           {o.recent.length ? (
-            <ul className="grid gap-x-10 md:grid-cols-2 2xl:grid-cols-3 [&>li]:border-b [&>li]:border-line">
+            <ul className="grid gap-x-10 grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 [&>li]:border-b [&>li]:border-line">
               {o.recent.map((a, i) => (
                 <li key={i}>
                   <PersonRow
@@ -192,7 +197,7 @@ export default async function AdminOverviewPage({ searchParams }: { searchParams
 
         <Card title="Hardest questions" action={<Link href="/admin/question-bank" className="text-[13px] text-ink-muted hover:text-ink">Question bank →</Link>}>
           {o.hardest.length ? (
-            <ul className="grid gap-x-10 lg:grid-cols-2 [&>li]:border-b [&>li]:border-line">
+            <ul className="grid gap-x-10 grid-cols-1 lg:grid-cols-2 [&>li]:border-b [&>li]:border-line">
               {o.hardest.map((q, i) => (
                 <li key={i}>
                   <QuestionLink id={q.id}>
@@ -201,7 +206,7 @@ export default async function AdminOverviewPage({ searchParams }: { searchParams
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-[13.5px] leading-snug text-ink line-clamp-2">{q.question}</span>
-                      <span className="block mt-0.5 text-[12px] text-ink-muted truncate">
+                      <span className="block mt-0.5 text-[12px] text-ink-muted [overflow-wrap:anywhere] sm:truncate" title={`${q.where} · asked ${q.attempts} times`}>
                         {q.where} · asked {q.attempts} times
                       </span>
                     </span>

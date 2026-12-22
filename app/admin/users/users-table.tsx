@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
+import { findDuplicates, type DupUser } from "@/lib/admin/duplicates";
 
 export interface UserRow {
   id: string;
@@ -17,6 +18,8 @@ export interface UserRow {
   /** Custom master paths assigned to the user */
   customPaths: string[];
   createdAt: string;
+  /** When an admin archived them (migration 024); null when not archived. */
+  archivedAt: string | null;
 }
 
 interface Option {
@@ -43,7 +46,7 @@ export default function UsersTable({ rows, paths, customPaths }: { rows: UserRow
   const pathLabel = new Map(paths.map((p) => [p.id, p.label]));
   const pathname = usePathname();
   const params = useSearchParams();
-  const DEFAULTS: Record<string, string> = { q: "", role: "all", activity: "all", score: "all", lp: "all", cmp: "all", sort: "topic:desc" };
+  const DEFAULTS: Record<string, string> = { q: "", status: "current", role: "all", activity: "all", score: "all", lp: "all", cmp: "all", sort: "topic:desc" };
   // Filters are filtered here in the browser; the URL is updated without a server round trip.
   const [f, setF] = useState<Record<string, string>>(() =>
     Object.fromEntries(Object.entries(DEFAULTS).map(([k, d]) => [k, params.get(k) ?? d]))
@@ -62,16 +65,43 @@ export default function UsersTable({ rows, paths, customPaths }: { rows: UserRow
     setF(next);
     writeUrl(next);
   };
-  const { q, role, activity, score, lp: path, cmp: custom } = f;
+  const { q, status, role, activity, score, lp: path, cmp: custom } = f;
   const { col: sortCol, dir: sortDir } = parseSort(f.sort);
   // Click a header: same column flips the direction, a new column starts in its natural direction.
   const sortBy = (col: SortCol) => set("sort", `${col}:${col === sortCol ? (sortDir === "asc" ? "desc" : "asc") : FIRST_DIR[col]}`);
-  const filtered = q !== "" || role !== "all" || activity !== "all" || score !== "all" || path !== "all" || custom !== "all";
+  // Dropdown filters that are on (search not counted): shown on the phone "Filters" button.
+  const activeFilters = [role, activity, score, path, custom].filter((v) => v !== "all").length + (status !== "current" ? 1 : 0);
+  const [showFilters, setShowFilters] = useState(false);
+  const archivedCount = rows.filter((u) => u.archivedAt).length;
+  // Likely duplicate accounts (lib/admin/duplicates.ts). The day-to-day view compares current accounts
+  // only, so archiving the spare clears the flag; views that show archived accounts compare everyone.
+  const byId = useMemo(() => new Map(rows.map((u) => [u.id, u])), [rows]);
+  const [dupCurrent, dupAll] = useMemo(() => {
+    const asDup = (u: UserRow): DupUser => ({ id: u.id, name: u.name, email: u.email, admin: u.admin, tests: u.topicTests + u.masterTests, createdAt: u.createdAt });
+    return [findDuplicates(rows.filter((u) => !u.archivedAt).map(asDup)), findDuplicates(rows.map(asDup))];
+  }, [rows]);
+  const dups = status === "current" || status === "dupes" ? dupCurrent : dupAll;
+  const dupCount = dupCurrent.matches.size;
+  // Tooltip / note text for a flagged row: "Possible duplicate of Jason Reid (jason@…) — Same name".
+  const dupNote = (id: string) =>
+    (dups.matches.get(id) ?? [])
+      .map((m) => {
+        const o = byId.get(m.id);
+        return o ? `Possible duplicate of ${o.name ?? o.email}${o.name ? ` (${o.email})` : ""}${o.admin ? ", admin" : ""}, ${o.topicTests + o.masterTests} tests — ${m.reason}` : "";
+      })
+      .filter(Boolean)
+      .join("\n");
+  const filtered = q !== "" || status !== "current" || role !== "all" || activity !== "all" || score !== "all" || path !== "all" || custom !== "all";
 
   const shown = useMemo(() => {
     const needle = q.trim().toLowerCase();
     const out = rows.filter((u) => {
       if (needle && !u.email.toLowerCase().includes(needle) && !(u.name ?? "").toLowerCase().includes(needle)) return false;
+      // Archived students only show when the Status filter asks for them.
+      if (status === "current" && u.archivedAt) return false;
+      if (status === "archived" && !u.archivedAt) return false;
+      // Duplicates: current accounts that look like another current account.
+      if (status === "dupes" && (u.archivedAt || !dupCurrent.matches.has(u.id))) return false;
       if (role === "students" && u.admin) return false;
       if (role === "admins" && !u.admin) return false;
       const tests = u.topicTests + u.masterTests;
@@ -87,7 +117,12 @@ export default function UsersTable({ rows, paths, customPaths }: { rows: UserRow
     });
     const label = (u: UserRow) => (u.name ?? u.email).toLowerCase();
     const sign = sortDir === "asc" ? 1 : -1;
+    // Duplicates view: each group stays together (the account most worth keeping first), groups A→Z.
+    const groupOf = new Map<string, number>();
+    const rankOf = new Map<string, number>();
+    if (status === "dupes") dupCurrent.groups.forEach((g, gi) => g.forEach((id, ri) => (groupOf.set(id, gi), rankOf.set(id, ri))));
     out.sort((a, b) => {
+      if (status === "dupes") return (groupOf.get(a.id) ?? 0) - (groupOf.get(b.id) ?? 0) || (rankOf.get(a.id) ?? 0) - (rankOf.get(b.id) ?? 0);
       // Users with no average always go last, whichever direction.
       if (sortCol === "avg" && (a.avg === null) !== (b.avg === null)) return a.avg === null ? 1 : -1;
       const diff =
@@ -100,7 +135,7 @@ export default function UsersTable({ rows, paths, customPaths }: { rows: UserRow
       return diff * sign || label(a).localeCompare(label(b));
     });
     return out;
-  }, [rows, q, role, activity, score, path, custom, sortCol, sortDir]);
+  }, [rows, q, status, role, activity, score, path, custom, sortCol, sortDir, dupCurrent]);
 
   return (
     <>
@@ -113,9 +148,32 @@ export default function UsersTable({ rows, paths, customPaths }: { rows: UserRow
             onChange={(e) => set("q", e.target.value)}
             placeholder="Search name or email"
             aria-label="Search name or email"
-            className={`${control} flex-1 min-w-[240px] placeholder:text-ink-soft`}
+            className={`${control} flex-1 min-w-0 md:min-w-[240px] placeholder:text-ink-soft`}
           />
+          {/* Phones: the dropdowns fold away behind this button so results show straight away. */}
+          <button
+            type="button"
+            onClick={() => setShowFilters((v) => !v)}
+            aria-expanded={showFilters}
+            aria-controls="user-filters"
+            className={`md:hidden ${control} inline-flex items-center gap-2 font-medium ${activeFilters ? "border-primary/40" : ""}`}
+          >
+            Filters
+            {activeFilters > 0 && (
+              <span className="min-w-5 h-5 px-1.5 rounded-full bg-primary text-on-solid text-[11px] font-semibold inline-flex items-center justify-center" aria-label={`${activeFilters} on`}>
+                {activeFilters}
+              </span>
+            )}
+          </button>
+          {/* Phones: the dropdowns fill the width (min-w-0 so a long path name can't push them wider). */}
+          <div id="user-filters" className={`${showFilters ? "grid" : "hidden"} w-full grid-cols-1 min-[480px]:grid-cols-2 gap-2 md:contents [&>select]:min-w-0 [&>select]:max-w-full`}>
 
+          <select value={status} onChange={(e) => set("status", e.target.value)} aria-label="Status" className={control}>
+            <option value="current">Current</option>
+            <option value="archived">Archived{archivedCount ? ` (${archivedCount})` : ""}</option>
+            <option value="all">Current and archived</option>
+            <option value="dupes">Possible duplicates{dupCount ? ` (${dupCount})` : ""}</option>
+          </select>
           <select value={role} onChange={(e) => set("role", e.target.value)} aria-label="Role" className={control}>
             <option value="all">All roles</option>
             <option value="students">Students</option>
@@ -151,10 +209,12 @@ export default function UsersTable({ rows, paths, customPaths }: { rows: UserRow
               <option key={c.id} value={c.id}>{c.label}</option>
             ))}
           </select>
+          </div>
         </div>
-        <div className="flex items-center justify-between px-1 text-xs text-ink-muted">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-1 text-xs text-ink-muted">
           <span>
             Showing {shown.length} of {rows.length} users
+            {status === "dupes" && " · accounts that look like the same person, grouped together; open one to archive the spare"}
             {path !== "all" && " · learning path = took a test in it"}
           </span>
           {filtered && (
@@ -206,22 +266,32 @@ export default function UsersTable({ rows, paths, customPaths }: { rows: UserRow
           const display = u.name ?? u.email;
           const initials = display.replace(/[^A-Za-z ]/g, " ").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
           const userPaths = u.paths.map((id) => pathLabel.get(id) ?? id);
+          const note = dupNote(u.id);
           return (
             <Link
               key={u.id}
               href={`/admin/users/${u.id}`}
-              className={`grid grid-cols-2 md:grid-cols-12 gap-4 items-center px-5 py-3.5 hover:bg-subtle transition-colors ${i < shown.length - 1 ? "border-b border-line" : ""}`}
+              className={`grid grid-cols-2 md:grid-cols-12 gap-x-4 gap-y-2 md:gap-4 items-center px-4 sm:px-5 py-3.5 hover:bg-subtle transition-colors ${i < shown.length - 1 ? "border-b border-line" : ""}`}
             >
               <div className="col-span-2 md:col-span-4 min-w-0 flex items-center gap-3">
                 <span className={`w-9 h-9 shrink-0 rounded-full inline-flex items-center justify-center text-[12px] font-semibold ${u.admin ? "bg-primary text-on-solid" : "bg-tint text-ink"}`} aria-hidden>
                   {initials}
                 </span>
                 <span className="min-w-0">
-                  <span className="flex items-center gap-2">
-                    <span className="text-[14px] font-medium text-ink truncate">{display}</span>
+                  {/* Phones: the tags wrap under the name rather than push the row wider. */}
+                  <span className="flex flex-wrap md:flex-nowrap items-center gap-x-2 gap-y-1">
+                    <span className="min-w-0 text-[14px] font-medium text-ink [overflow-wrap:anywhere] md:truncate" title={display}>{display}</span>
                     {u.admin && <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-tint text-ink-muted">Admin</span>}
+                    {u.archivedAt && <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded border border-line text-ink-muted">Archived</span>}
+                    {note && (
+                      <span title={note} className="shrink-0 text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-warning-tint text-warning">
+                        Possible duplicate
+                      </span>
+                    )}
                   </span>
-                  {u.name && <span className="block text-[12px] text-ink-muted truncate">{u.email}</span>}
+                  {u.name && <span className="block text-[12px] text-ink-muted [overflow-wrap:anywhere] md:truncate" title={u.email}>{u.email}</span>}
+                  {/* The Duplicates view spells out the match (tooltips don't work on phones). */}
+                  {note && status === "dupes" && <span className="block text-[12px] text-warning [overflow-wrap:anywhere] whitespace-pre-line">{note}</span>}
                 </span>
               </div>
               <div className="hidden md:flex md:col-span-3 flex-wrap gap-1 min-w-0">

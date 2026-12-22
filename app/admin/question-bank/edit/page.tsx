@@ -1,8 +1,12 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getTopicBySlug } from "@/lib/topics/data";
 import { SUBJECTS } from "@/lib/subjects";
 import PoolEditor, { type EditorRow } from "@/components/admin/pool-editor";
+
+export const metadata: Metadata = { title: "Edit pool · Admin" };
+
 
 interface Props {
   searchParams: Promise<{ subject?: string; topic?: string }>;
@@ -34,7 +38,7 @@ export default async function EditPoolPage({ searchParams }: Props) {
         <span aria-hidden>←</span> Question bank
       </Link>
       <p className={`text-xs font-semibold uppercase tracking-wider ${meta?.text ?? "text-ink-muted"}`}>{meta?.label ?? subject}</p>
-      <h1 className="text-2xl font-bold text-ink mb-1">{getTopicBySlug(subject as never, topic)?.title ?? topic}</h1>
+      <h1 className="text-xl sm:text-2xl font-bold text-ink mb-1 [overflow-wrap:anywhere]">{getTopicBySlug(subject as never, topic)?.title ?? topic}</h1>
       <p className="text-sm text-ink-muted mb-6">
         Drag questions between the pool and the bank, create or edit questions, then submit. Nothing changes for students until you submit.
       </p>

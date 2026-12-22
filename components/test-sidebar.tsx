@@ -27,7 +27,7 @@ function easeInOutCubic(t: number) {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
 
-function scrollToId(id: string) {
+export function scrollToId(id: string) {
   const el = document.getElementById(id);
   if (!el) return;
   const start = scrollTop();
@@ -70,7 +70,7 @@ function scrollToId(id: string) {
 }
 
 /** The first wrong question below the one currently at the top of the screen (wraps to the first). */
-function nextMistake(mistakes: number[]): number {
+export function nextMistake(mistakes: number[]): number {
   const panel = scrollPanel();
   const line = (panel ? panel.getBoundingClientRect().top : 0) + scrollGap() + 8;
   const next = mistakes.find((i) => (document.getElementById(`q-${i}`)?.getBoundingClientRect().top ?? 0) > line);
@@ -83,6 +83,34 @@ const CELL: Record<QuestionState, string> = {
   correct: "bg-success-tint text-success border-success/40 hover:border-success/40",
   incorrect: "bg-danger-tint text-danger border-danger/40 hover:border-danger/40",
 };
+
+/**
+ * Compact question navigator for narrow screens (the side panel only shows from lg up): one row of
+ * numbered buttons that scrolls sideways, same colours and flag dot as the side panel's grid.
+ */
+export function QuestionStrip({ states, flagged, submitted }: { states: QuestionState[]; flagged?: Set<number>; submitted: boolean }) {
+  return (
+    <nav aria-label="Questions" className="-mx-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none]">
+      <ol className="flex gap-1.5 px-1 py-1 w-max">
+        {states.map((s, i) => (
+          <li key={i}>
+            <button
+              type="button"
+              onClick={() => scrollToId(`q-${i}`)}
+              className={`relative w-8 h-8 rounded-control border text-xs font-semibold transition-colors duration-300 ${CELL[s]}`}
+              aria-label={`Go to question ${i + 1}, ${s === "unanswered" ? "not answered" : s}${flagged?.has(i) && !submitted ? ", flagged" : ""}`}
+            >
+              {i + 1}
+              {flagged?.has(i) && !submitted && (
+                <span aria-hidden className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-primary ring-2 ring-panel" />
+              )}
+            </button>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
+}
 
 /** Sticky side panel for tests: progress, question navigator and submit / score. */
 export default function TestSidebar({ states, submitted, canSubmit, onSubmit, score, flagged, finishHref }: Props) {

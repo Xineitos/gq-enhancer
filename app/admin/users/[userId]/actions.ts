@@ -2,6 +2,7 @@
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 
 /** Server actions can be called directly, so every admin action checks the caller is an admin. */
@@ -25,6 +26,30 @@ export async function clearTestHistory(userId: string) {
     // questions already used stay used. Open (unsubmitted) tests are left alone.
     supabase.from("topic_test_sessions").delete().eq("user_id", userId).not("submitted_at", "is", null),
   ]);
+}
+
+/**
+ * Archive a student who is no longer active (archive = true), or bring them back (false). Nothing is
+ * deleted: they keep their account and results, and only drop out of the admin's day-to-day views.
+ * Needs migration 024 (profiles.archived_at).
+ */
+export async function setArchived(userId: string, archive: boolean): Promise<{ ok: true } | { ok: false; message: string }> {
+  await requireAdmin();
+  const { error } = await createAdminClient()
+    .from("profiles")
+    .update({ archived_at: archive ? new Date().toISOString() : null })
+    .eq("id", userId);
+  if (error) {
+    return {
+      ok: false,
+      message: /archived_at/.test(error.message)
+        ? "Archiving needs a database update first: run supabase/migrations/024_archived_students.sql in the Supabase SQL editor."
+        : error.message,
+    };
+  }
+  // Every admin tab counts students (the Needs attention badge too).
+  revalidatePath("/admin", "layout");
+  return { ok: true };
 }
 
 export async function deleteAccount(userId: string) {

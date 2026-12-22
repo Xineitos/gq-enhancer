@@ -1,5 +1,9 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { getStudents, isQuiet, isStruggling, QUIET_DAYS, STRUGGLE_PCT, type Student } from "@/lib/admin/overview";
+import { getCurrentStudents, isQuiet, isStruggling, QUIET_DAYS, STRUGGLE_PCT, type Student } from "@/lib/admin/overview";
+
+export const metadata: Metadata = { title: "Needs attention · Admin" };
+
 
 function ago(iso: string | null) {
   if (!iso) return "never";
@@ -10,25 +14,28 @@ function ago(iso: string | null) {
 function List({ title, sub, rows, tone, label, why }: { title: string; sub: string; rows: Student[]; tone: string; label: string; why: (s: Student) => string }) {
   return (
     <section className="rounded-card border border-line bg-panel">
-      <div className="flex items-center justify-between gap-3 px-6 pt-5">
+      <div className="flex items-center justify-between gap-3 px-4 sm:px-6 pt-5">
         <h2 className="text-[15px] font-semibold text-ink">{title}</h2>
         <span className="text-[13px] text-ink-muted tabular-nums">{rows.length}</span>
       </div>
-      <p className="px-6 mt-1 text-[13px] text-ink-muted">{sub}</p>
-      <div className="px-6 pt-3 pb-5">
+      <p className="px-4 sm:px-6 mt-1 text-[13px] text-ink-muted">{sub}</p>
+      <div className="px-4 sm:px-6 pt-3 pb-5">
         {rows.length ? (
           <ul className="divide-y divide-line">
             {rows.map((s) => (
               <li key={s.id}>
-                <Link href={`/admin/users/${s.id}`} className="flex items-center gap-3 py-3 -mx-2 px-2 rounded-control hover:bg-subtle transition-colors">
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[14px] font-medium text-ink truncate">{s.name}</span>
-                    <span className="block text-[12.5px] text-ink-muted truncate">
+                {/* Phones: name, reason and email stack with the badge underneath, all wrapping so nothing
+                    runs off the screen. From sm up it's one row with the email and badge on the right. */}
+                <Link href={`/admin/users/${s.id}`} className="flex flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:gap-3 py-3 -mx-2 px-2 rounded-control hover:bg-subtle transition-colors">
+                  <span className="min-w-0 w-full sm:w-auto sm:flex-1">
+                    <span className="block text-[14px] font-medium text-ink [overflow-wrap:anywhere] sm:truncate">{s.name}</span>
+                    <span className="block text-[12.5px] text-ink-muted sm:truncate" title={`${why(s)}${s.paths.length ? ` · ${s.paths.join(", ")}` : ""}`}>
                       {why(s)}
                       {s.paths.length ? ` · ${s.paths.join(", ")}` : ""}
                     </span>
+                    <span className="block sm:hidden text-[12.5px] text-ink-soft [overflow-wrap:anywhere]">{s.email}</span>
                   </span>
-                  <span className="hidden sm:inline text-[12.5px] text-ink-soft truncate max-w-[220px]">{s.email}</span>
+                  <span className="hidden sm:inline text-[12.5px] text-ink-soft truncate max-w-[220px]" title={s.email}>{s.email}</span>
                   <span className={`shrink-0 h-6 px-2.5 rounded-full text-[12px] font-semibold inline-flex items-center ${tone}`}>{label}</span>
                 </Link>
               </li>
@@ -43,7 +50,7 @@ function List({ title, sub, rows, tone, label, why }: { title: string; sub: stri
 }
 
 export default async function AttentionPage() {
-  const students = await getStudents();
+  const students = await getCurrentStudents();
   const struggling = students.filter(isStruggling).sort((a, b) => (a.avg ?? 0) - (b.avg ?? 0));
   const quiet = students
     .filter((s) => isQuiet(s) && !isStruggling(s))
@@ -53,10 +60,10 @@ export default async function AttentionPage() {
     <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 pb-12">
       <div className="mb-6">
         <p className="eyebrow mb-2">Admin</p>
-        <h1 className="text-3xl font-bold tracking-tight text-ink">Needs attention</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink">Needs attention</h1>
         <p className="text-sm text-ink-muted mt-1">Students who could use a nudge. Click one to open their profile.</p>
       </div>
-      <div className="grid gap-4 xl:grid-cols-2 items-start">
+      <div className="grid gap-4 grid-cols-1 xl:grid-cols-2 items-start">
         <List
           title="Struggling"
           sub={`Average under ${STRUGGLE_PCT}% across at least 2 tests. Lowest first.`}

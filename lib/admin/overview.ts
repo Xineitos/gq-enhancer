@@ -4,6 +4,8 @@ import { cache } from "react";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { learningPaths } from "@/lib/paths/data";
+import { courseName } from "@/lib/display-name";
+import { getArchived } from "@/lib/admin/archived";
 import { pathTopicTitle, resultPathId } from "@/lib/pools/path-topics";
 import { LESSON_EXTRAS } from "@/lib/lessons/extras";
 import { getLessonBySlug } from "@/lib/lessons";
@@ -18,7 +20,7 @@ export const QUIET_DAYS = 14;
 
 const DAY = 86_400_000;
 const pctOf = (s: number, t: number) => Math.round((s / t) * 100);
-const pathLabel = (id: string) => learningPaths.find((p) => p.id === id)?.label ?? id;
+const pathLabel = (id: string) => learningPaths.find((p) => p.id === id)?.label ?? courseName(id);
 
 type Response = { question_id?: string; question: string; chosen: number; correct: number };
 type TopicRow = { id: string; user_id: string; subject: string; topic_slug: string; path_id: string | null; score: number; total: number; created_at: string; question_responses: Response[] | null };
@@ -35,6 +37,8 @@ export interface Student {
   paths: string[];
   /** When they signed up. */
   joined: string;
+  /** Archived by an admin (migration 024): left out of the day-to-day views, see getCurrentStudents. */
+  archived: boolean;
 }
 
 export interface Activity {
@@ -73,7 +77,7 @@ const loadAll = cache(async () => {
 
 /** Every student (admins left out) with their totals and when they were last active. */
 export const getStudents = cache(async (): Promise<Student[]> => {
-  const { users, admins, topic, master, checks, solves } = await loadAll();
+  const [{ users, admins, topic, master, checks, solves }, archived] = await Promise.all([loadAll(), getArchived()]);
   const acc = new Map<string, { pcts: number[]; last: number; paths: Set<string> }>();
   const get = (id: string) => {
     let e = acc.get(id);
@@ -110,9 +114,13 @@ export const getStudents = cache(async (): Promise<Student[]> => {
         lastActive: e?.last ? new Date(e.last).toISOString() : null,
         paths: e ? [...e.paths].map(pathLabel) : [],
         joined: u.created_at,
+        archived: archived.at.has(u.id),
       };
     });
 });
+
+/** Students who aren't archived: the ones Overview, Needs attention and the path counts are about. */
+export const getCurrentStudents = cache(async (): Promise<Student[]> => (await getStudents()).filter((s) => !s.archived));
 
 /** Every test and challenge solve by a student, newest first, for the Activity page. */
 export interface ActivityRow extends Activity {
@@ -205,7 +213,8 @@ export interface Overview {
 
 export async function getOverview(days: number): Promise<Overview> {
   const { users, admins, topic, master, solves, error } = await loadAll();
-  const students = await getStudents();
+  // Archived students are left out of the Overview (their results too), like admins.
+  const students = await getCurrentStudents();
   const studentIds = new Set(students.map((s) => s.id));
   const names = new Map(students.map((s) => [s.id, s.name]));
   const now = Date.now();
@@ -358,7 +367,7 @@ export async function getOverview(days: number): Promise<Overview> {
     days,
     lists,
     students: students.length,
-    newStudents: users.filter((u) => !admins.has(u.id) && Date.parse(u.created_at) >= from).length,
+    newStudents: users.filter((u) => !admins.has(u.id) && studentIds.has(u.id) && Date.parse(u.created_at) >= from).length,
     active: activeIn(from, now + DAY),
     activePrev: activeIn(prevFrom, from),
     tests: now_.length,

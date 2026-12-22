@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { visiblePathIds } from "@/lib/paths/access";
 import { learningPaths, type PathId } from "@/lib/paths/data";
@@ -18,6 +19,9 @@ import { masterAttempts } from "@/lib/pools/remaining";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { SUBJECTS } from "@/lib/subjects";
 import { canAccessMasterTest, canAccessTopicOrCustom, customPathHasTopic, customPathTopicSections, customPathsForUser, topicTarget } from "@/lib/custom-master-paths";
+
+export const metadata: Metadata = { title: "Your results" };
+
 
 interface TopicResult {
   id: string;
@@ -246,13 +250,13 @@ export default async function ProfilePage() {
             <div key={m.key} className="rounded-[14px] border border-line bg-tint/40 px-3.5 py-3">
               <div className="flex items-start justify-between gap-3">
                 <span className="min-w-0">
-                  <span className="block text-[13px] font-semibold text-ink truncate">{m.title}</span>
-                  <span className="block text-[11px] text-ink-muted truncate">{m.sub}</span>
+                  <span className="block text-[13px] font-semibold text-ink break-words xl:truncate" title={m.title}>{m.title}</span>
+                  <span className="block text-[11px] text-ink-muted break-words xl:truncate" title={m.sub}>{m.sub}</span>
                 </span>
                 {bestP !== null && <span className={`text-[15px] font-bold tabular-nums shrink-0 ${scoreColor(bestP)}`}>{bestP}%</span>}
               </div>
-              <div className="mt-2 flex items-center justify-between gap-3 text-[11px]">
-                <span className="text-ink-soft whitespace-nowrap">
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px]">
+                <span className="min-w-0 text-ink-soft sm:whitespace-nowrap">
                   {last
                     ? `${m.attempts.length} attempt${m.attempts.length === 1 ? "" : "s"} · last ${last.score}/${last.total} · ${new Date(last.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`
                     : "Not attempted yet"}
@@ -452,7 +456,7 @@ function TopicTile({ title, testHref, attempts, best, missed }: { title: string;
   return (
     <div className="rounded-[14px] border border-line bg-tint/40 px-3.5 pt-2.5 pb-3 hover:border-primary/40 transition-colors">
       <div className="flex items-center justify-between gap-3">
-        <Link href={lessonHref} className="min-w-0 truncate text-[13px] font-semibold text-ink hover:text-primary transition-colors">
+        <Link href={lessonHref} title={title} className="min-w-0 break-words sm:truncate text-[13px] font-semibold text-ink hover:text-primary transition-colors">
           {title}
         </Link>
         {best !== null ? (

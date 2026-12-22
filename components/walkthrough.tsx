@@ -45,12 +45,12 @@ export default function Walkthrough({ code, steps, onClose }: { code: string; st
         <span className="w-2.5 h-2.5 rounded-full bg-line-input" aria-hidden />
         <span className="w-2.5 h-2.5 rounded-full bg-line-input" aria-hidden />
         <span className="w-2.5 h-2.5 rounded-full bg-line-input" aria-hidden />
-        <span className="ml-2 text-xs font-semibold text-primary">Walk me through it</span>
+        <span className="ml-2 min-w-0 truncate text-xs font-semibold text-primary" title="Walk me through it">Walk me through it</span>
         <span className="hidden sm:inline text-xs text-ink-muted">· ← → to step</span>
         <button
           type="button"
           onClick={onClose}
-          className="ml-auto h-7 px-3 rounded-tag border border-line bg-panel text-xs font-medium text-ink hover:bg-tint transition-colors"
+          className="ml-auto shrink-0 h-7 px-3 rounded-tag border border-line bg-panel text-xs font-medium text-ink hover:bg-tint transition-colors"
         >
           Back to code
         </button>
@@ -97,9 +97,9 @@ export default function Walkthrough({ code, steps, onClose }: { code: string; st
                 const before = prev?.state?.find(([l]) => l === label)?.[1];
                 const changed = prev !== undefined && before !== value;
                 return (
-                  <div key={label} className={`flex items-baseline gap-3 px-4 py-2 transition-colors duration-500 ${changed ? "bg-warning-tint" : ""}`}>
-                    <span className="w-32 shrink-0 text-[12px] font-semibold text-ink-soft">{label}</span>
-                    <code className={`min-w-0 font-mono text-[13px] break-words ${value === "(empty)" ? "text-ink-soft" : "text-ink"}`}>{value}</code>
+                  <div key={label} className={`flex flex-col sm:flex-row sm:items-baseline gap-0.5 sm:gap-3 px-4 py-2 transition-colors duration-500 ${changed ? "bg-warning-tint" : ""}`}>
+                    <span className="sm:w-32 shrink-0 text-[12px] font-semibold text-ink-soft">{label}</span>
+                    <code className={`min-w-0 font-mono text-[13px] break-words [overflow-wrap:anywhere] ${value === "(empty)" ? "text-ink-soft" : "text-ink"}`}>{value}</code>
                   </div>
                 );
               })}
@@ -108,7 +108,7 @@ export default function Walkthrough({ code, steps, onClose }: { code: string; st
 
           <div className="rounded-card border border-line overflow-hidden">
             <p className="px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-ink-soft border-b border-line bg-subtle">Output so far</p>
-            <pre className="px-4 py-2 font-mono text-[13px] leading-relaxed min-h-[2.25rem] whitespace-pre-wrap">
+            <pre className="px-4 py-2 font-mono text-[13px] leading-relaxed min-h-[2.25rem] whitespace-pre-wrap [overflow-wrap:anywhere]">
               {step.output?.length ? (
                 step.output.map((l, i) => (
                   <span key={i} className={`block ${prev && i >= (prev.output?.length ?? 0) ? "text-primary font-semibold" : "text-ink"}`}>
@@ -125,16 +125,16 @@ export default function Walkthrough({ code, steps, onClose }: { code: string; st
       </div>
 
       {/* Controls */}
-      <div className="px-4 pb-4 flex items-center gap-3">
+      <div className="px-4 pb-4 flex items-center gap-2 sm:gap-3">
         <button
           type="button"
           onClick={() => setAt(at - 1)}
           disabled={at === 0}
-          className="h-10 px-4 rounded-full border border-line text-[13px] font-medium text-ink hover:bg-subtle disabled:opacity-40 disabled:pointer-events-none transition-colors"
+          className="shrink-0 h-10 px-3 sm:px-4 rounded-full border border-line text-[13px] font-medium text-ink hover:bg-subtle disabled:opacity-40 disabled:pointer-events-none transition-colors"
         >
           ← Previous
         </button>
-        <div className="flex-1 flex gap-1.5" role="tablist" aria-label="Steps">
+        <div className="flex-1 min-w-0 flex gap-1" role="tablist" aria-label="Steps">
           {steps.map((_, i) => (
             <button
               key={i}
@@ -143,7 +143,7 @@ export default function Walkthrough({ code, steps, onClose }: { code: string; st
               aria-selected={i === at}
               aria-label={`Step ${i + 1}`}
               onClick={() => setAt(i)}
-              className={`h-1.5 flex-1 rounded-full transition-colors ${i <= at ? "bg-primary" : "bg-ink/15 hover:bg-ink/30"}`}
+              className={`h-1.5 flex-1 min-w-0 rounded-full transition-colors ${i <= at ? "bg-primary" : "bg-ink/15 hover:bg-ink/30"}`}
             />
           ))}
         </div>
@@ -151,7 +151,7 @@ export default function Walkthrough({ code, steps, onClose }: { code: string; st
           <button
             type="button"
             onClick={() => setAt(at + 1)}
-            className="h-10 px-5 rounded-full bg-primary text-on-solid text-[13px] font-semibold hover:bg-primary-hover transition-colors"
+            className="shrink-0 h-10 px-4 sm:px-5 rounded-full bg-primary text-on-solid text-[13px] font-semibold hover:bg-primary-hover transition-colors"
           >
             Next →
           </button>
@@ -159,7 +159,7 @@ export default function Walkthrough({ code, steps, onClose }: { code: string; st
           <button
             type="button"
             onClick={() => setAt(0)}
-            className="h-10 px-5 rounded-full border border-line text-[13px] font-semibold text-ink hover:bg-subtle transition-colors"
+            className="shrink-0 h-10 px-4 sm:px-5 rounded-full border border-line text-[13px] font-semibold text-ink hover:bg-subtle transition-colors"
           >
             Start again
           </button>

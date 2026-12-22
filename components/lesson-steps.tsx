@@ -269,7 +269,7 @@ export default function LessonSteps({
 
   const card = (i: number) =>
     i === total - 1 ? (
-          <section className="rounded-[26px] border border-line bg-panel p-7 sm:p-9 text-center">
+          <section className="rounded-[26px] border border-line bg-panel p-5 sm:p-9 text-center break-words">
             <span className="mx-auto w-14 h-14 rounded-full bg-success-tint text-success inline-flex items-center justify-center" aria-hidden>
               <svg viewBox="0 0 24 24" className="w-7 h-7">
                 <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
@@ -312,7 +312,7 @@ export default function LessonSteps({
             </div>
           </section>
         ) : (
-          <section className="rounded-[26px] border border-line bg-panel p-6 sm:p-9">
+          <section className="rounded-[26px] border border-line bg-panel p-4 sm:p-9 break-words">
             <div className="flex items-center justify-between gap-3">
               <p className="text-[12px] font-semibold text-ink-soft tabular-nums">
                 {String(i + 1).padStart(2, "0")} / {String(steps.length).padStart(2, "0")}
@@ -364,11 +364,12 @@ export default function LessonSteps({
     <div ref={top} className="scroll-mt-24">
       {/* Progress */}
       {header && (
-        <div className={`mb-8 ${colMargin} flex items-start gap-6`}>
-          <div className="min-w-0 flex-1">{header}</div>
+        <div className={`mb-8 ${colMargin} flex flex-col-reverse sm:flex-row items-start gap-3 sm:gap-6`}>
+          {/* Phones: the toggle sits above the title (right-aligned) so the title keeps the full width. */}
+          <div className="min-w-0 w-full sm:w-auto sm:flex-1">{header}</div>
           {/* On wide screens the toggle sits on the progress row instead, over the tips column. */}
           {extras && (
-            <div className="xl:hidden">
+            <div className="xl:hidden self-end sm:self-auto">
               <TipsToggle on={tipsOn} />
             </div>
           )}
@@ -384,7 +385,7 @@ export default function LessonSteps({
           </div>
         )}
         <div className="flex items-center justify-between gap-3 text-[12px] text-ink-muted mb-2">
-          <span className="truncate pr-4">{last ? "Ready for the test" : steps[step].heading}</span>
+          <span className="min-w-0 truncate pr-4" title={last ? "Ready for the test" : steps[step].heading}>{last ? "Ready for the test" : steps[step].heading}</span>
           <span className="shrink-0">
             <span className="tabular-nums">{last ? "All concepts done" : `Concept ${step + 1} of ${steps.length}`}</span>
           </span>
@@ -638,7 +639,7 @@ function ConceptExamples({ examples, onClose }: { examples: NonNullable<ConceptE
   return (
     <div className="mt-8 pt-6 border-t border-line">
       <div className="flex items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <p className="text-[13px] font-semibold text-ink">Examples</p>
           <p className="text-[12px] text-ink-muted mt-0.5">Where this concept shows up in everyday code. Run them and change them.</p>
         </div>
@@ -661,7 +662,7 @@ function ConceptExamples({ examples, onClose }: { examples: NonNullable<ConceptE
             role="tab"
             aria-selected={i === at}
             onClick={() => setAt(i)}
-            className={`h-8 px-3.5 rounded-full border text-[12px] font-medium transition-colors ${
+            className={`min-h-8 py-1 max-w-full px-3.5 rounded-full border text-[12px] font-medium transition-colors ${
               i === at ? "border-primary/40 bg-tint text-primary" : "border-line text-ink-muted hover:text-ink hover:bg-subtle"
             }`}
           >
@@ -693,9 +694,10 @@ function ConceptExamples({ examples, onClose }: { examples: NonNullable<ConceptE
             <Rich text={ex.detail} />
           </div>
         ) : null}
-        <div className="flex gap-2.5 px-4 py-3 border-t border-line bg-success-tint/60">
+        {/* Label above the text on phones, beside it from tablet width. */}
+        <div className="flex flex-col sm:flex-row gap-1 sm:gap-2.5 px-4 py-3 border-t border-line bg-success-tint/60">
           <span className="text-[11px] font-semibold uppercase tracking-wide text-success mt-[3px] shrink-0">How it connects</span>
-          <p className="text-[13px] leading-relaxed text-ink">
+          <p className="min-w-0 text-[13px] leading-relaxed text-ink">
             <Inline text={ex.why} />
           </p>
         </div>
@@ -754,7 +756,7 @@ function MoreContext({
   return (
     <div ref={box} className="mt-8 pt-6 border-t border-line">
       <div className="flex items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           {/* On the intro these are groundwork for the whole lesson, not extra detail on what was just taught. */}
           <p className="text-[13px] font-semibold text-ink">{intro ? "Get these first" : "Need more context?"}</p>
           <p className="text-[12px] text-ink-muted mt-0.5">
@@ -782,7 +784,7 @@ function MoreContext({
             role="tab"
             aria-selected={i === at}
             onClick={() => setAt(i)}
-            className={`h-8 px-3.5 rounded-full border text-[12px] font-medium transition-colors ${
+            className={`min-h-8 py-1 max-w-full px-3.5 rounded-full border text-[12px] font-medium transition-colors ${
               i === at ? "border-primary/40 bg-tint text-primary" : "border-line text-ink-muted hover:text-ink hover:bg-subtle"
             }`}
           >
@@ -1022,7 +1024,9 @@ function QuizCheck({
         </div>
 
         {answered && (
+          // role="status": screen readers announce "Right!" / "Not quite" when it appears.
           <div
+            role="status"
             className={`mt-3 rounded-control border px-3.5 py-2.5 text-[13px] leading-relaxed text-ink lesson-rise ${
               right ? "border-success/25 bg-success-tint" : "border-danger/25 bg-danger-tint"
             }`}

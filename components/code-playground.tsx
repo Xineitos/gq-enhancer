@@ -215,7 +215,8 @@ export default function CodePlayground({ code, lang, headerAction }: { code: str
 
   return (
     <div className="bg-panel border border-line rounded-card shadow-float overflow-hidden">
-      <div className="flex items-center gap-1.5 pl-4 pr-2 h-10 bg-subtle border-b border-line">
+      {/* The buttons wrap onto a second line on narrow phones instead of pushing out of the card. */}
+      <div className="flex flex-wrap items-center gap-1.5 pl-4 pr-2 min-h-10 py-1.5 bg-subtle border-b border-line">
         <span className="w-2.5 h-2.5 rounded-full bg-line-input" aria-hidden />
         <span className="w-2.5 h-2.5 rounded-full bg-line-input" aria-hidden />
         <span className="w-2.5 h-2.5 rounded-full bg-line-input" aria-hidden />
@@ -228,7 +229,7 @@ export default function CodePlayground({ code, lang, headerAction }: { code: str
           <span className="ml-2 text-xs text-ink-muted">{LANG_LABEL[lang]}</span>
         )}
         {edited && <span className="text-xs text-ink-muted">· edited</span>}
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
           {headerAction}
           <span className="hidden sm:inline text-xs text-ink-muted">Ctrl + Enter</span>
           {lang === "sql" && (
@@ -286,7 +287,7 @@ export default function CodePlayground({ code, lang, headerAction }: { code: str
         <div className="border-t border-line">
           {preview && frame && (
             <div className="border-b border-line">
-              <div className="flex items-center justify-between px-4 pt-2 pb-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-2 pb-1.5">
                 <p className="text-xs text-ink-muted">Preview</p>
                 <div className="flex items-center gap-0.5 rounded-tag bg-tint p-0.5">
                   {WIDTHS.map((w) => (

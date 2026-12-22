@@ -14,7 +14,7 @@ export function NotCoveredNotice() {
 /** Small inline badge for topic cards and area headings. */
 export function NotCoveredBadge() {
   return (
-    <span className="text-[11px] font-semibold text-ink-muted bg-subtle border border-line px-2 py-0.5 rounded-full whitespace-nowrap">
+    <span className="text-[11px] font-semibold text-ink-muted bg-subtle border border-line px-2 py-0.5 rounded-full inline-block max-w-full sm:whitespace-nowrap">
       Not covered in the GQ as yet
     </span>
   );

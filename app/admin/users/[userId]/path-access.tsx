@@ -114,7 +114,7 @@ export default function PathAccess({ userId, paths, customPaths = [] }: { userId
         }}
         aria-expanded={open}
         aria-controls="path-access-strip"
-        className="group inline-flex items-center gap-2.5 text-left rounded-control outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
+        className="group inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 max-w-full text-left rounded-control outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
       >
         <span className="text-[15px] font-semibold text-ink">Path access</span>
         <span className="text-[12px] text-ink-muted">
@@ -148,12 +148,12 @@ export default function PathAccess({ userId, paths, customPaths = [] }: { userId
                     title={visible ? "Visible — click to hide" : "Hidden — click to show"}
                     onClick={() => choose(p.id, visible ? "hide" : "show")}
                     style={c.style}
-                    className={`${c.className} inline-flex items-center gap-2 h-10 pl-1.5 pr-3.5 rounded-full border text-[13px] font-medium whitespace-nowrap transition-colors disabled:cursor-wait ${
+                    className={`${c.className} max-w-full inline-flex items-center gap-2 h-10 pl-1.5 pr-3.5 rounded-full border text-[13px] font-medium whitespace-nowrap transition-colors disabled:cursor-wait ${
                       visible ? "border-line bg-panel text-ink hover:border-primary/40" : "border-dashed border-line bg-transparent text-ink-soft hover:text-ink-muted"
                     }`}
                   >
                     <span
-                      className={`w-7 h-7 rounded-full border inline-flex items-center justify-center transition-colors ${visible ? `${p.badge} ${p.text}` : "border-line text-ink-soft"}`}
+                      className={`w-7 h-7 shrink-0 rounded-full border inline-flex items-center justify-center transition-colors ${visible ? `${p.badge} ${p.text}` : "border-line text-ink-soft"}`}
                       aria-hidden
                     >
                       <TopicIcon icon={p.icon} className="w-3.5 h-3.5" />
@@ -184,13 +184,14 @@ export default function PathAccess({ userId, paths, customPaths = [] }: { userId
                       title={on ? "Assigned — click to hide" : "Hidden — click to assign"}
                       onClick={() => chooseCustom(cp.id, !on)}
                       style={c.style}
-                      className={`${c.className} inline-flex items-center gap-2 h-9 px-3.5 rounded-full border text-[13px] font-medium whitespace-nowrap transition-colors disabled:cursor-wait ${
+                      className={`${c.className} max-w-full inline-flex items-center gap-2 min-h-9 py-1.5 px-3.5 rounded-full border text-[13px] font-medium text-left sm:whitespace-nowrap transition-colors disabled:cursor-wait ${
                         on ? "border-line bg-panel text-ink hover:border-primary/40" : "border-dashed border-line bg-transparent text-ink-soft hover:text-ink-muted"
                       }`}
                     >
-                      {cp.name}
-                      <span className="text-[11px] text-ink-soft">{cp.tests} test{cp.tests === 1 ? "" : "s"}</span>
-                      <span className={`w-1.5 h-1.5 rounded-full ${on ? "bg-success" : "bg-line"}`} aria-hidden />
+                      {/* A long custom path name wraps inside the pill on phones instead of running off the card. */}
+                      <span className="min-w-0 [overflow-wrap:anywhere]">{cp.name}</span>
+                      <span className="shrink-0 text-[11px] text-ink-soft">{cp.tests} test{cp.tests === 1 ? "" : "s"}</span>
+                      <span className={`w-1.5 h-1.5 shrink-0 rounded-full ${on ? "bg-success" : "bg-line"}`} aria-hidden />
                     </button>
                   );
                 })}

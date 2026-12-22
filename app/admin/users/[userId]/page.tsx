@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -21,6 +22,12 @@ import { fetchAll } from "@/lib/supabase/fetch-all";
 import StudentPool from "./student-pool";
 import { Suspense } from "react";
 import { PoolLayoutSkeleton } from "@/components/admin/pool-skeletons";
+import { getArchived } from "@/lib/admin/archived";
+import { duplicatesOf } from "@/lib/admin/duplicate-of";
+import DuplicateNote from "./duplicate-note";
+
+export const metadata: Metadata = { title: "Student · Admin" };
+
 
 interface Props {
   params: Promise<{ userId: string }>;
@@ -46,6 +53,8 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
   const { test: openTest, tab, subject: poolSubject, topic: poolTopic, path: poolPath, master: poolMaster, cp: poolCp } = await searchParams;
   const showPool = tab === "pool";
   const supabase = createAdminClient();
+  // Started now so it runs alongside the queries below.
+  const duplicatesFound = duplicatesOf(userId);
 
   const [
     { data: { user }, error: userError },
@@ -56,6 +65,8 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
     pathOverrides,
     customPathList,
     visible,
+    archivedList,
+    { data: profileRow },
   ] = await Promise.all([
     supabase.auth.admin.getUserById(userId),
     // Paged (fetchAll): PostgREST returns at most 1000 rows per request. id breaks created_at ties so
@@ -72,7 +83,13 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
     getUserPathOverrides(userId),
     listCustomMasterPaths(),
     visiblePathIds(userId),
+    getArchived(),
+    supabase.from("profiles").select("role").eq("id", userId).maybeSingle(),
   ]);
+  const archivedAt = archivedList.at.get(userId) ?? null;
+  // Likely duplicate accounts (an archived student isn't flagged: archiving is how the pair is settled).
+  const duplicates = archivedAt ? [] : await duplicatesFound;
+  const isAdminUser = profileRow?.role === 1;
   const customPathRows = customPathList.paths.map((c) => ({
     id: c.id,
     name: c.name,
@@ -150,21 +167,34 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
 
       {/* Student card: who they are, actions, and path access (opens a row of path pills, like the
           learning-path switcher) */}
-      <section className="rounded-[22px] border border-line bg-panel p-6">
+      <section className="rounded-[22px] border border-line bg-panel p-4 sm:p-6">
         <div className="flex items-start justify-between gap-4 flex-wrap">
-          <div className="flex items-center gap-4 min-w-0">
-            <span className="w-14 h-14 shrink-0 rounded-full bg-primary text-on-solid text-[18px] font-bold inline-flex items-center justify-center ring-4 ring-tint">
+          <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+            <span className="w-12 h-12 sm:w-14 sm:h-14 shrink-0 rounded-full bg-primary text-on-solid text-[18px] font-bold inline-flex items-center justify-center ring-4 ring-tint">
               {initials}
             </span>
             <div className="min-w-0">
-              <h1 className="text-[22px] font-bold text-ink truncate">{displayName}</h1>
-              <p className="text-[13px] text-ink-muted truncate">
+              {/* Phones: long names and emails wrap rather than run off the card. */}
+              <h1 className="text-[20px] sm:text-[22px] font-bold text-ink [overflow-wrap:anywhere] sm:truncate" title={displayName}>{displayName}</h1>
+              <p className="text-[13px] text-ink-muted [overflow-wrap:anywhere] sm:truncate" title={`${user.email} · joined ${formatDate(user.created_at)}`}>
                 {user.email} · joined {formatDate(user.created_at)}
               </p>
             </div>
           </div>
-          <UserActions userId={userId} />
+          <UserActions userId={userId} archived={!!archivedAt} isAdmin={isAdminUser} />
         </div>
+        {archivedAt && (
+          <p className="mt-4 rounded-control border border-line bg-subtle px-4 py-2.5 text-[13px] text-ink-muted">
+            <span className="font-semibold text-ink">Archived {formatDate(archivedAt)}.</span> Hidden from the Students list, Overview and
+            Needs attention. Their account and results are kept; restore them to bring them back.
+          </p>
+        )}
+        {duplicates.length > 0 && (
+          <DuplicateNote
+            self={{ id: userId, tests: topicResults.length + masterResults.length, admin: isAdminUser, createdAt: user.created_at }}
+            others={duplicates}
+          />
+        )}
         <div className="mt-5 pt-4 border-t border-line">
           <PathAccess userId={userId} paths={pathAccessRows} customPaths={customPathRows} />
         </div>
@@ -209,14 +239,14 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
       )}
 
       {/* Stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-5">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-5">
         {[
           { label: "Topic tests", value: topicResults.length || "—" },
           { label: "Master tests", value: masterResults.length || "—" },
           { label: "Average score", value: avg !== null ? `${avg}%` : "—", p: avg },
           { label: "Best score", value: best !== null ? `${best}%` : "—", p: best },
         ].map((s) => (
-          <div key={s.label} className="bg-panel border border-line rounded-[22px] p-5">
+          <div key={s.label} className="bg-panel border border-line rounded-[22px] p-4 sm:p-5">
             <p className="text-xs font-medium text-ink-muted">{s.label}</p>
             <p className={`text-[24px] leading-[1.25] font-semibold mt-1 ${s.p != null ? scoreColor(s.p) : "text-ink"}`}>{s.value}</p>
           </div>

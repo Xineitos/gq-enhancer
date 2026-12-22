@@ -39,7 +39,7 @@ export default function LoginForm({ errorCode }: { errorCode?: string }) {
   return (
     <div className="min-h-[calc(100vh-64px)] bg-ground flex items-center justify-center px-4">
       <div className="w-full max-w-sm">
-        <div className="bg-panel border border-line rounded-card p-8 text-center">
+        <div className="bg-panel border border-line rounded-card p-6 sm:p-8 text-center">
           <div className="mb-6">
             <h1 className="text-2xl font-bold text-ink mb-2">
               Code <span className="text-primary">Prep</span>
