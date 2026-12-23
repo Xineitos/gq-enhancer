@@ -74,13 +74,14 @@ export function ScorePill({ pct }: { pct: number }) {
  * On phones the name and line under it wrap instead of being cut off; from sm up they truncate
  * (hover shows the full text).
  */
-export function PersonRow({ href, name, sub, pct, side, badge }: { href: string; name: string; sub: string; pct?: number | null; side?: string; badge?: { text: string; tone: string } }) {
+/** wrap: let the line under the name wrap on every screen instead of truncating (Recent activity). */
+export function PersonRow({ href, name, sub, pct, side, badge, wrap = false }: { href: string; name: string; sub: string; pct?: number | null; side?: string; badge?: { text: string; tone: string }; wrap?: boolean }) {
   return (
     <Link href={href} className="flex items-center gap-3 py-2.5 -mx-2 px-2 rounded-control hover:bg-subtle transition-colors">
       <Avatar name={name} />
       <span className="min-w-0 flex-1">
         <span className="block text-[13.5px] font-medium text-ink [overflow-wrap:anywhere] sm:truncate" title={name}>{name}</span>
-        <span className="block text-[12.5px] text-ink-muted [overflow-wrap:anywhere] sm:truncate" title={sub}>{sub}</span>
+        <span className={`block text-[12.5px] text-ink-muted [overflow-wrap:anywhere] ${wrap ? "" : "sm:truncate"}`} title={sub}>{sub}</span>
       </span>
       {badge && <span className={`shrink-0 h-6 px-2.5 rounded-full text-[12px] font-semibold inline-flex items-center ${badge.tone}`}>{badge.text}</span>}
       {pct != null && <ScorePill pct={pct} />}

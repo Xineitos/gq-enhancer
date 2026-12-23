@@ -117,7 +117,7 @@ export default function ConceptParts({
       </nav>
 
       {/* The reading side */}
-      <div className="min-w-0 lg:pl-8 flex flex-col">
+      <div data-part-top className="min-w-0 lg:pl-8 flex flex-col">
         {recap ? (
           <div key="recap" className="space-y-5 lesson-rise">
             <h3 className="text-[19px] sm:text-[22px] font-semibold leading-snug tracking-tight text-ink">Put it together</h3>
@@ -197,6 +197,9 @@ export default function ConceptParts({
           </div>
         )}
 
+        {/* Inside a lesson, the lesson's own Previous / Next steps through the parts; these are only for a
+            stand-alone ConceptParts. */}
+        {!ctx && (
         <div className="mt-auto pt-8 flex items-center justify-between gap-3">
           <button
             type="button"
@@ -219,6 +222,7 @@ export default function ConceptParts({
             <span className="w-[72px]" aria-hidden />
           )}
         </div>
+        )}
       </div>
     </div>
   );

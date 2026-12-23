@@ -183,7 +183,8 @@ export default async function AdminOverviewPage({ searchParams }: { searchParams
 
         <Card title="Recent activity" action={<Link href="/admin/activity" className="text-[13px] text-ink-muted hover:text-ink">See all activity →</Link>}>
           {o.recent.length ? (
-            <ul className="grid gap-x-10 grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 [&>li]:border-b [&>li]:border-line">
+            // One column, newest first, read top to bottom; details wrap instead of being cut off.
+            <ul className="divide-y divide-line">
               {o.recent.map((a, i) => (
                 <li key={i}>
                   <PersonRow
@@ -192,6 +193,7 @@ export default async function AdminOverviewPage({ searchParams }: { searchParams
                     sub={`${a.what.replace(/^took an? /, "")} · ${a.where}`}
                     pct={a.pct}
                     side={ago(a.at)}
+                    wrap
                   />
                 </li>
               ))}
@@ -212,8 +214,11 @@ export default async function AdminOverviewPage({ searchParams }: { searchParams
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-[13.5px] leading-snug text-ink line-clamp-2">{q.question}</span>
-                      <span className="block mt-0.5 text-[12px] text-ink-muted [overflow-wrap:anywhere] sm:truncate" title={`${q.where} · asked ${q.attempts} times`}>
-                        {q.where} · asked {q.attempts} times
+                      {q.code && (
+                        <code className="mt-1 block max-w-full overflow-hidden whitespace-pre text-ellipsis rounded-control bg-tint px-2 py-1 font-mono text-[11.5px] leading-snug text-ink-muted">{q.code}</code>
+                      )}
+                      <span className="block mt-1 text-[12px] text-ink-muted [overflow-wrap:anywhere] sm:truncate" title={`${q.where} · ${q.wrong} of ${q.attempts} answers wrong`}>
+                        {q.where} · {q.wrong} of {q.attempts} wrong
                       </span>
                     </span>
                     <span className="shrink-0 text-right">
@@ -226,6 +231,9 @@ export default async function AdminOverviewPage({ searchParams }: { searchParams
             </ul>
           ) : (
             <p className="py-10 text-center text-sm text-ink-muted">Not enough answers in this range yet (each question needs 5).</p>
+          )}
+          {o.hardest.length > 0 && (
+            <p className="mt-4 text-[12px] text-ink-soft">Ranked by how sure we can be that a question is hard, so questions with only a few answers count for less.</p>
           )}
         </Card>
       </div>

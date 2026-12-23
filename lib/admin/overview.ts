@@ -206,7 +206,8 @@ export interface Overview {
   daily: { day: string; tests: number; avg: number | null; items: Activity[] }[];
   /** Per course: its students (lowest average first), each with their tests in the range (newest first). */
   byPath: { id: string; label: string; avg: number; students: number; tests: number; people: { userId: string; name: string; avg: number; tests: Activity[] }[] }[];
-  hardest: { id: string | null; question: string; where: string; wrongPct: number; attempts: number }[];
+  /** Ranked by how sure we are the question is hard (few answers count for less); code = first lines of its code, if any. */
+  hardest: { id: string | null; question: string; where: string; wrongPct: number; wrong: number; attempts: number; code: string | null }[];
   recent: Activity[];
   attention: { student: Student; reason: "struggling" | "quiet" | "not-started" }[];
   /** What's behind each headline number. */
@@ -305,11 +306,28 @@ export async function getOverview(days: number): Promise<Overview> {
       qs.set(key, e);
     }
   }
-  const hardest = [...qs.values()]
+  // Ranked by the lower end of the wrong rate's likely range (Wilson score, 90%), not the raw rate,
+  // so "3 of 5 wrong" no longer outranks "5 of 14 wrong" just because fewer people answered it.
+  const wilsonLow = (wrong: number, n: number, z = 1.645) => {
+    const p = wrong / n;
+    return (p + (z * z) / (2 * n) - z * Math.sqrt((p * (1 - p) + (z * z) / (4 * n)) / n)) / (1 + (z * z) / n);
+  };
+  const ranked = [...qs.values()]
     .filter((q) => q.n >= 5)
-    .map((q) => ({ id: q.id, question: q.question, where: q.where, wrongPct: Math.round((q.wrong / q.n) * 100), attempts: q.n }))
-    .sort((a, b) => b.wrongPct - a.wrongPct || b.attempts - a.attempts)
+    .map((q) => ({ id: q.id, question: q.question, where: q.where, wrongPct: Math.round((q.wrong / q.n) * 100), wrong: q.wrong, attempts: q.n, score: wilsonLow(q.wrong, q.n) }))
+    .sort((a, b) => b.score - a.score || b.attempts - a.attempts)
     .slice(0, 6);
+  // Titles like "What does this log?" mean nothing alone: add the first lines of the question's code.
+  const codeIds = ranked.map((q) => q.id).filter((id): id is string => !!id);
+  const codeById = new Map<string, string>();
+  if (codeIds.length) {
+    const { data: codeRows } = await createAdminClient().from("pool_questions").select("id, code").in("id", codeIds);
+    for (const r of (codeRows ?? []) as { id: string; code: string | null }[]) {
+      const lines = (r.code ?? "").split("\n").map((l) => l.trimEnd()).filter((l) => l.trim());
+      if (lines.length) codeById.set(r.id, lines.slice(0, 2).join("\n") + (lines.length > 2 ? "\n…" : ""));
+    }
+  }
+  const hardest = ranked.map((q) => ({ id: q.id, question: q.question, where: q.where, wrongPct: q.wrongPct, wrong: q.wrong, attempts: q.attempts, code: (q.id && codeById.get(q.id)) || null }));
 
   // Latest activity: tests and challenge solves.
   const recent: Activity[] = [

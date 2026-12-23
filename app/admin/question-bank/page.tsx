@@ -13,6 +13,7 @@ import { TopicIcon, pathIcon } from "@/components/topic-icon";
 import PoolQuestionCard from "@/components/admin/pool-question-card";
 import { getMasterSpec, masterSpecsForPath, type MasterSpec } from "@/lib/pools/master";
 import { pathTopicGroups, pathsUsingTopic, type NavTopic } from "@/lib/pools/path-topics";
+import { QuestionSearchForm, QuestionSearchCount, QuestionSearchResults } from "./search";
 
 export const metadata: Metadata = { title: "Question bank · Admin" };
 
@@ -24,7 +25,7 @@ export const metadata: Metadata = { title: "Question bank · Admin" };
 const POOL_SIZE = 75;
 
 interface Props {
-  searchParams: Promise<{ subject?: string; topic?: string; status?: string; section?: string; master?: string; mt?: string; path?: string }>;
+  searchParams: Promise<{ subject?: string; topic?: string; status?: string; section?: string; master?: string; mt?: string; path?: string; q?: string; page?: string }>;
 }
 
 interface QuestionRow {
@@ -47,7 +48,9 @@ function href(params: Record<string, string | undefined>) {
 }
 
 export default async function QuestionBankPage({ searchParams }: Props) {
-  const { subject, topic, status = "active", section, master, mt, path: pathParam } = await searchParams;
+  const { subject, topic, status = "active", section, master, mt, path: pathParam, q: rawQuery, page: pageParam } = await searchParams;
+  const query = rawQuery?.trim() ? rawQuery.trim() : undefined;
+  const searchPage = Math.max(1, Math.floor(Number(pageParam)) || 1);
   const admin = createAdminClient();
 
   const countRes = await getPoolCounts(admin);
@@ -107,7 +110,21 @@ export default async function QuestionBankPage({ searchParams }: Props) {
         </div>
       </div>
 
-      {(() => {
+      <QuestionSearchForm q={query} />
+
+      {query ? (
+        // ── A search is open: matching questions from every course and topic ──
+        <section aria-label="Search results" className="space-y-4">
+          <p role="status" className="text-sm text-ink-muted">
+            <Suspense key={`count:${query}:${searchPage}`} fallback="Searching…">
+              <QuestionSearchCount q={query} page={searchPage} />
+            </Suspense>
+          </p>
+          <Suspense key={`list:${query}:${searchPage}`} fallback={<div className="h-40 rounded-card border border-line bg-subtle animate-pulse" />}>
+            <QuestionSearchResults q={query} page={searchPage} />
+          </Suspense>
+        </section>
+      ) : (() => {
         // Three views, like the learning paths: path tiles → a path's topic and master tiles → a pool.
         const selectedPath = pathParam ?? (subject && learningPaths.some((pp) => pp.id === subject) ? subject : undefined);
         const tileBase =

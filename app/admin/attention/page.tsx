@@ -11,7 +11,29 @@ function ago(iso: string | null) {
   return d <= 0 ? "today" : d === 1 ? "yesterday" : `${d} days ago`;
 }
 
-function List({ title, sub, rows, tone, label, why }: { title: string; sub: string; rows: Student[]; tone: string; label: string; why: (s: Student) => string }) {
+const action =
+  "h-8 px-3 rounded-control border border-line bg-panel inline-flex items-center gap-1.5 text-[12.5px] font-medium text-ink hover:bg-subtle transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
+
+const first = (s: Student) => s.name.split(/\s+/)[0] || "there";
+
+/** A ready-to-edit email for each list (opened with mailto:, so the admin reviews it before sending). */
+const NUDGES: Record<string, (s: Student) => { subject: string; body: string }> = {
+  struggling: (s) => ({
+    subject: "Checking in on your Code Prep practice",
+    body: `Hi ${first(s)},\n\nI saw your recent Code Prep tests and wanted to check in. Which topics feel hardest right now? Reviewing the lesson for a topic, then retaking its topic test, is usually the quickest way to lift the score.\n\nHappy to help.\n`,
+  }),
+  quiet: (s) => ({
+    subject: "Picking Code Prep back up",
+    body: `Hi ${first(s)},\n\nWe haven't seen you on Code Prep for a little while. Your progress is saved, so you can carry on where you left off from the Dashboard. Is anything getting in the way?\n`,
+  }),
+  "not-started": (s) => ({
+    subject: "Getting started with Code Prep",
+    body: `Hi ${first(s)},\n\nYour Code Prep account is ready. Open Learning Paths, pick the first topic in your path and read the lesson, then try its topic test. Let me know if you have any questions.\n`,
+  }),
+};
+
+function List({ title, sub, rows, kind, why }: { title: string; sub: string; rows: Student[]; kind: keyof typeof NUDGES; why: (s: Student) => string }) {
+  const nudge = NUDGES[kind];
   return (
     <section className="rounded-card border border-line bg-panel">
       <div className="flex items-center justify-between gap-3 px-4 sm:px-6 pt-5">
@@ -22,24 +44,38 @@ function List({ title, sub, rows, tone, label, why }: { title: string; sub: stri
       <div className="px-4 sm:px-6 pt-3 pb-5">
         {rows.length ? (
           <ul className="divide-y divide-line">
-            {rows.map((s) => (
-              <li key={s.id}>
-                {/* Phones: name, reason and email stack with the badge underneath, all wrapping so nothing
-                    runs off the screen. From sm up it's one row with the email and badge on the right. */}
-                <Link href={`/admin/users/${s.id}`} className="flex flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:gap-3 py-3 -mx-2 px-2 rounded-control hover:bg-subtle transition-colors">
-                  <span className="min-w-0 w-full sm:w-auto sm:flex-1">
+            {rows.map((s) => {
+              const mail = nudge(s);
+              return (
+                <li key={s.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:gap-3">
+                  {/* Name, reason and email open the profile; they wrap on phones so nothing runs off the screen.
+                      The section heading already says why they're here, so there's no badge, just actions. */}
+                  <Link href={`/admin/users/${s.id}`} className="min-w-0 flex-1 -mx-2 px-2 py-1 rounded-control hover:bg-subtle transition-colors">
                     <span className="block text-[14px] font-medium text-ink [overflow-wrap:anywhere] sm:truncate">{s.name}</span>
                     <span className="block text-[12.5px] text-ink-muted sm:truncate" title={`${why(s)}${s.paths.length ? ` · ${s.paths.join(", ")}` : ""}`}>
                       {why(s)}
                       {s.paths.length ? ` · ${s.paths.join(", ")}` : ""}
                     </span>
-                    <span className="block sm:hidden text-[12.5px] text-ink-soft [overflow-wrap:anywhere]">{s.email}</span>
+                    <span className="block text-[12.5px] text-ink-soft [overflow-wrap:anywhere] sm:truncate">{s.email}</span>
+                  </Link>
+                  <span className="flex shrink-0 flex-wrap gap-2">
+                    {s.email && s.email !== "—" && (
+                      <a
+                        href={`mailto:${s.email}?subject=${encodeURIComponent(mail.subject)}&body=${encodeURIComponent(mail.body)}`}
+                        className={action}
+                        aria-label={`Email ${s.name} (opens your email app with a message ready to edit)`}
+                      >
+                        <svg viewBox="0 0 24 24" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M4 6h16v12H4zM4 7l8 6 8-6" /></svg>
+                        Email
+                      </a>
+                    )}
+                    <Link href={`/admin/users/${s.id}`} className={action} aria-label={`${s.tests ? "View tests" : "View profile"} for ${s.name}`}>
+                      {s.tests ? "View tests" : "View profile"}
+                    </Link>
                   </span>
-                  <span className="hidden sm:inline text-[12.5px] text-ink-soft truncate max-w-[220px]" title={s.email}>{s.email}</span>
-                  <span className={`shrink-0 h-6 px-2.5 rounded-full text-[12px] font-semibold inline-flex items-center ${tone}`}>{label}</span>
-                </Link>
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ul>
         ) : (
           <p className="py-10 text-center text-sm text-ink-muted">Nobody here right now.</p>
@@ -70,24 +106,21 @@ export default async function AttentionPage() {
           title="Struggling"
           sub={`Average under ${STRUGGLE_PCT}% across at least 2 tests. Lowest first.`}
           rows={struggling}
-          tone="bg-danger-tint text-danger"
-          label="Struggling"
+          kind="struggling"
           why={(s) => `Average ${s.avg}% across ${s.tests} tests`}
         />
         <List
           title="Gone quiet"
           sub={`Were active, then nothing for ${QUIET_DAYS} days. Longest first.`}
           rows={quiet}
-          tone="bg-warning-tint text-warning"
-          label="Gone quiet"
+          kind="quiet"
           why={(s) => `Last active ${ago(s.lastActive)}`}
         />
         <List
           title="Not started"
           sub="Signed up but no tests, quick checks or challenges yet. Longest since joining first."
           rows={notStarted}
-          tone="bg-tint text-ink-muted"
-          label="Not started"
+          kind="not-started"
           why={(s) => `Joined ${ago(s.joined)}`}
         />
       </div>
