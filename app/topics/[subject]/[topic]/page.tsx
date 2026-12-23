@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { getAuthUser } from "@/lib/auth";
 import { hasTopicPool } from "@/lib/pools/remaining";
 import { getTestBySlug } from "@/lib/tests";
@@ -91,7 +92,18 @@ export default async function TopicLessonPage({ params, searchParams }: Props) {
         extras={extras}
         header={
           <>
-            <h1 className="text-2xl font-semibold tracking-tight text-ink mb-3 break-words">{title}</h1>
+            {/* The topic test is also the last step of the lesson; this keeps it in view from the start. */}
+            <div className="mb-3 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+              <h1 className="text-2xl font-semibold tracking-tight text-ink break-words min-w-0">{title}</h1>
+              {hasTest && (
+                <Link
+                  href={`/topics/${subject}/${topicSlug}/test${query}`}
+                  className="shrink-0 inline-flex h-9 items-center gap-1.5 rounded-control border border-line bg-panel px-3.5 text-[13px] font-medium text-ink hover:bg-subtle transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  Take the topic test <span aria-hidden>→</span>
+                </Link>
+              )}
+            </div>
             {topic.expects ? (
               <div className="rounded-card border border-line bg-panel px-4 py-3">
                 <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted mb-1">

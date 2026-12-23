@@ -109,7 +109,7 @@ export default async function TestsPage() {
                             <span className="text-[11px] text-ink-muted border border-line bg-panel rounded-full px-2 py-0.5">{MASTER_TEST_SIZE} questions</span>
                             <span className="text-[11px] text-ink-muted border border-line bg-panel rounded-full px-2 py-0.5">{spec.topics.length} topics</span>
                             {taken && (
-                              <span className={`text-[11px] font-semibold border border-line bg-panel rounded-full px-2 py-0.5 ${scoreTone(taken.best)}`}>Best {taken.best}%</span>
+                              <span className={`text-[11px] font-semibold border border-line bg-panel rounded-full px-2 py-0.5 ${scoreTone(taken.best)}`} title={`Taken ${taken.n} time${taken.n === 1 ? "" : "s"}, best score ${taken.best}%`}>Best {taken.best}% · {taken.n} taken</span>
                             )}
                           </div>
                         </div>
@@ -117,13 +117,13 @@ export default async function TestsPage() {
                         <p className="relative mt-1.5 text-[13px] leading-relaxed text-ink-muted line-clamp-2">{spec.topics.map((t) => t.title).join(" · ")}</p>
                         <div className="relative mt-auto pt-5 flex flex-wrap items-center justify-between gap-3">
                           {ready ? (
-                            <span className="flex items-center gap-2 text-[12px] text-ink-muted" title={`${testsLeft} of ${total} tests left`}>
+                            <span className="flex items-center gap-2 text-[12px] text-ink-muted" title="Tests you can still take that are made entirely of questions you haven't seen yet">
                               <span className="flex gap-1" aria-hidden>
                                 {Array.from({ length: total }, (_, i) => (
                                   <span key={i} className={`w-2 h-2 rounded-full ${i < total - testsLeft ? "bg-ink/20" : "bg-primary"}`} />
                                 ))}
                               </span>
-                              {testsLeft} of {total} left
+                              {testsLeft} new {testsLeft === 1 ? "test" : "tests"} left
                             </span>
                           ) : (
                             <span className="text-[12px] text-ink-soft">Not available yet</span>

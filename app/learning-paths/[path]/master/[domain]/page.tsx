@@ -57,7 +57,7 @@ export default async function DomainMasterTestPage({ params, searchParams }: Pro
           `${MASTER_TEST_SIZE} questions`,
           `${spec.topics.length} topics`,
           "New questions each test",
-          ...(attempts ? [`${attempts.left} of ${attempts.total} tests left`] : []),
+          ...(attempts ? [`${attempts.left} new ${attempts.left === 1 ? "test" : "tests"} left`] : []),
         ]}
       />
       <PoolTest test={{ kind: "master", pathId: spec.path.id, domainSlug: spec.domainSlug, title, customPathId: from?.id }} />

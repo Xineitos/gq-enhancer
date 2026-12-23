@@ -15,7 +15,7 @@ export const PASS_PCT = 80;
 /** Struggling: average under this across at least STRUGGLE_MIN tests. */
 export const STRUGGLE_PCT = 60;
 const STRUGGLE_MIN = 2;
-/** Gone quiet: nothing for this many days (or never started). */
+/** Gone quiet: nothing for this many days after being active. */
 export const QUIET_DAYS = 14;
 
 const DAY = 86_400_000;
@@ -173,7 +173,10 @@ export const getAllActivity = cache(async (): Promise<ActivityRow[]> => {
   return rows.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 });
 
-export const isQuiet = (s: Student, now = Date.now()) => !s.lastActive || now - Date.parse(s.lastActive) > QUIET_DAYS * DAY;
+/** Was active, then nothing for QUIET_DAYS. Students who never started are isNotStarted instead. */
+export const isQuiet = (s: Student, now = Date.now()) => !!s.lastActive && now - Date.parse(s.lastActive) > QUIET_DAYS * DAY;
+/** Signed up but no test, quick check answer or challenge yet. */
+export const isNotStarted = (s: Student) => !s.lastActive;
 export const isStruggling = (s: Student) => s.avg != null && s.tests >= STRUGGLE_MIN && s.avg < STRUGGLE_PCT;
 
 /** One row in a headline number's list (under the numbers on the Overview). */
@@ -205,7 +208,7 @@ export interface Overview {
   byPath: { id: string; label: string; avg: number; students: number; tests: number; people: { userId: string; name: string; avg: number; tests: Activity[] }[] }[];
   hardest: { id: string | null; question: string; where: string; wrongPct: number; attempts: number }[];
   recent: Activity[];
-  attention: { student: Student; reason: "struggling" | "quiet" }[];
+  attention: { student: Student; reason: "struggling" | "quiet" | "not-started" }[];
   /** What's behind each headline number. */
   lists: Record<"students" | "active" | "tests" | "avg" | "master", KpiItem[]>;
   error: string | null;
@@ -337,6 +340,7 @@ export async function getOverview(days: number): Promise<Overview> {
   const attention = [
     ...students.filter(isStruggling).sort((a, b) => (a.avg ?? 0) - (b.avg ?? 0)).map((s) => ({ student: s, reason: "struggling" as const })),
     ...students.filter((s) => isQuiet(s, now) && !isStruggling(s)).map((s) => ({ student: s, reason: "quiet" as const })),
+    ...students.filter(isNotStarted).sort((a, b) => Date.parse(a.joined) - Date.parse(b.joined)).map((s) => ({ student: s, reason: "not-started" as const })),
   ];
 
   // What's behind each headline number.

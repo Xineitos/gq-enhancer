@@ -114,13 +114,13 @@ async function MasterTestsTab({ userId, path }: { userId: string; path: CustomMa
             <p className="relative mt-1.5 text-[13px] leading-relaxed text-ink-muted line-clamp-2">{spec.topics.map((t) => t.title).join(" · ")}</p>
             <div className="relative mt-auto pt-5 flex flex-wrap items-center justify-between gap-3">
               {a ? (
-                <span className="flex items-center gap-2 text-[12px] text-ink-muted" title={`${left} of ${total} tests left`}>
+                <span className="flex items-center gap-2 text-[12px] text-ink-muted" title="Tests you can still take that are made entirely of questions you haven't seen yet">
                   <span className="flex gap-1" aria-hidden>
                     {Array.from({ length: total }, (_, k) => (
                       <span key={k} className={`w-2 h-2 rounded-full ${k < total - left ? "bg-ink/20" : "bg-primary"}`} />
                     ))}
                   </span>
-                  {left} of {total} left
+                  {left} new {left === 1 ? "test" : "tests"} left
                 </span>
               ) : (
                 <span className="text-[12px] text-ink-soft">Not available yet</span>

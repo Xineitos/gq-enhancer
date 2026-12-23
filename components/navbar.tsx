@@ -78,7 +78,7 @@ export default function Navbar({
     { href: "/dashboard", label: "Dashboard", short: "Dashboard", icon: "M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z" },
     { href: "/learning-paths", label: "Learning Paths", short: "Paths", icon: "M4 6h16M4 12h16M4 18h10M17 15l3 3-3 3" },
     { href: "/review", label: "Daily Review", short: "Review", icon: "M21 12a9 9 0 1 1-3-6.7M21 4v5h-5" },
-    { href: "/test", label: "Tests", short: "Tests", icon: "M7 3h10v18H7zM10 8h4M10 12h4M10 16h2" },
+    { href: "/test", label: "Master Tests", short: "Master", icon: "M7 3h10v18H7zM10 8h4M10 12h4M10 16h2" },
     ...(isAdmin ? [{ href: "/admin", label: "Admin", short: "Admin", icon: "M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z" }] : []),
   ];
   const active = (href: string) => pathname === href || pathname.startsWith(href + "/") || (href === "/test" && pathname.startsWith("/test"));
@@ -207,7 +207,7 @@ export default function Navbar({
                 {navLink("/dashboard", "Dashboard")}
                 {navLink("/learning-paths", "Learning Paths")}
                 {navLink("/review", "Daily Review")}
-                {navLink("/test", "Tests")}
+                {navLink("/test", "Master Tests")}
                 {isAdmin && navLink("/admin", "Admin")}
               </div>
 

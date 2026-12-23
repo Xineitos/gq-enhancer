@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getCurrentStudents, isQuiet, isStruggling, QUIET_DAYS, STRUGGLE_PCT, type Student } from "@/lib/admin/overview";
+import { getCurrentStudents, isNotStarted, isQuiet, isStruggling, QUIET_DAYS, STRUGGLE_PCT, type Student } from "@/lib/admin/overview";
 
 export const metadata: Metadata = { title: "Needs attention · Admin" };
 
@@ -54,7 +54,9 @@ export default async function AttentionPage() {
   const struggling = students.filter(isStruggling).sort((a, b) => (a.avg ?? 0) - (b.avg ?? 0));
   const quiet = students
     .filter((s) => isQuiet(s) && !isStruggling(s))
-    .sort((a, b) => (a.lastActive ? Date.parse(a.lastActive) : 0) - (b.lastActive ? Date.parse(b.lastActive) : 0));
+    .sort((a, b) => Date.parse(a.lastActive!) - Date.parse(b.lastActive!));
+  // Never started: a different nudge from "come back", so its own list. Longest since joining first.
+  const notStarted = students.filter(isNotStarted).sort((a, b) => Date.parse(a.joined) - Date.parse(b.joined));
 
   return (
     <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 pb-12">
@@ -74,11 +76,19 @@ export default async function AttentionPage() {
         />
         <List
           title="Gone quiet"
-          sub={`No tests, quick checks or challenges for ${QUIET_DAYS} days, or never started. Longest first.`}
+          sub={`Were active, then nothing for ${QUIET_DAYS} days. Longest first.`}
           rows={quiet}
           tone="bg-warning-tint text-warning"
           label="Gone quiet"
-          why={(s) => (s.lastActive ? `Last active ${ago(s.lastActive)}` : "Hasn't started yet")}
+          why={(s) => `Last active ${ago(s.lastActive)}`}
+        />
+        <List
+          title="Not started"
+          sub="Signed up but no tests, quick checks or challenges yet. Longest since joining first."
+          rows={notStarted}
+          tone="bg-tint text-ink-muted"
+          label="Not started"
+          why={(s) => `Joined ${ago(s.joined)}`}
         />
       </div>
     </div>

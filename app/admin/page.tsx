@@ -11,6 +11,12 @@ export const metadata: Metadata = { title: "Overview · Admin" };
 
 const RANGES = [7, 30, 90];
 
+const ATTENTION_BADGE = {
+  struggling: { text: "Struggling", tone: "bg-danger-tint text-danger" },
+  quiet: { text: "Gone quiet", tone: "bg-warning-tint text-warning" },
+  "not-started": { text: "Not started", tone: "bg-tint text-ink-muted" },
+} as const;
+
 function ago(iso: string | null) {
   if (!iso) return "never";
   const m = Math.round((Date.now() - Date.parse(iso)) / 60_000);
@@ -22,10 +28,10 @@ function ago(iso: string | null) {
   return d === 1 ? "yesterday" : `${d} days ago`;
 }
 
-function compare(now: number | null, before: number | null, unit: string, days?: number) {
-  const span = days ? ` the ${days} days before` : " before";
-  if (now == null) return "";
-  if (before == null || before === 0) return `none in${span}`;
+/** "↑ 3 vs the 30 days before"; null when the earlier period has nothing to compare against. */
+function compare(now: number | null, before: number | null, unit: string, days: number) {
+  const span = ` the ${days} days before`;
+  if (now == null || before == null || before === 0) return null;
   const d = now - before;
   if (d === 0) return `same as${span}`;
   return `${d > 0 ? "↑" : "↓"} ${Math.abs(d)}${unit} vs${span}`;
@@ -100,7 +106,7 @@ export default async function AdminOverviewPage({ searchParams }: { searchParams
             key: "students",
             label: "Students",
             value: o.students,
-            note: o.newStudents ? `+${o.newStudents} joined in ${days} days` : `none new in ${days} days`,
+            note: o.newStudents ? `+${o.newStudents} joined in ${days} days` : `no one new in ${days} days`,
             tone: o.newStudents ? "up" : undefined,
             listTitle: "Every student, newest first",
           },
@@ -108,21 +114,21 @@ export default async function AdminOverviewPage({ searchParams }: { searchParams
             key: "active",
             label: `Active in ${days} days`,
             value: o.active,
-            note: `${o.students ? Math.round((o.active / o.students) * 100) : 0}% of students · ${compare(o.active, o.activePrev, "")}`,
+            note: [`${o.students ? Math.round((o.active / o.students) * 100) : 0}% of students`, compare(o.active, o.activePrev, "", days)].filter(Boolean).join(" · "),
             listTitle: `Students active in the last ${days} days`,
           },
           {
             key: "tests",
             label: "Tests taken",
             value: o.tests,
-            note: compare(o.tests, o.testsPrev, "", days),
+            note: compare(o.tests, o.testsPrev, "", days) ?? "No earlier data yet",
             listTitle: `Every test in the last ${days} days`,
           },
           {
             key: "avg",
             label: "Average score",
             value: o.avg == null ? "—" : `${o.avg}%`,
-            note: o.avg == null ? "no tests yet" : compare(o.avg, o.avgPrev, " pts", days),
+            note: o.avg == null ? "No tests yet" : compare(o.avg, o.avgPrev, " pts", days) ?? "No earlier data yet",
             listTitle: `Each student's average in the last ${days} days, lowest first`,
           },
           {
@@ -161,8 +167,8 @@ export default async function AdminOverviewPage({ searchParams }: { searchParams
                   <PersonRow
                     href={`/admin/users/${s.id}`}
                     name={s.name}
-                    sub={reason === "struggling" ? `Average ${s.avg}% across ${s.tests} tests` : s.lastActive ? `Last active ${ago(s.lastActive)}` : "Hasn't started yet"}
-                    badge={reason === "struggling" ? { text: "Struggling", tone: "bg-danger-tint text-danger" } : { text: "Gone quiet", tone: "bg-warning-tint text-warning" }}
+                    sub={reason === "struggling" ? `Average ${s.avg}% across ${s.tests} tests` : reason === "quiet" ? `Last active ${ago(s.lastActive)}` : `Joined ${ago(s.joined)}, nothing yet`}
+                    badge={ATTENTION_BADGE[reason]}
                   />
                 </li>
               ))}
@@ -171,7 +177,7 @@ export default async function AdminOverviewPage({ searchParams }: { searchParams
             <p className="py-10 text-center text-sm text-ink-muted">Everyone&apos;s on track.</p>
           )}
           <p className="mt-4 text-[12px] text-ink-soft">
-            Struggling: average under {STRUGGLE_PCT}%. Gone quiet: nothing for {QUIET_DAYS} days.
+            Struggling: average under {STRUGGLE_PCT}%. Gone quiet: nothing for {QUIET_DAYS} days after starting. Not started: no tests, quick checks or challenges yet.
           </p>
         </Card>
 
