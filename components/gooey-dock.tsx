@@ -1,12 +1,18 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, type MouseEvent } from "react";
 import { LANDING_SECTIONS as ITEMS } from "@/lib/landing-sections";
+
+const GAPS = "gap-1.5 min-[360px]:gap-2.5 md:gap-3 lg:gap-4";
+const SIGN_IN = ITEMS.length; // its place in the row, after the sections
+const PILL = "h-9 shrink-0 items-center whitespace-nowrap rounded-full px-3.5 text-[13px] font-semibold sm:px-4";
 
 /**
  * Landing page navigation: round icon buttons over liquid blobs. The blob behind the hovered (or
  * focused) button swells and runs into its neighbours; the goo filter covers the whole blob layer so
- * they merge. In the top bar from md; on phones it floats at the bottom of the screen.
+ * they merge. Sign in is the last item, as words rather than an icon. In the top bar from md; on phones
+ * the dock floats at the bottom of the screen.
  * Motion is in globals.css (.goo-blob, .goo-button).
  */
 export default function GooeyDock() {
@@ -48,7 +54,7 @@ export default function GooeyDock() {
   };
 
   return (
-    <div className="fixed left-1/2 bottom-[calc(1rem+env(safe-area-inset-bottom))] -translate-x-1/2 rounded-full border border-line bg-panel/85 px-4 py-2.5 shadow-float backdrop-blur-xl md:absolute md:bottom-auto md:top-1/2 md:-translate-y-1/2 md:border-0 md:bg-transparent md:p-0 md:shadow-none md:backdrop-blur-none">
+    <div className="fixed left-1/2 bottom-[calc(1rem+env(safe-area-inset-bottom))] w-max -translate-x-1/2 rounded-full border border-line bg-panel/85 px-2.5 py-2.5 shadow-float backdrop-blur-xl md:absolute md:bottom-auto md:top-1/2 md:-translate-y-1/2 md:border-0 md:bg-transparent md:p-0 md:shadow-none md:backdrop-blur-none">
       <svg className="absolute h-0 w-0" aria-hidden>
         <defs>
           <filter id="goo" x="-20%" y="-80%" width="140%" height="260%">
@@ -59,12 +65,16 @@ export default function GooeyDock() {
         </defs>
       </svg>
       <div className="relative">
-        <div className="pointer-events-none absolute inset-0 flex gap-4 opacity-25" style={{ filter: "url(#goo)" }} aria-hidden>
+        <div className={`pointer-events-none absolute inset-0 flex ${GAPS} opacity-25`} style={{ filter: "url(#goo)" }} aria-hidden>
           {ITEMS.map((it, i) => (
             <span key={it.id} data-over={over === i || undefined} className="goo-blob h-9 w-9 shrink-0 rounded-full bg-primary" />
           ))}
+          {/* The same words, unseen, so the blob is as wide as the button. Already wide, it swells less sideways. */}
+          <span data-over={over === SIGN_IN || undefined} className={`goo-blob inline-flex bg-primary text-transparent data-over:transform-[scale(1.3,1.55)]! ${PILL}`}>
+            Sign in
+          </span>
         </div>
-        <ul className="relative flex gap-4">
+        <ul className={`relative flex ${GAPS}`}>
           {ITEMS.map((it, i) => {
             const on = current === it.id;
             return (
@@ -94,6 +104,19 @@ export default function GooeyDock() {
               </li>
             );
           })}
+          <li>
+            <Link
+              href="/login"
+              data-over={over === SIGN_IN || undefined}
+              onPointerEnter={(e) => e.pointerType === "mouse" && setOver(SIGN_IN)}
+              onPointerLeave={() => setOver(null)}
+              onFocus={(e) => e.currentTarget.matches(":focus-visible") && setOver(SIGN_IN)}
+              onBlur={() => setOver(null)}
+              className={`goo-button inline-flex bg-panel/80 text-ink hover:bg-primary hover:text-on-solid ${PILL}`}
+            >
+              Sign in
+            </Link>
+          </li>
         </ul>
       </div>
     </div>
