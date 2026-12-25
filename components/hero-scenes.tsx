@@ -28,14 +28,14 @@ const SECONDARY =
 
 function Code({ lines, lit }: { lines: ReactNode[]; lit: number[] }) {
   return (
-    <div className="shrink-0 overflow-x-auto rounded-control border border-line bg-subtle py-3 font-mono text-[11.5px] leading-[1.9] text-ink-muted sm:text-[12.5px]">
+    <div className="shrink-0 overflow-x-auto rounded-control border border-line bg-code py-3 font-mono text-[11.5px] leading-[1.9] text-ink-muted sm:text-[12.5px]">
       <div className="sm:w-max sm:min-w-full">
         {lines.map((l, i) => {
           const on = lit.includes(i + 1);
           return (
             <div
               key={i}
-              className={`flex px-3 transition-colors duration-300 ${on ? "bg-primary/10 text-ink" : ""}`}
+              className={`flex px-3 transition-colors duration-300 ${on ? "bg-code-active text-ink" : ""}`}
               style={{ boxShadow: on ? "inset 3px 0 0 var(--color-primary)" : undefined }}
             >
               <span aria-hidden className="mr-3 shrink-0 select-none text-ink-soft">{i + 1}</span>
@@ -81,7 +81,7 @@ export function LearnScene() {
               onClick={() => setAt(i)}
               aria-current={i === at ? "step" : undefined}
               className={`flex flex-1 items-center justify-center gap-2.5 rounded-control px-1 py-2 text-left text-[12.5px] transition-colors sm:flex-none sm:justify-start sm:px-2 ${
-                i === at ? "bg-subtle font-semibold text-ink ring-1 ring-line" : "text-ink-muted hover:text-ink"
+                i === at ? "bg-tint-active font-semibold text-ink" : "text-ink-muted hover:text-ink"
               }`}
             >
               <span
@@ -321,7 +321,7 @@ export function TestScene() {
                     data-demo={`option-${i}`}
                     aria-pressed={on}
                     onClick={() => setPicks((p) => { const n = [...p]; n[at] = i; return n; })}
-                    className={`flex h-11 items-center gap-3 rounded-control border px-3.5 text-left text-[13.5px] text-ink transition-colors ${on ? "border-primary bg-tint font-semibold" : "border-line hover:bg-subtle"}`}
+                    className={`flex h-11 items-center gap-3 rounded-control border px-3.5 text-left text-[13.5px] text-ink transition-colors ${on ? "border-primary bg-tint-active font-semibold" : "border-line hover:bg-subtle"}`}
                   >
                     <span aria-hidden className={`h-4 w-4 shrink-0 rounded-full border ${on ? "border-[5px] border-primary" : "border-ink-soft"}`} />
                     {o}
@@ -343,7 +343,7 @@ export function TestScene() {
 
 /* ---------- The quiet screens in between ---------- */
 
-const Bar = ({ w }: { w: string }) => <span className="block h-2.5 rounded-full bg-tint-active" style={{ width: w }} />;
+const Bar = ({ w }: { w: string }) => <span className="block h-2.5 rounded-full bg-tint" style={{ width: w }} />;
 
 const FILLERS: ReactNode[] = [
   <Screen key="topics" title="Java Engineer · 26 topics">
@@ -369,7 +369,7 @@ const FILLERS: ReactNode[] = [
   <Screen key="scores" title="Topic tests">
     <div className="flex h-full items-end gap-4 p-8">
       {[42, 58, 51, 70, 66, 84, 92].map((h, i) => (
-        <span key={i} className="flex-1 rounded-t-lg bg-tint-active" style={{ height: `${h}%` }} />
+        <span key={i} className="flex-1 rounded-t-lg bg-tint" style={{ height: `${h}%` }} />
       ))}
     </div>
   </Screen>,
