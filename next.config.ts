@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Dev only: lets a phone on the same Wi-Fi open the dev server by this Mac's address.
+  allowedDevOrigins: ["192.168.3.1"],
   turbopack: {
     rules: {
       "*.css": {

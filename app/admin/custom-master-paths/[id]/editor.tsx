@@ -120,7 +120,7 @@ export default function CustomPathEditor({
   return (
     <div className="space-y-6 pb-24">
       {/* Name and description */}
-      <section className="bg-panel border border-line rounded-card p-5 space-y-4">
+      <section className="bg-panel border border-line rounded-card p-4 sm:p-5 space-y-4">
         <div>
           <label htmlFor="cmp-name" className="text-xs font-semibold text-ink-muted">Name</label>
           <input id="cmp-name" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} className={`${input} mt-1 text-base font-semibold`} />
@@ -140,7 +140,7 @@ export default function CustomPathEditor({
 
       {/* Chosen tests, in order */}
       <section className="bg-panel border border-line rounded-card">
-        <div className="px-5 py-4 border-b border-line">
+        <div className="px-4 sm:px-5 py-4 border-b border-line">
           <p className="text-sm font-bold text-ink">Master tests in this path</p>
           <p className="text-xs text-ink-muted mt-0.5">Students see them in this order. Pick tests from the list below.</p>
         </div>
@@ -151,10 +151,10 @@ export default function CustomPathEditor({
             {tests.map((key, i) => {
               const item = byKey.get(key);
               return (
-                <li key={key} className="flex items-center gap-3 px-5 py-3">
+                <li key={key} className="flex items-center gap-2 sm:gap-3 px-4 sm:px-5 py-3">
                   <span className="shrink-0 w-6 h-6 rounded-full bg-tint text-primary text-[11px] font-semibold flex items-center justify-center">{i + 1}</span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-ink truncate">{item?.test.name ?? "Removed master test"}</p>
+                    <p className="text-sm font-semibold text-ink [overflow-wrap:anywhere] sm:truncate">{item?.test.name ?? "Removed master test"}</p>
                     <p className={`text-xs ${item?.group.text ?? "text-ink-muted"}`}>
                       {item?.group.label ?? key}
                       {item && !item.test.ready && <span className="text-warning"> · not available yet (questions not added)</span>}
@@ -174,15 +174,15 @@ export default function CustomPathEditor({
 
       {/* Picker */}
       <section className="bg-panel border border-line rounded-card">
-        <div className="px-5 py-4 border-b border-line">
+        <div className="px-4 sm:px-5 py-4 border-b border-line">
           <p className="text-sm font-bold text-ink">Add master tests</p>
           <p className="text-xs text-ink-muted mt-0.5">Every master test on the site, by learning path. Tick to add, untick to remove.</p>
         </div>
         <div className="divide-y divide-line">
           {groups.map((g) => (
             <details key={g.pathId} className="group" open={g.tests.some((t) => tests.includes(t.key))}>
-              <summary className="flex items-center justify-between gap-3 px-5 py-3 cursor-pointer list-none hover:bg-subtle">
-                <span className={`text-sm font-semibold ${g.text}`}>
+              <summary className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 sm:px-5 py-3 cursor-pointer list-none hover:bg-subtle">
+                <span className={`min-w-0 text-sm font-semibold ${g.text}`}>
                   {g.label}
                   {g.custom && <span className="ml-2 text-[11px] font-medium text-ink-muted">Custom course</span>}
                 </span>
@@ -193,11 +193,12 @@ export default function CustomPathEditor({
                   {g.tests.length} test{g.tests.length === 1 ? "" : "s"} <span className="inline-block transition-transform group-open:rotate-90">›</span>
                 </span>
               </summary>
-              <div className="px-5 pb-3 space-y-1">
+              <div className="px-4 sm:px-5 pb-3 space-y-1">
                 {g.tests.map((t) => (
-                  <label key={t.key} className="flex items-center gap-3 py-1.5 cursor-pointer">
-                    <input type="checkbox" checked={tests.includes(t.key)} onChange={() => toggleTest(t.key)} className="accent-[var(--color-primary)] w-4 h-4" />
-                    <span className="text-sm text-ink">{t.name}</span>
+                  // Phones: the topic count and "not available" note wrap under the test name.
+                  <label key={t.key} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 py-1.5 cursor-pointer">
+                    <input type="checkbox" checked={tests.includes(t.key)} onChange={() => toggleTest(t.key)} className="shrink-0 accent-[var(--color-primary)] w-4 h-4" />
+                    <span className="min-w-0 text-sm text-ink [overflow-wrap:anywhere]">{t.name}</span>
                     <span className="text-xs text-ink-muted">{t.topics} topics</span>
                     {!t.ready && <span className="text-xs text-warning">not available yet</span>}
                   </label>
@@ -210,7 +211,7 @@ export default function CustomPathEditor({
 
       {/* Students */}
       <section className="bg-panel border border-line rounded-card">
-        <div className="px-5 py-4 border-b border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="px-4 sm:px-5 py-4 border-b border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <p className="text-sm font-bold text-ink">Students</p>
             <p className="text-xs text-ink-muted mt-0.5">{studentIds.size} picked · Only these students see this path. Admins always see it.</p>
@@ -219,13 +220,13 @@ export default function CustomPathEditor({
         </div>
         <div className="max-h-96 overflow-y-auto divide-y divide-line">
           {shownStudents.map((s) => (
-            <label key={s.id} className="flex items-center gap-3 px-5 py-2.5 cursor-pointer hover:bg-subtle">
-              <input type="checkbox" checked={studentIds.has(s.id)} onChange={() => toggleStudent(s.id)} className="accent-[var(--color-primary)] w-4 h-4" />
+            <label key={s.id} className="flex items-center gap-3 px-4 sm:px-5 py-2.5 cursor-pointer hover:bg-subtle">
+              <input type="checkbox" checked={studentIds.has(s.id)} onChange={() => toggleStudent(s.id)} className="shrink-0 accent-[var(--color-primary)] w-4 h-4" />
               <span className="min-w-0">
-                <span className="block text-sm text-ink truncate">{s.name ?? s.email}</span>
-                {s.name && <span className="block text-xs text-ink-muted truncate">{s.email}</span>}
+                <span className="block text-sm text-ink [overflow-wrap:anywhere] sm:truncate" title={s.name ?? s.email}>{s.name ?? s.email}</span>
+                {s.name && <span className="block text-xs text-ink-muted [overflow-wrap:anywhere] sm:truncate" title={s.email}>{s.email}</span>}
               </span>
-              {s.admin && <span className="ml-auto text-[11px] text-ink-muted">Admin</span>}
+              {s.admin && <span className="ml-auto shrink-0 text-[11px] text-ink-muted">Admin</span>}
             </label>
           ))}
           {shownStudents.length === 0 && <p className="px-5 py-6 text-sm text-ink-muted">No matching users.</p>}
@@ -238,9 +239,9 @@ export default function CustomPathEditor({
 
       {/* Save bar */}
       <div className="fixed bottom-0 inset-x-0 border-t border-line bg-panel/95 backdrop-blur z-20">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-end gap-4">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
           {message && !message.ok ? (
-            <p className="text-sm text-danger">{message.text}</p>
+            <p className="min-w-0 text-sm text-danger break-words">{message.text}</p>
           ) : dirty ? (
             <p className="text-sm text-ink-muted">Unsaved changes</p>
           ) : (
@@ -250,7 +251,7 @@ export default function CustomPathEditor({
             type="button"
             onClick={save}
             disabled={pending || !dirty || !name.trim()}
-            className="h-10 px-6 rounded-tag text-sm font-medium bg-primary hover:bg-primary-hover text-on-solid transition-colors disabled:opacity-50"
+            className="shrink-0 h-10 px-6 rounded-tag text-sm font-medium bg-primary hover:bg-primary-hover text-on-solid transition-colors disabled:opacity-50"
           >
             {pending ? "Saving…" : "Save changes"}
           </button>

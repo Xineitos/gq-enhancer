@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { LESSON_EXTRAS } from "@/lib/lessons/extras";
@@ -6,6 +7,9 @@ import { getStudents } from "@/lib/admin/overview";
 import CodeCard from "@/components/code-card";
 import { Inline } from "@/components/rich-text";
 import { PersonRow } from "../drawer";
+
+export const metadata: Metadata = { title: "Challenge · Admin" };
+
 
 // Admin → one "Challenge me" challenge: what students were asked to fix, the answer, and who's solved it.
 // (Students' own fixed code isn't saved, only that they solved it.)
@@ -17,7 +21,7 @@ function ago(iso: string) {
 
 function Block({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-card border border-line bg-panel p-6">
+    <section className="min-w-0 rounded-card border border-line bg-panel p-4 sm:p-6">
       <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-soft mb-3">{label}</p>
       {children}
     </section>
@@ -52,14 +56,16 @@ export default async function ChallengePage({ searchParams }: { searchParams: Pr
         <p className="eyebrow mb-2">
           Challenge {index + 1} of {total} · {lesson.title} · {section?.heading}
         </p>
-        <h1 className="text-2xl font-bold tracking-tight text-ink">{ch.title}</h1>
-        <p className="mt-2 text-[15px] leading-relaxed text-ink max-w-[80ch]">
+        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-ink [overflow-wrap:anywhere]">{ch.title}</h1>
+        <p className="mt-2 text-[15px] leading-relaxed text-ink max-w-[80ch] break-words">
           <Inline text={ch.task} />
         </p>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] items-start">
-        <div className="space-y-4">
+      {/* grid-cols-1 (a 0-minimum column) lets the code blocks scroll inside their cards on phones
+          instead of stretching the page wider than the screen. */}
+      <div className="grid gap-4 grid-cols-1 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] items-start">
+        <div className="min-w-0 space-y-4">
           <Block label="The code students are given (it has a bug)">
             <CodeCard code={ch.code} wrap={false} />
           </Block>

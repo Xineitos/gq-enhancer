@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { visiblePathIds } from "@/lib/paths/access";
 import { getAuthUser } from "@/lib/auth";
@@ -7,7 +8,8 @@ import { getTopicBySlug, type Subject } from "@/lib/topics/data";
 import { getSubjectMeta, SUBJECTS } from "@/lib/subjects";
 import { learningPaths, type PathId } from "@/lib/paths/data";
 import { courses, type Course, type CourseTopic } from "@/lib/admin/course-groups";
-import { resultPathId } from "@/lib/pools/path-topics";
+import { currentPathId, startedPathIds } from "@/lib/paths/current-path";
+import { pathTopicCount, topicCountLabel } from "@/lib/paths/topic-count";
 import { hasRealLesson } from "@/lib/lessons/paths";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { getMasterSpec, masterSpecsForPath, type MasterSpec } from "@/lib/pools/master";
@@ -18,6 +20,9 @@ import { TopicIcon, pathIcon } from "@/components/topic-icon";
 import DashboardResultsTile from "@/components/dashboard-results-tile";
 import { dueReviewCount } from "@/lib/lessons/progress";
 import { cookies } from "next/headers";
+
+export const metadata: Metadata = { title: "Dashboard" };
+
 
 // Student dashboard: what to do next, how far the current path is, what needs another look, and
 // every started path broken into its skill domains. Progress means topics at 100% — students are
@@ -49,10 +54,10 @@ const pct = (score: number, total: number) => Math.round((score / total) * 100);
 const scoreTone = (p: number) => (p === 100 ? "text-success" : p >= 80 ? "text-warning" : "text-danger");
 
 /**
- * Whether a topic of this path counts towards its progress (and is offered as the next topic): the
- * rule getMasterSpec uses — topics linked in from another subject / path (and area extras) always
+ * Whether a topic of this path is offered as the next topic (and needed for a domain's master test):
+ * the rule getMasterSpec uses — topics linked in from another subject / path (and area extras) always
  * have a lesson and test; the path's own topics only once their lesson is written. Topics without a
- * lesson can't be studied or tested, so counting them would keep the ring below 100% forever.
+ * lesson can't be studied or tested, so offering them would point students at topics they can't take yet.
  */
 function hasContent(pathId: string, t: { subject: string; slug: string }) {
   return t.subject !== pathId || hasRealLesson(pathId, t.slug);
@@ -70,6 +75,12 @@ function masterLabel(r: MasterResult) {
 
 
 
+
+const REVIEW_ICON = (
+  <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round">
+    <path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5" />
+  </svg>
+);
 
 export default async function DashboardPage() {
   const supabase = await createClient();
@@ -113,27 +124,24 @@ export default async function DashboardPage() {
   const masterAttemptCount = new Map<string, number>();
   for (const r of masterResults) if (r.test_key) masterAttemptCount.set(r.test_key, (masterAttemptCount.get(r.test_key) ?? 0) + 1);
 
-  // Progress of a path's topics, counting only those with a lesson / test (hasContent).
-  const statsOf = (pathId: string, all: CourseTopic[]) => {
-    const topics = all.filter((t) => hasContent(pathId, t));
-    return { total: topics.length, mastered: topics.filter(isMastered).length, tried: topics.filter(isTried).length };
+  // Progress of a path's topics. The total is the path's topic count (lib/paths/topic-count.ts), the
+  // same number the Learning Paths page shows for it; the course lists exactly those topics.
+  const statsOf = (pathId: string, topics: CourseTopic[]) => {
+    const path = learningPaths.find((p) => p.id === pathId);
+    return {
+      total: path ? pathTopicCount(path).topics : topics.length,
+      mastered: topics.filter(isMastered).length,
+      tried: topics.filter(isTried).length,
+    };
   };
 
-  // A path shows once the student has worked on it: a topic test taken from it or one of its masters.
-  const activePaths = new Set<string>([
-    ...topicResults.map((r) => resultPathId(r)),
-    ...masterResults.flatMap((r) => (r.test_key ? [r.test_key.split(":")[0]] : [])),
-  ]);
+  // A path shows once the student has worked on it, and the path to continue is the one the most
+  // recent result was taken from — the shared rule in lib/paths/current-path.ts (the Learning Paths
+  // page opens on the same path and lists the same paths under "Your paths").
+  const activePaths = startedPathIds(topicResults, masterResults);
   const startedCourses = courses.filter((c) => activePaths.has(c.id) && visible.has(c.id as PathId));
-
-  // The path to continue: the one the most recent result was taken from.
-  const latestTopic = topicResults[0];
-  const latestMaster = masterResults[0];
-  let current: Course | undefined;
-  if (latestMaster?.test_key && (!latestTopic || latestMaster.created_at > latestTopic.created_at)) {
-    current = startedCourses.find((c) => c.id === latestMaster.test_key!.split(":")[0]);
-  }
-  if (!current && latestTopic) current = startedCourses.find((c) => c.id === resultPathId(latestTopic));
+  const currentId = currentPathId(topicResults, masterResults, (id) => startedCourses.some((c) => c.id === id));
+  const current: Course | undefined = startedCourses.find((c) => c.id === currentId);
 
   // Next topic: one missed in a master test first, then one tried but under 100%, then the next new one.
   const currentTopics = current ? current.groups.flatMap((g) => g.topics.map((t) => ({ ...t, domain: g.name }))) : [];
@@ -243,39 +251,48 @@ export default async function DashboardPage() {
 
   const currentMeta = current ? SUBJECTS[current.id as PathId] : undefined;
   const pathStats = current ? statsOf(current.id, currentTopics) : { total: 0, mastered: 0, tried: 0 };
+  const currentPath = current ? learningPaths.find((p) => p.id === current.id) : undefined;
+  const currentCount = currentPath ? pathTopicCount(currentPath) : undefined;
   const pathPct = Math.round((pathStats.mastered / Math.max(1, pathStats.total)) * 100);
   // Next test: the next topic test to take (missed in a master first, then under 100%, then new).
   const nextTestLeft = nextTopic ? (await topicAttempts(user.id, [{ subject: nextTopic.subject, slug: nextTopic.slug }])).get(nextTopic.key) : undefined;
 
+  // Daily review: prominent when something is due (just under the welcome / continue tiles, which stay
+  // first); otherwise a compact, quiet note at the foot of the page.
+  const reviewBanner =
+    reviewDue === null ? null : reviewDue ? (
+      <Link
+        href="/review"
+        className="flex items-center gap-3 sm:gap-4 rounded-[22px] border border-primary/25 bg-tint hover:border-primary/50 hover:bg-tint-active px-4 sm:px-5 py-4 transition-colors"
+      >
+        <span className="w-10 h-10 shrink-0 rounded-full inline-flex items-center justify-center bg-primary text-on-solid" aria-hidden>
+          {REVIEW_ICON}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15px] font-semibold text-ink">Daily review</span>
+          <span className="block text-[13px] text-ink-muted">
+            {`${reviewDue} question${reviewDue === 1 ? "" : "s"} from your lessons ${reviewDue === 1 ? "is" : "are"} due today. A few minutes keeps them fresh.`}
+          </span>
+        </span>
+        <span className="shrink-0 text-[14px] font-semibold text-primary">Start →</span>
+      </Link>
+    ) : (
+      <Link
+        href="/review"
+        className="flex items-center gap-3 rounded-[18px] border border-line bg-panel hover:bg-subtle px-4 py-3 transition-colors"
+      >
+        <span className="w-8 h-8 shrink-0 rounded-full inline-flex items-center justify-center bg-tint text-primary" aria-hidden>
+          {REVIEW_ICON}
+        </span>
+        <span className="min-w-0 flex-1 text-[13px] text-ink-muted">
+          <span className="font-semibold text-ink">Daily review</span> · Nothing due today. Quick check questions you answer in your lessons come back here.
+        </span>
+        <span className="shrink-0 text-[13px] font-semibold text-primary">Open →</span>
+      </Link>
+    );
+
   return (
     <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-0 space-y-6">
-      {/* Daily review: highlighted when something is due today; otherwise a quiet note on how it fills up. */}
-      {reviewDue !== null && (
-        <Link
-          href="/review"
-          className={`flex items-center gap-4 rounded-[22px] border px-5 py-4 transition-colors ${
-            reviewDue ? "border-primary/25 bg-tint hover:border-primary/50 hover:bg-tint-active" : "border-line bg-panel hover:bg-subtle"
-          }`}
-        >
-          <span
-            className={`w-10 h-10 shrink-0 rounded-full inline-flex items-center justify-center ${reviewDue ? "bg-primary text-on-solid" : "bg-tint text-primary"}`}
-            aria-hidden
-          >
-            <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round">
-              <path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5" />
-            </svg>
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[15px] font-semibold text-ink">Daily review</span>
-            <span className="block text-[13px] text-ink-muted">
-              {reviewDue
-                ? `${reviewDue} question${reviewDue === 1 ? "" : "s"} from your lessons ${reviewDue === 1 ? "is" : "are"} due today. A few minutes keeps them fresh.`
-                : "Nothing due today. Quick check questions you answer in your lessons come back here — misses the same day, the rest over the following weeks."}
-            </span>
-          </span>
-          <span className="shrink-0 text-[14px] font-semibold text-primary">{reviewDue ? "Start →" : "Open →"}</span>
-        </Link>
-      )}
       {/* Two dashboard designs; "Switch dashboard" in the sidebar flips between them (remembered in a cookie). */}
       <div key={layout} className="dash-swap">
         {layout === "classic" ? (
@@ -291,7 +308,7 @@ export default async function DashboardPage() {
 
               <div className="relative p-7 sm:p-9 flex-1">
                 <p className="text-[12px] text-ink-muted">{current ? `Continue learning · ${current.label}` : "Get started"}</p>
-                <h1 className="mt-3 text-4xl sm:text-5xl font-bold tracking-tight text-ink leading-[1.05] max-w-md">
+                <h1 className="mt-3 text-4xl sm:text-5xl font-bold tracking-tight text-ink leading-[1.05] max-w-md [overflow-wrap:anywhere]">
                   Welcome back,
                   <br />
                   {firstName}
@@ -316,8 +333,8 @@ export default async function DashboardPage() {
 
               {/* Glass stats strip */}
               {allPcts.length > 0 && (
-                <div className="relative m-3 mt-0 rounded-[20px] border border-line bg-panel/70 backdrop-blur px-5 py-4 flex items-center gap-4">
-                  <div className="flex-1 grid grid-cols-2 sm:grid-cols-4 gap-4">
+                <div className="relative m-3 mt-0 rounded-[20px] border border-line bg-panel/70 backdrop-blur px-4 sm:px-5 py-4 flex items-center gap-3 sm:gap-4">
+                  <div className="flex-1 min-w-0 grid grid-cols-2 sm:grid-cols-4 gap-4">
                     {[
                       { label: "Tests taken", value: String(allPcts.length), bar: Math.min(100, allPcts.length * 4), cls: "bg-ink-muted" },
                       { label: "Average", value: avgScore === null ? "—" : `${avgScore}%`, bar: avgScore ?? 0, cls: "bg-warning" },
@@ -402,7 +419,42 @@ export default async function DashboardPage() {
           <>
           {/* Bento grid: two rows of three tiles (all the dashboard's headline info). */}
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 xl:auto-rows-[minmax(300px,auto)]">
-            {/* 1 · Path progress — same card as the other tiles, in ink tones */}
+            {/* 1 · Welcome + continue: the next step, top left and the first tile to pop in */}
+            <section className={`${glass} relative overflow-hidden p-6 flex flex-col`}>
+              <div className="pointer-events-none absolute inset-0 opacity-60 bg-[radial-gradient(circle,var(--color-line)_1px,transparent_1.5px)] bg-[length:22px_22px]" aria-hidden />
+              <div className="relative flex items-center justify-between gap-3">
+                <span className="min-w-0 text-[12px] px-3 py-1 rounded-full border border-line bg-panel text-ink-muted break-words">{current ? current.label : "Continue learning"}</span>
+                {current && (
+                  <span className={`w-9 h-9 shrink-0 rounded-full border inline-flex items-center justify-center ${currentMeta?.badge} ${currentMeta?.text}`} aria-hidden>
+                    <TopicIcon icon={pathIcon(current.id, current.label)} className="w-4 h-4" />
+                  </span>
+                )}
+              </div>
+              <h1 className="relative mt-5 text-2xl sm:text-3xl font-bold tracking-tight text-ink leading-tight [overflow-wrap:anywhere]">Welcome back, {firstName}</h1>
+              {current && nextTopic ? (
+                <p className="relative mt-2 mb-5 text-[14px] text-ink-muted">
+                  Next up: <span className="text-ink font-medium">{nextTopic.title}</span>
+                  {nextReason && <span className={`block text-[12px] mt-0.5 ${nextReason.tone}`}>{nextReason.text}</span>}
+                </p>
+              ) : (
+                <p className="relative mt-2 mb-5 text-[14px] text-ink-muted">
+                  {current ? "Every topic in this path is at 100%. Time for its master tests." : "Choose a learning path to begin."}
+                </p>
+              )}
+              <Link
+                href={current && nextTopic ? `/topics/${nextTopic.subject}/${nextTopic.slug}?path=${current.id}` : current ? `/learning-paths?path=${current.id}` : "/learning-paths"}
+                className="relative mt-auto flex items-center justify-between gap-3 rounded-[16px] border border-line bg-panel pl-5 pr-2 h-14 hover:border-primary/40 transition-colors"
+              >
+                <span className="text-[14px] font-semibold text-ink">{current && nextTopic ? "Continue the lesson" : current ? "Open path" : "Choose a path"}</span>
+                <span className="w-10 h-10 shrink-0 rounded-[12px] bg-primary text-on-solid inline-flex items-center justify-center" aria-hidden>
+                  <svg viewBox="0 0 16 16" className="w-4 h-4">
+                    <path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </span>
+              </Link>
+            </section>
+
+            {/* 2 · Path progress — same card as the other tiles, in ink tones */}
             <section className={`${glass} p-6 flex flex-col text-ink`}>
               <div className="flex items-baseline justify-between gap-3">
                 <h2 className="text-[15px] font-semibold">{current ? "Path progress" : "Get started"}</h2>
@@ -414,7 +466,10 @@ export default async function DashboardPage() {
               </div>
               {current ? (
                 <>
-                  <p className="text-[12px] opacity-70 mt-0.5">{current.label}</p>
+                  <p className="text-[12px] opacity-70 mt-0.5">
+                    {current.label}
+                    {currentCount && ` · ${topicCountLabel(currentCount)}`}
+                  </p>
                   <div className="relative w-36 h-36 mx-auto my-4">
                     <svg viewBox="0 0 120 120" className="w-full h-full -rotate-90" aria-hidden>
                       <circle cx="60" cy="60" r="48" fill="none" strokeWidth="14" stroke="currentColor" className="opacity-15" />
@@ -472,41 +527,6 @@ export default async function DashboardPage() {
               )}
             </section>
 
-            {/* 2 · Welcome + continue */}
-            <section className={`${glass} relative overflow-hidden p-6 flex flex-col`}>
-              <div className="pointer-events-none absolute inset-0 opacity-60 bg-[radial-gradient(circle,var(--color-line)_1px,transparent_1.5px)] bg-[length:22px_22px]" aria-hidden />
-              <div className="relative flex items-center justify-between gap-3">
-                <span className="text-[12px] px-3 py-1 rounded-full border border-line bg-panel text-ink-muted">{current ? current.label : "Continue learning"}</span>
-                {current && (
-                  <span className={`w-9 h-9 rounded-full border inline-flex items-center justify-center ${currentMeta?.badge} ${currentMeta?.text}`} aria-hidden>
-                    <TopicIcon icon={pathIcon(current.id, current.label)} className="w-4 h-4" />
-                  </span>
-                )}
-              </div>
-              <h1 className="relative mt-5 text-3xl font-bold tracking-tight text-ink leading-tight">Welcome back, {firstName}</h1>
-              {current && nextTopic ? (
-                <p className="relative mt-2 text-[14px] text-ink-muted">
-                  Next up: <span className="text-ink font-medium">{nextTopic.title}</span>
-                  {nextReason && <span className={`block text-[12px] mt-0.5 ${nextReason.tone}`}>{nextReason.text}</span>}
-                </p>
-              ) : (
-                <p className="relative mt-2 text-[14px] text-ink-muted">
-                  {current ? "Every topic in this path is at 100%. Time for its master tests." : "Choose a learning path to begin."}
-                </p>
-              )}
-              <Link
-                href={current && nextTopic ? `/topics/${nextTopic.subject}/${nextTopic.slug}?path=${current.id}` : current ? `/learning-paths?path=${current.id}` : "/learning-paths"}
-                className="relative mt-auto flex items-center justify-between rounded-[16px] border border-line bg-panel pl-5 pr-2 h-14 hover:border-primary/40 transition-colors"
-              >
-                <span className="text-[14px] font-semibold text-ink">{current && nextTopic ? "Continue the lesson" : current ? "Open path" : "Choose a path"}</span>
-                <span className="w-10 h-10 rounded-[12px] bg-primary text-on-solid inline-flex items-center justify-center" aria-hidden>
-                  <svg viewBox="0 0 16 16" className="w-4 h-4">
-                    <path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </span>
-              </Link>
-            </section>
-
             {/* 3 · Next test */}
             <section className={`${glass} p-6 flex flex-col`}>
               <div className="flex items-start justify-between gap-3">
@@ -515,7 +535,7 @@ export default async function DashboardPage() {
                   <Link
                     href={`/topics/${nextTopic.subject}/${nextTopic.slug}/test?path=${current.id}`}
                     aria-label="Take the test"
-                    className="w-10 h-10 rounded-full bg-primary text-on-solid inline-flex items-center justify-center hover:bg-primary-hover transition-colors"
+                    className="w-10 h-10 shrink-0 rounded-full bg-primary text-on-solid inline-flex items-center justify-center hover:bg-primary-hover transition-colors"
                   >
                     <svg viewBox="0 0 16 16" className="w-4 h-4 -rotate-45" aria-hidden>
                       <path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
@@ -527,14 +547,14 @@ export default async function DashboardPage() {
                 <>
                   <p className="text-[13px] text-ink-muted mt-1">{nextTopic.title}</p>
                   {nextTestLeft && (
-                    <div className="mt-5 flex gap-2" aria-label={`${nextTestLeft.left} of ${nextTestLeft.total} attempts left`}>
+                    <div className="mt-5 flex flex-wrap gap-2" aria-label={`${nextTestLeft.left} of ${nextTestLeft.total} attempts left`}>
                       {Array.from({ length: nextTestLeft.total }, (_, i) => {
                         const used = i < nextTestLeft.total - nextTestLeft.left;
                         const isNext = i === nextTestLeft.total - nextTestLeft.left;
                         return (
                           <span
                             key={i}
-                            className={`flex-1 max-w-14 h-14 rounded-[12px] border text-[11px] inline-flex flex-col items-center justify-center ${
+                            className={`flex-1 min-w-12 max-w-14 h-14 rounded-[12px] border text-[11px] inline-flex flex-col items-center justify-center ${
                               isNext ? "bg-primary text-on-solid border-primary font-semibold" : used ? "border-line text-ink-soft line-through" : "border-line text-ink-muted"
                             }`}
                           >
@@ -545,11 +565,11 @@ export default async function DashboardPage() {
                       })}
                     </div>
                   )}
-                  <div className="mt-auto pt-5 flex items-end gap-4">
-                    <span className="text-[44px] font-bold leading-none tabular-nums text-ink">
+                  <div className="mt-auto pt-5 flex flex-wrap items-end gap-x-4 gap-y-2">
+                    <span className="text-[36px] sm:text-[44px] font-bold leading-none tabular-nums text-ink">
                       {missedInMaster(nextTopic) ? "Review" : bestOf.has(nextTopic.key) ? `${bestOf.get(nextTopic.key)}%` : everTried(nextTopic.key) ? "Retry" : "New"}
                     </span>
-                    <span className="pb-1 pl-4 border-l border-line text-[12px] text-ink-muted leading-snug">
+                    <span className="min-w-0 pb-1 pl-4 border-l border-line text-[12px] text-ink-muted leading-snug">
                       {missedInMaster(nextTopic)
                         ? "missed in a master test"
                         : bestOf.has(nextTopic.key)
@@ -579,7 +599,7 @@ export default async function DashboardPage() {
                 <h2 className="text-[15px] font-semibold text-ink">Your scores</h2>
                 <span className="text-[11px] text-ink-muted">last {history.length} tests</span>
               </div>
-              <p className="mt-3 text-[40px] font-bold leading-none tabular-nums text-ink">
+              <p className="mt-3 text-[34px] sm:text-[40px] font-bold leading-none tabular-nums text-ink">
                 {avgScore === null ? "—" : `${avgScore}%`}
                 <span className="ml-2 text-[13px] font-normal text-ink-muted">average</span>
               </p>
@@ -600,7 +620,7 @@ export default async function DashboardPage() {
                 ].map((s) => (
                   <div key={s.label} className="rounded-[16px] border border-line bg-subtle p-4 flex flex-col justify-between">
                     <span className="text-[12px] text-ink-muted">{s.label}</span>
-                    <span className={`text-[30px] font-bold leading-none tabular-nums ${s.tone}`}>{s.value}</span>
+                    <span className={`text-[26px] sm:text-[30px] font-bold leading-none tabular-nums ${s.tone}`}>{s.value}</span>
                   </div>
                 ))}
               </div>
@@ -634,6 +654,8 @@ export default async function DashboardPage() {
           </>
         )}
       </div>
+
+      {reviewDue ? reviewBanner : null}
 
       {/* Your learning paths, as a list */}
       <section className={`${glass} p-5 sm:p-6`}>
@@ -672,13 +694,18 @@ export default async function DashboardPage() {
                     className="grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_140px_110px_130px_24px] items-center gap-4 rounded-[18px] border border-line bg-subtle px-3 py-3 hover:border-primary/40 transition-colors"
                   >
                     <span className="flex items-center gap-3 min-w-0">
-                      <span className={`w-14 h-14 shrink-0 rounded-[14px] border inline-flex items-center justify-center ${meta.badge} ${meta.text}`} aria-hidden>
+                      <span className={`w-11 h-11 sm:w-14 sm:h-14 shrink-0 rounded-[14px] border inline-flex items-center justify-center ${meta.badge} ${meta.text}`} aria-hidden>
                         <TopicIcon icon={pathIcon(c.id, c.label)} className="w-6 h-6" />
                       </span>
                       <span className="min-w-0">
-                        <span className="block text-[14px] font-semibold text-ink truncate">{c.label}</span>
+                        <span className="block text-[14px] font-semibold text-ink truncate" title={c.label}>{c.label}</span>
                         <span className="block text-[12px] text-ink-muted">
                           {c.groups.length} domains{s.tried > 0 ? ` · ${s.tried} in progress` : ""}
+                        </span>
+                        {/* Phones hide the columns on the right, so their numbers show here instead. */}
+                        <span className="block md:hidden text-[12px] text-ink-muted">
+                          {s.mastered} / {s.total} at 100%
+                          {avg !== null && <span className={scoreTone(avg)}> · master avg {avg}%</span>}
                         </span>
                       </span>
                     </span>
@@ -758,10 +785,10 @@ export default async function DashboardPage() {
                 <div key={spec.key} className="rounded-[18px] border border-line bg-subtle p-4 flex flex-col">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-[14px] font-semibold text-ink">{spec.domain.name} Master</p>
+                      <p className="text-[14px] font-semibold text-ink break-words">{spec.domain.name} Master</p>
                       <p className={`text-[12px] ${SUBJECTS[spec.path.id].text}`}>{spec.path.label}</p>
                     </div>
-                    <span className={`text-[20px] font-bold tabular-nums ${scoreTone(bestP)}`} title="Best score">{bestP}%</span>
+                    <span className={`shrink-0 text-[20px] font-bold tabular-nums ${scoreTone(bestP)}`} title="Best score">{bestP}%</span>
                   </div>
                   <div className="mt-3 space-y-1">
                     {attempts.slice(0, 3).map((r) => (
@@ -784,7 +811,7 @@ export default async function DashboardPage() {
                       ))}
                     </div>
                   )}
-                  <div className="mt-auto pt-4 flex items-center justify-between text-[12px]">
+                  <div className="mt-auto pt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[12px]">
                     <span className="text-ink-soft">{mLeft ? `${mLeft.left} of ${mLeft.total} left` : ""}</span>
                     {canRetake.has(spec.key) && mLeft && mLeft.left > 0 ? (
                       <Link href={`/learning-paths/${spec.path.id}/master/${spec.domainSlug}`} className="font-medium text-ink hover:underline underline-offset-2">
@@ -800,6 +827,8 @@ export default async function DashboardPage() {
           </div>
         </section>
       )}
+
+      {!reviewDue && reviewBanner}
     </div>
   );
 }
@@ -822,6 +851,20 @@ function smoothPath(pts: { x: number; y: number }[]) {
 
 /** Score line chart (0–100%) with the latest point labelled. */
 function ScoreChart({ points }: { points: number[] }) {
+  return (
+    <>
+      <ScoreChartSvg points={points} />
+      {/* The same scores as a list for screen readers (the chart is a picture). */}
+      <ol className="sr-only" aria-label={`Last ${points.length} test scores, oldest first`}>
+        {points.map((p, i) => (
+          <li key={i}>Test {i + 1}: {p}%</li>
+        ))}
+      </ol>
+    </>
+  );
+}
+
+function ScoreChartSvg({ points }: { points: number[] }) {
   const W = 300, H = 150, L = 26, T = 22, B = 14;
   const x = (i: number) => L + (i * (W - L - 8)) / Math.max(1, points.length - 1);
   const y = (v: number) => T + ((100 - v) * (H - T - B)) / 100;

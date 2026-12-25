@@ -71,15 +71,16 @@ export default async function CustomPathProgress({
           return (
             <div key={path.id} className="bg-panel border border-line rounded-card">
               <Collapsible
-                headerClassName="px-5 py-4 hover:bg-subtle"
+                // Phones: the counts wrap under the name instead of pushing the row off the screen.
+                headerClassName="px-4 sm:px-5 py-4 hover:bg-subtle flex-wrap sm:flex-nowrap"
                 title={
                   <span className="min-w-0">
-                    <span className="block text-sm font-bold text-ink truncate">{path.name}</span>
-                    {path.description && <span className="block text-xs text-ink-muted truncate">{path.description}</span>}
+                    <span className="block text-sm font-bold text-ink [overflow-wrap:anywhere] sm:truncate" title={path.name}>{path.name}</span>
+                    {path.description && <span className="block text-xs text-ink-muted [overflow-wrap:anywhere] sm:truncate" title={path.description}>{path.description}</span>}
                   </span>
                 }
                 meta={
-                  <span className="text-xs text-ink-muted whitespace-nowrap">
+                  <span className="pl-8 sm:pl-0 text-xs text-ink-muted sm:whitespace-nowrap">
                     {testsWithResults}/{sections.length} tests started · {attempted}/{topicKeys.length} topics · {perfect} at 100%
                   </span>
                 }
@@ -96,15 +97,15 @@ export default async function CustomPathProgress({
                       return (
                         <Collapsible
                           key={spec.key}
-                          headerClassName="pl-8 pr-5 py-3 hover:bg-subtle"
+                          headerClassName="pl-4 sm:pl-8 pr-4 sm:pr-5 py-3 hover:bg-subtle flex-wrap sm:flex-nowrap"
                           title={
-                            <span className="text-sm text-ink truncate">
+                            <span className="min-w-0 text-sm text-ink [overflow-wrap:anywhere] sm:truncate">
                               <span className="font-semibold">{spec.domain.name}</span>
                               <span className={`ml-2 text-xs ${SUBJECTS[spec.path.id]?.text ?? "text-ink-muted"}`}>{spec.path.label}</span>
                             </span>
                           }
                           meta={
-                            <span className="flex items-center gap-3 text-xs text-ink-muted whitespace-nowrap">
+                            <span className="pl-8 sm:pl-0 flex items-center gap-3 text-xs text-ink-muted whitespace-nowrap">
                               <span>{results.length} taken</span>
                               {a && <span>{a.left}/{a.total} left</span>}
                               <span className={`w-10 text-right font-semibold ${best !== null ? scoreColor(best) : "text-ink-soft"}`}>
@@ -113,9 +114,9 @@ export default async function CustomPathProgress({
                             </span>
                           }
                         >
-                          <div className="pl-16 pr-5 pb-4">
+                          <div className="pl-4 sm:pl-16 pr-4 sm:pr-5 pb-4">
                             {results[0] && <p className="text-xs text-ink-soft mb-2">Last attempt {shortDate(results[0].created_at)}</p>}
-                            <div className="grid sm:grid-cols-2 gap-x-8">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8">
                               {topics.map((t) => {
                                 const { subject, slug } = topicTarget(spec.path.id, t);
                                 const b = progress.get(`${subject}/${slug}`)?.best;
@@ -125,7 +126,7 @@ export default async function CustomPathProgress({
                                     href={`/admin/users/${userId}?tab=pool&cp=${path.id}&path=${spec.path.id}&subject=${subject}&topic=${slug}`}
                                     className="flex items-center justify-between gap-3 py-1.5 border-b border-line/60 text-xs text-ink-muted hover:text-ink transition-colors"
                                   >
-                                    <span className="truncate">{t.title}</span>
+                                    <span className="min-w-0 [overflow-wrap:anywhere] sm:truncate" title={t.title}>{t.title}</span>
                                     <span className={`shrink-0 font-semibold ${b !== undefined ? scoreColor(b) : "text-ink-soft font-normal"}`}>
                                       {b !== undefined ? `${b}%` : "—"}
                                     </span>

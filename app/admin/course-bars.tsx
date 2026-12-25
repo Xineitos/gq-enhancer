@@ -25,8 +25,9 @@ export default function CourseBars({ courses }: { courses: Overview["byPath"] })
               className="group w-full grid grid-cols-[minmax(0,1fr)_48px] gap-4 items-center px-2 py-2.5 rounded-zone text-left hover:bg-subtle transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
             >
               <span className="min-w-0">
-                <span className="flex justify-between gap-2 mb-2 text-[13px]">
-                  <span className="truncate font-medium text-ink">{p.label}</span>
+                {/* Phones: the counts drop under the course name instead of squeezing it. */}
+                <span className="flex flex-wrap justify-between gap-x-2 gap-y-0.5 mb-2 text-[13px]">
+                  <span className="min-w-0 font-medium text-ink [overflow-wrap:anywhere] sm:truncate" title={p.label}>{p.label}</span>
                   <span className="shrink-0 text-[12px] text-ink-muted">
                     {p.students} student{p.students === 1 ? "" : "s"} · {p.tests} test{p.tests === 1 ? "" : "s"}
                   </span>
@@ -52,23 +53,23 @@ export default function CourseBars({ courses }: { courses: Overview["byPath"] })
               <li key={s.userId} className="py-3">
                 <div className="flex items-center gap-3">
                   <Avatar name={s.name} />
-                  <Link href={`/admin/users/${s.userId}`} className="min-w-0 flex-1 truncate text-[13.5px] font-medium text-ink hover:underline underline-offset-4">
+                  <Link href={`/admin/users/${s.userId}`} title={s.name} className="min-w-0 flex-1 [overflow-wrap:anywhere] sm:truncate text-[13.5px] font-medium text-ink hover:underline underline-offset-4">
                     {s.name}
                   </Link>
-                  <span className="text-[12px] text-ink-muted">
+                  <span className="shrink-0 text-[12px] text-ink-muted">
                     {s.tests.length} test{s.tests.length === 1 ? "" : "s"}
                   </span>
                   <ScorePill pct={s.avg} />
                 </div>
-                <div className="mt-2 ml-11 flex flex-wrap gap-1.5">
+                <div className="mt-2 ml-0 sm:ml-11 flex flex-wrap gap-1.5">
                   {s.tests.map((t, i) => (
                     <Link
                       key={i}
                       href={`/admin/users/${s.userId}${t.resultId ? `?test=${t.resultId}` : ""}`}
                       title={`${t.where} · ${t.pct}% · ${shortDate(t.at)}: open this test`}
-                      className={`inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full text-[11.5px] hover:brightness-95 transition ${scoreTone(t.pct ?? 0)}`}
+                      className={`max-w-full inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full text-[11.5px] hover:brightness-95 transition ${scoreTone(t.pct ?? 0)}`}
                     >
-                      <span className="opacity-80 max-w-[170px] truncate">{t.where.split(" · ").pop()}</span>
+                      <span className="min-w-0 opacity-80 max-w-[170px] truncate">{t.where.split(" · ").pop()}</span>
                       <span className="font-semibold tabular-nums">{t.pct}%</span>
                     </Link>
                   ))}

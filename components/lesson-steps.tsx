@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { PartsContext } from "@/components/concept-parts";
+import { partsToGo } from "@/lib/parts-to-go";
 import type { ConceptExtra } from "@/lib/lessons/extras";
 import { scrollGap, scrollToY, scrollTop, scrollYOf } from "@/lib/scroller";
 import { ContextCode, Inline, Rich } from "@/components/rich-text";
@@ -202,6 +203,8 @@ export default function LessonSteps({
                 Quick check <span className="normal-case tracking-normal font-medium">locked</span>
               </p>
               <p className="mt-2.5 text-[14px] leading-relaxed text-ink-muted">Finish the parts on the left to open the quick check.</p>
+              {/* Not live: the card's step rail announces the same count, and this panel can show twice. */}
+              <p className="mt-3 text-[13px] font-semibold text-ink tabular-nums">{partsToGo(Math.max((extras[i].parts?.length ?? 0) - partsCtx.at(i), 0))}</p>
             </div>
             <WatchOut text={extras[i].watchOut} />
           </>
@@ -228,6 +231,25 @@ export default function LessonSteps({
     if (scrollTop() > y) scrollToY(y, true);
   }
 
+  // Concepts in bite-size parts: Previous / Next (and ← →) move through the parts first, then on to
+  // the next concept. A new part scrolls back up to where its reading starts (below the rail on phones).
+  const partCount = extras?.[step]?.parts?.length ?? 0;
+  const partNow = partAt[step] ?? 0;
+  function goPart(n: number) {
+    partsCtx.set(step, n);
+    const el = top.current?.querySelector<HTMLElement>("[data-part-top]") ?? top.current;
+    const y = el ? Math.max(0, scrollYOf(el) - scrollGap()) : 0;
+    if (scrollTop() > y) scrollToY(y, true);
+  }
+  function back() {
+    if (partCount && partNow > 0) goPart(partNow - 1);
+    else go(step - 1);
+  }
+  function forward() {
+    if (partCount && partNow < partCount) goPart(partNow + 1);
+    else go(step + 1);
+  }
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
@@ -236,11 +258,11 @@ export default function LessonSteps({
       const n = extras?.[step]?.parts?.length;
       const at = partAt[step] ?? 0;
       if (e.key === "ArrowRight") {
-        if (n && at < n) partsCtx.set(step, at + 1);
+        if (n && at < n) goPart(at + 1);
         else go(step + 1);
       }
       if (e.key === "ArrowLeft") {
-        if (n && at > 0) partsCtx.set(step, at - 1);
+        if (n && at > 0) goPart(at - 1);
         else go(step - 1);
       }
     };
@@ -269,7 +291,7 @@ export default function LessonSteps({
 
   const card = (i: number) =>
     i === total - 1 ? (
-          <section className="rounded-[26px] border border-line bg-panel p-7 sm:p-9 text-center">
+          <section className="rounded-[26px] border border-line bg-panel p-5 sm:p-9 text-center break-words">
             <span className="mx-auto w-14 h-14 rounded-full bg-success-tint text-success inline-flex items-center justify-center" aria-hidden>
               <svg viewBox="0 0 24 24" className="w-7 h-7">
                 <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
@@ -312,7 +334,7 @@ export default function LessonSteps({
             </div>
           </section>
         ) : (
-          <section className="rounded-[26px] border border-line bg-panel p-6 sm:p-9">
+          <section className="rounded-[26px] border border-line bg-panel p-4 sm:p-9 break-words">
             <div className="flex items-center justify-between gap-3">
               <p className="text-[12px] font-semibold text-ink-soft tabular-nums">
                 {String(i + 1).padStart(2, "0")} / {String(steps.length).padStart(2, "0")}
@@ -364,11 +386,12 @@ export default function LessonSteps({
     <div ref={top} className="scroll-mt-24">
       {/* Progress */}
       {header && (
-        <div className={`mb-8 ${colMargin} flex items-start gap-6`}>
-          <div className="min-w-0 flex-1">{header}</div>
+        <div className={`mb-8 ${colMargin} flex flex-col-reverse sm:flex-row items-start gap-3 sm:gap-6`}>
+          {/* Phones: the toggle sits above the title (right-aligned) so the title keeps the full width. */}
+          <div className="min-w-0 w-full sm:w-auto sm:flex-1">{header}</div>
           {/* On wide screens the toggle sits on the progress row instead, over the tips column. */}
           {extras && (
-            <div className="xl:hidden">
+            <div className="xl:hidden self-end sm:self-auto">
               <TipsToggle on={tipsOn} />
             </div>
           )}
@@ -384,7 +407,7 @@ export default function LessonSteps({
           </div>
         )}
         <div className="flex items-center justify-between gap-3 text-[12px] text-ink-muted mb-2">
-          <span className="truncate pr-4">{last ? "Ready for the test" : steps[step].heading}</span>
+          <span className="min-w-0 truncate pr-4" title={last ? "Ready for the test" : steps[step].heading}>{last ? "Ready for the test" : steps[step].heading}</span>
           <span className="shrink-0">
             <span className="tabular-nums">{last ? "All concepts done" : `Concept ${step + 1} of ${steps.length}`}</span>
           </span>
@@ -405,39 +428,13 @@ export default function LessonSteps({
         </div>
       </div>
 
-      {/* Previous · current concept · Next — round buttons at the sides on large screens */}
+      {/* The concept card, with the tips beside it on wide screens */}
       <div
-        className={`lg:grid lg:grid-cols-[56px_minmax(0,1fr)_56px] lg:gap-6 lg:items-start ${
-          extras ? "xl:grid-cols-[minmax(0,1fr)_360px] 2xl:grid-cols-[minmax(0,1fr)_400px] xl:gap-8" : ""
-        }`}
+        className={`${extras ? "xl:grid xl:grid-cols-[minmax(0,1fr)_360px] 2xl:grid-cols-[minmax(0,1fr)_400px] xl:gap-8 xl:items-start" : ""}`}
       >
-          <button
-            type="button"
-            onClick={() => go(step - 1)}
-            disabled={step === 0}
-            aria-label="Previous concept"
-            title="Previous concept"
-            className={`hidden ${extras ? "lg:inline-flex xl:hidden" : "lg:inline-flex"} sticky top-1/2 -translate-y-1/2 mt-40 w-14 h-14 rounded-full border border-line bg-panel text-ink hover:bg-subtle items-center justify-center transition-all disabled:opacity-0 disabled:pointer-events-none`}
-          >
-            <svg viewBox="0 0 24 24" className="w-6 h-6" aria-hidden>
-              <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </button>
-        <div key={step} className="lesson-pop min-w-0">
+        <div key={step} className={`lesson-pop min-w-0 ${extras ? "lg:mx-[80px] xl:mx-0" : "lg:mx-[80px]"}`}>
           {card(step)}
         </div>
-          <button
-            type="button"
-            onClick={() => go(step + 1)}
-            disabled={last}
-            aria-label="Next concept"
-            title="Next concept"
-            className={`hidden ${extras ? "lg:inline-flex xl:hidden" : "lg:inline-flex"} sticky top-1/2 -translate-y-1/2 mt-40 w-14 h-14 rounded-full bg-primary text-on-solid hover:bg-primary-hover shadow-sm items-center justify-center transition-all disabled:opacity-0 disabled:pointer-events-none`}
-          >
-            <svg viewBox="0 0 24 24" className="w-6 h-6" aria-hidden>
-              <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </button>
         {extras && (
           <aside className="hidden xl:block sticky top-6">
             {showTips && extras[step] && (
@@ -456,27 +453,44 @@ export default function LessonSteps({
         </div>
       )}
 
-      {/* Back / Next (small screens, and under the card when tips sit on the right) */}
-      <div className={`mt-6 flex ${extras ? "lg:hidden xl:flex xl:mr-[392px] 2xl:mr-[432px]" : "lg:hidden"} items-center justify-between gap-3`}>
-        <button
-          type="button"
-          onClick={() => go(step - 1)}
-          disabled={step === 0}
-          className="inline-flex items-center gap-2 h-11 px-5 rounded-full border border-line bg-panel text-[14px] font-medium text-ink hover:bg-subtle disabled:opacity-0 disabled:pointer-events-none transition-all"
+      {/* The one Previous / Next for the lesson: under the card, where reading ends. On a concept with
+          parts it steps through the parts first. It stays in reach while scrolling (above the phone tab
+          bar) and settles here at the end of the concept. The last card has its own links, so only Previous. */}
+      <nav
+          aria-label="Lesson"
+          className={`mt-6 ${colMargin} sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] md:bottom-4 z-10 flex items-center justify-between gap-2 sm:gap-3 rounded-full border border-line bg-panel/95 backdrop-blur shadow-card p-1.5`}
         >
-          <span aria-hidden>←</span> Previous
-        </button>
-        {!last && (
           <button
             type="button"
-            onClick={() => go(step + 1)}
-            className="inline-flex items-center gap-2 h-11 px-6 rounded-full bg-primary text-on-solid text-[14px] font-semibold hover:bg-primary-hover transition-colors"
+            onClick={back}
+            disabled={step === 0 && partNow === 0}
+            className="inline-flex items-center gap-2 h-11 px-4 sm:px-5 rounded-full text-[14px] font-medium text-ink hover:bg-subtle disabled:opacity-0 disabled:pointer-events-none transition-all"
           >
-            {step === steps.length - 1 ? "Finish lesson" : "Next concept"} <span aria-hidden>→</span>
+            <span aria-hidden>←</span> Previous
           </button>
-        )}
-      </div>
-      <p className="mt-4 text-center text-[11px] text-ink-soft hidden sm:block">Tip: use ← and → to move between concepts</p>
+          <span className="hidden sm:inline min-w-0 truncate text-[12px] text-ink-soft tabular-nums" aria-live="polite">
+            {last ? "Ready for the test" : partCount ? (partNow < partCount ? `Part ${partNow + 1} of ${partCount}` : "Recap") : `Concept ${step + 1} of ${steps.length}`}
+          </span>
+          {last ? (
+            <span className="w-[104px] sm:w-[120px]" aria-hidden />
+          ) : (
+          <button
+            type="button"
+            onClick={forward}
+            className="inline-flex items-center gap-2 h-11 px-5 sm:px-6 rounded-full bg-primary text-on-solid text-[14px] font-semibold hover:bg-primary-hover transition-colors whitespace-nowrap"
+          >
+            {partCount && partNow < partCount
+              ? partNow === partCount - 1
+                ? "Recap"
+                : "Next part"
+              : step === steps.length - 1
+              ? "Finish lesson"
+              : "Next concept"}{" "}
+            <span aria-hidden>→</span>
+          </button>
+          )}
+        </nav>
+      <p className="mt-4 text-center text-[11px] text-ink-soft hidden sm:block">Tip: use ← and → to move through the lesson</p>
       {challengeFor !== null && extras?.[challengeFor]?.challenges && (
         <ChallengeModal
           heading={steps[challengeFor].heading}
@@ -638,7 +652,7 @@ function ConceptExamples({ examples, onClose }: { examples: NonNullable<ConceptE
   return (
     <div className="mt-8 pt-6 border-t border-line">
       <div className="flex items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <p className="text-[13px] font-semibold text-ink">Examples</p>
           <p className="text-[12px] text-ink-muted mt-0.5">Where this concept shows up in everyday code. Run them and change them.</p>
         </div>
@@ -661,7 +675,7 @@ function ConceptExamples({ examples, onClose }: { examples: NonNullable<ConceptE
             role="tab"
             aria-selected={i === at}
             onClick={() => setAt(i)}
-            className={`h-8 px-3.5 rounded-full border text-[12px] font-medium transition-colors ${
+            className={`min-h-8 py-1 max-w-full px-3.5 rounded-full border text-[12px] font-medium transition-colors ${
               i === at ? "border-primary/40 bg-tint text-primary" : "border-line text-ink-muted hover:text-ink hover:bg-subtle"
             }`}
           >
@@ -693,9 +707,10 @@ function ConceptExamples({ examples, onClose }: { examples: NonNullable<ConceptE
             <Rich text={ex.detail} />
           </div>
         ) : null}
-        <div className="flex gap-2.5 px-4 py-3 border-t border-line bg-success-tint/60">
+        {/* Label above the text on phones, beside it from tablet width. */}
+        <div className="flex flex-col sm:flex-row gap-1 sm:gap-2.5 px-4 py-3 border-t border-line bg-success-tint/60">
           <span className="text-[11px] font-semibold uppercase tracking-wide text-success mt-[3px] shrink-0">How it connects</span>
-          <p className="text-[13px] leading-relaxed text-ink">
+          <p className="min-w-0 text-[13px] leading-relaxed text-ink">
             <Inline text={ex.why} />
           </p>
         </div>
@@ -754,7 +769,7 @@ function MoreContext({
   return (
     <div ref={box} className="mt-8 pt-6 border-t border-line">
       <div className="flex items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           {/* On the intro these are groundwork for the whole lesson, not extra detail on what was just taught. */}
           <p className="text-[13px] font-semibold text-ink">{intro ? "Get these first" : "Need more context?"}</p>
           <p className="text-[12px] text-ink-muted mt-0.5">
@@ -782,7 +797,7 @@ function MoreContext({
             role="tab"
             aria-selected={i === at}
             onClick={() => setAt(i)}
-            className={`h-8 px-3.5 rounded-full border text-[12px] font-medium transition-colors ${
+            className={`min-h-8 py-1 max-w-full px-3.5 rounded-full border text-[12px] font-medium transition-colors ${
               i === at ? "border-primary/40 bg-tint text-primary" : "border-line text-ink-muted hover:text-ink hover:bg-subtle"
             }`}
           >
@@ -1022,7 +1037,9 @@ function QuizCheck({
         </div>
 
         {answered && (
+          // role="status": screen readers announce "Right!" / "Not quite" when it appears.
           <div
+            role="status"
             className={`mt-3 rounded-control border px-3.5 py-2.5 text-[13px] leading-relaxed text-ink lesson-rise ${
               right ? "border-success/25 bg-success-tint" : "border-danger/25 bg-danger-tint"
             }`}

@@ -2,6 +2,7 @@
 
 import type { TestQuestion } from "@/lib/tests/types";
 import Link from "next/link";
+import { useRef } from "react";
 import CodeCard from "@/components/code-card";
 
 interface Props {
@@ -35,9 +36,9 @@ export function ReviewLink({ review }: { review: { href: string; where: string }
       </svg>
       <span className="min-w-0 flex-1">
         <span className="font-semibold text-primary">Review this</span>
-        <span className="text-ink-muted"> · {review.where}</span>
+        <span className="text-ink-muted [overflow-wrap:anywhere]"> · {review.where}</span>
       </span>
-      <span aria-hidden className="text-primary">→</span>
+      <span aria-hidden className="shrink-0 text-primary">→</span>
     </Link>
   );
 }
@@ -59,22 +60,39 @@ export default function QuestionCard({
 }: Props) {
   const hasAnswered = chosen !== undefined;
   const isCorrect = hasAnswered && chosen === q.correct;
+  // The options are a radio group (WAI-ARIA radio pattern): one tab stop for the group, arrow keys move
+  // between options and pick them, and each option says whether it's checked.
+  const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const focusIndex = hasAnswered ? chosen : 0;
+  function onOptionKey(e: React.KeyboardEvent, oi: number) {
+    const n = q.options.length;
+    const next =
+      e.key === "ArrowDown" || e.key === "ArrowRight" ? (oi + 1) % n
+      : e.key === "ArrowUp" || e.key === "ArrowLeft" ? (oi - 1 + n) % n
+      : e.key === "Home" ? 0
+      : e.key === "End" ? n - 1
+      : null;
+    if (next === null) return;
+    e.preventDefault();
+    optionRefs.current[next]?.focus();
+    if (!submitted) onSelect(next);
+  }
 
   return (
     <div
       id={`q-${index}`}
-      className={`scroll-mt-24 rounded-[22px] border bg-panel transition-colors duration-300 ${
+      className={`scroll-mt-24 scroll-mb-44 lg:scroll-mb-6 rounded-[22px] border bg-panel transition-colors duration-300 ${
         submitted ? (isCorrect ? "border-success/40" : "border-danger/40") : "border-line"
       }`}
     >
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-3.5 border-b border-line">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3.5 border-b border-line">
         <div className="flex flex-wrap items-center gap-2">
           <span className="rounded-tag bg-tint px-2.5 py-1 text-xs font-semibold text-primary">
             Question {index + 1} of {total}
           </span>
           {topicLabel && (
-            <span className="rounded-tag border border-line px-2.5 py-1 text-xs text-ink-muted capitalize">
+            <span className="max-w-full rounded-tag border border-line px-2.5 py-1 text-xs text-ink-muted capitalize break-words">
               {topicLabel}
             </span>
           )}
@@ -102,15 +120,15 @@ export default function QuestionCard({
         )}
       </div>
 
-      <div className="px-6 pt-5 pb-6">
-        <h3 className="text-lg font-semibold text-ink leading-snug mb-5">{q.question}</h3>
+      <div className="px-4 sm:px-6 pt-5 pb-6">
+        <h3 id={`q-${index}-text`} className="text-base sm:text-lg font-semibold text-ink leading-snug mb-5 [overflow-wrap:anywhere]">{q.question}</h3>
 
         {q.code && (
           <CodeCard code={q.code} size="xs" className="mb-5" />
         )}
 
         {/* Options — two columns on wide screens */}
-        <div className="grid gap-3 2xl:grid-cols-2">
+        <div role="radiogroup" aria-labelledby={`q-${index}-text`} aria-disabled={submitted || undefined} className="grid gap-3 2xl:grid-cols-2">
           {q.options.map((opt, oi) => {
             const selected = oi === chosen;
             let row = "border-line bg-panel hover:bg-subtle hover:border-primary/40 cursor-pointer";
@@ -137,10 +155,21 @@ export default function QuestionCard({
             return (
               <button
                 key={oi}
+                ref={(el) => {
+                  optionRefs.current[oi] = el;
+                }}
                 type="button"
-                onClick={() => onSelect(oi)}
-                disabled={submitted}
-                className={`relative overflow-hidden w-full flex items-center gap-4 rounded-control border px-4 py-3.5 text-left transition-all duration-300 ${row}`}
+                role="radio"
+                aria-checked={selected}
+                // After submitting the options stay reachable (so a screen reader user can review them)
+                // but can't be changed.
+                aria-disabled={submitted || undefined}
+                tabIndex={oi === focusIndex ? 0 : -1}
+                onClick={() => {
+                  if (!submitted) onSelect(oi);
+                }}
+                onKeyDown={(e) => onOptionKey(e, oi)}
+                className={`scroll-mb-44 lg:scroll-mb-6 relative overflow-hidden w-full flex items-center gap-3 sm:gap-4 rounded-control border px-3 sm:px-4 py-3.5 text-left transition-all duration-300 ${row}`}
               >
                 {/* Selection fill sweeps in left → right */}
                 <span
@@ -150,11 +179,18 @@ export default function QuestionCard({
                   }`}
                 />
                 <span
+                  aria-hidden
                   className={`relative shrink-0 w-8 h-8 rounded-control flex items-center justify-center text-sm font-semibold transition-colors duration-300 ${badge}`}
                 >
                   {String.fromCharCode(65 + oi)}
                 </span>
-                <span className="relative text-sm text-ink whitespace-pre-line">{opt}</span>
+                <span className="relative min-w-0 text-sm text-ink whitespace-pre-line [overflow-wrap:anywhere]">{opt}</span>
+                {/* After submitting, say in words what the colours show. */}
+                {submitted && (selected || (revealCorrect && oi === q.correct)) && (
+                  <span className="sr-only">
+                    {selected ? (isCorrect ? " (your answer, correct)" : " (your answer, incorrect)") : " (correct answer)"}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -163,7 +199,7 @@ export default function QuestionCard({
         {/* Review feedback */}
         {submitted && (
           <div
-            className={`mt-5 rounded-card px-4 py-3 text-sm leading-relaxed ${
+            className={`mt-5 rounded-card px-4 py-3 text-sm leading-relaxed [overflow-wrap:anywhere] ${
               isCorrect ? "bg-success-tint text-success" : "bg-danger-tint text-danger"
             }`}
           >

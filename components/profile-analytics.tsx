@@ -140,7 +140,7 @@ export default function ProfileAnalytics({
           {stats.map((s, i) => (
             <div key={s.label} className={`${card} p-5`} style={pop(i * 60)}>
               <div className="flex items-center gap-2.5">
-                <span className="w-8 h-8 rounded-full bg-tint text-ink inline-flex items-center justify-center" aria-hidden>
+                <span className="w-8 h-8 shrink-0 rounded-full bg-tint text-ink inline-flex items-center justify-center" aria-hidden>
                   <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
                     <path d={s.icon} />
                   </svg>
@@ -160,11 +160,11 @@ export default function ProfileAnalytics({
             <span className="text-[12px] text-ink-muted">Last 7 days</span>
           </div>
           <div className="mt-5 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_260px] gap-8 items-end">
-            <div className="flex items-end gap-3 h-48 border-b border-line pb-2">
+            <div className="flex items-end gap-2 sm:gap-3 h-48 border-b border-line pb-2">
               {days.map((d, i) => {
                 const total = d.topic + d.master;
                 return (
-                  <div key={i} className="flex-1 h-full flex flex-col items-center justify-end gap-2" title={`${d.full}: ${d.topic} topic, ${d.master} master`}>
+                  <div key={i} className="flex-1 min-w-0 h-full flex flex-col items-center justify-end gap-2" title={`${d.full}: ${d.topic} topic, ${d.master} master`}>
                     <div className="w-full max-w-[34px] flex-1 flex flex-col justify-end rounded-[10px] bg-tint overflow-hidden">
                       {d.master > 0 && <div className="w-full bg-primary" style={{ height: `${(d.master / maxDay) * 100}%` }} />}
                       {d.topic > 0 && <div className="w-full bg-ink/30" style={{ height: `${(d.topic / maxDay) * 100}%` }} />}
@@ -202,7 +202,7 @@ export default function ProfileAnalytics({
           </div>
         </section>
       </div>
-      <div className="space-y-5 xl:space-y-0 xl:flex xl:flex-col xl:gap-5">
+      <div className="min-w-0 space-y-5 xl:space-y-0 xl:flex xl:flex-col xl:gap-5">
         <section className={`${card} p-6 text-center shrink-0`} style={pop(90)}>
           {avatarUrl ? (
             <Image src={avatarUrl} alt={name} width={80} height={80} className="mx-auto rounded-full ring-4 ring-tint" />
@@ -211,8 +211,9 @@ export default function ProfileAnalytics({
               {name[0]?.toUpperCase()}
             </span>
           )}
-          <p className="mt-3 text-[17px] font-semibold text-ink">{name}</p>
-          {email && <p className="text-[12px] text-ink-muted truncate">{email}</p>}
+          <p className="mt-3 text-[17px] font-semibold text-ink [overflow-wrap:anywhere]">{name}</p>
+          {/* Long emails wrap on phones and tablets; the wide layout keeps them on one line. */}
+          {email && <p className="text-[12px] text-ink-muted [overflow-wrap:anywhere] xl:truncate" title={email}>{email}</p>}
           <p className="mt-4 text-[26px] font-bold tabular-nums text-ink leading-none">{all.length}</p>
           <p className="text-[12px] text-ink-muted mt-1">tests taken · member since {memberSince}</p>
         </section>
@@ -225,9 +226,9 @@ export default function ProfileAnalytics({
             <div className="mt-4 space-y-3.5">
               {pathRows.map((p) => (
                 <div key={p.id}>
-                  <div className="flex items-center justify-between text-[13px]">
-                    <span className={`truncate ${SUBJECTS[p.id as keyof typeof SUBJECTS]?.text ?? "text-ink"}`}>{p.label}</span>
-                    <span className="text-ink-muted tabular-nums">{p.n} tests</span>
+                  <div className="flex items-center justify-between gap-3 text-[13px]">
+                    <span className={`min-w-0 truncate ${SUBJECTS[p.id as keyof typeof SUBJECTS]?.text ?? "text-ink"}`} title={p.label}>{p.label}</span>
+                    <span className="shrink-0 text-ink-muted tabular-nums">{p.n} tests</span>
                   </div>
                   <div className="mt-1.5 h-1.5 rounded-full bg-tint overflow-hidden">
                     <div className="h-full bg-primary" style={{ width: `${(p.n / maxPath) * 100}%` }} />
@@ -249,7 +250,7 @@ export default function ProfileAnalytics({
             <div className="mt-4 space-y-3.5">
               {buckets.map((b) => (
                 <div key={b.label}>
-                  <div className="flex items-center justify-between text-[13px]">
+                  <div className="flex items-center justify-between gap-3 text-[13px]">
                     <span className="text-ink">{b.label}</span>
                     <span className="text-ink-muted tabular-nums">
                       {b.n} · {all.length ? Math.round((b.n / all.length) * 100) : 0}%
@@ -269,18 +270,18 @@ export default function ProfileAnalytics({
               <p className="mt-3 text-[13px] text-ink-muted">No tests taken yet.</p>
             ) : (
               <div className="mt-3">
-                <div className="grid grid-cols-[minmax(0,1fr)_70px_90px] gap-3 pb-2 text-[11px] text-ink-soft border-b border-line">
+                <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] sm:grid-cols-[minmax(0,1fr)_70px_90px] gap-3 pb-2 text-[11px] text-ink-soft border-b border-line">
                   <span>Test</span>
                   <span className="text-right">Score</span>
                   <span className="text-right">When</span>
                 </div>
                 {recent.map(({ r, kind, title }) => (
-                  <div key={`${kind}-${r.id}`} className="grid grid-cols-[minmax(0,1fr)_70px_90px] gap-3 items-center py-2.5 border-b border-line last:border-0">
+                  <div key={`${kind}-${r.id}`} className="grid grid-cols-[minmax(0,1fr)_auto_auto] sm:grid-cols-[minmax(0,1fr)_70px_90px] gap-3 items-center py-2.5 border-b border-line last:border-0">
                     <span className="flex items-center gap-2.5 min-w-0">
                       <span className={`w-7 h-7 shrink-0 rounded-[8px] inline-flex items-center justify-center text-[10px] font-semibold ${kind === "Master" ? "bg-primary text-on-solid" : "bg-tint text-ink-muted"}`}>
                         {kind === "Master" ? "M" : "T"}
                       </span>
-                      <span className="text-[13px] text-ink truncate">{title}</span>
+                      <span className="min-w-0 text-[13px] text-ink break-words sm:truncate" title={title}>{title}</span>
                     </span>
                     <span className={`text-right text-[13px] font-semibold tabular-nums ${tone(pct(r))}`}>{pct(r)}%</span>
                     <span className="text-right text-[12px] text-ink-soft">{new Date(r.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span>
@@ -292,7 +293,7 @@ export default function ProfileAnalytics({
         </div>
       </div>
       {side && (
-        <div className="xl:relative">
+        <div className="min-w-0 xl:relative">
           <div className="xl:absolute xl:inset-0">{side}</div>
         </div>
       )}

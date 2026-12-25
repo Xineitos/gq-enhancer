@@ -4,6 +4,8 @@ import { cache } from "react";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { learningPaths } from "@/lib/paths/data";
+import { courseName } from "@/lib/display-name";
+import { getArchived } from "@/lib/admin/archived";
 import { pathTopicTitle, resultPathId } from "@/lib/pools/path-topics";
 import { LESSON_EXTRAS } from "@/lib/lessons/extras";
 import { getLessonBySlug } from "@/lib/lessons";
@@ -13,12 +15,12 @@ export const PASS_PCT = 80;
 /** Struggling: average under this across at least STRUGGLE_MIN tests. */
 export const STRUGGLE_PCT = 60;
 const STRUGGLE_MIN = 2;
-/** Gone quiet: nothing for this many days (or never started). */
+/** Gone quiet: nothing for this many days after being active. */
 export const QUIET_DAYS = 14;
 
 const DAY = 86_400_000;
 const pctOf = (s: number, t: number) => Math.round((s / t) * 100);
-const pathLabel = (id: string) => learningPaths.find((p) => p.id === id)?.label ?? id;
+const pathLabel = (id: string) => learningPaths.find((p) => p.id === id)?.label ?? courseName(id);
 
 type Response = { question_id?: string; question: string; chosen: number; correct: number };
 type TopicRow = { id: string; user_id: string; subject: string; topic_slug: string; path_id: string | null; score: number; total: number; created_at: string; question_responses: Response[] | null };
@@ -35,6 +37,8 @@ export interface Student {
   paths: string[];
   /** When they signed up. */
   joined: string;
+  /** Archived by an admin (migration 024): left out of the day-to-day views, see getCurrentStudents. */
+  archived: boolean;
 }
 
 export interface Activity {
@@ -73,7 +77,7 @@ const loadAll = cache(async () => {
 
 /** Every student (admins left out) with their totals and when they were last active. */
 export const getStudents = cache(async (): Promise<Student[]> => {
-  const { users, admins, topic, master, checks, solves } = await loadAll();
+  const [{ users, admins, topic, master, checks, solves }, archived] = await Promise.all([loadAll(), getArchived()]);
   const acc = new Map<string, { pcts: number[]; last: number; paths: Set<string> }>();
   const get = (id: string) => {
     let e = acc.get(id);
@@ -110,9 +114,13 @@ export const getStudents = cache(async (): Promise<Student[]> => {
         lastActive: e?.last ? new Date(e.last).toISOString() : null,
         paths: e ? [...e.paths].map(pathLabel) : [],
         joined: u.created_at,
+        archived: archived.at.has(u.id),
       };
     });
 });
+
+/** Students who aren't archived: the ones Overview, Needs attention and the path counts are about. */
+export const getCurrentStudents = cache(async (): Promise<Student[]> => (await getStudents()).filter((s) => !s.archived));
 
 /** Every test and challenge solve by a student, newest first, for the Activity page. */
 export interface ActivityRow extends Activity {
@@ -165,7 +173,10 @@ export const getAllActivity = cache(async (): Promise<ActivityRow[]> => {
   return rows.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 });
 
-export const isQuiet = (s: Student, now = Date.now()) => !s.lastActive || now - Date.parse(s.lastActive) > QUIET_DAYS * DAY;
+/** Was active, then nothing for QUIET_DAYS. Students who never started are isNotStarted instead. */
+export const isQuiet = (s: Student, now = Date.now()) => !!s.lastActive && now - Date.parse(s.lastActive) > QUIET_DAYS * DAY;
+/** Signed up but no test, quick check answer or challenge yet. */
+export const isNotStarted = (s: Student) => !s.lastActive;
 export const isStruggling = (s: Student) => s.avg != null && s.tests >= STRUGGLE_MIN && s.avg < STRUGGLE_PCT;
 
 /** One row in a headline number's list (under the numbers on the Overview). */
@@ -190,14 +201,19 @@ export interface Overview {
   avgPrev: number | null;
   masterAttempts: number;
   masterPassed: number;
-  /** One entry per day in the range, oldest first. */
-  /** The tests taken that day, newest first, for the day list under the charts. */
+  /**
+   * One entry per day, oldest first: the whole range, or from the first day any student took a test
+   * when that's later (at least 7 days, so a short history still reads as a chart).
+   * The tests taken that day, newest first, for the day list under the charts. */
   daily: { day: string; tests: number; avg: number | null; items: Activity[] }[];
+  /** The first day any student took a test, when the charts start there instead of at the range start. */
+  trackingSince: string | null;
   /** Per course: its students (lowest average first), each with their tests in the range (newest first). */
   byPath: { id: string; label: string; avg: number; students: number; tests: number; people: { userId: string; name: string; avg: number; tests: Activity[] }[] }[];
-  hardest: { id: string | null; question: string; where: string; wrongPct: number; attempts: number }[];
+  /** Ranked by how sure we are the question is hard (few answers count for less); code = first lines of its code, if any. */
+  hardest: { id: string | null; question: string; where: string; wrongPct: number; wrong: number; attempts: number; code: string | null }[];
   recent: Activity[];
-  attention: { student: Student; reason: "struggling" | "quiet" }[];
+  attention: { student: Student; reason: "struggling" | "quiet" | "not-started" }[];
   /** What's behind each headline number. */
   lists: Record<"students" | "active" | "tests" | "avg" | "master", KpiItem[]>;
   error: string | null;
@@ -205,7 +221,8 @@ export interface Overview {
 
 export async function getOverview(days: number): Promise<Overview> {
   const { users, admins, topic, master, solves, error } = await loadAll();
-  const students = await getStudents();
+  // Archived students are left out of the Overview (their results too), like admins.
+  const students = await getCurrentStudents();
   const studentIds = new Set(students.map((s) => s.id));
   const names = new Map(students.map((s) => [s.id, s.name]));
   const now = Date.now();
@@ -238,9 +255,19 @@ export async function getOverview(days: number): Promise<Overview> {
     at: r.created_at,
   });
 
-  // Per day, oldest first.
+  // Per day, oldest first. Days before any student took a test are left off the charts (keeping at
+  // least a week), so the axis isn't mostly empty days from before tracking began.
+  const first = all.reduce((m, r) => Math.min(m, Date.parse(r.created_at)), Infinity);
+  const today = new Date(now);
+  today.setHours(0, 0, 0, 0);
+  let span = days;
+  if (Number.isFinite(first)) {
+    const firstDay = new Date(first);
+    firstDay.setHours(0, 0, 0, 0);
+    span = Math.min(days, Math.max(7, Math.round((today.getTime() - firstDay.getTime()) / DAY) + 1));
+  }
   const daily: Overview["daily"] = [];
-  for (let i = days - 1; i >= 0; i--) {
+  for (let i = span - 1; i >= 0; i--) {
     const start = new Date(now - i * DAY);
     start.setHours(0, 0, 0, 0);
     const end = start.getTime() + DAY;
@@ -293,11 +320,28 @@ export async function getOverview(days: number): Promise<Overview> {
       qs.set(key, e);
     }
   }
-  const hardest = [...qs.values()]
+  // Ranked by the lower end of the wrong rate's likely range (Wilson score, 90%), not the raw rate,
+  // so "3 of 5 wrong" no longer outranks "5 of 14 wrong" just because fewer people answered it.
+  const wilsonLow = (wrong: number, n: number, z = 1.645) => {
+    const p = wrong / n;
+    return (p + (z * z) / (2 * n) - z * Math.sqrt((p * (1 - p) + (z * z) / (4 * n)) / n)) / (1 + (z * z) / n);
+  };
+  const ranked = [...qs.values()]
     .filter((q) => q.n >= 5)
-    .map((q) => ({ id: q.id, question: q.question, where: q.where, wrongPct: Math.round((q.wrong / q.n) * 100), attempts: q.n }))
-    .sort((a, b) => b.wrongPct - a.wrongPct || b.attempts - a.attempts)
+    .map((q) => ({ id: q.id, question: q.question, where: q.where, wrongPct: Math.round((q.wrong / q.n) * 100), wrong: q.wrong, attempts: q.n, score: wilsonLow(q.wrong, q.n) }))
+    .sort((a, b) => b.score - a.score || b.attempts - a.attempts)
     .slice(0, 6);
+  // Titles like "What does this log?" mean nothing alone: add the first lines of the question's code.
+  const codeIds = ranked.map((q) => q.id).filter((id): id is string => !!id);
+  const codeById = new Map<string, string>();
+  if (codeIds.length) {
+    const { data: codeRows } = await createAdminClient().from("pool_questions").select("id, code").in("id", codeIds);
+    for (const r of (codeRows ?? []) as { id: string; code: string | null }[]) {
+      const lines = (r.code ?? "").split("\n").map((l) => l.trimEnd()).filter((l) => l.trim());
+      if (lines.length) codeById.set(r.id, lines.slice(0, 2).join("\n") + (lines.length > 2 ? "\n…" : ""));
+    }
+  }
+  const hardest = ranked.map((q) => ({ id: q.id, question: q.question, where: q.where, wrongPct: q.wrongPct, wrong: q.wrong, attempts: q.attempts, code: (q.id && codeById.get(q.id)) || null }));
 
   // Latest activity: tests and challenge solves.
   const recent: Activity[] = [
@@ -328,6 +372,7 @@ export async function getOverview(days: number): Promise<Overview> {
   const attention = [
     ...students.filter(isStruggling).sort((a, b) => (a.avg ?? 0) - (b.avg ?? 0)).map((s) => ({ student: s, reason: "struggling" as const })),
     ...students.filter((s) => isQuiet(s, now) && !isStruggling(s)).map((s) => ({ student: s, reason: "quiet" as const })),
+    ...students.filter(isNotStarted).sort((a, b) => Date.parse(a.joined) - Date.parse(b.joined)).map((s) => ({ student: s, reason: "not-started" as const })),
   ];
 
   // What's behind each headline number.
@@ -358,7 +403,7 @@ export async function getOverview(days: number): Promise<Overview> {
     days,
     lists,
     students: students.length,
-    newStudents: users.filter((u) => !admins.has(u.id) && Date.parse(u.created_at) >= from).length,
+    newStudents: users.filter((u) => !admins.has(u.id) && studentIds.has(u.id) && Date.parse(u.created_at) >= from).length,
     active: activeIn(from, now + DAY),
     activePrev: activeIn(prevFrom, from),
     tests: now_.length,
@@ -368,6 +413,7 @@ export async function getOverview(days: number): Promise<Overview> {
     masterAttempts: masterNow.length,
     masterPassed: masterNow.filter((r) => pctOf(r.score, r.total) >= PASS_PCT).length,
     daily,
+    trackingSince: span < days ? new Date(first).toISOString() : null,
     byPath,
     hardest,
     recent,

@@ -64,7 +64,7 @@ export default function AreaDrill({ areas, defaultKey = null }: { areas: DrillAr
               }`}
             >
               <span className="flex items-center justify-between gap-2">
-                <span className={`min-w-0 text-[12px] font-semibold uppercase tracking-wider leading-snug ${a.text}`}>{a.name}</span>
+                <span className={`min-w-0 break-words text-[12px] font-semibold uppercase tracking-wider leading-snug ${a.text}`}>{a.name}</span>
                 <svg viewBox="0 0 16 16" className={`w-3.5 h-3.5 shrink-0 text-ink-muted transition-transform duration-200 ${on ? "rotate-0" : "-rotate-90"}`} aria-hidden>
                   <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>

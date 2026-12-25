@@ -3,14 +3,36 @@
 import { useState, useTransition } from "react";
 import { setPathEnabled } from "./actions";
 
-/** Global on/off switch for one learning path. */
-export default function PathToggle({ pathId, label, initial }: { pathId: string; label: string; initial: boolean }) {
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+/**
+ * Global on/off switch for one learning path. Switching it also deletes every per-student setting
+ * for the path (`cleared` of them), so it asks first when that would happen or when hiding.
+ */
+export default function PathToggle({
+  pathId,
+  label,
+  initial,
+  students,
+  cleared,
+}: {
+  pathId: string;
+  label: string;
+  initial: boolean;
+  students: number;
+  cleared: number;
+}) {
   const [enabled, setEnabled] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   function toggle() {
     const next = !enabled;
+    if (!next || cleared) {
+      const what = next ? `Show ${label} to all ${plural(students, "student")}?` : `Hide ${label} from all ${plural(students, "student")}?`;
+      const clears = cleared ? ` This also clears ${plural(cleared, "per-student setting")} for it, which can't be undone.` : "";
+      if (!window.confirm(what + clears)) return;
+    }
     setEnabled(next);
     setError(null);
     start(async () => {

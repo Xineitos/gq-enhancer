@@ -1,7 +1,11 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getAuthUser } from "@/lib/auth";
 import { getDailyReview } from "@/lib/lessons/progress";
 import DailyReview from "@/components/daily-review";
+
+export const metadata: Metadata = { title: "Daily review" };
+
 
 export const dynamic = "force-dynamic";
 

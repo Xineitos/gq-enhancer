@@ -1,9 +1,15 @@
+import type { Metadata } from "next";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { learningPaths } from "@/lib/paths/data";
 import { resultPathId } from "@/lib/pools/path-topics";
 import { listCustomMasterPaths } from "@/lib/custom-master-paths";
 import UsersTable, { type UserRow } from "./users-table";
+import { getArchived } from "@/lib/admin/archived";
+import { findDuplicates } from "@/lib/admin/duplicates";
+
+export const metadata: Metadata = { title: "Students · Admin" };
+
 
 function pct(score: number, total: number) {
   return Math.round((score / total) * 100);
@@ -16,7 +22,7 @@ export default async function AdminUsersPage() {
   const supabase = createAdminClient();
 
   // Results are paged so counts and averages stay right past the 1,000-row request limit.
-  const [{ data: { users } = { users: [] } }, topicRes, masterRes, profilesRes, customList] = await Promise.all([
+  const [{ data: { users } = { users: [] } }, topicRes, masterRes, profilesRes, customList, archived] = await Promise.all([
     supabase.auth.admin.listUsers({ perPage: 1000 }),
     fetchAll<TopicRow>((from, to) =>
       supabase.from("topic_test_results").select("user_id, subject, topic_slug, path_id, score, total").order("id").range(from, to)
@@ -26,6 +32,7 @@ export default async function AdminUsersPage() {
     ),
     supabase.from("profiles").select("id, role"),
     listCustomMasterPaths(),
+    getArchived(),
   ]);
 
   const admins = new Set((profilesRes.data ?? []).filter((p) => p.role === 1).map((p) => p.id as string));
@@ -69,18 +76,27 @@ export default async function AdminUsersPage() {
       paths: e ? [...e.paths] : [],
       customPaths: customByUser.get(u.id) ?? [],
       createdAt: u.created_at,
+      archivedAt: archived.at.get(u.id) ?? null,
     };
   });
+
+  // Likely duplicate accounts among current ones (the Status filter's "Possible duplicates" lists them).
+  const dupCount = findDuplicates(
+    rows.filter((r) => !r.archivedAt).map((r) => ({ id: r.id, name: r.name, email: r.email, admin: r.admin, tests: r.topicTests + r.masterTests, createdAt: r.createdAt }))
+  ).matches.size;
 
   return (
     <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 pb-12">
       <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
         <div>
           <p className="eyebrow mb-2">Admin</p>
-          <h1 className="text-3xl font-bold tracking-tight text-ink">Students</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink">Students</h1>
         </div>
         <span className="text-[13px] text-ink-muted">
-          {rows.length} total · {rows.filter((r) => !r.admin).length} students · {rows.filter((r) => r.topicTests + r.masterTests > 0).length} active
+          {/* Archived students are counted on their own, not as students or active. */}
+          {rows.filter((r) => !r.admin && !r.archivedAt).length} students · {rows.filter((r) => !r.archivedAt && r.topicTests + r.masterTests > 0).length} have taken tests
+          {rows.some((r) => r.archivedAt) && ` · ${rows.filter((r) => r.archivedAt).length} archived`}
+          {dupCount > 0 && ` · ${dupCount} possible duplicate${dupCount === 1 ? "" : "s"}`}
         </span>
       </div>
       {(topicRes.error || masterRes.error) && (

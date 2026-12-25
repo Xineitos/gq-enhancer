@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -7,6 +8,9 @@ import { getTopicBySlug } from "@/lib/topics/data";
 import { masterSpecsForPath } from "@/lib/pools/master";
 import { getStudents } from "@/lib/admin/overview";
 import PoolQuestionCard from "@/components/admin/pool-question-card";
+
+export const metadata: Metadata = { title: "Question · Admin" };
+
 
 // Admin → one question: the question as students see it, and how they've answered it.
 
@@ -89,7 +93,7 @@ export default async function QuestionPage({ params }: { params: Promise<{ id: s
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <p className="eyebrow mb-2">{q.kind === "master" ? "Master test question" : "Topic test question"}</p>
-          <h1 className="text-2xl font-bold tracking-tight text-ink">{where}</h1>
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-ink [overflow-wrap:anywhere]">{where}</h1>
           <p className="text-sm text-ink-muted mt-1 capitalize">{q.status}{q.section ? ` · ${q.section}` : ""}</p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -107,22 +111,22 @@ export default async function QuestionPage({ params }: { params: Promise<{ id: s
         </div>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] items-start">
+      <div className="grid gap-4 grid-cols-1 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] items-start">
         <PoolQuestionCard q={q} />
 
-        <div className="space-y-4">
-          <section className="rounded-card border border-line bg-panel p-6">
+        <div className="min-w-0 space-y-4">
+          <section className="rounded-card border border-line bg-panel p-4 sm:p-6">
             <h2 className="text-[15px] font-semibold text-ink">How students answered</h2>
             {answers.length ? (
               <>
-                <div className="mt-4 grid grid-cols-3 gap-3">
+                <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
                   {[
                     [answers.length, "times asked"],
                     [`${Math.round((wrong / answers.length) * 100)}%`, "got it wrong"],
                     [new Set(answers.map((a) => a.user)).size, "students"],
                   ].map(([v, l]) => (
-                    <div key={l as string} className="rounded-zone border border-line bg-subtle px-3 py-2.5">
-                      <p className="text-[20px] font-bold tabular-nums text-ink">{v}</p>
+                    <div key={l as string} className="min-w-0 rounded-zone border border-line bg-subtle px-2.5 sm:px-3 py-2.5">
+                      <p className="text-[18px] sm:text-[20px] font-bold tabular-nums text-ink">{v}</p>
                       <p className="text-[12px] text-ink-muted">{l}</p>
                     </div>
                   ))}
@@ -134,7 +138,7 @@ export default async function QuestionPage({ params }: { params: Promise<{ id: s
                     return (
                       <li key={i}>
                         <div className="flex justify-between gap-3 mb-1.5 text-[13px]">
-                          <span className={`min-w-0 truncate ${right ? "text-success font-medium" : "text-ink"}`}>
+                          <span className={`min-w-0 [overflow-wrap:anywhere] sm:truncate ${right ? "text-success font-medium" : "text-ink"}`} title={opt}>
                             {String.fromCharCode(65 + i)}. {opt}
                             {right && " ✓"}
                           </span>
@@ -155,18 +159,21 @@ export default async function QuestionPage({ params }: { params: Promise<{ id: s
           </section>
 
           {answers.length > 0 && (
-            <section className="rounded-card border border-line bg-panel p-6">
+            <section className="rounded-card border border-line bg-panel p-4 sm:p-6">
               <h2 className="text-[15px] font-semibold text-ink">Latest answers</h2>
               <ul className="mt-3 divide-y divide-line">
                 {answers.slice(0, 12).map((a, i) => (
                   <li key={i}>
-                    <Link href={`/admin/users/${a.user}`} className="flex items-center gap-3 py-2.5 -mx-2 px-2 rounded-control hover:bg-subtle transition-colors">
-                      <span className="min-w-0 flex-1 text-[13.5px] text-ink truncate">{names.get(a.user) ?? "Admin"}</span>
-                      <span className="text-[12.5px] text-ink-muted">{a.chosen == null ? (a.right ? "" : "no answer") : `picked ${String.fromCharCode(65 + a.chosen)}`}</span>
-                      <span className={`h-6 px-2.5 rounded-full text-[12px] font-semibold inline-flex items-center ${a.right ? "bg-success-tint text-success" : "bg-danger-tint text-danger"}`}>
-                        {a.right ? "Right" : "Wrong"}
+                    {/* Phones: the name gets its own line, with the pick, result and date under it. */}
+                    <Link href={`/admin/users/${a.user}`} className="flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-3 py-2.5 -mx-2 px-2 rounded-control hover:bg-subtle transition-colors">
+                      <span className="min-w-0 w-full sm:w-auto sm:flex-1 text-[13.5px] text-ink [overflow-wrap:anywhere] sm:truncate">{names.get(a.user) ?? "Admin"}</span>
+                      <span className="flex items-center gap-3 sm:contents">
+                        <span className="text-[12.5px] text-ink-muted">{a.chosen == null ? (a.right ? "" : "no answer") : `picked ${String.fromCharCode(65 + a.chosen)}`}</span>
+                        <span className={`h-6 px-2.5 rounded-full text-[12px] font-semibold inline-flex items-center ${a.right ? "bg-success-tint text-success" : "bg-danger-tint text-danger"}`}>
+                          {a.right ? "Right" : "Wrong"}
+                        </span>
+                        <span className="sm:w-[80px] sm:text-right text-[12px] text-ink-soft">{ago(a.at)}</span>
                       </span>
-                      <span className="w-[80px] text-right text-[12px] text-ink-soft">{ago(a.at)}</span>
                     </Link>
                   </li>
                 ))}

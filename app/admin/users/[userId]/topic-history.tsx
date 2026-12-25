@@ -116,7 +116,7 @@ export default function TopicHistory({ courses, activityTracked = true, openId }
                             return (
                               <div key={topic.key} className="rounded-[14px] border border-line bg-panel px-3.5 pt-2.5 pb-3">
                                 <div className="flex items-center justify-between gap-3">
-                                  <span className="min-w-0 truncate text-[13px] font-semibold text-ink">{topic.title}</span>
+                                  <span className="min-w-0 [overflow-wrap:anywhere] sm:truncate text-[13px] font-semibold text-ink" title={topic.title}>{topic.title}</span>
                                   <span className={`shrink-0 text-[14px] font-bold tabular-nums ${scoreColor(bestP)}`}>{bestP}%</span>
                                 </div>
                                 <p className="mt-0.5 text-[11px] text-ink-muted">
@@ -185,16 +185,16 @@ export default function TopicHistory({ courses, activityTracked = true, openId }
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal header */}
-            <div className="flex items-start justify-between px-6 py-5 border-b border-line flex-shrink-0">
-              <div>
-                <h3 className="text-base font-bold text-ink capitalize">{modal.title}</h3>
+            <div className="flex items-start justify-between gap-3 px-4 sm:px-6 py-4 sm:py-5 border-b border-line flex-shrink-0">
+              <div className="min-w-0">
+                <h3 className="text-base font-bold text-ink capitalize [overflow-wrap:anywhere]">{modal.title}</h3>
                 <p className={`text-xs mt-0.5 ${modal.text}`}>
                   {modal.row.subject.replace(/-/g, " ")}
                 </p>
                 <p className="text-xs text-ink-muted mt-1">{formatDateTime(modal.row.created_at)}</p>
               </div>
-              <div className="text-right">
-                <p className={`text-lg font-bold ${scoreColor(pct(modal.row.score, modal.row.total))}`}>
+              <div className="shrink-0 text-right">
+                <p className={`text-base sm:text-lg font-bold ${scoreColor(pct(modal.row.score, modal.row.total))}`}>
                   {modal.row.score}/{modal.row.total} ({pct(modal.row.score, modal.row.total)}%)
                 </p>
                 <button
@@ -207,8 +207,8 @@ export default function TopicHistory({ courses, activityTracked = true, openId }
             </div>
 
             {/* Details (recorded activity), then the question list */}
-            <div className="overflow-y-auto px-6 py-4 space-y-4">
-              <div className="rounded-[16px] border border-line p-4">
+            <div className="overflow-y-auto px-4 sm:px-6 py-4 space-y-4">
+              <div className="rounded-[16px] border border-line p-3 sm:p-4">
                 <p className="mb-3 text-[13px] font-semibold text-ink">Details</p>
                 <ActivityDetails activity={modal.row.activity} tracked={activityTracked} />
               </div>
@@ -218,14 +218,14 @@ export default function TopicHistory({ courses, activityTracked = true, openId }
                 return (
                   <div
                     key={qi}
-                    className={`rounded-card border p-4 ${isCorrect ? "border-success/40 bg-success-tint" : "border-danger/40 bg-danger-tint"}`}
+                    className={`rounded-card border p-3 sm:p-4 ${isCorrect ? "border-success/40 bg-success-tint" : "border-danger/40 bg-danger-tint"}`}
                   >
                     <div className="flex items-start gap-3">
                       <span className={`flex-shrink-0 text-xs font-bold w-5 h-5 rounded-full flex items-center justify-center mt-0.5 ${isCorrect ? "bg-success-tint text-success" : "bg-danger-tint text-danger"}`}>
                         {isCorrect ? "✓" : "✗"}
                       </span>
                       <div className="flex-1 min-w-0 space-y-2">
-                        <p className="text-sm text-ink leading-relaxed">{qr.question}</p>
+                        <p className="text-sm text-ink leading-relaxed break-words">{qr.question}</p>
 
                         {isCorrect ? (
                           <p className="text-xs text-success">

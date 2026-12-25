@@ -3,9 +3,31 @@ import Link from "next/link";
 import type { SubjectMeta } from "@/lib/subjects";
 import { hasRealLesson } from "@/lib/lessons";
 import type { Attempts } from "@/lib/pools/remaining";
+import type { TopicProgress } from "@/lib/pools/progress";
 
-/** best score % per "subject/slug", from the student's saved topic test results */
-export type BestScores = Map<string, number>;
+/**
+ * Where a student is on one topic — the one rule for a topic card's label and for the counts on the
+ * domain / area card it sits under (from topicProgress in lib/pools/progress.ts, keyed "subject/slug"):
+ *   done     — at 100%
+ *   review   — missed in a master test and not back at 100% since (even with no topic test taken)
+ *   progress — a topic test taken, below 100%
+ *   new      — not started
+ */
+export type TopicState = "done" | "review" | "progress" | "new";
+
+export function topicState(p: TopicProgress | undefined): TopicState {
+  if (!p) return "new";
+  if (p.mastered) return "done";
+  if (p.missed) return "review";
+  return p.tried ? "progress" : "new";
+}
+
+/** Per-state counts for a list of "subject/slug" keys (a domain or area card's topics). */
+export function topicStateCounts(keys: string[], progress: Map<string, TopicProgress>): Record<TopicState, number> {
+  const out: Record<TopicState, number> = { done: 0, review: 0, progress: 0, new: 0 };
+  for (const k of keys) out[topicState(progress.get(k))]++;
+  return out;
+}
 
 export function ScoreBadge({ pct }: { pct: number | undefined }) {
   if (pct === undefined) return null;
@@ -19,7 +41,7 @@ export function TopicCard({
   body,
   status,
   notCovered,
-  best,
+  progress,
   meta,
   attempts,
   pop,
@@ -31,7 +53,8 @@ export function TopicCard({
   /** ready = full lesson + tests; lesson = real lesson, placeholder tests; skeleton = placeholders */
   status: "ready" | "lesson" | "skeleton";
   notCovered?: boolean;
-  best: number | undefined;
+  /** The student's progress on this topic (topicProgress entry); undefined = not started */
+  progress: TopicProgress | undefined;
   meta: SubjectMeta;
   /** Topic tests left for this student (from pool usage) */
   attempts?: Attempts;
@@ -40,7 +63,8 @@ export function TopicCard({
   /** Study-order position, shown as a numbered badge. */
   seq?: { step: number; index: number; count: number };
 }) {
-  const state = best === 100 ? "done" : best !== undefined ? "progress" : "new";
+  const state = topicState(progress);
+  const best = progress?.best;
   return (
     <div
       className={`relative ${pop === undefined ? "" : "tile-pop"}`}
@@ -73,13 +97,13 @@ export function TopicCard({
             )}
           </span>
         </div>
-        <h4 className="relative mt-4 text-[15px] font-semibold text-ink ">
+        <h4 className="relative mt-4 text-[15px] font-semibold text-ink break-words">
           {title}
         </h4>
         <p className="relative mt-1.5 text-[12.5px] leading-relaxed text-ink-muted">{body}</p>
-        <div className="relative mt-auto pt-4 flex items-center justify-between gap-3 text-[12px]">
-          <span className={state === "done" ? "text-success font-medium" : state === "progress" ? "text-warning" : "text-ink-soft"}>
-            {state === "done" ? "✓ At 100%" : state === "progress" ? "In progress" : "Not started"}
+        <div className="relative mt-auto pt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[12px]">
+          <span className={state === "done" ? "text-success font-medium" : state === "review" ? "text-danger" : state === "progress" ? "text-warning" : "text-ink-soft"}>
+            {state === "done" ? "✓ At 100%" : state === "review" ? "To review" : state === "progress" ? "In progress" : "Not started"}
           </span>
           <span className="text-ink-muted">
             {status === "ready" ? "Lesson · Test" : status === "lesson" ? "Lesson ready" : <span className={`${meta.text} opacity-70`}>Skeleton</span>}
@@ -92,7 +116,7 @@ export function TopicCard({
   );
 }
 
-/** ready = the topic has its lesson and topic test; skeleton = placeholders for now */
+/** ready = the topic has its lesson and topic test; skeleton = lesson and test still to come */
 export function topicStatus(subject: string, slug: string): "ready" | "lesson" | "skeleton" {
   if (subject === "javascript" || subject === "react") return "ready";
   return hasRealLesson(subject, slug) ? "ready" : "skeleton";

@@ -1,4 +1,8 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+
+export const metadata: Metadata = { title: "Practice" };
+
 
 interface Props {
   params: Promise<{ subject: string; topic: string }>;

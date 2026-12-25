@@ -54,9 +54,9 @@ export default function TopicCrumbs({
   if (tail) crumbs.push({ label: tail });
 
   return (
-    <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+    <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
       {crumbs.map((c, i) => (
-        <span key={i} className="inline-flex items-center gap-2">
+        <span key={i} className="inline-flex min-w-0 max-w-full items-center gap-2 break-words">
           {i > 0 && <span aria-hidden>/</span>}
           {c.href ? (
             <Link href={c.href} className="hover:text-ink transition-colors">

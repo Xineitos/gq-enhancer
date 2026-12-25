@@ -87,7 +87,7 @@ export default function PoolEditor({ subject, topic, rows }: { subject: string; 
       onDrop={() => { if (dragId) move(dragId, toPool); setDragId(null); }}
       className={`rounded-card border p-4 min-h-[20rem] transition-colors ${dragId ? "border-primary/30 bg-tint-active" : "border-line bg-subtle"}`}
     >
-      <div className="flex items-baseline justify-between mb-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 mb-3">
         <h3 className="text-sm font-semibold text-ink">{title} <span className="text-ink-muted font-normal">({list.length})</span></h3>
         <span className="text-[11px] text-ink-muted">{hint}</span>
       </div>
@@ -100,9 +100,9 @@ export default function PoolEditor({ subject, topic, rows }: { subject: string; 
             onDragEnd={() => setDragId(null)}
             className="group rounded-control border border-line bg-subtle p-3 cursor-grab active:cursor-grabbing"
           >
-            <div className="flex items-center gap-2 mb-1">
-              <span className="font-mono text-[11px] text-ink-muted">{i.isNew ? "new" : i.id}</span>
-              {i.fields.section && <span className="text-[11px] text-ink-soft truncate">{i.fields.section}</span>}
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-1">
+              <span className="font-mono text-[11px] text-ink-muted [overflow-wrap:anywhere]">{i.isNew ? "new" : i.id}</span>
+              {i.fields.section && <span className="min-w-0 text-[11px] text-ink-soft truncate" title={i.fields.section}>{i.fields.section}</span>}
               {(i.isNew || i.edited || (!i.isNew && original.get(i.id) !== i.inPool)) && (
                 <span className="text-[11px] font-semibold text-primary">● changed</span>
               )}
@@ -113,7 +113,7 @@ export default function PoolEditor({ subject, topic, rows }: { subject: string; 
                 </button>
               </span>
             </div>
-            <p className="text-xs text-ink line-clamp-2">{i.fields.question || <em className="text-ink-muted">No question text</em>}</p>
+            <p className="text-xs text-ink line-clamp-2 break-words">{i.fields.question || <em className="text-ink-muted">No question text</em>}</p>
           </div>
         ))}
         {list.length === 0 && <p className="text-xs text-ink-soft py-6 text-center">Drop questions here</p>}
@@ -129,7 +129,7 @@ export default function PoolEditor({ subject, topic, rows }: { subject: string; 
           + New question
         </button>
         <span className="text-sm text-ink-muted">{pending} pending change{pending === 1 ? "" : "s"}</span>
-        <span className="ml-auto flex gap-2">
+        <span className="ml-auto flex flex-wrap gap-2">
           <button type="button" disabled={pending === 0} onClick={() => { setItems(initialItems(rows)); setServerProblems([]); }} className="inline-flex items-center h-[39px] px-3 rounded-control border border-line bg-panel text-sm font-semibold text-ink hover:bg-subtle disabled:opacity-40">
             Discard
           </button>
@@ -152,7 +152,7 @@ export default function PoolEditor({ subject, topic, rows }: { subject: string; 
         <p className="mb-4 text-xs text-success">✓ Check passed — ready to submit.</p>
       )}
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 grid-cols-1 md:grid-cols-2">
         {column("Pool", pool, true, "Live — students draw from these")}
         {column("Bank", bank, false, "Not live — drag into the pool to use")}
       </div>
@@ -160,8 +160,8 @@ export default function PoolEditor({ subject, topic, rows }: { subject: string; 
       {/* Edit / create dialog */}
       {editing && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4" onClick={() => setEditing(null)}>
-          <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-card border border-line bg-panel p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-lg font-semibold text-ink">{editing.id === null ? "New question" : `Edit ${editing.id.startsWith("new-") ? "new question" : editing.id}`}</h3>
+          <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-card border border-line bg-panel p-4 sm:p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-lg font-semibold text-ink [overflow-wrap:anywhere]">{editing.id === null ? "New question" : `Edit ${editing.id.startsWith("new-") ? "new question" : editing.id}`}</h3>
             {editing.id !== null && !editing.id.startsWith("new-") && (
               <p className="rounded-control border border-warning/40 bg-warning-tint px-3 py-2 text-xs text-warning">
                 This changes the question for all students. Past test results keep the version they saw.
@@ -193,7 +193,7 @@ export default function PoolEditor({ subject, topic, rows }: { subject: string; 
                       options[oi] = e.target.value;
                       setEditing({ ...editing, fields: { ...editing.fields, options } });
                     }}
-                    className="flex-1 rounded-control border border-line bg-ground px-3 py-2 text-sm text-ink"
+                    className="flex-1 min-w-0 rounded-control border border-line bg-ground px-3 py-2 text-sm text-ink"
                   />
                 </div>
               ))}
@@ -202,7 +202,7 @@ export default function PoolEditor({ subject, topic, rows }: { subject: string; 
               <span className="text-xs text-ink-muted">Explanation</span>
               <textarea rows={3} value={editing.fields.explanation} onChange={(e) => setEditing({ ...editing, fields: { ...editing.fields, explanation: e.target.value } })} className="mt-1 w-full min-h-11 rounded-control border border-line-input bg-panel px-3.5 py-2.5 text-[13px] text-ink" />
             </label>
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
               <button type="button" onClick={() => setEditing(null)} className="inline-flex items-center h-[39px] px-3 rounded-control border border-line bg-panel text-sm font-semibold text-ink hover:bg-subtle">Cancel</button>
               <button type="button" onClick={saveEdit} className="inline-flex items-center justify-center h-[39px] px-3 rounded-control text-sm font-semibold bg-primary hover:bg-primary-hover text-on-solid">
                 {editing.id === null ? "Add to bank" : "Save (staged)"}

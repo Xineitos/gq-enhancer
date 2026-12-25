@@ -31,7 +31,7 @@ export default function SmoothDisclosure({
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className={`${inlineChevron ? "inline-flex" : "w-full flex"} items-center gap-3 text-left cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:ring-inset ${summaryClassName}`}
+        className={`${inlineChevron ? "inline-flex max-w-full" : "w-full flex"} items-center gap-3 text-left cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:ring-inset ${summaryClassName}`}
       >
         <span className={inlineChevron ? "min-w-0" : "min-w-0 flex-1"}>{summary}</span>
         <svg
@@ -43,7 +43,7 @@ export default function SmoothDisclosure({
         </svg>
       </button>
       <div
-        className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
+        className={`grid grid-cols-[minmax(0,1fr)] transition-[grid-template-rows,opacity] duration-300 ease-out ${
           open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
         }`}
         inert={!open}

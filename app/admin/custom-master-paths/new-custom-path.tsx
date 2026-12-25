@@ -31,7 +31,7 @@ export default function NewCustomPath() {
           onChange={(e) => setName(e.target.value)}
           placeholder="e.g. Backend Final Assessment"
           maxLength={80}
-          className="flex-1 h-10 px-4 rounded-control border border-line-input bg-subtle text-sm text-ink placeholder:text-ink-soft focus:outline-none focus:border-primary"
+          className="flex-1 min-w-0 h-10 px-4 rounded-control border border-line-input bg-subtle text-sm text-ink placeholder:text-ink-soft focus:outline-none focus:border-primary"
         />
         <button
           type="submit"

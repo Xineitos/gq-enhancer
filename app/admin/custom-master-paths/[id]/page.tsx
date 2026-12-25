@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -6,6 +7,9 @@ import { getPoolCounts } from "@/lib/pools/counts";
 import { SUBJECTS } from "@/lib/subjects";
 import { MASTER_ATTEMPTS } from "@/lib/pools/master";
 import CustomPathEditor, { type PickerGroup, type StudentOption } from "./editor";
+
+export const metadata: Metadata = { title: "Custom master path · Admin" };
+
 
 interface Props {
   params: Promise<{ id: string }>;

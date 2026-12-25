@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { getAuthUser } from "@/lib/auth";
 import { canAccessMasterTest, customPathsForUser } from "@/lib/custom-master-paths";
 import { redirect, notFound } from "next/navigation";
@@ -12,6 +13,12 @@ interface Props {
   params: Promise<{ path: string; domain: string }>;
   /** cp = the custom master path the student came from (for the breadcrumb) */
   searchParams: Promise<{ cp?: string }>;
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { path, domain } = await params;
+  const spec = getMasterSpec(path, domain);
+  return { title: spec ? `${spec.domain.name} master test` : "Master test" };
 }
 
 export default async function DomainMasterTestPage({ params, searchParams }: Props) {
@@ -33,7 +40,7 @@ export default async function DomainMasterTestPage({ params, searchParams }: Pro
 
   return (
     <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-0 space-y-6">
-      <div className="flex items-center gap-2 text-xs text-ink-muted">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
         <Link href={from ? `/learning-paths?custom=${from.id}` : `/learning-paths?path=${spec.path.id}`} className="hover:text-ink">Learning Paths</Link>
         <span>/</span>
         <span>{from ? from.name : spec.path.label}</span>
@@ -50,7 +57,7 @@ export default async function DomainMasterTestPage({ params, searchParams }: Pro
           `${MASTER_TEST_SIZE} questions`,
           `${spec.topics.length} topics`,
           "New questions each test",
-          ...(attempts ? [`${attempts.left} of ${attempts.total} tests left`] : []),
+          ...(attempts ? [`${attempts.left} new ${attempts.left === 1 ? "test" : "tests"} left`] : []),
         ]}
       />
       <PoolTest test={{ kind: "master", pathId: spec.path.id, domainSlug: spec.domainSlug, title, customPathId: from?.id }} />
