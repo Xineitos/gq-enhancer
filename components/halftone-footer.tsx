@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import Logo from "@/components/logo";
 import { HalftoneWordmark } from "./halftone-wordmark";
@@ -11,7 +12,7 @@ export interface FooterColumn {
 export interface HalftoneFooterProps {
   wordmark: string;
   /** Who the site is for, beside the links. */
-  note: string;
+  note: ReactNode;
   columns: FooterColumn[];
   className?: string;
 }
@@ -27,7 +28,7 @@ export function HalftoneFooter({ wordmark, note, columns, className = "" }: Half
         <div className="grid gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-14">
           <div className="flex flex-col items-start">
             <Logo className="h-9" />
-            <p className="mt-6 max-w-[20ch] text-balance text-[26px] font-bold leading-[1.15] tracking-tight text-ink sm:text-[34px]">{note}</p>
+            <p className="mt-6 max-w-[20ch] text-balance headline text-[26px] leading-[1.15] text-ink sm:text-[34px]">{note}</p>
             <a
               href="#top"
               className="mt-8 inline-flex h-11 items-center gap-2 rounded-full border border-line px-5 text-[14px] font-medium text-ink transition-colors hover:border-primary hover:bg-tint-active lg:mt-auto"
@@ -64,7 +65,7 @@ export function HalftoneFooter({ wordmark, note, columns, className = "" }: Half
         </div>
       </div>
 
-      <HalftoneWordmark text={wordmark} className="mt-16 font-sans font-bold text-ink sm:mt-24" />
+      <HalftoneWordmark text={wordmark} className="mt-16 headline text-ink sm:mt-24" />
     </footer>
   );
 }

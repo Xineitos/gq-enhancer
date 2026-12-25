@@ -425,7 +425,7 @@ export default function StepsSkyline({ steps }: { steps: SkylineStep[] }) {
   return (
     <div className="rounded-card border border-line bg-panel p-4 sm:p-6">
       <div className="flex items-center justify-between gap-4">
-        <h2 className="text-[16px] sm:text-[18px] font-semibold text-ink">From first read to master test</h2>
+        <h2 className="text-[16px] sm:text-[20px] headline text-ink">From first read <em>to master test</em></h2>
         <div role="group" aria-label="Skyline view" className="flex shrink-0 rounded-full border border-line p-1">
           {VIEWS.map((v) => (
             <button
@@ -499,7 +499,7 @@ export default function StepsSkyline({ steps }: { steps: SkylineStep[] }) {
             </div>
             <p className="mb-4 mt-3 max-w-[52ch] text-[14px] leading-relaxed text-ink-muted">{s.desc}</p>
             <p className="mt-auto flex items-center gap-2.5">
-              <span className="text-[32px] font-bold leading-none tracking-tight text-ink tabular-nums sm:text-[38px]">{s.stat.value}</span>
+              <span className="headline text-[32px] leading-none text-ink tabular-nums sm:text-[38px]">{s.stat.value}</span>
               <span className="text-[13px] leading-snug">
                 <span className="block text-ink">{s.stat.unit}</span>
                 <span className="block text-ink-muted">{s.stat.note}</span>

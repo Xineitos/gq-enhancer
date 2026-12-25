@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import LogoGrid, { type Logo } from "@/components/logo-grid";
 import type { PathId } from "@/lib/paths/data";
@@ -32,12 +33,12 @@ const TOOLS: Tech[] = [
 const STEPPED =
   "[--s:10px] sm:[--s:18px] [clip-path:polygon(calc(2*var(--s))_0,calc(100%-2*var(--s))_0,calc(100%-2*var(--s))_var(--s),calc(100%-var(--s))_var(--s),calc(100%-var(--s))_calc(2*var(--s)),100%_calc(2*var(--s)),100%_calc(100%-2*var(--s)),calc(100%-var(--s))_calc(100%-2*var(--s)),calc(100%-var(--s))_calc(100%-var(--s)),calc(100%-2*var(--s))_calc(100%-var(--s)),calc(100%-2*var(--s))_100%,calc(2*var(--s))_100%,calc(2*var(--s))_calc(100%-var(--s)),var(--s)_calc(100%-var(--s)),var(--s)_calc(100%-2*var(--s)),0_calc(100%-2*var(--s)),0_calc(2*var(--s)),var(--s)_calc(2*var(--s)),var(--s)_var(--s),calc(2*var(--s))_var(--s))]";
 
-function Column({ eyebrow, title, desc, link, items }: { eyebrow: string; title: string; desc: string; link: { href: string; label: string }; items: Tech[] }) {
+function Column({ eyebrow, title, desc, link, items }: { eyebrow: string; title: ReactNode; desc: string; link: { href: string; label: string }; items: Tech[] }) {
   return (
     <div className="flex min-w-0 flex-col">
       <div className="mx-auto max-w-[44ch] text-center">
         <p className="eyebrow kicker mb-3 justify-center">{eyebrow}</p>
-        <h2 className="text-balance text-[26px] sm:text-[30px] leading-[1.15] font-bold tracking-tight text-ink">{title}</h2>
+        <h2 className="text-balance text-[26px] sm:text-[30px] leading-[1.15] headline text-ink">{title}</h2>
         <p className="mt-4 text-pretty text-[15px] leading-relaxed text-ink-muted">{desc}</p>
         <Link
           href={link.href}
@@ -66,7 +67,7 @@ export default function LanguagesSection({ activePaths }: { activePaths: PathId[
             {languages.length > 0 && (
               <Column
                 eyebrow="Languages"
-                title="The languages you'll learn"
+                title={<>The languages <em className="block">you&apos;ll learn</em></>}
                 desc="Read each one line by line, fix real snippets in it, then take the test to see what stuck."
                 link={{ href: "#courses", label: "See the courses" }}
                 items={languages}
@@ -75,7 +76,7 @@ export default function LanguagesSection({ activePaths }: { activePaths: PathId[
             {tools.length > 0 && (
               <Column
                 eyebrow="Frameworks and tools"
-                title="The tools you'll use them with"
+                title={<>The tools <em className="block">you&apos;ll use them with</em></>}
                 desc="Go past syntax into the frameworks, cloud services and platforms that real systems run on."
                 link={{ href: "/login", label: "Sign in to start" }}
                 items={tools}

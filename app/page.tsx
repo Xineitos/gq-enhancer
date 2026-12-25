@@ -1,3 +1,4 @@
+import { Archivo, Archivo_Black, Lora } from "next/font/google";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getAuthUser } from "@/lib/auth";
@@ -11,6 +12,14 @@ import PixelSections from "@/components/pixel-sections";
 import StepsSkyline from "@/components/steps-skyline";
 import { LANDING_SECTIONS } from "@/lib/landing-sections";
 import { MASTER_TEST_SIZE } from "@/lib/pools/master";
+
+// Landing page fonts: heavy Archivo Black headlines, Lora italic beside them, Archivo for everything else.
+// Loaded here, not in the layout, so no other page downloads them.
+const archivo = Archivo({ subsets: ["latin"] });
+const archivoBlack = Archivo_Black({ subsets: ["latin"], weight: "400" });
+const lora = Lora({ subsets: ["latin"], style: "italic" });
+// Set on <html> so the top bar, which is outside this page, uses them too.
+const FONTS = `html{--font-archivo:${archivo.style.fontFamily};--font-archivo-black:${archivoBlack.style.fontFamily};--font-lora:${lora.style.fontFamily}}`;
 
 const FEATURES = [
   {
@@ -67,10 +76,13 @@ export default async function HomePage() {
     // bottom on phones and small tablets keeps the demo clear of the floating dock.
     <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-[104px] md:py-10 lg:py-8 grid gap-7 md:gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-10 xl:gap-14">
       <div className="min-w-0">
-        <h1 className="text-[36px] sm:text-[52px] lg:text-[clamp(36px,min(4.5vw,8.5svh),76px)] leading-[1.03] font-bold tracking-tight text-ink text-balance">
+        <h1 className="text-[36px] sm:text-[52px] lg:text-[clamp(36px,min(4.5vw,8.5svh),76px)] leading-[1.03] headline text-ink text-balance">
           Learn it in <span className="whitespace-nowrap">bite-size</span> steps.
-          <span className="block text-ink-muted">Prove it in the test.</span>
         </h1>
+        {/* The subtitle, about 60% of the title's size. */}
+        <p className="mt-2 sm:mt-3 text-[24px] sm:text-[32px] lg:text-[clamp(24px,min(2.7vw,5.1svh),46px)] leading-[1.15] headline text-ink-muted">
+          <em>Prove it in the test.</em>
+        </p>
         <p className="mt-4 lg:mt-6 text-[16px] xl:text-[17px] leading-relaxed text-ink-muted max-w-[60ch]">
           Lessons, practice and scored tests for {courses.length} engineering and delivery courses, from JavaScript and React to Java, .NET,
           data engineering, testing and project management.
@@ -108,7 +120,7 @@ export default async function HomePage() {
     <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 py-24 lg:py-32">
       <div className="max-w-2xl">
         <p className="eyebrow kicker mb-3">How you learn</p>
-        <h2 className="text-balance text-[30px] sm:text-[40px] leading-[1.1] font-bold tracking-tight text-ink">Built so reading never feels like a chore</h2>
+        <h2 className="text-balance text-[30px] sm:text-[40px] leading-[1.1] headline text-ink">Built so reading <em>never feels like a chore</em></h2>
       </div>
       <div className="mt-12 lg:mt-16 grid gap-4 lg:gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {FEATURES.map((f) => (
@@ -129,7 +141,7 @@ export default async function HomePage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-2xl">
           <p className="eyebrow kicker mb-3">Courses</p>
-          <h2 className="text-[26px] sm:text-[30px] font-bold tracking-tight text-ink">Pick a path and follow it start to finish</h2>
+          <h2 className="text-[26px] sm:text-[30px] leading-[1.15] headline text-ink">Pick a path <em>and follow it start to finish</em></h2>
         </div>
         <p className="text-[14px] text-ink-muted">{courses.length} courses · {lessons} topics</p>
       </div>
@@ -178,7 +190,7 @@ export default async function HomePage() {
       <StepsSkyline steps={steps} />
       <div className="mt-4 sm:mt-6 rounded-[26px] border border-line bg-panel p-6 sm:p-10 flex flex-wrap items-center justify-between gap-6">
         <div>
-          <h2 className="text-[24px] font-bold tracking-tight text-ink">Ready when you are</h2>
+          <h2 className="text-[24px] headline text-ink">Ready <em>when you are</em></h2>
           <p className="mt-1 text-[15px] text-ink-muted">Sign in to pick up where you left off.</p>
         </div>
         <Link
@@ -193,8 +205,9 @@ export default async function HomePage() {
 
   // Light and dark sections alternate so the pixel edge between them shows.
   return (
-    // .landing-page switches on this page's colours (app/code-prep-ultramarine-gold.css).
+    // .landing-page switches on this page's colours and fonts (app/code-prep-ultramarine-gold.css).
     <div className="landing-page contents">
+      <style>{FONTS}</style>
       <PixelSections
         sections={[
           { id: "top", content: hero },
@@ -206,7 +219,7 @@ export default async function HomePage() {
         footer={
           <HalftoneFooter
             wordmark="Code Prep"
-            note="For Intellibus Academy team members and learners"
+            note={<>For Intellibus Academy <em className="block">team members and learners</em></>}
             columns={[
               {
                 title: "Explore",
