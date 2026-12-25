@@ -36,7 +36,7 @@ function Column({ eyebrow, title, desc, link, items }: { eyebrow: string; title:
   return (
     <div className="flex min-w-0 flex-col">
       <div className="mx-auto max-w-[44ch] text-center">
-        <p className="eyebrow mb-3">{eyebrow}</p>
+        <p className="eyebrow kicker mb-3 justify-center">{eyebrow}</p>
         <h2 className="text-balance text-[26px] sm:text-[30px] leading-[1.15] font-bold tracking-tight text-ink">{title}</h2>
         <p className="mt-4 text-pretty text-[15px] leading-relaxed text-ink-muted">{desc}</p>
         <Link

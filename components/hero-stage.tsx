@@ -242,7 +242,7 @@ export default function HeroStage() {
               onClick={() => show(i)}
               className={`flex h-11 flex-auto items-center justify-center gap-2 whitespace-nowrap rounded-control px-1 text-[12px] font-medium transition-colors sm:flex-1 sm:text-[14px] ${i === current ? "bg-tint-active text-ink" : "text-ink-muted hover:text-ink"}`}
             >
-              <span aria-hidden className={`hidden h-1.5 w-1.5 rounded-full transition-colors sm:block ${i === current ? "bg-ink" : "bg-line-input"}`} />
+              <span aria-hidden className={`hidden h-1.5 w-1.5 rounded-full transition-colors sm:block ${i === current ? "bg-primary" : "bg-line-input"}`} />
               {s.label}
             </button>
           ))}

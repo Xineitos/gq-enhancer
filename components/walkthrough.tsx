@@ -69,8 +69,8 @@ export default function Walkthrough({ code, steps, onClose }: { code: string; st
               return (
                 <div
                   key={i}
-                  className={`flex pr-4 transition-colors duration-300 ${on ? "bg-primary/15" : ""}`}
-                  style={on ? { boxShadow: "inset 3px 0 0 var(--color-primary, #2563eb)" } : undefined}
+                  className={`flex pr-4 transition-colors duration-300 ${on ? "code-lit bg-code-active" : ""}`}
+                  style={on ? { boxShadow: "inset 3px 0 0 var(--color-primary)" } : undefined}
                 >
                   <span className={`select-none w-10 shrink-0 pr-3 text-right ${on ? "text-primary font-semibold" : "code-gutter"}`}>{n}</span>
                   <span className="min-w-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere]" dangerouslySetInnerHTML={{ __html: html }} />

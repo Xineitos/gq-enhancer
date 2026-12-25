@@ -8,6 +8,9 @@ import { HalftoneFooter } from "@/components/halftone-footer";
 import HeroStage from "@/components/hero-stage";
 import LanguagesSection from "@/components/languages-section";
 import PixelSections from "@/components/pixel-sections";
+import StepsSkyline from "@/components/steps-skyline";
+import { LANDING_SECTIONS } from "@/lib/landing-sections";
+import { MASTER_TEST_SIZE } from "@/lib/pools/master";
 
 const FEATURES = [
   {
@@ -40,12 +43,6 @@ const FEATURES = [
     desc: "Scored tests for every topic, then a full master test that shows exactly where you're weak.",
     icon: "M7 3h10v18H7zM10 8h4M10 12h4M10 16h2",
   },
-];
-
-const STEPS = [
-  { n: "1", title: "Learn", desc: "Read each concept in bite-size parts, with examples and a walkthrough when you need it." },
-  { n: "2", title: "Practise", desc: "Quick checks after every concept, challenges to fix, and a daily review of what you missed." },
-  { n: "3", title: "Test", desc: "Take the topic test, then the master test. Wrong answers link straight back to the lesson." },
 ];
 
 function Icon({ d }: { d: string }) {
@@ -110,7 +107,7 @@ export default async function HomePage() {
   const features = (
     <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 py-24 lg:py-32">
       <div className="max-w-2xl">
-        <p className="eyebrow mb-3">How you learn</p>
+        <p className="eyebrow kicker mb-3">How you learn</p>
         <h2 className="text-balance text-[30px] sm:text-[40px] leading-[1.1] font-bold tracking-tight text-ink">Built so reading never feels like a chore</h2>
       </div>
       <div className="mt-12 lg:mt-16 grid gap-4 lg:gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -131,7 +128,7 @@ export default async function HomePage() {
     <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 py-20">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-2xl">
-          <p className="eyebrow mb-3">Courses</p>
+          <p className="eyebrow kicker mb-3">Courses</p>
           <h2 className="text-[26px] sm:text-[30px] font-bold tracking-tight text-ink">Pick a path and follow it start to finish</h2>
         </div>
         <p className="text-[14px] text-ink-muted">{courses.length} courses · {lessons} topics</p>
@@ -153,19 +150,33 @@ export default async function HomePage() {
     </div>
   );
 
+  // The three steps, each with a real figure.
+  const steps = [
+    {
+      n: "1",
+      title: "Learn",
+      desc: "Read each concept in bite-size parts, with examples and a walkthrough when you need it.",
+      stat: { value: lessons, unit: "topics", note: `in ${courses.length} courses` },
+    },
+    {
+      n: "2",
+      title: "Practise",
+      desc: "Quick checks after every concept, challenges to fix, and a daily review of what you missed.",
+      stat: { value: 5, unit: "questions", note: "after every concept" },
+    },
+    {
+      n: "3",
+      title: "Test",
+      desc: "Take the topic test, then the master test. Wrong answers link straight back to the lesson.",
+      stat: { value: MASTER_TEST_SIZE, unit: "questions", note: "in a master test" },
+    },
+  ];
+
   const howItWorks = (
     <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-44 sm:pb-60">
-      <p className="eyebrow mb-3">How it works</p>
-      <div className="grid gap-4 md:grid-cols-3">
-        {STEPS.map((s) => (
-          <div key={s.n} className="rounded-card border border-line bg-panel p-6">
-            <span className="w-9 h-9 rounded-full bg-primary text-on-solid text-[14px] font-bold inline-flex items-center justify-center">{s.n}</span>
-            <h3 className="mt-5 text-[18px] font-semibold text-ink">{s.title}</h3>
-            <p className="mt-1.5 text-[14px] leading-relaxed text-ink-muted">{s.desc}</p>
-          </div>
-        ))}
-      </div>
-      <div className="mt-14 rounded-[26px] border border-line bg-panel p-6 sm:p-10 flex flex-wrap items-center justify-between gap-6">
+      <p className="eyebrow kicker mb-3">How it works</p>
+      <StepsSkyline steps={steps} />
+      <div className="mt-4 sm:mt-6 rounded-[26px] border border-line bg-panel p-6 sm:p-10 flex flex-wrap items-center justify-between gap-6">
         <div>
           <h2 className="text-[24px] font-bold tracking-tight text-ink">Ready when you are</h2>
           <p className="mt-1 text-[15px] text-ink-muted">Sign in to pick up where you left off.</p>
@@ -197,14 +208,9 @@ export default async function HomePage() {
           columns={[
             {
               title: "Explore",
-              links: [
-                { label: "Languages and tools", href: "#languages" },
-                { label: "How you learn", href: "#how-you-learn" },
-                { label: "Courses", href: "#courses" },
-                { label: "How it works", href: "#how-it-works" },
-              ],
+              links: LANDING_SECTIONS.filter((s) => s.id !== "top").map((s) => ({ label: s.label, href: `#${s.id}`, icon: s.icon })),
             },
-            { title: "Account", links: [{ label: "Sign in", href: "/login" }] },
+            { title: "Account", links: [{ label: "Sign in", href: "/login", icon: "M14 4h5v16h-5M4 12h11M11 8l4 4-4 4" }] },
           ]}
           // Phones: room for the floating dock.
           className="pb-24 md:pb-0"

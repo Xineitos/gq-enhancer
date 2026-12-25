@@ -393,7 +393,7 @@ ${FORMAT_SRC}
 <\/script>`;
 }
 
-const FRAME_STYLE = `<base href="https://example.invalid/"><style>html{color-scheme:light}html.cp-dark{color-scheme:dark}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;line-height:1.5;margin:12px;color:#0a0a0a;background:#fff}html.cp-dark body{color:#d4d4d4;background:#1e1e1e}</style>`;
+const FRAME_STYLE = `<base href="https://example.invalid/"><style>html{color-scheme:light}html.cp-dark{color-scheme:dark}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;line-height:1.5;margin:12px;color:#0a0a0a;background:#fff}html.cp-dark body{color:#d9dbe6;background:#1b1c23}</style>`;
 
 export function buildHtmlDoc(code: string, runId: string, dark = false): string {
   const head = `<meta charset="utf-8">${FRAME_STYLE}${framePrelude(runId, dark)}`;

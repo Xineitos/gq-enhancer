@@ -94,7 +94,7 @@ export default function Navbar({
 
   const sidebar = user && (
     <aside className={`hidden lg:flex sticky top-0 h-screen shrink-0 transition-[width] duration-300 ease-out ${mini ? "w-[76px]" : "w-[240px]"}`}>
-      <div className="flex-1 min-w-0 flex flex-col border-r border-line bg-panel px-3 py-6 overflow-hidden">
+      <div className="flex-1 min-w-0 flex flex-col border-r border-line bg-sidebar px-3 py-6 overflow-hidden">
         <div className={`flex items-center ${mini ? "flex-col gap-3" : "justify-between pl-3"}`}>
           {/* Collapsed: the icon alone, above the expand button. */}
           <Link href="/dashboard" className="shrink-0 rounded-control outline-none focus-visible:ring-2 focus-visible:ring-primary/40">

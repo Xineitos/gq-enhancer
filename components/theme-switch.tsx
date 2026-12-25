@@ -3,7 +3,7 @@
  * The look (.theme-switch in globals.css) follows the .dark class on <html>, so it's right on first paint.
  */
 export default function ThemeSwitch({ dark, onToggle, labels = false }: { dark: boolean; onToggle: () => void; labels?: boolean }) {
-  const label = "hidden lg:block text-[10px] leading-[1.1] font-bold uppercase tracking-[0.02em] text-[#6b7080] dark:text-[#9499aa] select-none";
+  const label = "hidden lg:block text-[10px] leading-[1.1] font-bold uppercase tracking-[0.02em] text-ink-soft select-none";
   return (
     <span className="inline-flex items-center gap-2.5">
       {labels && (

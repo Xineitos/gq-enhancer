@@ -1,6 +1,6 @@
 // Code snippet shown as a floating card: soft shadow and a slim header bar, so code stands apart
 // from the lesson text. Wraps long lines instead of scrolling; indentation is kept. Colours come
-// from the same VS Code Light+/Dark+ theme as the lesson editor (.code-theme in globals.css).
+// from the same code colours as the lesson editor (.code-theme in globals.css).
 import type { ReactNode } from "react";
 import { highlightAuto } from "@/lib/highlight";
 
