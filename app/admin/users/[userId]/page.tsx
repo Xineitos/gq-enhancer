@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { requireAdminPage } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -49,6 +50,7 @@ function formatDate(iso: string) {
 }
 
 export default async function AdminUserDetailPage({ params, searchParams }: Props) {
+  await requireAdminPage();
   const { userId } = await params;
   const { test: openTest, tab, subject: poolSubject, topic: poolTopic, path: poolPath, master: poolMaster, cp: poolCp } = await searchParams;
   const showPool = tab === "pool";

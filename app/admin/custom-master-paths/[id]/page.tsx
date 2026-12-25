@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { requireAdminPage } from "@/lib/auth";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -16,6 +17,7 @@ interface Props {
 }
 
 export default async function EditCustomMasterPathPage({ params }: Props) {
+  await requireAdminPage();
   const { id } = await params;
   const db = createAdminClient();
   const [found, counts, usersRes, profilesRes] = await Promise.all([

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { requireAdminPage } from "@/lib/auth";
 import Link from "next/link";
 import ActivityCharts from "./daily-chart";
 import KpiRow from "./kpi-row";
@@ -66,6 +67,7 @@ function QuestionLink({ id, children }: { id: string | null; children: React.Rea
 }
 
 export default async function AdminOverviewPage({ searchParams }: { searchParams: Promise<{ range?: string }> }) {
+  await requireAdminPage();
   const { range } = await searchParams;
   const days = RANGES.includes(Number(range)) ? Number(range) : 30;
   const o = await getOverview(days);

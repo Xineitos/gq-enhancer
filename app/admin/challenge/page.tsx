@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { requireAdminPage } from "@/lib/auth";
 import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { LESSON_EXTRAS } from "@/lib/lessons/extras";
@@ -29,6 +30,7 @@ function Block({ label, children }: { label: string; children: React.ReactNode }
 }
 
 export default async function ChallengePage({ searchParams }: { searchParams: Promise<{ lesson?: string; concept?: string; i?: string; user?: string }> }) {
+  await requireAdminPage();
   const { lesson: key = "", concept: c = "", i = "", user } = await searchParams;
   const concept = Number(c), index = Number(i);
   const [subject, slug] = key.split("/");

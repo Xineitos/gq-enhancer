@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { requireAdminPage } from "@/lib/auth";
 import Link from "next/link";
 import { listCustomMasterPaths, specsFor, MIGRATION_018 } from "@/lib/custom-master-paths";
 import { getStudents } from "@/lib/admin/overview";
@@ -11,6 +12,7 @@ export const metadata: Metadata = { title: "Custom master paths · Admin" };
 
 // Custom master paths: name a collection of existing master tests and pick which students get it.
 export default async function AdminCustomMasterPathsPage() {
+  await requireAdminPage();
   const [{ paths, students, missing }, all] = await Promise.all([listCustomMasterPaths(), getStudents()]);
   const names = new Map(all.map((s) => [s.id, s.name]));
 

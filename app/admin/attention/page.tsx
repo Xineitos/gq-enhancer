@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { requireAdminPage } from "@/lib/auth";
 import Link from "next/link";
 import { getCurrentStudents, isNotStarted, isQuiet, isStruggling, QUIET_DAYS, STRUGGLE_PCT, type Student } from "@/lib/admin/overview";
 
@@ -86,6 +87,7 @@ function List({ title, sub, rows, kind, why }: { title: string; sub: string; row
 }
 
 export default async function AttentionPage() {
+  await requireAdminPage();
   const students = await getCurrentStudents();
   const struggling = students.filter(isStruggling).sort((a, b) => (a.avg ?? 0) - (b.avg ?? 0));
   const quiet = students

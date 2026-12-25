@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { requireAdminPage } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { learningPaths } from "@/lib/paths/data";
@@ -19,6 +20,7 @@ type TopicRow = { user_id: string; subject: string; topic_slug: string; path_id:
 type MasterRow = { user_id: string; test_key: string | null; score: number; total: number };
 
 export default async function AdminUsersPage() {
+  await requireAdminPage();
   const supabase = createAdminClient();
 
   // Results are paged so counts and averages stay right past the 1,000-row request limit.
