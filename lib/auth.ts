@@ -6,6 +6,7 @@
 // The proxy (proxy.ts) already refreshes the session cookie on every request.
 
 import { cache } from "react";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 export interface AuthUser {
@@ -28,3 +29,15 @@ export const getMyProfile = cache(async (userId: string) => {
   const { data } = await supabase.from("profiles").select("*").eq("id", userId).maybeSingle();
   return data as { role?: number; dark_mode_access?: boolean } | null;
 });
+
+/**
+ * Call first in every admin page, before it loads anything. The admin layout's own check isn't enough:
+ * Next.js renders a page alongside its layout, so a page without this sends its data to the browser
+ * even when the layout redirects or shows "Access Denied".
+ */
+export async function requireAdminPage(): Promise<void> {
+  const user = await getAuthUser();
+  if (!user) redirect("/login");
+  const profile = await getMyProfile(user.id);
+  if (profile?.role !== 1) redirect("/dashboard");
+}

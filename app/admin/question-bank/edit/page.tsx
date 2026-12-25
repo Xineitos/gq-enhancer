@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { requireAdminPage } from "@/lib/auth";
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getTopicBySlug } from "@/lib/topics/data";
@@ -13,6 +14,7 @@ interface Props {
 }
 
 export default async function EditPoolPage({ searchParams }: Props) {
+  await requireAdminPage();
   const { subject, topic } = await searchParams;
   if (!subject || !topic) {
     return <p className="max-w-3xl mx-auto px-4 py-10 text-sm text-ink-muted">Pick a topic in the Question Bank first.</p>;

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { requireAdminPage } from "@/lib/auth";
 import { getAllActivity } from "@/lib/admin/overview";
 import ActivityList from "./activity-list";
 
@@ -7,6 +8,7 @@ export const metadata: Metadata = { title: "Activity · Admin" };
 
 // Admin → Activity: every test and challenge solve by a student, with search and filters.
 export default async function ActivityPage() {
+  await requireAdminPage();
   const rows = await getAllActivity();
   return (
     <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 pb-12">

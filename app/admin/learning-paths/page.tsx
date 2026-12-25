@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { requireAdminPage } from "@/lib/auth";
 import Link from "next/link";
 import { learningPaths } from "@/lib/paths/data";
 import { getPathSettings } from "@/lib/paths/access";
@@ -21,6 +22,7 @@ export const metadata: Metadata = { title: "Manage paths · Admin" };
 // That's the same rule students get in lib/paths/access.ts — a student's own setting wins, otherwise
 // the global setting, and a path with no global setting is on.
 export default async function AdminLearningPathsPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
+  await requireAdminPage();
   const { view: v } = await searchParams;
   const view = v === "list" ? "list" : "grid";
   const [settings, overridesRes, students] = await Promise.all([

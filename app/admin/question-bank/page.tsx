@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { requireAdminPage } from "@/lib/auth";
 import Link from "next/link";
 import { courseName } from "@/lib/display-name";
 import { Suspense } from "react";
@@ -48,6 +49,7 @@ function href(params: Record<string, string | undefined>) {
 }
 
 export default async function QuestionBankPage({ searchParams }: Props) {
+  await requireAdminPage();
   const { subject, topic, status = "active", section, master, mt, path: pathParam, q: rawQuery, page: pageParam } = await searchParams;
   const query = rawQuery?.trim() ? rawQuery.trim() : undefined;
   const searchPage = Math.max(1, Math.floor(Number(pageParam)) || 1);
