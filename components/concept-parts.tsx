@@ -146,7 +146,7 @@ export default function ConceptParts({
             {part.why && <p className="text-[14.5px] leading-relaxed text-ink-muted max-w-[68ch]">{part.why}</p>}
 
             {code && (
-              <div className="code-theme rounded-card border border-line py-3 min-w-0">
+              <div className="code-theme rounded-card border border-line py-3 bg-panel min-w-0">
                 <pre className="m-0 font-mono text-[13px] leading-relaxed">
                   {lines.map((html, i) => {
                     const n = i + 1;
@@ -156,8 +156,8 @@ export default function ConceptParts({
                     return (
                       <div
                         key={i}
-                        className={`flex items-start pr-3 transition-all duration-300 ${lit ? "code-lit bg-code-active" : tag ? "bg-ink/[0.04]" : ""} ${focus && !lit && !tag ? "opacity-70" : ""}`}
-                        style={lit ? { boxShadow: "inset 3px 0 0 var(--color-primary)" } : undefined}
+                        className={`flex items-start pr-3 transition-all duration-300 ${lit ? "code-lit bg-primary/10" : tag ? "bg-ink/[0.04]" : ""} ${focus && !lit && !tag ? "opacity-70" : ""}`}
+                        style={lit ? { boxShadow: "inset 3px 0 0 var(--color-primary, #0a0a0a)" } : undefined}
                       >
                         <span className={`select-none w-8 sm:w-10 shrink-0 pr-2 sm:pr-3 text-right ${lit ? "text-primary font-semibold" : "code-gutter"}`}>{n}</span>
                         <span className="min-w-0 flex-1 whitespace-pre-wrap break-words [overflow-wrap:anywhere]" dangerouslySetInnerHTML={{ __html: html }} />

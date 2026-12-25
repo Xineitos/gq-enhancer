@@ -187,7 +187,7 @@ export default function MasterTest({ testSet }: Props) {
             {answeredCount > 0 && answeredCount < questions.length && (
               <div className="mt-1 h-1 w-40 bg-line rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-primary rounded-full transition-all"
+                  className="h-full bg-tint-active rounded-full transition-all"
                   style={{ width: `${(answeredCount / questions.length) * 100}%` }}
                 />
               </div>

@@ -45,7 +45,7 @@ export default function LoadingState({ label = "Loading", variant = "Drive" }: {
         {delays.map((d, i) => (
           <span
             key={i}
-            className={`size-[9px] bg-primary motion-reduce:animate-none! ${round ? "rounded-full" : "rounded-[2px]"}`}
+            className={`size-[9px] bg-ink motion-reduce:animate-none! ${round ? "rounded-full" : "rounded-[2px]"}`}
             style={{ opacity: d === null ? 0.07 : 0.15, animation: d === null ? "none" : `pixel-on ${dur}ms ease-in-out ${d}ms infinite` }}
           />
         ))}

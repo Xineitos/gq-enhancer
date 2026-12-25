@@ -47,7 +47,7 @@ export function HalftoneFooter({ wordmark, note, columns, className = "" }: Half
                         href={link.href}
                         className="group flex items-center gap-4 rounded-card border border-line bg-panel px-4 py-3.5 text-[15px] font-medium text-ink transition-colors hover:border-primary hover:bg-tint-active sm:px-5"
                       >
-                        <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-tint-active text-primary transition-colors group-hover:bg-primary group-hover:text-on-solid">
+                        <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-tint-active text-link transition-colors group-hover:bg-primary group-hover:text-on-solid">
                           <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                             <path d={link.icon} />
                           </svg>

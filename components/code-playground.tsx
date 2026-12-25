@@ -310,7 +310,7 @@ export default function CodePlayground({ code, lang, headerAction }: { code: str
                   sandbox="allow-scripts"
                   srcDoc={frame.doc}
                   style={{ height: frameHeight, width: width || "100%" }}
-                  className={`block bg-white dark:bg-[#1b1c23] ${width ? "mx-auto border-x border-line" : ""}`}
+                  className={`block bg-white dark:bg-[#1e1e1e] ${width ? "mx-auto border-x border-line" : ""}`}
                 />
               </div>
             </div>

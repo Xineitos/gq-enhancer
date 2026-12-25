@@ -130,7 +130,7 @@ function createSkyline(
     ink = read("--color-ink");
     soft = read("--color-ink-soft");
     primary = read("--color-primary");
-    gold = read("--color-gold");
+    gold = read("--cp-gold");
   };
 
   const draw = () => {

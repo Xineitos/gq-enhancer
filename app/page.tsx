@@ -193,29 +193,32 @@ export default async function HomePage() {
 
   // Light and dark sections alternate so the pixel edge between them shows.
   return (
-    <PixelSections
-      sections={[
-        { id: "top", content: hero },
-        { id: "languages", band: true, content: <LanguagesSection activePaths={courses.map((p) => p.id)} /> },
-        { id: "how-you-learn", tall: true, content: features },
-        { id: "courses", band: true, content: courseList },
-        { id: "how-it-works", content: howItWorks },
-      ]}
-      footer={
-        <HalftoneFooter
-          wordmark="Code Prep"
-          note="For Intellibus Academy team members and learners"
-          columns={[
-            {
-              title: "Explore",
-              links: LANDING_SECTIONS.filter((s) => s.id !== "top").map((s) => ({ label: s.label, href: `#${s.id}`, icon: s.icon })),
-            },
-            { title: "Account", links: [{ label: "Sign in", href: "/login", icon: "M14 4h5v16h-5M4 12h11M11 8l4 4-4 4" }] },
-          ]}
-          // Phones: room for the floating dock.
-          className="pb-24 md:pb-0"
-        />
-      }
-    />
+    // .landing-page switches on this page's colours (app/code-prep-ultramarine-gold.css).
+    <div className="landing-page contents">
+      <PixelSections
+        sections={[
+          { id: "top", content: hero },
+          { id: "languages", band: true, content: <LanguagesSection activePaths={courses.map((p) => p.id)} /> },
+          { id: "how-you-learn", tall: true, content: features },
+          { id: "courses", band: true, content: courseList },
+          { id: "how-it-works", content: howItWorks },
+        ]}
+        footer={
+          <HalftoneFooter
+            wordmark="Code Prep"
+            note="For Intellibus Academy team members and learners"
+            columns={[
+              {
+                title: "Explore",
+                links: LANDING_SECTIONS.filter((s) => s.id !== "top").map((s) => ({ label: s.label, href: `#${s.id}`, icon: s.icon })),
+              },
+              { title: "Account", links: [{ label: "Sign in", href: "/login", icon: "M14 4h5v16h-5M4 12h11M11 8l4 4-4 4" }] },
+            ]}
+            // Phones: room for the floating dock.
+            className="pb-24 md:pb-0"
+          />
+        }
+      />
+    </div>
   );
 }
