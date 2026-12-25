@@ -5,6 +5,7 @@ import { getAuthUser } from "@/lib/auth";
 import { learningPaths } from "@/lib/paths/data";
 import { getPathSettings } from "@/lib/paths/access";
 import { GQ_MEANING } from "@/components/gq-term";
+import FeatureStack from "@/components/feature-stack";
 import { HalftoneFooter } from "@/components/halftone-footer";
 import HeroStage from "@/components/hero-stage";
 import LanguagesSection from "@/components/languages-section";
@@ -53,14 +54,6 @@ const FEATURES = [
     icon: "M7 3h10v18H7zM10 8h4M10 12h4M10 16h2",
   },
 ];
-
-function Icon({ d }: { d: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d={d} />
-    </svg>
-  );
-}
 
 export default async function HomePage() {
   const user = await getAuthUser();
@@ -122,16 +115,8 @@ export default async function HomePage() {
         <p className="eyebrow kicker mb-3">How you learn</p>
         <h2 className="text-balance text-[30px] sm:text-[40px] leading-[1.1] headline text-ink">Built so reading <em>never feels like a chore</em></h2>
       </div>
-      <div className="mt-12 lg:mt-16 grid gap-4 lg:gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {FEATURES.map((f) => (
-          <div key={f.title} className="flex flex-col rounded-card border border-line bg-panel p-6 min-h-[220px] lg:min-h-[320px] lg:p-8">
-            <span className="w-10 h-10 lg:w-12 lg:h-12 shrink-0 rounded-control border border-line bg-subtle text-ink inline-flex items-center justify-center">
-              <Icon d={f.icon} />
-            </span>
-            <h3 className="mt-auto pt-8 text-[18px] lg:text-[20px] font-semibold text-ink">{f.title}</h3>
-            <p className="mt-2 text-[14px] lg:text-[15px] leading-relaxed text-ink-muted">{f.desc}</p>
-          </div>
-        ))}
+      <div className="mt-10">
+        <FeatureStack features={FEATURES} />
       </div>
     </div>
   );
@@ -220,13 +205,7 @@ export default async function HomePage() {
           <HalftoneFooter
             wordmark="Code Prep"
             note={<>For Intellibus Academy <em className="block">team members and learners</em></>}
-            columns={[
-              {
-                title: "Explore",
-                links: LANDING_SECTIONS.filter((s) => s.id !== "top").map((s) => ({ label: s.label, href: `#${s.id}`, icon: s.icon })),
-              },
-              { title: "Account", links: [{ label: "Sign in", href: "/login", icon: "M14 4h5v16h-5M4 12h11M11 8l4 4-4 4" }] },
-            ]}
+            links={LANDING_SECTIONS.filter((s) => s.id !== "top").map((s) => ({ label: s.label, href: `#${s.id}` }))}
             // Phones: room for the floating dock.
             className="pb-24 md:pb-0"
           />

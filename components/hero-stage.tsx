@@ -295,7 +295,7 @@ export default function HeroStage() {
                 className={`absolute h-[var(--ch)] w-[var(--cw)] transition-opacity duration-700 motion-reduce:transition-none ${on ? "z-10 opacity-100" : "opacity-30"}`}
                 style={at(s.col, s.row)}
               >
-                {on && <div aria-hidden className="absolute -inset-6 rounded-[48px] bg-ink/10 blur-2xl" />}
+                {on && <div aria-hidden className="absolute -inset-6 rounded-[48px] bg-ink/10 blur-2xl dark:hidden" />}
                 <div className="relative h-full">
                   <s.Screen key={on ? run : "idle"} />
                 </div>

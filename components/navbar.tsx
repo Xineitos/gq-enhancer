@@ -271,17 +271,20 @@ export default function Navbar({
             </div>
           )}
 
-          {/* Landing page: its sections, as a dock. */}
+          {/* Landing page: its sections and Sign in, as a dock. */}
           {!user && pathname === "/" && <GooeyDock />}
 
           {!user && (
             <div className="flex items-center gap-2 sm:gap-4">
-              <Link
-                href="/login"
-                className="inline-flex h-10 items-center whitespace-nowrap rounded-full border border-primary/25 bg-primary/5 px-4 text-sm font-medium text-ink transition-colors hover:border-primary hover:bg-primary hover:text-on-solid sm:px-5"
-              >
-                Sign in
-              </Link>
+              {/* On the landing page the dock has it. */}
+              {pathname !== "/" && (
+                <Link
+                  href="/login"
+                  className="inline-flex h-10 items-center whitespace-nowrap rounded-full border border-primary/25 bg-primary/5 px-4 text-sm font-medium text-ink transition-colors hover:border-primary hover:bg-primary hover:text-on-solid sm:px-5"
+                >
+                  Sign in
+                </Link>
+              )}
               <ThemeSwitch dark={dark} onToggle={toggleTheme} labels />
             </div>
           )}
