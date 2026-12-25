@@ -51,11 +51,11 @@ const FRONT = EDGE.slice(leftmost, rightmost + 1);
 const SIDE = `M${line(FRONT)}L${line([...FRONT].reverse(), THICK)}Z`;
 const RIM = `M${line(FRONT, THICK)}`;
 
-/** Closed, the stack is stepped like a machine: a wide base, a body and a small cap on top. */
-const closedScale = (i: number, count: number) => (i === 0 ? 1.15 : i === count - 1 ? 0.72 : 1);
+/** Closed, the stack is stepped like a machine: a small cap on top (the first feature), a body and a wide base. */
+const closedScale = (i: number, count: number) => (i === 0 ? 0.72 : i === count - 1 ? 1.15 : 1);
 
 /**
- * "How you learn" on the landing page: a closed stack of slabs, one per feature. Hovering (or tapping,
+ * "How you learn" on the landing page: a closed stack of slabs, one per feature, the first on top. Hovering (or tapping,
  * or pressing Enter) pulls the slabs apart and shows a callout for each. A click keeps it open.
  */
 export default function FeatureStack({ features }: { features: StackFeature[] }) {
@@ -67,8 +67,8 @@ export default function FeatureStack({ features }: { features: StackFeature[] })
   const id = useId();
   const open = near || pinned;
   const middle = (features.length - 1) / 2;
-  // Closed, the light sits in the seam above the base. Open, it starts at the base and follows the pointer.
-  const glowing = open ? (lit ?? 0) : 1;
+  // Closed, the light sits in the seam above the base. Open, it starts at the top and follows the pointer.
+  const glowing = open ? (lit ?? 0) : features.length - 2;
 
   // A slow drift, unless the visitor prefers less motion.
   useEffect(() => {
@@ -125,9 +125,10 @@ export default function FeatureStack({ features }: { features: StackFeature[] })
                   <feGaussianBlur stdDeviation="9" />
                 </filter>
               </defs>
-              {features.map((f, i) => {
-                const offset = middle - i;
-                const cap = i === features.length - 1;
+              {/* Drawn from the base up, so each slab covers the one below it. */}
+              {features.map((f, i) => ({ f, i })).reverse().map(({ f, i }) => {
+                const offset = i - middle;
+                const cap = i === 0;
                 return (
                   <g
                     key={f.title}
@@ -149,7 +150,7 @@ export default function FeatureStack({ features }: { features: StackFeature[] })
                       d={TOP}
                       transform={`translate(0 ${THICK + 14})`}
                       filter={`url(#${id}-soft)`}
-                      className={`fill-black ${i === 0 ? "opacity-20 dark:opacity-60" : "opacity-10 dark:opacity-40"}`}
+                      className={`fill-black ${i === features.length - 1 ? "opacity-20 dark:opacity-60" : "opacity-10 dark:opacity-40"}`}
                     />
                     {/* The lit edge. Its soft halo is for light mode only: in dark mode it would glow. */}
                     <g className={`fill-none stroke-primary transition-opacity duration-300 ${glowing === i ? "" : "opacity-0"}`}>
@@ -206,7 +207,7 @@ export default function FeatureStack({ features }: { features: StackFeature[] })
                 <li
                   key={f.title}
                   onPointerEnter={() => setLit(i)}
-                  style={{ "--level": middle - i, transitionDelay: open ? `${180 + i * 60}ms` : "0ms" } as CSSProperties}
+                  style={{ "--level": i - middle, transitionDelay: open ? `${180 + i * 60}ms` : "0ms" } as CSSProperties}
                   className={`relative transition-[opacity,visibility,translate] duration-500 motion-reduce:transition-none lg:absolute lg:top-[calc(50%+var(--level)*var(--gap))] lg:w-[min(330px,calc(50%-178px))] lg:-translate-y-1/2 ${
                     left ? "lg:right-[calc(50%+178px)]" : "lg:left-[calc(50%+178px)]"
                   } ${open ? "" : `invisible opacity-0 ${left ? "lg:translate-x-4" : "lg:-translate-x-4"}`}`}
