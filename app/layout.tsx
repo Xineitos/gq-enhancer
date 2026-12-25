@@ -50,7 +50,7 @@ export default async function RootLayout({
           Skip to content
         </a>
         {/* Signed in on large screens: a sidebar on the left; otherwise the top bar. */}
-        <div className={`lg:flex ${user ? "lg:h-screen lg:overflow-clip" : ""}`}>
+        <div className={user ? "lg:flex lg:h-screen lg:overflow-clip" : ""}>
           <Navbar user={user} initialDark={dark} isAdmin={isAdmin} />
           {/* Signed in on large screens the sidebar runs the full height on the left and the content
               scrolls in its own panel beside it (lib/scroller.ts scrolls whichever is in use). */}
