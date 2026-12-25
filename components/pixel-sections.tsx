@@ -7,6 +7,8 @@ export interface PixelSection {
   id: string;
   /** A dark band, so the blocks stand out against the sections either side. */
   band?: boolean;
+  /** Taller than the screen on large screens, so there is more to scroll through before the next section. */
+  tall?: boolean;
   content: ReactNode;
 }
 
@@ -52,7 +54,7 @@ function drawEdge(canvas: HTMLCanvasElement, p: number, color: string) {
  * stays put and fades while the next one rises over it behind an edge of pixel blocks.
  * With reduced motion (or before JavaScript runs) the sections simply scroll.
  */
-export default function PixelSections({ sections }: { sections: PixelSection[] }) {
+export default function PixelSections({ sections, footer }: { sections: PixelSection[]; footer?: ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -61,6 +63,9 @@ export default function PixelSections({ sections }: { sections: PixelSection[] }
     const panels = [...el.querySelectorAll<HTMLElement>("[data-panel]")];
     const contents = panels.map((p) => p.querySelector<HTMLElement>("[data-content]"));
     const edges = panels.map((p) => p.querySelector<HTMLCanvasElement>("canvas"));
+    // The footer gets the pixel edge too, but is shorter than the screen, so the section above it scrolls
+    // away normally instead of staying half covered.
+    const pins = (i: number) => i + 1 < panels.length && !panels[i + 1].hasAttribute("data-footer");
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0;
 
@@ -70,13 +75,13 @@ export default function PixelSections({ sections }: { sections: PixelSection[] }
       const tops = panels.map((p) => p.getBoundingClientRect().top);
       panels.forEach((panel, i) => {
         // 0 when the next section reaches the bottom of the screen, 1 when it meets the top bar.
-        const covered = i + 1 < panels.length ? (vh - tops[i + 1]) / (vh - NAV) : 0;
+        const covered = pins(i) ? (vh - tops[i + 1]) / (vh - NAV) : 0;
         const content = contents[i];
         if (content) content.style.opacity = reduced.matches ? "" : String(Math.min(1, Math.max(0, 1.1 - covered * 1.4)));
         const edge = edges[i];
         if (edge && tops[i] > -1) {
           const p = reduced.matches ? 0 : Math.min(1, Math.max(0, (vh - tops[i]) / ((vh - NAV) * 0.75)));
-          drawEdge(edge, p, getComputedStyle(panel).backgroundColor);
+          drawEdge(edge, p, getComputedStyle(panel.querySelector("footer") ?? panel).backgroundColor);
         }
       });
     };
@@ -86,7 +91,7 @@ export default function PixelSections({ sections }: { sections: PixelSection[] }
     // Each section pins with its last line at the bottom of the screen, so all of it can be read first.
     const layout = () => {
       panels.forEach((panel, i) => {
-        const pin = !reduced.matches && i + 1 < panels.length;
+        const pin = !reduced.matches && pins(i);
         panel.style.position = pin ? "sticky" : "";
         panel.style.top = pin ? `${Math.min(NAV, window.innerHeight - panel.offsetHeight)}px` : "";
       });
@@ -110,6 +115,9 @@ export default function PixelSections({ sections }: { sections: PixelSection[] }
     };
 
     layout();
+    // Opened on a link like "/#courses": the loading screen was up when the browser looked for the section, so go now.
+    const linked = panels.find((p) => `#${p.previousElementSibling?.id}` === window.location.hash)?.previousElementSibling;
+    if (linked && window.scrollY === 0) linked.scrollIntoView();
     const sizes = new ResizeObserver(layout);
     panels.forEach((p) => sizes.observe(p));
     // Switching light / dark changes the sections' colours, so repaint the blocks.
@@ -139,12 +147,18 @@ export default function PixelSections({ sections }: { sections: PixelSection[] }
           key={s.id}
           data-panel
           style={{ zIndex: i }}
-          className={`relative flex min-h-[calc(100svh-4rem)] flex-col justify-center bg-ground text-ink ${s.band ? "landing-band dark" : ""}`}
+          className={`relative flex min-h-[calc(100svh-4rem)] ${s.tall ? "lg:min-h-[140svh]" : ""} flex-col justify-center bg-ground text-ink ${s.band ? "landing-band dark" : ""}`}
         >
           {i > 0 && <canvas aria-hidden className="pointer-events-none absolute inset-x-0 bottom-[calc(100%-1px)] h-32 w-full sm:h-48" />}
           <div data-content>{s.content}</div>
         </section>,
       ])}
+      {footer && (
+        <div data-panel data-footer className="relative -mt-px" style={{ zIndex: sections.length }}>
+          <canvas aria-hidden className="pointer-events-none absolute inset-x-0 bottom-[calc(100%-1px)] h-32 w-full sm:h-48" />
+          {footer}
+        </div>
+      )}
     </div>
   );
 }

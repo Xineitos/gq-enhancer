@@ -15,6 +15,15 @@ export const metadata: Metadata = {
   // Each page sets its own title ("Dashboard" -> "Dashboard · Code Prep"); pages without one get "Code Prep".
   title: { template: "%s · Code Prep", default: "Code Prep" },
   description: "Bite-size lessons, practice and scored tests for engineering and delivery courses.",
+  // Browser tab: black or white to suit the computer's own light / dark setting. Browsers that ask for
+  // /favicon.ico get the one in public. Phone home screens use apple (iPhone) and app/manifest.ts (Android).
+  icons: {
+    icon: [
+      { url: "/tab-icon-black.png", type: "image/png", sizes: "96x96", media: "(prefers-color-scheme: light)" },
+      { url: "/tab-icon-white.png", type: "image/png", sizes: "96x96", media: "(prefers-color-scheme: dark)" },
+    ],
+    apple: { url: "/apple-icon.png", sizes: "180x180" },
+  },
 };
 
 export default async function RootLayout({
