@@ -432,12 +432,12 @@ export default async function DashboardPage() {
               </div>
               <h1 className="relative mt-5 text-2xl sm:text-3xl font-bold tracking-tight text-ink leading-tight [overflow-wrap:anywhere]">Welcome back, {firstName}</h1>
               {current && nextTopic ? (
-                <p className="relative mt-2 text-[14px] text-ink-muted">
+                <p className="relative mt-2 mb-5 text-[14px] text-ink-muted">
                   Next up: <span className="text-ink font-medium">{nextTopic.title}</span>
                   {nextReason && <span className={`block text-[12px] mt-0.5 ${nextReason.tone}`}>{nextReason.text}</span>}
                 </p>
               ) : (
-                <p className="relative mt-2 text-[14px] text-ink-muted">
+                <p className="relative mt-2 mb-5 text-[14px] text-ink-muted">
                   {current ? "Every topic in this path is at 100%. Time for its master tests." : "Choose a learning path to begin."}
                 </p>
               )}
