@@ -6,7 +6,7 @@ import { Geist } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/navbar";
 import { cookies } from "next/headers";
-import { THEME_COOKIE } from "@/lib/theme";
+import { THEME_COLOR, THEME_COOKIE } from "@/lib/theme";
 
 // Geist variable font (shadcn-style system): weights 400 body, 500 buttons, 600 headings.
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
@@ -37,13 +37,24 @@ export default async function RootLayout({
   // hidden, so the sticky bars still stick). Large screens already clip inside #app-scroll.
   return (
     <html lang="en" className={`${geist.variable} overflow-x-clip${dark ? " dark" : ""}`}>
+      <head>
+        {/* Phone browser bar matches the top bar; the theme toggle in the navbar updates it. */}
+        <meta name="theme-color" content={dark ? THEME_COLOR.dark : THEME_COLOR.light} />
+      </head>
       <body className="font-sans bg-ground text-ink min-h-screen antialiased overflow-x-clip">
+        {/* First thing a keyboard user reaches: jumps past the navigation. Hidden until focused. */}
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-control focus:bg-panel focus:px-4 focus:py-2.5 focus:text-sm focus:font-medium focus:text-ink focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-primary"
+        >
+          Skip to content
+        </a>
         {/* Signed in on large screens: a sidebar on the left; otherwise the top bar. */}
         <div className={`lg:flex ${user ? "lg:h-screen lg:overflow-clip" : ""}`}>
           <Navbar user={user} initialDark={dark} isAdmin={isAdmin} />
           {/* Signed in on large screens the sidebar runs the full height on the left and the content
               scrolls in its own panel beside it (lib/scroller.ts scrolls whichever is in use). */}
-          <main className={`flex-1 min-w-0 ${user ? "pb-20 md:pb-0 lg:h-screen" : ""}`}>
+          <main id="main-content" tabIndex={-1} className={`flex-1 min-w-0 outline-none ${user ? "pb-20 md:pb-0 lg:h-screen" : ""}`}>
             <div id="app-scroll" className={user ? "lg:h-full lg:overflow-y-auto lg:overflow-x-hidden lg:overscroll-contain lg:py-6" : ""}>
               {children}
             </div>

@@ -9,6 +9,7 @@ import { SUBJECTS } from "@/lib/subjects";
 import { masterSpecsForPath, MASTER_ATTEMPTS, MASTER_TEST_SIZE } from "@/lib/pools/master";
 import { masterAttempts } from "@/lib/pools/remaining";
 import MasterTestSearch from "@/components/master-test-search";
+import { GQ_MEANING } from "@/components/gq-term";
 import { TopicIcon, pathIcon } from "@/components/topic-icon";
 
 export const metadata: Metadata = { title: "Master tests" };
@@ -66,7 +67,11 @@ export default async function TestsPage() {
       <div className="max-w-3xl min-w-0">
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink">Master Tests</h1>
         <p className="text-ink-muted mt-2 text-sm leading-relaxed">
-          Each area of a learning path has its own master test: {MASTER_TEST_SIZE} questions mixing every topic in the area, like the real GQ.
+          Each area of a learning path has its own master test: {MASTER_TEST_SIZE} questions mixing every topic in the area, like the real{" "}
+          <abbr title={GQ_MEANING} className="no-underline cursor-help border-b border-dotted border-current">
+            GQ
+          </abbr>{" "}
+          (the skills assessment for your role).
           You get {MASTER_ATTEMPTS} different tests per area (never repeating a question), and your results show a score for each topic.
         </p>
       </div>

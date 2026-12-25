@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getAuthUser } from "@/lib/auth";
 import { learningPaths } from "@/lib/paths/data";
 import { getPathSettings } from "@/lib/paths/access";
+import { GQ_MEANING } from "@/components/gq-term";
 
 const FEATURES = [
   {
@@ -120,7 +121,7 @@ export default async function HomePage() {
   const user = await getAuthUser();
   if (user) redirect("/dashboard");
 
-  // Only the courses switched on in Admin → Learning paths.
+  // Only the courses switched on in Admin → Manage paths.
   const settings = await getPathSettings();
   const courses = learningPaths.filter((p) => settings.get(p.id) ?? true);
   const lessons = courses.reduce((n, p) => n + p.topics.length, 0);
@@ -140,6 +141,13 @@ export default async function HomePage() {
             <p className="mt-6 text-[16px] sm:text-[17px] leading-relaxed text-ink-muted max-w-[56ch]">
               Lessons, practice and scored tests for {courses.length} engineering and delivery courses, from JavaScript and React to Java, .NET,
               data engineering, testing and project management.
+            </p>
+            <p className="mt-3 text-[14px] leading-relaxed text-ink-muted max-w-[56ch]">
+              The learning paths prepare you for the{" "}
+              <abbr title={GQ_MEANING} className="no-underline cursor-help border-b border-dotted border-current">
+                GQ
+              </abbr>
+              : the skills assessment used for roles such as Java Engineer, Data Engineer or UI Engineer.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link

@@ -15,7 +15,7 @@ const subscribeMini = (cb: () => void) => {
 };
 const readMini = () => localStorage.getItem(MINI_KEY) === "1";
 
-import { THEME_COOKIE, THEME_COOKIE_MAX_AGE } from "@/lib/theme";
+import { THEME_COLOR, THEME_COOKIE, THEME_COOKIE_MAX_AGE } from "@/lib/theme";
 
 export default function Navbar({
   user,
@@ -38,6 +38,7 @@ export default function Navbar({
     const next = !dark;
     setDark(next);
     document.documentElement.classList.toggle("dark", next);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", next ? THEME_COLOR.dark : THEME_COLOR.light);
     document.cookie = `${THEME_COOKIE}=${next ? "dark" : "light"}; path=/; max-age=${THEME_COOKIE_MAX_AGE}; samesite=lax`;
   }
   const dropdownRef = useRef<HTMLDivElement>(null);

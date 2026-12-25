@@ -5,6 +5,7 @@ import type { ConceptExtra } from "@/lib/lessons/extras";
 import { detectDisplayLang } from "@/lib/code-lang";
 import { highlightAs } from "@/lib/highlight";
 import { Inline } from "@/components/rich-text";
+import { partsToGo } from "@/lib/parts-to-go";
 
 type Part = NonNullable<ConceptExtra["parts"]>[number];
 /** A part with its text already rendered on the server (formatting + linked context terms). */
@@ -103,7 +104,10 @@ export default function ConceptParts({
             );
           })}
         </ol>
-        <p className={`mt-4 mx-2.5 pt-4 border-t border-line flex items-center gap-2 text-[12.5px] ${checkOpen ? "text-ink" : "text-ink-soft"}`}>
+        <p
+          aria-live="polite"
+          className={`mt-4 mx-2.5 pt-4 border-t border-line flex items-center gap-2 text-[12.5px] ${checkOpen ? "text-ink" : "text-ink-soft"}`}
+        >
           {checkOpen ? (
             TICK
           ) : (
@@ -112,7 +116,7 @@ export default function ConceptParts({
               <path d="M8 11V7a4 4 0 0 1 8 0v4" />
             </svg>
           )}
-          {checkOpen ? "Quick check is open" : "Quick check opens when you finish"}
+          {checkOpen ? "Quick check is open" : `Quick check opens when you finish · ${partsToGo(Math.max(parts.length - at, 0))}`}
         </p>
       </nav>
 

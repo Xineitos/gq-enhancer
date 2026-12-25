@@ -28,6 +28,13 @@ interface Option {
 }
 
 /** Sortable columns. The sort lives in the URL as "<column>:<asc|desc>", e.g. "avg:desc". */
+/** "Dec 3", with the year only when it isn't this year ("Dec 3, 2025"). */
+function joinedLabel(iso: string) {
+  const d = new Date(iso);
+  const thisYear = d.getFullYear() === new Date().getFullYear();
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: thisYear ? undefined : "numeric" });
+}
+
 type SortCol = "user" | "paths" | "topic" | "master" | "avg" | "joined";
 type Dir = "asc" | "desc";
 // The direction a column sorts in on its first click: text A→Z, numbers and dates biggest/newest first.
@@ -320,8 +327,8 @@ export default function UsersTable({ rows, paths, customPaths }: { rows: UserRow
                   <span className="text-[13px] text-ink-soft">No score yet</span>
                 )}
               </div>
-              <div className="md:col-span-1 text-right text-[12px] text-ink-soft">
-                {new Date(u.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+              <div className="md:col-span-1 text-right text-[12px] text-ink-soft whitespace-nowrap">
+                {joinedLabel(u.createdAt)}
               </div>
             </Link>
           );

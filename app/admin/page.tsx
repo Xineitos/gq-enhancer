@@ -80,21 +80,20 @@ export default async function AdminOverviewPage({ searchParams }: { searchParams
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink">Overview</h1>
           <p className="text-sm text-ink-muted mt-1">How students are doing across every course. Admins aren&apos;t counted.</p>
         </div>
-        <div className="inline-flex p-1 rounded-track bg-tint" role="tablist" aria-label="Time range">
+        <nav className="inline-flex p-1 rounded-track bg-tint" aria-label="Time range">
           {RANGES.map((r) => (
             <Link
               key={r}
               href={`/admin?range=${r}`}
-              role="tab"
-              aria-selected={r === days}
-              className={`h-8 px-3.5 rounded-control inline-flex items-center text-[13px] font-medium transition-colors ${
+              aria-current={r === days ? "page" : undefined}
+              className={`h-8 px-3.5 rounded-control inline-flex items-center text-[13px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
                 r === days ? "bg-panel text-ink shadow-sm" : "text-ink-muted hover:text-ink"
               }`}
             >
               {r} days
             </Link>
           ))}
-        </div>
+        </nav>
       </div>
 
       {o.error && <p className="mb-4 text-xs text-danger">Couldn&apos;t load every test result: {o.error}</p>}
@@ -146,6 +145,7 @@ export default async function AdminOverviewPage({ searchParams }: { searchParams
           {o.tests ? (
             <ActivityCharts
               daily={o.daily}
+              since={o.trackingSince}
               summary={`${o.tests} in ${days} days${busiest ? ` · busiest: ${fmtDay(busiest.day)} (${busiest.tests})` : ""}`}
             />
           ) : (
@@ -153,7 +153,7 @@ export default async function AdminOverviewPage({ searchParams }: { searchParams
           )}
         </Card>
 
-        <Card title="Average score by course" action={<Link href="/admin/learning-paths" className="text-[13px] text-ink-muted hover:text-ink">Learning paths →</Link>}>
+        <Card title="Average score by course" action={<Link href="/admin/learning-paths" className="text-[13px] text-ink-muted hover:text-ink">Manage paths →</Link>}>
           {o.byPath.length ? <CourseBars courses={o.byPath} /> : <p className="py-10 text-center text-sm text-ink-muted">No tests in this range yet.</p>}
         </Card>
       </div>

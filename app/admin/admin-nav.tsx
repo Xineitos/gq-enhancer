@@ -9,7 +9,7 @@ const TABS = [
   { href: "/admin/users", label: "Students" },
   { href: "/admin/activity", label: "Activity" },
   { href: "/admin/attention", label: "Needs attention", badge: true },
-  { href: "/admin/learning-paths", label: "Learning paths" },
+  { href: "/admin/learning-paths", label: "Manage paths" },
   { href: "/admin/custom-master-paths", label: "Custom master paths" },
   { href: "/admin/question-bank", label: "Question bank" },
 ];

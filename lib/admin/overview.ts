@@ -201,9 +201,13 @@ export interface Overview {
   avgPrev: number | null;
   masterAttempts: number;
   masterPassed: number;
-  /** One entry per day in the range, oldest first. */
-  /** The tests taken that day, newest first, for the day list under the charts. */
+  /**
+   * One entry per day, oldest first: the whole range, or from the first day any student took a test
+   * when that's later (at least 7 days, so a short history still reads as a chart).
+   * The tests taken that day, newest first, for the day list under the charts. */
   daily: { day: string; tests: number; avg: number | null; items: Activity[] }[];
+  /** The first day any student took a test, when the charts start there instead of at the range start. */
+  trackingSince: string | null;
   /** Per course: its students (lowest average first), each with their tests in the range (newest first). */
   byPath: { id: string; label: string; avg: number; students: number; tests: number; people: { userId: string; name: string; avg: number; tests: Activity[] }[] }[];
   /** Ranked by how sure we are the question is hard (few answers count for less); code = first lines of its code, if any. */
@@ -251,9 +255,19 @@ export async function getOverview(days: number): Promise<Overview> {
     at: r.created_at,
   });
 
-  // Per day, oldest first.
+  // Per day, oldest first. Days before any student took a test are left off the charts (keeping at
+  // least a week), so the axis isn't mostly empty days from before tracking began.
+  const first = all.reduce((m, r) => Math.min(m, Date.parse(r.created_at)), Infinity);
+  const today = new Date(now);
+  today.setHours(0, 0, 0, 0);
+  let span = days;
+  if (Number.isFinite(first)) {
+    const firstDay = new Date(first);
+    firstDay.setHours(0, 0, 0, 0);
+    span = Math.min(days, Math.max(7, Math.round((today.getTime() - firstDay.getTime()) / DAY) + 1));
+  }
   const daily: Overview["daily"] = [];
-  for (let i = days - 1; i >= 0; i--) {
+  for (let i = span - 1; i >= 0; i--) {
     const start = new Date(now - i * DAY);
     start.setHours(0, 0, 0, 0);
     const end = start.getTime() + DAY;
@@ -399,6 +413,7 @@ export async function getOverview(days: number): Promise<Overview> {
     masterAttempts: masterNow.length,
     masterPassed: masterNow.filter((r) => pctOf(r.score, r.total) >= PASS_PCT).length,
     daily,
+    trackingSince: span < days ? new Date(first).toISOString() : null,
     byPath,
     hardest,
     recent,

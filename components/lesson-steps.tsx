@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { PartsContext } from "@/components/concept-parts";
+import { partsToGo } from "@/lib/parts-to-go";
 import type { ConceptExtra } from "@/lib/lessons/extras";
 import { scrollGap, scrollToY, scrollTop, scrollYOf } from "@/lib/scroller";
 import { ContextCode, Inline, Rich } from "@/components/rich-text";
@@ -202,6 +203,8 @@ export default function LessonSteps({
                 Quick check <span className="normal-case tracking-normal font-medium">locked</span>
               </p>
               <p className="mt-2.5 text-[14px] leading-relaxed text-ink-muted">Finish the parts on the left to open the quick check.</p>
+              {/* Not live: the card's step rail announces the same count, and this panel can show twice. */}
+              <p className="mt-3 text-[13px] font-semibold text-ink tabular-nums">{partsToGo(Math.max((extras[i].parts?.length ?? 0) - partsCtx.at(i), 0))}</p>
             </div>
             <WatchOut text={extras[i].watchOut} />
           </>

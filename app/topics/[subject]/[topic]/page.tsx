@@ -19,6 +19,7 @@ import { NotCoveredNotice } from "@/components/not-covered-notice";
 import { pathIncludesTopic, pathTopicTitle } from "@/lib/pools/path-topics";
 import { createClient } from "@/lib/supabase/server";
 import TopicCrumbs from "@/components/topic-crumbs";
+import GqTerm from "@/components/gq-term";
 import { topicProgress } from "@/lib/pools/progress";
 
 interface Props {
@@ -107,7 +108,13 @@ export default async function TopicLessonPage({ params, searchParams }: Props) {
             {topic.expects ? (
               <div className="rounded-card border border-line bg-panel px-4 py-3">
                 <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted mb-1">
-                  {getLearningPath(subject)?.custom ? "What you'll learn" : "What GQ expects"}
+                  {getLearningPath(subject)?.custom ? (
+                    "What you'll learn"
+                  ) : (
+                    <>
+                      What <GqTerm /> expects
+                    </>
+                  )}
                 </p>
                 <p className="text-ink text-sm leading-relaxed">{topic.expects}</p>
               </div>

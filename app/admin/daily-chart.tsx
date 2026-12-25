@@ -149,12 +149,17 @@ function DailyChart({ daily, kind, picked, onPick }: { daily: Day[]; kind: "test
 }
 
 /** The Activity card: both charts share one picked day, and its tests are listed underneath. */
-export default function ActivityCharts({ daily, summary }: { daily: Day[]; summary: string }) {
+export default function ActivityCharts({ daily, summary, since }: { daily: Day[]; summary: string; since?: string | null }) {
   const [picked, setPicked] = useState<number | null>(null);
   const pick = (i: number) => setPicked((p) => (p === i ? null : i));
   const day = picked != null ? daily[picked] : null;
   return (
     <div className="space-y-6">
+      {since && (
+        <p className="text-[12px] text-ink-soft">
+          Tracking began {new Date(since).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}, so the charts start there.
+        </p>
+      )}
       <div>
         <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2">
           <h3 className="text-[13px] font-semibold text-ink">Tests taken each day</h3>

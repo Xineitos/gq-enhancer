@@ -10,7 +10,7 @@ import { TopicIcon, pathIcon } from "@/components/topic-icon";
 import PathToggle from "./path-toggle";
 import BulkToggle from "./bulk-toggle";
 
-export const metadata: Metadata = { title: "Learning paths · Admin" };
+export const metadata: Metadata = { title: "Manage paths · Admin" };
 
 
 // Global learning path visibility. Turning a path off hides it — with its lessons, topic tests and
@@ -108,7 +108,7 @@ export default async function AdminLearningPathsPage({ searchParams }: { searchP
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="eyebrow mb-2">Admin</p>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink">Learning paths</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink">Manage paths</h1>
           <p className="text-sm text-ink-muted mt-1 max-w-[80ch]">
             Turn a course off to hide it, with its lessons and tests, from every student. To change it for one student only, open them in Students.
             Admins always see every course.
