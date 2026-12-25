@@ -15,6 +15,8 @@ const subscribeMini = (cb: () => void) => {
 };
 const readMini = () => localStorage.getItem(MINI_KEY) === "1";
 
+import GooeyDock from "@/components/gooey-dock";
+import Logo from "@/components/logo";
 import ThemeSwitch from "@/components/theme-switch";
 import { THEME_COLOR, THEME_COOKIE, THEME_COOKIE_MAX_AGE } from "@/lib/theme";
 
@@ -93,13 +95,11 @@ export default function Navbar({
   const sidebar = user && (
     <aside className={`hidden lg:flex sticky top-0 h-screen shrink-0 transition-[width] duration-300 ease-out ${mini ? "w-[76px]" : "w-[240px]"}`}>
       <div className="flex-1 min-w-0 flex flex-col border-r border-line bg-panel px-3 py-6 overflow-hidden">
-        <div className={`flex items-center ${mini ? "justify-center" : "justify-between pl-3"}`}>
-          {/* Collapsed: just the expand button — no shortened logo. */}
-          {!mini && (
-            <Link href="/dashboard" className="text-lg font-bold text-ink tracking-tight whitespace-nowrap">
-              Code <span className="text-primary">Prep</span>
-            </Link>
-          )}
+        <div className={`flex items-center ${mini ? "flex-col gap-3" : "justify-between pl-3"}`}>
+          {/* Collapsed: the icon alone, above the expand button. */}
+          <Link href="/dashboard" className="shrink-0 rounded-control outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
+            {mini ? <Logo icon className="h-11" /> : <Logo className="h-7" />}
+          </Link>
           <button
             type="button"
             onClick={toggleMini}
@@ -194,12 +194,20 @@ export default function Navbar({
     {sidebar}
     <nav className={`border-b border-line bg-panel sticky top-0 z-50 ${user ? "lg:hidden" : ""}`}>
       <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
+        <div className="relative flex items-center justify-between h-16">
           <Link
             href={user ? "/dashboard" : "/"}
-            className="text-lg font-bold text-ink tracking-tight whitespace-nowrap"
+            className="shrink-0 rounded-control outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-4 focus-visible:ring-offset-panel"
           >
-            Code <span className="text-primary">Prep</span>
+            {/* Signed in on tablets the links need the room, so just the icon. */}
+            {user ? (
+              <>
+                <span className="md:hidden"><Logo className="h-6 sm:h-7" /></span>
+                <span className="hidden md:block"><Logo icon className="h-11" /></span>
+              </>
+            ) : (
+              <Logo className="h-6 sm:h-7" />
+            )}
           </Link>
 
           {user && (
@@ -263,11 +271,14 @@ export default function Navbar({
             </div>
           )}
 
+          {/* Landing page: its sections, as a dock. */}
+          {!user && pathname === "/" && <GooeyDock />}
+
           {!user && (
             <div className="flex items-center gap-2 sm:gap-4">
               <Link
                 href="/login"
-                className="text-sm font-medium text-ink-muted hover:text-ink px-3 h-[39px] inline-flex items-center rounded-control transition-colors"
+                className="inline-flex h-10 items-center whitespace-nowrap rounded-full border border-primary/25 bg-primary/5 px-4 text-sm font-medium text-ink transition-colors hover:border-primary hover:bg-primary hover:text-on-solid sm:px-5"
               >
                 Sign in
               </Link>
