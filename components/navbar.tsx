@@ -15,6 +15,7 @@ const subscribeMini = (cb: () => void) => {
 };
 const readMini = () => localStorage.getItem(MINI_KEY) === "1";
 
+import ThemeSwitch from "@/components/theme-switch";
 import { THEME_COLOR, THEME_COOKIE, THEME_COOKIE_MAX_AGE } from "@/lib/theme";
 
 export default function Navbar({
@@ -212,24 +213,9 @@ export default function Navbar({
                 {isAdmin && navLink("/admin", "Admin")}
               </div>
 
-              <button
-                  type="button"
-                  onClick={toggleTheme}
-                  aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
-                  title={dark ? "Light mode" : "Dark mode"}
-                  className="ml-1.5 w-9 h-9 inline-flex items-center justify-center rounded-control border border-line bg-panel text-ink-muted hover:text-ink hover:bg-subtle transition-colors"
-                >
-                  {dark ? (
-                    <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24" aria-hidden>
-                      <circle cx="12" cy="12" r="4" />
-                      <path strokeLinecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
-                    </svg>
-                  ) : (
-                    <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24" aria-hidden>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
-                    </svg>
-                  )}
-                </button>
+              <span className="ml-1.5 inline-flex">
+                <ThemeSwitch dark={dark} onToggle={toggleTheme} />
+              </span>
 
               <div className="relative ml-2" ref={dropdownRef}>
                 <button
@@ -278,12 +264,15 @@ export default function Navbar({
           )}
 
           {!user && (
-            <Link
-              href="/login"
-              className="text-sm font-medium text-ink-muted hover:text-ink px-3 h-[39px] inline-flex items-center rounded-control transition-colors"
-            >
-              Sign in
-            </Link>
+            <div className="flex items-center gap-2 sm:gap-4">
+              <Link
+                href="/login"
+                className="text-sm font-medium text-ink-muted hover:text-ink px-3 h-[39px] inline-flex items-center rounded-control transition-colors"
+              >
+                Sign in
+              </Link>
+              <ThemeSwitch dark={dark} onToggle={toggleTheme} labels />
+            </div>
           )}
         </div>
       </div>
