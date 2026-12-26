@@ -26,6 +26,8 @@ import { PoolLayoutSkeleton } from "@/components/admin/pool-skeletons";
 import { getArchived } from "@/lib/admin/archived";
 import { duplicatesOf } from "@/lib/admin/duplicate-of";
 import DuplicateNote from "./duplicate-note";
+import FoundationProfileView from "./foundation-profile";
+import { foundationProfile } from "@/lib/admin/foundation";
 
 export const metadata: Metadata = { title: "Student · Admin" };
 
@@ -55,6 +57,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
   const { userId } = await params;
   const { test: openTest, tab, subject: poolSubject, topic: poolTopic, path: poolPath, master: poolMaster, cp: poolCp } = await searchParams;
   const showPool = tab === "pool";
+  const showProfile = tab === "profile";
   const supabase = createAdminClient();
   // Started now so it runs alongside the queries below.
   const duplicatesFound = duplicatesOf(userId);
@@ -81,7 +84,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
       supabase.from("master_test_results").select("*").eq("user_id", userId).order("created_at", { ascending: false }).order("id").range(from, to)
     ),
     // Tests left per topic (pool usage) — only needed on the overview tab.
-    showPool ? Promise.resolve(new Map()) : allTopicAttempts(userId),
+    showPool || showProfile ? Promise.resolve(new Map()) : allTopicAttempts(userId),
     getPathSettings(),
     getUserPathOverrides(userId),
     listCustomMasterPaths(),
@@ -208,9 +211,10 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
       <div className="flex gap-6 border-b border-line">
         {[
           { key: "overview", label: "Overview", href: `/admin/users/${userId}` },
+          { key: "profile", label: "Foundation profile", href: `/admin/users/${userId}?tab=profile` },
           { key: "pool", label: "Question Pool", href: `/admin/users/${userId}?tab=pool` },
         ].map((t) => {
-          const active = (t.key === "pool") === showPool;
+          const active = t.key === (showPool ? "pool" : showProfile ? "profile" : "overview");
           return (
             <Link
               key={t.key}
@@ -231,6 +235,14 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
             <StudentPool userId={userId} subject={poolSubject} topic={poolTopic} path={poolPath} master={poolMaster} cp={poolCp} />
           </Suspense>
         </div>
+      ) : showProfile ? (
+        <FoundationProfileView
+          profile={foundationProfile(topicResults, masterResults, visible)}
+          name={displayName}
+          initials={initials}
+          email={user.email ?? ""}
+          joined={formatDate(user.created_at)}
+        />
       ) : (
       <>
 
