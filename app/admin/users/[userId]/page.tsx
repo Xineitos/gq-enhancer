@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { requireAdminPage } from "@/lib/auth";
+import { isSuperAdmin, requireAdminPage } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -29,6 +29,7 @@ import DuplicateNote from "./duplicate-note";
 import FoundationProfileView from "./foundation-profile";
 import { foundationProfile } from "@/lib/admin/foundation";
 import { reviewsFor, summarize } from "@/lib/admin/reviews";
+import { isAdminRole } from "@/lib/roles";
 
 export const metadata: Metadata = { title: "Student · Admin" };
 
@@ -58,7 +59,9 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
   const { userId } = await params;
   const { test: openTest, tab, subject: poolSubject, topic: poolTopic, path: poolPath, master: poolMaster, cp: poolCp } = await searchParams;
   const showPool = tab === "pool";
-  const showProfile = tab === "profile";
+  // Foundation profile (and the feedback reviews behind it) is superadmin-only (role 2).
+  const superAdmin = await isSuperAdmin();
+  const showProfile = tab === "profile" && superAdmin;
   const supabase = createAdminClient();
   // Started now so it runs alongside the queries below.
   const duplicatesFound = duplicatesOf(userId);
@@ -96,7 +99,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
   const archivedAt = archivedList.at.get(userId) ?? null;
   // Likely duplicate accounts (an archived student isn't flagged: archiving is how the pair is settled).
   const duplicates = archivedAt ? [] : await duplicatesFound;
-  const isAdminUser = profileRow?.role === 1;
+  const isAdminUser = isAdminRole(profileRow?.role);
   const customPathRows = customPathList.paths.map((c) => ({
     id: c.id,
     name: c.name,
@@ -213,7 +216,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
       <div className="flex gap-6 border-b border-line">
         {[
           { key: "overview", label: "Overview", href: `/admin/users/${userId}` },
-          { key: "profile", label: "Foundation profile", href: `/admin/users/${userId}?tab=profile` },
+          ...(superAdmin ? [{ key: "profile", label: "Foundation profile", href: `/admin/users/${userId}?tab=profile` }] : []),
           { key: "pool", label: "Question Pool", href: `/admin/users/${userId}?tab=pool` },
         ].map((t) => {
           const active = t.key === (showPool ? "pool" : showProfile ? "profile" : "overview");

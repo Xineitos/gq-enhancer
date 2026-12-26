@@ -8,6 +8,7 @@ import { listCustomMasterPaths } from "@/lib/custom-master-paths";
 import UsersTable, { type UserRow } from "./users-table";
 import { getArchived } from "@/lib/admin/archived";
 import { findDuplicates } from "@/lib/admin/duplicates";
+import { isAdminRole } from "@/lib/roles";
 
 export const metadata: Metadata = { title: "Students · Admin" };
 
@@ -37,7 +38,7 @@ export default async function AdminUsersPage() {
     getArchived(),
   ]);
 
-  const admins = new Set((profilesRes.data ?? []).filter((p) => p.role === 1).map((p) => p.id as string));
+  const admins = new Set((profilesRes.data ?? []).filter((p) => isAdminRole(p.role)).map((p) => p.id as string));
 
   // Per user: scores, and the learning paths they've taken tests in.
   const scores = new Map<string, { topic: number; master: number; pcts: number[]; paths: Set<string> }>();

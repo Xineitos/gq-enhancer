@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getAuthUser } from "@/lib/auth";
 import { allMasterSpecs, MIGRATION_018, type CustomMasterTestRef } from "@/lib/custom-master-paths";
+import { isAdminRole } from "@/lib/roles";
 
 type Result<T = object> = ({ ok: true } & T) | { ok: false; message: string };
 
@@ -11,7 +12,7 @@ async function requireAdmin(): Promise<string> {
   const user = await getAuthUser();
   if (!user) throw new Error("Not signed in");
   const { data } = await createAdminClient().from("profiles").select("role").eq("id", user.id).single();
-  if (data?.role !== 1) throw new Error("Only admins can manage custom master paths");
+  if (!isAdminRole(data?.role)) throw new Error("Only admins can manage custom master paths");
   return user.id;
 }
 

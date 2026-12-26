@@ -7,6 +7,7 @@ import "./globals.css";
 import Navbar from "@/components/navbar";
 import { cookies } from "next/headers";
 import { THEME_COLOR, THEME_COOKIE } from "@/lib/theme";
+import { isAdminRole } from "@/lib/roles";
 
 // Geist variable font (shadcn-style system): weights 400 body, 500 buttons, 600 headings.
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
@@ -38,7 +39,7 @@ export default async function RootLayout({
   let isAdmin = false;
   if (user) {
     const profile = await getMyProfile(user.id);
-    isAdmin = profile?.role === 1;
+    isAdmin = isAdminRole(profile?.role);
   }
   const dark = (await cookies()).get(THEME_COOKIE)?.value === "dark";
 

@@ -8,6 +8,7 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { isAdminRole, isSuperAdminRole } from "@/lib/roles";
 
 export interface AuthUser {
   id: string;
@@ -39,5 +40,12 @@ export async function requireAdminPage(): Promise<void> {
   const user = await getAuthUser();
   if (!user) redirect("/login");
   const profile = await getMyProfile(user.id);
-  if (profile?.role !== 1) redirect("/dashboard");
+  if (!isAdminRole(profile?.role)) redirect("/dashboard");
+}
+
+/** Is the signed-in user a superadmin (role 2)? Gates the superadmin-only parts of the admin. */
+export async function isSuperAdmin(): Promise<boolean> {
+  const user = await getAuthUser();
+  if (!user) return false;
+  return isSuperAdminRole((await getMyProfile(user.id))?.role);
 }

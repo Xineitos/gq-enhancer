@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import AdminNav from "./admin-nav";
 import { getCurrentStudents, isNotStarted, isQuiet, isStruggling } from "@/lib/admin/overview";
+import { isAdminRole } from "@/lib/roles";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const user = await getAuthUser();
@@ -11,7 +12,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   const profile = await getMyProfile(user.id);
 
-  if (!profile || profile.role !== 1) {
+  if (!profile || !isAdminRole(profile.role)) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center px-4">
         <div className="text-center max-w-sm">

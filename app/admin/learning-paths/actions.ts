@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getAuthUser } from "@/lib/auth";
 import { learningPaths } from "@/lib/paths/data";
 import type { PathAccessMode } from "@/lib/paths/access";
+import { isAdminRole } from "@/lib/roles";
 
 type Result = { ok: true } | { ok: false; message: string };
 
@@ -14,7 +15,7 @@ async function requireAdmin(): Promise<string> {
   const user = await getAuthUser();
   if (!user) throw new Error("Not signed in");
   const { data } = await createAdminClient().from("profiles").select("role").eq("id", user.id).single();
-  if (data?.role !== 1) throw new Error("Only admins can change learning path access");
+  if (!isAdminRole(data?.role)) throw new Error("Only admins can change learning path access");
   return user.id;
 }
 

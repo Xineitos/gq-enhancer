@@ -9,6 +9,7 @@ import { getArchived } from "@/lib/admin/archived";
 import { pathTopicTitle, resultPathId } from "@/lib/pools/path-topics";
 import { LESSON_EXTRAS } from "@/lib/lessons/extras";
 import { getLessonBySlug } from "@/lib/lessons";
+import { isAdminRole } from "@/lib/roles";
 
 /** A master test at or above this counts as passed (the same 80% the app treats as a good score). */
 export const PASS_PCT = 80;
@@ -71,7 +72,7 @@ const loadAll = cache(async () => {
       db.from("lesson_challenge_solves").select("user_id, lesson_key, concept, challenge, solved_at").order("solved_at").range(from, to)
     ),
   ]);
-  const admins = new Set((profiles.data ?? []).filter((p) => p.role === 1).map((p) => p.id as string));
+  const admins = new Set((profiles.data ?? []).filter((p) => isAdminRole(p.role)).map((p) => p.id as string));
   return { users, admins, topic: topic.data, master: master.data, checks: checks.data ?? [], solves: solves.data ?? [], error: topic.error ?? master.error };
 });
 

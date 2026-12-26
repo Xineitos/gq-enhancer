@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { isAdminRole, isSuperAdminRole } from "@/lib/roles";
 
 /** Server actions can be called directly, so every admin action checks the caller is an admin. */
 async function requireAdmin(): Promise<void> {
@@ -11,7 +12,16 @@ async function requireAdmin(): Promise<void> {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Not signed in");
   const { data: me } = await createAdminClient().from("profiles").select("role").eq("id", user.id).single();
-  if (me?.role !== 1) throw new Error("Only admins can do this");
+  if (!isAdminRole(me?.role)) throw new Error("Only admins can do this");
+}
+
+/** Superadmin-only actions (Foundation profile, feedback reviews). */
+async function requireSuperAdmin(): Promise<void> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Not signed in");
+  const { data: me } = await createAdminClient().from("profiles").select("role").eq("id", user.id).single();
+  if (!isSuperAdminRole(me?.role)) throw new Error("Only superadmins can do this");
 }
 
 export async function clearTestHistory(userId: string) {
@@ -66,7 +76,7 @@ export async function deleteAccount(userId: string) {
  * null unlinks every review linked to the student.
  */
 export async function linkReviews(userId: string, person: string | null): Promise<{ ok: true } | { ok: false; message: string }> {
-  await requireAdmin();
+  await requireSuperAdmin();
   const sb = createAdminClient();
   const { error } = person
     ? await sb.from("learner_reviews").update({ user_id: userId }).eq("person", person).is("user_id", null)

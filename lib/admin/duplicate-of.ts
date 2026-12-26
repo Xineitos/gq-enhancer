@@ -5,6 +5,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getArchived } from "@/lib/admin/archived";
 import { duplicateReason, type DupUser } from "@/lib/admin/duplicates";
+import { isAdminRole } from "@/lib/roles";
 
 export interface DuplicateOf {
   id: string;
@@ -25,7 +26,7 @@ export async function duplicatesOf(userId: string): Promise<DuplicateOf[]> {
     supabase.from("profiles").select("id, role"),
     getArchived(),
   ]);
-  const admins = new Set((profiles ?? []).filter((p) => p.role === 1).map((p) => p.id as string));
+  const admins = new Set((profiles ?? []).filter((p) => isAdminRole(p.role)).map((p) => p.id as string));
   // Tests don't affect the match, so they're only counted for the accounts that do match (below).
   const asDup = (u: (typeof users)[number]): DupUser => ({
     id: u.id,

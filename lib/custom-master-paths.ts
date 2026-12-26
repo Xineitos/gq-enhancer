@@ -10,6 +10,7 @@ import { getMyProfile } from "@/lib/auth";
 import { getMasterSpec, slugify, type MasterSpec } from "@/lib/pools/master";
 import { learningPaths, type PathArea, type PathTopic } from "@/lib/paths/data";
 import { canAccessPath, canAccessTopic } from "@/lib/paths/access";
+import { isAdminRole } from "@/lib/roles";
 
 export interface CustomMasterTestRef {
   pathId: string;
@@ -86,7 +87,7 @@ export async function getCustomMasterPath(id: string): Promise<{ path: CustomMas
 export const customPathsForUser = cache(async (userId: string): Promise<CustomMasterPath[]> => {
   const db = createAdminClient();
   const profile = await getMyProfile(userId);
-  if (profile?.role === 1) {
+  if (isAdminRole(profile?.role)) {
     const { data, error } = await db.from("custom_master_paths").select("id, name, description, tests, updated_at").order("name");
     return error ? [] : (data as Row[]).map(toPath);
   }

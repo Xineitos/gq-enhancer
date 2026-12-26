@@ -12,6 +12,7 @@ import {
   studentAvailableProblem,
   type QuestionFields,
 } from "./validation";
+import { isAdminRole } from "@/lib/roles";
 
 export type ActionResult = { ok: true } | { ok: false; problems: string[] };
 
@@ -19,7 +20,7 @@ async function requireAdmin(): Promise<string> {
   const user = await getAuthUser();
   if (!user) throw new Error("Not signed in");
   const { data } = await createAdminClient().from("profiles").select("role").eq("id", user.id).single();
-  if (data?.role !== 1) throw new Error("Admins only");
+  if (!isAdminRole(data?.role)) throw new Error("Admins only");
   return user.id;
 }
 

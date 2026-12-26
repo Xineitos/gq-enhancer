@@ -11,6 +11,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getMyProfile } from "@/lib/auth";
 import { learningPaths, type PathId } from "@/lib/paths/data";
 import { pathTopicGroups } from "@/lib/pools/path-topics";
+import { isAdminRole } from "@/lib/roles";
 
 const ALL_PATH_IDS = learningPaths.map((p) => p.id);
 
@@ -57,7 +58,7 @@ export async function effectiveVisiblePaths(userId: string): Promise<Set<PathId>
 /** Paths the signed-in user can see. Admins see everything. */
 export const visiblePathIds = cache(async (userId: string): Promise<Set<PathId>> => {
   const profile = await getMyProfile(userId);
-  if (profile?.role === 1) return new Set(ALL_PATH_IDS);
+  if (isAdminRole(profile?.role)) return new Set(ALL_PATH_IDS);
   return effectiveVisiblePaths(userId);
 });
 

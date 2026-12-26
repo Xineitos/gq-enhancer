@@ -8,6 +8,7 @@ import { getPoolCounts } from "@/lib/pools/counts";
 import { SUBJECTS } from "@/lib/subjects";
 import { MASTER_ATTEMPTS } from "@/lib/pools/master";
 import CustomPathEditor, { type PickerGroup, type StudentOption } from "./editor";
+import { isAdminRole } from "@/lib/roles";
 
 export const metadata: Metadata = { title: "Custom master path · Admin" };
 
@@ -57,7 +58,7 @@ export default async function EditCustomMasterPathPage({ params }: Props) {
     groups.set(spec.path.id, g);
   }
 
-  const admins = new Set((profilesRes.data ?? []).filter((p) => p.role === 1).map((p) => p.id as string));
+  const admins = new Set((profilesRes.data ?? []).filter((p) => isAdminRole(p.role)).map((p) => p.id as string));
   const students: StudentOption[] = (usersRes.data?.users ?? [])
     .map((u) => ({
       id: u.id,
