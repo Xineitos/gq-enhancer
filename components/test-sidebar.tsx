@@ -128,7 +128,7 @@ export default function TestSidebar({ states, submitted, canSubmit, onSubmit, sc
             {score}/{total}
             <span
               className={`text-base font-semibold ml-2 ${
-                pct === 100 ? "text-success" : pct >= 80 ? "text-warning" : "text-danger"
+                pct === 100 ? "text-perfect" : pct >= 80 ? "text-success" : pct >= 60 ? "text-warning" : "text-danger"
               }`}
             >
               {pct}%

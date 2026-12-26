@@ -33,7 +33,7 @@ export default function CourseBars({ courses }: { courses: Overview["byPath"] })
                   </span>
                 </span>
                 <span className="block h-1.5 rounded-full bg-tint overflow-hidden">
-                  <span className={`block h-full rounded-full ${p.avg < 60 ? "bg-danger" : p.avg < 80 ? "bg-warning" : "bg-success"}`} style={{ width: `${p.avg}%` }} />
+                  <span className={`block h-full rounded-full ${p.avg < 60 ? "bg-danger" : p.avg < 80 ? "bg-warning" : p.avg === 100 ? "bg-perfect" : "bg-success"}`} style={{ width: `${p.avg}%` }} />
                 </span>
               </span>
               <span className="text-right text-[15px] font-semibold tabular-nums text-ink">{p.avg}%</span>

@@ -51,9 +51,9 @@ function pct(score: number, total: number) {
 }
 
 function scoreColor(p: number) {
-  if (p === 100) return "text-success";
-  if (p >= 80) return "text-warning";
-  if (p >= 60) return "text-primary";
+  if (p === 100) return "text-perfect";
+  if (p >= 80) return "text-success";
+  if (p >= 60) return "text-warning";
   return "text-danger";
 }
 
@@ -451,8 +451,8 @@ export default async function ProfilePage() {
  */
 function TopicTile({ title, testHref, attempts, best, missed }: { title: string; testHref: string; attempts: number; best: number | null; missed?: boolean }) {
   const lessonHref = testHref.replace(/\/test(\?|$)/, "$1");
-  const tone = best === null ? "" : best === 100 ? "text-success" : best >= 80 ? "text-warning" : "text-danger";
-  const bar = best === null ? "" : best === 100 ? "bg-success" : best >= 80 ? "bg-warning" : "bg-danger";
+  const tone = best === null ? "" : best === 100 ? "text-perfect" : best >= 80 ? "text-success" : best >= 60 ? "text-warning" : "text-danger";
+  const bar = best === null ? "" : best === 100 ? "bg-perfect" : best >= 80 ? "bg-success" : best >= 60 ? "bg-warning" : "bg-danger";
   return (
     <div className="rounded-[14px] border border-line bg-tint/40 px-3.5 pt-2.5 pb-3 hover:border-primary/40 transition-colors">
       <div className="flex items-center justify-between gap-3">

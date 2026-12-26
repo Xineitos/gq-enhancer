@@ -35,14 +35,16 @@ function pct(score: number, total: number) {
 }
 
 function scoreColor(p: number) {
-  if (p === 100) return "text-success";
-  if (p >= 80) return "text-warning";
+  if (p === 100) return "text-perfect";
+  if (p >= 80) return "text-success";
+  if (p >= 60) return "text-warning";
   return "text-danger";
 }
 
 function barColor(p: number) {
-  if (p === 100) return "bg-success";
-  if (p >= 80) return "bg-warning";
+  if (p === 100) return "bg-perfect";
+  if (p >= 80) return "bg-success";
+  if (p >= 60) return "bg-warning";
   return "bg-danger";
 }
 

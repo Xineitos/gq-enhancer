@@ -63,7 +63,7 @@ export function Avatar({ name }: { name: string }) {
   );
 }
 
-export const scoreTone = (p: number) => (p >= 80 ? "bg-success-tint text-success" : p >= 60 ? "bg-warning-tint text-warning" : "bg-danger-tint text-danger");
+export const scoreTone = (p: number) => (p === 100 ? "bg-perfect-tint text-perfect" : p >= 80 ? "bg-success-tint text-success" : p >= 60 ? "bg-warning-tint text-warning" : "bg-danger-tint text-danger");
 
 export function ScorePill({ pct }: { pct: number }) {
   return <span className={`shrink-0 h-6 min-w-[46px] px-2 rounded-full text-[12px] font-semibold inline-flex items-center justify-center tabular-nums ${scoreTone(pct)}`}>{pct}%</span>;

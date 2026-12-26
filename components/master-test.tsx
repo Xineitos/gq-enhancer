@@ -214,7 +214,7 @@ export default function MasterTest({ testSet }: Props) {
                 <span className="text-lg font-normal text-ink-muted ml-2">({pct}%)</span>
               </p>
               <p className={`text-sm font-medium mt-1 ${
-                pct === 100 ? "text-success" : pct >= 80 ? "text-warning" : pct >= 60 ? "text-primary" : "text-danger"
+                pct === 100 ? "text-perfect" : pct >= 80 ? "text-success" : pct >= 60 ? "text-warning" : "text-danger"
               }`}>
                 {pct === 100
                   ? "Perfect — GQ ready."
@@ -236,7 +236,7 @@ export default function MasterTest({ testSet }: Props) {
           <div className="h-2 bg-line rounded-full overflow-hidden">
             <div
               className={`h-full rounded-full transition-all ${
-                pct >= 80 ? "bg-success" : pct >= 60 ? "bg-warning" : "bg-danger"
+                pct === 100 ? "bg-perfect" : pct >= 80 ? "bg-success" : pct >= 60 ? "bg-warning" : "bg-danger"
               }`}
               style={{ width: `${pct}%` }}
             />

@@ -28,7 +28,7 @@ interface TopicResult {
 }
 
 const pct = (score: number, total: number) => Math.round((score / total) * 100);
-const scoreColor = (p: number) => (p === 100 ? "text-success" : p >= 80 ? "text-warning" : "text-danger");
+const scoreColor = (p: number) => (p === 100 ? "text-perfect" : p >= 80 ? "text-success" : p >= 60 ? "text-warning" : "text-danger");
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 
 export default async function CustomPathProgress({

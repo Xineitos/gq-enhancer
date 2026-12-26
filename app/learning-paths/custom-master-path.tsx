@@ -11,7 +11,7 @@ import PopLink from "@/components/pop-link";
 
 export type CustomTab = "tests" | "topics";
 
-const scoreTone = (v: number) => (v === 100 ? "text-success" : v >= 80 ? "text-warning" : "text-danger");
+const scoreTone = (v: number) => (v === 100 ? "text-perfect" : v >= 80 ? "text-success" : v >= 60 ? "text-warning" : "text-danger");
 
 /**
  * A custom master path on the Learning Paths page (the path switcher above shows its name), in two

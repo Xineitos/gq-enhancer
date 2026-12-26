@@ -51,7 +51,7 @@ interface MasterResult {
 }
 
 const pct = (score: number, total: number) => Math.round((score / total) * 100);
-const scoreTone = (p: number) => (p === 100 ? "text-success" : p >= 80 ? "text-warning" : "text-danger");
+const scoreTone = (p: number) => (p === 100 ? "text-perfect" : p >= 80 ? "text-success" : p >= 60 ? "text-warning" : "text-danger");
 
 /**
  * Whether a topic of this path is offered as the next topic (and needed for a domain's master test):

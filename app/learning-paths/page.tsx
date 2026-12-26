@@ -194,7 +194,7 @@ export default async function LearningPathsPage({ searchParams }: Props) {
   const pathPcts = [...pathTopicResults, ...pathMasterResults].map((r) => pct100(r.score, r.total));
   const pathAvg = pathPcts.length ? Math.round(pathPcts.reduce((a, b) => a + b, 0) / pathPcts.length) : null;
   const pathMastered = topicStateCounts(allGroupKeys, progress).done;
-  const tone = (v: number) => (v === 100 ? "text-success" : v >= 80 ? "text-warning" : "text-danger");
+  const tone = (v: number) => (v === 100 ? "text-perfect" : v >= 80 ? "text-success" : v >= 60 ? "text-warning" : "text-danger");
   const attemptsOf = (specKey: string) => pathMasterResults.filter((r) => r.test_key === specKey);
 
   // Running position for the topic cards' one-by-one pop-in on a domain page.

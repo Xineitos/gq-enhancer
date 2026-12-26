@@ -27,8 +27,8 @@ const GRID = "pop-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-co
  * ever); missed with no score since shows "Missed".
  */
 function ProgressTile({ title, best, missed, attempts, left, href }: { title: string; best: number | null; missed?: boolean; attempts: number; left: string | null; href: string | null }) {
-  const tone = best === null ? "" : best === 100 ? "text-success" : best >= 80 ? "text-warning" : "text-danger";
-  const bar = best === null ? "" : best === 100 ? "bg-success" : best >= 80 ? "bg-warning" : "bg-danger";
+  const tone = best === null ? "" : best === 100 ? "text-perfect" : best >= 80 ? "text-success" : best >= 60 ? "text-warning" : "text-danger";
+  const bar = best === null ? "" : best === 100 ? "bg-perfect" : best >= 80 ? "bg-success" : best >= 60 ? "bg-warning" : "bg-danger";
   const body = (
     <>
       <span className="flex items-center justify-between gap-3">

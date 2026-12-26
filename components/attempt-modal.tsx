@@ -5,7 +5,7 @@ import { ReviewLink } from "@/components/question-card";
 import { getMyAttempt, type AttemptResult } from "@/lib/pools/attempt-review";
 import { reviewHref, reviewWhere } from "@/lib/lessons/review-href";
 
-const tone = (p: number) => (p === 100 ? "text-success" : p >= 80 ? "text-warning" : "text-danger");
+const tone = (p: number) => (p === 100 ? "text-perfect" : p >= 80 ? "text-success" : p >= 60 ? "text-warning" : "text-danger");
 const letter = (i: number) => String.fromCharCode(65 + i);
 
 /**

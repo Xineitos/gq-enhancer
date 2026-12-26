@@ -19,7 +19,7 @@ export interface HistoryRow {
 }
 
 const PAGE = 20;
-const tone = (p: number) => (p === 100 ? "text-success" : p >= 80 ? "text-warning" : "text-danger");
+const tone = (p: number) => (p === 100 ? "text-perfect" : p >= 80 ? "text-success" : p >= 60 ? "text-warning" : "text-danger");
 
 /** Every test the student has taken, newest first: search, filter by type, and load 20 at a time. */
 export default function TestHistory({ rows }: { rows: HistoryRow[] }) {

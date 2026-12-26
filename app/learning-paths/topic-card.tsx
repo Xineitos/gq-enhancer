@@ -31,7 +31,7 @@ export function topicStateCounts(keys: string[], progress: Map<string, TopicProg
 
 export function ScoreBadge({ pct }: { pct: number | undefined }) {
   if (pct === undefined) return null;
-  const color = pct === 100 ? "text-success" : pct >= 80 ? "text-warning" : "text-danger";
+  const color = pct === 100 ? "text-perfect" : pct >= 80 ? "text-success" : pct >= 60 ? "text-warning" : "text-danger";
   return <span className={`text-xs font-semibold ${color}`}>Best {pct}%</span>;
 }
 
@@ -85,7 +85,7 @@ export function TopicCard({
           <span className="flex flex-wrap justify-end gap-1.5">
             {best !== undefined && (
               <span className={`text-[11px] font-semibold border rounded-full px-2 py-0.5 ${
-                best === 100 ? "text-success border-success/30 bg-success-tint" : best >= 80 ? "text-warning border-warning/30 bg-warning-tint" : "text-danger border-danger/30 bg-danger-tint"
+                best === 100 ? "text-perfect border-perfect/30 bg-perfect-tint" : best >= 80 ? "text-success border-success/30 bg-success-tint" : best >= 60 ? "text-warning border-warning/30 bg-warning-tint" : "text-danger border-danger/30 bg-danger-tint"
               }`}>
                 Best {best}%
               </span>

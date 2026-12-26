@@ -40,6 +40,7 @@ function pct(score: number, total: number) {
 }
 
 function scoreColor(p: number) {
+  if (p === 100) return "text-perfect";
   if (p >= 80) return "text-success";
   if (p >= 60) return "text-warning";
   return "text-danger";

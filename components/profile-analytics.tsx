@@ -18,7 +18,7 @@ type MasterResult = Result & { test_key?: string | null };
 
 const DAY = 24 * 60 * 60 * 1000;
 const pct = (r: { score: number; total: number }) => Math.round((r.score / Math.max(1, r.total)) * 100);
-const tone = (p: number) => (p === 100 ? "text-success" : p >= 80 ? "text-warning" : "text-danger");
+const tone = (p: number) => (p === 100 ? "text-perfect" : p >= 80 ? "text-success" : p >= 60 ? "text-warning" : "text-danger");
 const avg = (xs: number[]) => (xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : null);
 
 /** Current time, read once per request. */
@@ -75,9 +75,9 @@ export default function ProfileAnalytics({
 
   // Score breakdown across every result.
   const buckets = [
-    { label: "100%", test: (p: number) => p === 100, bar: "bg-success" },
-    { label: "80–99%", test: (p: number) => p >= 80 && p < 100, bar: "bg-warning" },
-    { label: "60–79%", test: (p: number) => p >= 60 && p < 80, bar: "bg-warning/50" },
+    { label: "100%", test: (p: number) => p === 100, bar: "bg-perfect" },
+    { label: "80–99%", test: (p: number) => p >= 80 && p < 100, bar: "bg-success" },
+    { label: "60–79%", test: (p: number) => p >= 60 && p < 80, bar: "bg-warning" },
     { label: "Under 60%", test: (p: number) => p < 60, bar: "bg-danger" },
   ].map((b) => ({ ...b, n: all.filter((r) => b.test(pct(r))).length }));
 

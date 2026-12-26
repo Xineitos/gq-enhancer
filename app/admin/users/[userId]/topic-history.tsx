@@ -38,8 +38,9 @@ function shortDate(iso: string) {
 }
 
 function scoreColor(p: number) {
-  if (p === 100) return "text-success";
-  if (p >= 80) return "text-warning";
+  if (p === 100) return "text-perfect";
+  if (p >= 80) return "text-success";
+  if (p >= 60) return "text-warning";
   return "text-danger";
 }
 
@@ -129,7 +130,7 @@ export default function TopicHistory({ courses, activityTracked = true, openId }
                                     // Clickable when there's a question breakdown or recorded activity to show.
                                     const hasDetail = (!!r.question_responses && r.question_responses.length > 0) || activityRecorded(r.activity);
                                     const flags = activityFlags(r.activity);
-                                    const tone = p === 100 ? "border-success/30 bg-success-tint" : p >= 80 ? "border-warning/30 bg-warning-tint" : "border-danger/25 bg-danger-tint";
+                                    const tone = p === 100 ? "border-perfect/30 bg-perfect-tint" : p >= 80 ? "border-success/30 bg-success-tint" : p >= 60 ? "border-warning/30 bg-warning-tint" : "border-danger/25 bg-danger-tint";
                                     const label = (
                                       <>
                                         <span className="text-ink-muted">{shortDate(r.created_at)}</span>

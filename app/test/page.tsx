@@ -59,7 +59,7 @@ export default async function TestsPage() {
       return score(b) - score(a);
     });
 
-  const scoreTone = (v: number) => (v === 100 ? "text-success" : v >= 80 ? "text-warning" : "text-danger");
+  const scoreTone = (v: number) => (v === 100 ? "text-perfect" : v >= 80 ? "text-success" : v >= 60 ? "text-warning" : "text-danger");
 
   return (
     <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-0">

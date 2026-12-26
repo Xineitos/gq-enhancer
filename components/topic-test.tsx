@@ -176,7 +176,7 @@ export default function TopicTest({ variants, subject, topicSlug, topicTitle }: 
                 <span className="text-base font-normal text-ink-muted ml-2">({pct}%)</span>
               </p>
               <p className={`text-sm font-medium mt-1 ${
-                pct === 100 ? "text-success" : pct >= 80 ? "text-warning" : "text-danger"
+                pct === 100 ? "text-perfect" : pct >= 80 ? "text-success" : pct >= 60 ? "text-warning" : "text-danger"
               }`}>
                 {pct === 100 ? "Perfect score!" : pct >= 80 ? "Good — almost there." : "Review the lesson before the master test."}
               </p>

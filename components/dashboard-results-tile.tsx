@@ -12,7 +12,7 @@ export interface ResultBar {
   date: string;
 }
 
-const tone = (p: number) => (p === 100 ? "text-success" : p >= 80 ? "text-warning" : "text-danger");
+const tone = (p: number) => (p === 100 ? "text-perfect" : p >= 80 ? "text-success" : p >= 60 ? "text-warning" : "text-danger");
 
 /** Dashboard tile: recent results as a bar chart, with the hovered (or latest) result spelled out. */
 export default function DashboardResultsTile({ bars, className = "" }: { bars: ResultBar[]; className?: string }) {
