@@ -172,8 +172,8 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
   return (
     <div className={`${showPool ? "max-w-[1960px]" : "max-w-[1720px]"} mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-0 space-y-6`}>
       {/* Back to the list (the admin tabs show where you are) */}
-      <Link href="/admin/users" className="inline-flex items-center gap-1.5 text-[13px] text-ink-muted hover:text-ink transition-colors">
-        <span aria-hidden>←</span> Students
+      <Link href={isAdminUser ? "/admin/admins" : "/admin/users"} className="inline-flex items-center gap-1.5 text-[13px] text-ink-muted hover:text-ink transition-colors">
+        <span aria-hidden>←</span> {isAdminUser ? "Admins" : "Students"}
       </Link>
 
       {/* Student card: who they are, actions, and path access (opens a row of path pills, like the

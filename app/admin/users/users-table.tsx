@@ -181,11 +181,6 @@ export default function UsersTable({ rows, paths, customPaths }: { rows: UserRow
             <option value="all">Current and archived</option>
             <option value="dupes">Possible duplicates{dupCount ? ` (${dupCount})` : ""}</option>
           </select>
-          <select value={role} onChange={(e) => set("role", e.target.value)} aria-label="Role" className={control}>
-            <option value="all">All roles</option>
-            <option value="students">Students</option>
-            <option value="admins">Admins</option>
-          </select>
           <select value={activity} onChange={(e) => set("activity", e.target.value)} aria-label="Activity" className={control}>
             <option value="all">Any activity</option>
             <option value="active">Has taken tests</option>

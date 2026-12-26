@@ -7,6 +7,7 @@ import { useEffect, useRef } from "react";
 const TABS = [
   { href: "/admin", label: "Overview", exact: true },
   { href: "/admin/users", label: "Students" },
+  { href: "/admin/admins", label: "Admins" },
   { href: "/admin/activity", label: "Activity" },
   { href: "/admin/attention", label: "Needs attention", badge: true },
   { href: "/admin/learning-paths", label: "Manage paths" },

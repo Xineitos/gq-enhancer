@@ -66,7 +66,8 @@ export default async function AdminUsersPage() {
     for (const u of userIds) customByUser.set(u, [...(customByUser.get(u) ?? []), pathId]);
   }
 
-  const rows: UserRow[] = users.map((u) => {
+  // Admins and superadmins have their own tab (/admin/admins): this list is students only.
+  const allRows: UserRow[] = users.map((u) => {
     const e = scores.get(u.id);
     return {
       id: u.id,
@@ -83,9 +84,12 @@ export default async function AdminUsersPage() {
     };
   });
 
+  const rows = allRows.filter((r) => !r.admin);
+
   // Likely duplicate accounts among current ones (the Status filter's "Possible duplicates" lists them).
+  // Checked against admins too: a student account can duplicate an admin's.
   const dupCount = findDuplicates(
-    rows.filter((r) => !r.archivedAt).map((r) => ({ id: r.id, name: r.name, email: r.email, admin: r.admin, tests: r.topicTests + r.masterTests, createdAt: r.createdAt }))
+    allRows.filter((r) => !r.archivedAt).map((r) => ({ id: r.id, name: r.name, email: r.email, admin: r.admin, tests: r.topicTests + r.masterTests, createdAt: r.createdAt }))
   ).matches.size;
 
   return (
@@ -97,7 +101,7 @@ export default async function AdminUsersPage() {
         </div>
         <span className="text-[13px] text-ink-muted">
           {/* Archived students are counted on their own, not as students or active. */}
-          {rows.filter((r) => !r.admin && !r.archivedAt).length} students · {rows.filter((r) => !r.archivedAt && r.topicTests + r.masterTests > 0).length} have taken tests
+          {rows.filter((r) => !r.archivedAt).length} students · {rows.filter((r) => !r.archivedAt && r.topicTests + r.masterTests > 0).length} have taken tests
           {rows.some((r) => r.archivedAt) && ` · ${rows.filter((r) => r.archivedAt).length} archived`}
           {dupCount > 0 && ` · ${dupCount} possible duplicate${dupCount === 1 ? "" : "s"}`}
         </span>
