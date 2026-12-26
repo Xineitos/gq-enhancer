@@ -28,6 +28,7 @@ import { duplicatesOf } from "@/lib/admin/duplicate-of";
 import DuplicateNote from "./duplicate-note";
 import FoundationProfileView from "./foundation-profile";
 import { foundationProfile } from "@/lib/admin/foundation";
+import { reviewsFor, summarize } from "@/lib/admin/reviews";
 
 export const metadata: Metadata = { title: "Student · Admin" };
 
@@ -156,6 +157,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
   }));
 
   const displayName = (user.user_metadata?.full_name as string | undefined) ?? user.email ?? userId;
+  const reviewLookup = showProfile ? await reviewsFor(userId, displayName) : null;
 
   const initials = displayName
     .split(/[\s@.]+/)
@@ -242,6 +244,9 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
           initials={initials}
           email={user.email ?? ""}
           joined={formatDate(user.created_at)}
+          userId={userId}
+          lookup={reviewLookup!}
+          reviews={reviewLookup && reviewLookup.reviews.length ? summarize(reviewLookup.reviews) : null}
         />
       ) : (
       <>

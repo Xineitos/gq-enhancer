@@ -59,3 +59,19 @@ export async function deleteAccount(userId: string) {
   redirect("/admin/users");
 }
 
+
+/**
+ * Link a person's Academy feedback reviews (learner_reviews, migration 025) to this student, for when
+ * the name on the forms doesn't match their account name. person = the name as written on the forms;
+ * null unlinks every review linked to the student.
+ */
+export async function linkReviews(userId: string, person: string | null): Promise<{ ok: true } | { ok: false; message: string }> {
+  await requireAdmin();
+  const sb = createAdminClient();
+  const { error } = person
+    ? await sb.from("learner_reviews").update({ user_id: userId }).eq("person", person).is("user_id", null)
+    : await sb.from("learner_reviews").update({ user_id: null }).eq("user_id", userId);
+  if (error) return { ok: false, message: error.message };
+  revalidatePath(`/admin/users/${userId}`);
+  return { ok: true };
+}
