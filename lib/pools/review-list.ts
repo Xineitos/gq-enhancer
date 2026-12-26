@@ -1,7 +1,8 @@
 // The student's "To review" list across every learning path they've worked in: a topic missed in a
 // master test (and not at 100% on its topic test since), or a topic test not yet at 100%.
-// "urgent" (shown red) means missed in a master test or a best topic score under 80%; the rest
-// (80–99%) are amber. Urgent first, then lowest score first.
+// tone: red when missed in a master test or a best topic score under 60%, amber at 60–79%, green at
+// 80–99% (the app-wide score colours; 100% topics go to the completed list). Red first, then lowest
+// score first.
 
 import { courses } from "@/lib/admin/course-groups";
 import { resultPathId } from "@/lib/pools/path-topics";
@@ -34,6 +35,8 @@ export interface ReviewEntry {
   /** Best topic-test score (since the last master miss, when there was one). */
   best?: number;
   urgent: boolean;
+  /** Tile colour: danger (missed or under 60%), warning (60–79%), success (80–99%). */
+  tone: "danger" | "warning" | "success";
   pathId: string;
   pathLabel: string;
 }
@@ -69,7 +72,7 @@ function classify(topicResults: TopicRow[], masterResults: MasterRow[], visible:
         const tried = !!p?.tried;
         if (p?.mastered) {
           seen.add(t.key);
-          done.push({ key: t.key, title: t.title, href: `/topics/${t.subject}/${t.slug}?path=${c.id}`, missed: false, best, urgent: false, pathId: c.id, pathLabel: c.label });
+          done.push({ key: t.key, title: t.title, href: `/topics/${t.subject}/${t.slug}?path=${c.id}`, missed: false, best, urgent: false, tone: "success", pathId: c.id, pathLabel: c.label });
           continue;
         }
         if (!missed && !tried) continue;
@@ -80,7 +83,8 @@ function classify(topicResults: TopicRow[], masterResults: MasterRow[], visible:
           href: `/topics/${t.subject}/${t.slug}?path=${c.id}`,
           missed,
           best,
-          urgent: missed || (best !== undefined && best < 80),
+          urgent: missed || best === undefined || best < 60,
+          tone: missed || best === undefined || best < 60 ? "danger" : best < 80 ? "warning" : "success",
           pathId: c.id,
           pathLabel: c.label,
         });
